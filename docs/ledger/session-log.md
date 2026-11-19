@@ -7,10 +7,31 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-19a · kind: open
+## 2026-11-19a · kind: close
 
-- **opened:** 2026-11-19T18:31:33+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-17b
+- **rows:** CE-241 (NOW: adhoc done, audio-workspace left); CE-249 (filed, NEXT)
+- **receipts:**
+  - guards: gate: 2204 passed (5e38301, Windows and Linux); records-only after: lint clean, rc 0
+  - read: orient; CE-241; adhoc builder log and verify.md under .scratch/ce241-adhoc/
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Pushed context-engine a4f0c77..5e38301 on a green gate and Linux gate (2204 passed each); CI
+    gate and pages green
+  - adhoc upgraded 0.5 -> 0.6 at 5e38301 in its own sessions 2026-11-19a/b: lint 6 reds -> clean,
+    gate 1774 passed, 3 waivers, AD-112/113 closed; HEAD da4ebf9, not pushed
+  - Independent verifier PASS except an over-broad gate_receipt; narrowed in adhoc 4c1923d, sabotage
+    seen, lint clean re-checked
+  - CE-249 filed: 6 kit README section 4 gaps the rehearsal found (live-server rename, [gate] with
+    parts, required vs optional routes, banner squeeze, rebuild lines, unfilled templates)
+- **Still owed:**
+  - Owner: push adhoc (11 commits to da4ebf9; no CI there)
+  - Owner: delete adhoc .context-engine/env-9f0e8ca; restart the Claude Code conversation whose MCP
+    server (PID 9688) runs from adhoc's env
+  - Owner: DEC-347 review; CE-237's questions; env-309641b in intervals and zanzibar; INV-264
+    decision_index there
+  - Next: CE-249 items 1 and 4, then audio-workspace's upgrade
 - **start head:** 5e38301cf30eb6032fb66291328045ca6ea108b5
 
 ---
