@@ -331,15 +331,23 @@ commit messages and code comments keep the old ids.
 
 ## 4. Upgrade (FRAMEWORK §8.0)
 
-1. Rebuild the engine's environment, `.context-engine/env/` (§ 1), at the new ref: with no
-   session or MCP server running the engine from it (on Windows a running interpreter holds its
-   files open), rename it to `.context-engine/env-<oldref>/` (the old pin's short ref) and run
-   § 1's two lines with the new ref; the hook and the MCP registration name the same interpreter
-   path, so neither changes. Delete the renamed one once lint and the gate are green at the new
-   ref (step 3): until then it is the way back, and deleting it is the owner's call (untracked
-   files). A repo still on an
-   environment elsewhere (from before this convention) moves it here now: build the new one, point
-   the hook in `.claude/settings.local.json` (by hand, § Hook) and the MCP registration (§ 1) at
+1. Rebuild the engine's environment, `.context-engine/env/` (§ 1), at the new ref. First find
+   every process running the engine from it, such as an MCP server another Claude Code
+   conversation started (Windows: `Get-CimInstance Win32_Process | Where-Object {
+   $_.ExecutablePath -like '*\<repo>\.context-engine\env\*' } | Select-Object ProcessId,
+   ParentProcessId, CommandLine`; Linux and macOS: `ps -eo pid,ppid,args | grep
+   '[.]context-engine/env/'`, which lists every repo's), and have the owner close the
+   conversation behind each one (or stop the process, with the owner's consent), reopening it
+   only once the new environment is built. Do this before the rename: the rename does not fail
+   under a live interpreter, even on Windows (measured 2026-11-19), and after it the process still
+   reports its old path under `env\`, so a search then takes it for the new environment's, while
+   every module it has not imported yet loads from the new ref into the old engine. Then rename
+   the environment to `.context-engine/env-<oldref>/` (the old pin's short ref) and run § 1's two
+   lines with the new ref; the hook and the MCP registration name the same interpreter path, so
+   neither changes. Delete the renamed one once lint and the gate are green at the new ref (step
+   3): until then it is the way back, and deleting it is the owner's call (untracked files). A
+   repo still on an environment elsewhere (from before this convention) moves it here now: build
+   the new one, point the hook in `.claude/settings.local.json` (by hand, § Hook) and the MCP registration (§ 1) at
    its interpreter, and check `.gitignore` ignores `.context-engine/` (`init` adds the line).
    Delete the old environment only once nothing names it.
 2. Copy the new kit's `contract.md` over `docs/framework/contract.md` (the framework's file: it is
@@ -350,9 +358,12 @@ commit messages and code comments keep the old ids.
    block, then run `init`, which writes `docs/framework/contract.md` and the hook. Replace every
    runbook in `docs/runbooks/` with the new kit's copy, unless the repo edited its own (then merge
    by hand), and run `init` for any runbook the new kit adds. Copy every `[[routes]]` entry the
-   new `context.toml.template` adds (a runbook's or any other component's) into `context.toml`
-   too: lint cannot tell that one is missing. `init`
-   never overwrites a runbook, so an upgrade is the only time they move. `[engine] commit` is a
+   new `context.toml.template` adds for a path of its own (a runbook's, a new component's) into
+   `context.toml` too: lint cannot tell that one is missing (G-D0 counts a runbook covered by the
+   `Runbooks` directory route, and G-R1 and G-D1 check only the routes there are). A route that
+   only points readers at a path another route already holds (`Unverified hazards`, on `tasks`)
+   is optional: nothing but `context-engine routes` reads it. `init` never overwrites a runbook,
+   so an upgrade is the only time they move. `[engine] commit` is a
    policy now (`"milestones"`, `"every-write"` or `"off"`, FRAMEWORK §5.5 rule 4). An older
    `true` reads as `"milestones"`, so the engine stops committing every write and commits at
    milestones: write `"every-write"` to keep the old behaviour. `false` reads as `"off"`. Keep
@@ -391,7 +402,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
   numbered paragraph lead or a top-level ordered item is a section, so lint again first. From
   `319971a` (2026-11-17), `context-engine record waive <id> G-D3 "<exact text>" --reason "<why>"`
-  signs off what stays red in a body the repo may not edit; fix it in place in an editable record.
+  signs off what stays red in a body the repo may not edit, one waiver per text (a record with two
+  such formulas takes two); fix it in place in an editable record.
 - From `10f8717` (2026-10-30), each open question's body states its context, two or more options
   and a recommendation with its reason (or `none` naming its exemption) before the first lint;
   raise the Fan-out route's `max_lines = 90` to 110.
@@ -418,8 +430,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
-  `cb362ca` (2026-11-08, the `Unverified hazards` route), `cdc50a4` (2026-11-13, `reader_docs`
-  once the README cites no id).
+  `cb362ca` (2026-11-08, the `Unverified hazards` route, step 2), `cdc50a4` (2026-11-13,
+  `reader_docs` once the README cites no id).
 
 ## 5. The gate
 
