@@ -1,0 +1,27 @@
+---
+type: Task
+id: CE-250
+title: 'G-D3: read a **§N bold lead as section N'
+brief: "found by audio-workspace's upgrade: 2 waivers cover correct citations"
+pri: LATER
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-11-19b
+created: 2026-11-19
+moved: 2026-11-19b
+updated: 2026-11-19b
+---
+
+G-D3: read a `**§N ...**` bold lead as section N
+
+The audio-workspace 0.6 upgrade (CE-241, 2026-11-19) found it: D-284 has `**§2 What the bottom right covers instead...**` and `**§3 Agent follow-on...**`, and D-285 "D-284 §2" and D-418 "D-284 §3" cite them correctly. `guards.py::BOLD_SECTION_RE` (CE-238, fa4ba48) needs a digit right after `**`, so both are red and took 2 of audio-workspace's 5 waivers. Evidence: `.scratch/ce241-audio/verify.md` § 4, `log.md`.
+
+Fix: accept an optional `§` between `**` and the number; sabotage it against both lines.
+
+## Traps
+
+## Read first
+- CE-238; `guards.py::BOLD_SECTION_RE`
+
+## Log
