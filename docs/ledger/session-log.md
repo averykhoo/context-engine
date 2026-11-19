@@ -7,6 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-11-19c · kind: close
+
+- **continues:** 2026-11-19b
+- **rows:** none (no board items touched)
+- **receipts:**
+  - guards: gate not run: no code or record of this repo changed, only untracked folders in two
+    other repos were deleted
+  - read: orient
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Deleted old engine envs at the owner's request: audio-workspace .context-engine/env-4f2cef2 (208
+    MB) and adhoc-microphone-array .context-engine/env-9f0e8ca; both git-ignored, no process ran
+    from them; live 0.6 envs still import
+  - Recycle Bin move failed from the non-interactive shell, so the delete is permanent; both envs
+    are rebuildable from their pinned commits
+- **Still owed:**
+  - Owner: push audio-workspace (6 ahead, HEAD 4f325554) after a fresh gate run there, then a CI
+    watcher
+  - Owner: review aw's 14 decisions bulk-accepted with agent calls in amendments (D-426 first) and
+    its 5 G-D3 waivers (CE-251)
+  - Owner: push context-engine (local commits incl. 6c7a373's kit README change) on your go
+  - Still open: env-309641b and decision_index in intervals and zanzibar, DEC-347 review, CE-237
+    questions
+- **start head:** 364fff3848b74e8c9425fe16375a6cddd69f9624
+
+---
+
 ## 2026-11-19b · kind: close
 
 - **continues:** 2026-11-19a
