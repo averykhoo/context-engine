@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-19a
 created: 2026-11-19
 moved: 2026-11-19a
-updated: 2026-11-19a
+updated: 2026-11-19b
 ---
 
 Kit README § 4 fixes from the adhoc 0.6 rehearsal (CE-241)
@@ -27,3 +27,7 @@ The adhoc rehearsal of CE-241 (2026-11-19a; builder log and independent verifica
 Also correct CE-241's "one exact text per record": a record can need several waivers. DEC-93 in adhoc has two formulas.
 
 Before audio-workspace's upgrade, at least 1 and 4.
+
+## Log
+
+- 2026-11-19b (claude-code/claude-opus-5-5): Items 1 and 4 done in 6c7a373 (kit README § 4: step 1 finds live engine processes before the rename and drops the false 'rename fails' claim; step 2 states one route rule, optional for a route that only points readers at a path another route holds, and Steps by pin points back at it; 319971a item says one waiver per text). Gate green (2205 passed). Items 2, 3, 5, 6 remain.
