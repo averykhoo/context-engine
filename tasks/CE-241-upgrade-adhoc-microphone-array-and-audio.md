@@ -4,13 +4,15 @@ id: CE-241
 title: Upgrade adhoc-microphone-array and audio-workspace to 0.6
 brief: adhoc first as the rehearsal; each repo through its own session; the owner pushes
 pri: NOW
-state: open
+state: closed
 deps: [CE-238, CE-239, CE-240]
 goals: [G-6]
 source: session 2026-11-17b
 created: 2026-11-17
-moved: 2026-11-17b
+moved: 2026-11-19b
 updated: 2026-11-19b
+status: deprecated
+closed: 2026-11-19b
 ---
 
 Upgrade adhoc-microphone-array and audio-workspace to framework 0.6.
@@ -42,3 +44,5 @@ Owner, 2026-11-17: "collate all the feedback, let's handle that now and then we 
 - 2026-11-19a (claude-code/claude-opus-5-5): adhoc gate_receipt narrowed in adhoc 4c1923d (session 2026-11-19b; sabotage seen); lint clean rc 0 re-checked by the coordinator; adhoc HEAD da4ebf9, 11 commits ahead of origin, push owed to owner. adhoc done; audio-workspace next, after CE-249 items 1 and 4.
 - 2026-11-19b (claude-code/claude-opus-5-5): Correction: the rehearsal brief's 'one exact text per record' for record waive is wrong: each waiver signs off one exact text, and a record can need several (adhoc DEC-93 took two, for (M-4)(S-3) and (M-3)(S-2)). Kit README § 4 Steps by pin now says one waiver per text (CE-249, 6c7a373).
 - 2026-11-19b (claude-code/claude-opus-5-5): audio-workspace done 2026-11-19 in its own sessions 19b/19c: 0.5 (4f2cef2) -> 0.6 (5e38301); HEAD 4f325554, 6 ahead of origin, not pushed (owner). 137 G-D3 lines: 131 cleared by CE-238, 6 by 5 waivers (2 are CE-250's engine gap); decision accept --owners took 112 (14 hold agent calls in amendments, CE-251); gate_receipt FAILED verification once (a re-run branch accepted receipts with no result), narrowed in 9669d762 with sabotage seen, then PASS. Gate (tsc+lint) green on 9669d762's tree, lint clean at HEAD. Evidence: .scratch/ce241-audio/log.md, verify.md. adhoc pushed 1e7bb13..da4ebf9.
+- 2026-11-19b (claude-code/claude-opus-5-5): closed: Both repos on 0.6: adhoc da4ebf9 (pushed), audio-workspace 4f325554 (owner pushes); each verified by an independent agent after one gate_receipt fix round; gaps filed as CE-249 comments, CE-250, CE-251
+  residual risk: none
