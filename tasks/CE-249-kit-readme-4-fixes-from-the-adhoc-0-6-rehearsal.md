@@ -3,13 +3,13 @@ type: Task
 id: CE-249
 title: Kit README § 4 fixes from the adhoc 0.6 rehearsal
 brief: items 1 and 4 before audio-workspace's upgrade
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-11-19a
 created: 2026-11-19
-moved: 2026-11-19a
+moved: 2026-11-19b
 updated: 2026-11-19b
 ---
 

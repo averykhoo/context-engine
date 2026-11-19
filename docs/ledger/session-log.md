@@ -7,10 +7,36 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-19b · kind: open
+## 2026-11-19b · kind: close
 
-- **opened:** 2026-11-19T21:30:57+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-19a
+- **rows:** CE-241 (closed); CE-249 (NOW: items 1 and 4 done in 6c7a373, 2/3/5/6 left); CE-250
+  (filed, LATER); CE-251 (filed, NEXT)
+- **receipts:**
+  - guards: gate run: 2205 passed (CE-249, 6c7a373); lint clean at 80acc7f
+  - read: orient; CE-249 body; .scratch/ce241-audio log.md and verify.md; .scratch/ce249 log.md and
+    verify.md
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Pushed adhoc 1e7bb13..da4ebf9 (lint clean, code untouched since its green gate; no CI there)
+  - CE-249 items 1 and 4 in kit README section 4 (6c7a373): find live engine processes before the
+    env rename; one rule for copying routes; verified PASS
+  - audio-workspace upgraded 0.5 -> 0.6 in its own sessions 19b/19c, HEAD 4f325554, not pushed;
+    verifier FAILED a gate_receipt branch once, narrowed in 9669d762 with sabotage seen, then PASS
+  - Stopped aw's stale MCP server PID 9908 with the owner's consent; owner restarted adhoc and aw
+    conversations, aw's now on clean 0.6
+  - CE-241 closed; CE-249 promoted to NOW (agent call, cheap to undo); CE-250 and CE-251 filed
+- **Still owed:**
+  - Owner: push audio-workspace (6 ahead, HEAD 4f325554) after a fresh gate run there, then a CI
+    watcher; delete its .context-engine/env-4f2cef2 and adhoc's env-9f0e8ca
+  - Owner: review 14 aw owner decisions bulk-accepted with agent calls in amendments
+    (D-312,328,368,374,376,381,386,388,389,410,411,418,419,426; D-426 says PROVISIONAL, banner says
+    overturn) and aw's 5 G-D3 waivers (CE-251)
+  - Owner: push context-engine (5 local commits since 5e38301, incl. 6c7a373's kit README change) on
+    your go
+  - Still open from before: DEC-347 review, CE-237 questions, env-309641b and decision_index in
+    intervals and zanzibar
 - **start head:** d84a886a5d851d190af0a3c1c9aa97ee9ddfd31f
 
 ---
