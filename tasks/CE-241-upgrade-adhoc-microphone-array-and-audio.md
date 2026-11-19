@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-17b
 created: 2026-11-17
 moved: 2026-11-17b
-updated: 2026-11-17b
+updated: 2026-11-19a
 ---
 
 Upgrade adhoc-microphone-array and audio-workspace to framework 0.6.
@@ -37,3 +37,6 @@ Owner, 2026-11-17: "collate all the feedback, let's handle that now and then we 
 - CE-193 (entry 3's owed re-pin); CE-166 (adhoc's `gate_receipt`)
 
 ## Log
+
+- 2026-11-19a (claude-code/claude-opus-5-5): adhoc rehearsal (adhoc session 2026-11-19a): re-pinned 9f0e8ca -> 5e38301 (github), lint 6 reds -> clean, gate green (1774 passed, 1 xfailed), 3 waivers (DEC-17 one, DEC-93 two), 27 owner decisions accepted, AD-112/AD-113 closed; adhoc HEAD 4d25743, not pushed. Independent opus verifier PASS on all but gate_receipt (too broad: records only / no code change); fix sent back. [gate] not adopted, filed adhoc AD-125. Checklist misses filed as CE-249.
+- 2026-11-19a (claude-code/claude-opus-5-5): adhoc gate_receipt narrowed in adhoc 4c1923d (session 2026-11-19b; sabotage seen); lint clean rc 0 re-checked by the coordinator; adhoc HEAD da4ebf9, 11 commits ahead of origin, push owed to owner. adhoc done; audio-workspace next, after CE-249 items 1 and 4.

@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-249
+title: Kit README § 4 fixes from the adhoc 0.6 rehearsal
+brief: items 1 and 4 before audio-workspace's upgrade
+pri: NEXT
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-11-19a
+created: 2026-11-19
+moved: 2026-11-19a
+updated: 2026-11-19a
+---
+
+Kit README § 4 fixes from the adhoc 0.6 rehearsal (CE-241)
+
+The adhoc rehearsal of CE-241 (2026-11-19a; builder log and independent verification in `.scratch/ce241-adhoc/log.md` and `verify.md`) found these gaps in `src/context_engine/kit/README.md` § 4 and RELEASE-NOTES. The verifier confirmed each one against the README text.
+
+1. **Renaming the env with a live server.** Step 1 says a running interpreter on Windows holds its files open, so the rename fails. It did not: `mv env env-9f0e8ca` succeeded while a 0.5 MCP server (PID 9688) was running from it. Windows still reports that process's ExecutablePath as `env\python.exe`, so a search by path after the rename points at the new env, and modules the process has not yet imported load 0.6 code into a 0.5 process. Add a step before the rename: find the processes running from the env, then have the owner restart their Claude Code.
+2. **`[gate]` "whatever the pin" is not mechanical** for a gate with several parts whose tests cannot import the engine. Name gate parts and the route through PYTHONPATH (template, gate.md), and note that a repo with `core.autocrlf=true` and no `.gitattributes` stales the gate ids (§ 2a).
+3. **Orient's new parts squeeze the banner.** The 2165e3d note covers only the push line. Orient's newer parts ("Last close", "Templates still unfilled", "MCP server not seen") push a banner that used to fit over `orient_max_bytes`, and orient then cuts "Last close".
+4. **Copying routes, required or optional.** Step 2 says to copy every new template route because lint cannot tell, while Steps by pin and the cb362ca note call `Unverified hazards` optional. Make them agree.
+5. **The rebuild lines.** § 4 updates only the ledger, but § 1 invites a repo to copy the rebuild lines with its ref. Add a step to update the repo's own copy.
+6. **"Templates still unfilled"** (62a3987, CE-121) is in no release note or checklist. Mention it as a notice that needs no step.
+
+Also correct CE-241's "one exact text per record": a record can need several waivers. DEC-93 in adhoc has two formulas.
+
+Before audio-workspace's upgrade, at least 1 and 4.
