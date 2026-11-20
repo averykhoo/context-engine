@@ -7,12 +7,35 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-20d · kind: open
+## 2026-11-20d · kind: close
 
-- **opened:** 2026-11-20T14:56:12+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-20c
+- **rows:** CE-17 (LATER->NOW); CE-28 (LATER->NEXT); CE-135 (LATER->NEXT); CE-252 (new, NEXT);
+  CE-249 (NOW->LATER); CE-235 (NEXT->LATER); CE-237, CE-251, CE-242, CE-182 (briefs); ASK-39,
+  ASK-40, ASK-41 (raised)
+- **receipts:**
+  - guards: not run
+  - read: orient, task list, charter, rerank proposal and verify reports
+  - asked: ASK-39, ASK-40, ASK-41
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Rerank d79b7e4 against Framework fully built (G-7): NOW CE-17 (G-V1 built, verify and close);
+    NEXT CE-28, CE-135, CE-237, CE-251, new CE-252 (coverage map); CE-249, CE-235 to LATER; 8 briefs
+    rewritten. Moves are agent calls (P8), verified by a second agent
+  - Milestone: exit criterion 2 met (CE-93); criterion 1 gaps: CE-17 close, CE-135 (G-V3), CE-28
+    (§5.6), and CE-252 to class 3 deferred rows
+  - CE-251: adhoc's 27 checked; DEC-76 and DEC-80 hold agent calls, DEC-74 mixed, DEC-69 borderline
+    (Log)
+  - CE-235: audio-workspace's agent messaged to do its README and reader_docs; zanzibar and
+    intervals already done
+- **Still owed:**
+  - Owner: ASK-39 close CE-166 (done in adhoc)? ASK-40 CE-202 to SOMEDAY? ASK-41 retire CE-203?
+  - Owner: rule on aw D-389, D-374, D-386, D-411 and adhoc DEC-76, DEC-80, DEC-74 (DEC-69) agent
+    calls
+  - Owner: push context-engine (12 ahead) and audio-workspace on your go; CLAUDE.md at 140/140 lines
+    and fan-out.md at 7990/8000 bytes block the next edits to them
 - **start head:** 631d7f716e56421bc4f6dd891bec7e6892ebf084
-- **asked:** ASK-39, ASK-40, ASK-41
 
 ---
 

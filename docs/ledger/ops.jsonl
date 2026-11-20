@@ -2298,3 +2298,4 @@
 {"at": "2026-11-20T15:08:04+08:00", "session": "2026-11-20d", "actor": "claude-code/claude-opus-5-5", "op": "ask.raised", "id": "ASK-40", "path": "tasks/ASK-40-move-ce-202-to-someday.md", "fields": ["last_asked", "updated"], "mechanical": false}
 {"at": "2026-11-20T15:08:04+08:00", "session": "2026-11-20d", "actor": "claude-code/claude-opus-5-5", "op": "ask.raised", "id": "ASK-41", "path": "tasks/ASK-41-retire-ce-203-on-the-sabotage-ce1-py-precedent.md", "fields": ["last_asked", "updated"], "mechanical": false}
 {"at": "2026-11-20T15:08:04+08:00", "session": "2026-11-20d", "actor": "claude-code/claude-opus-5-5", "op": "ask.raised", "id": "2026-11-20d", "path": "docs/ledger/session-log.md", "fields": ["asked"], "mechanical": false}
+{"at": "2026-11-20T15:09:28+08:00", "session": "2026-11-20d", "actor": "claude-code/claude-opus-5-5", "op": "session.close", "id": "2026-11-20d", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
