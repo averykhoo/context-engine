@@ -7,6 +7,32 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-11-20b · kind: close
+
+- **continues:** 2026-11-20a
+- **rows:** none (no board items touched)
+- **receipts:**
+  - guards: gate not run: no code or record of this repo changed, only a read-only review of another
+    repo
+  - read: audio-workspace docs/decisions (by the fable agent)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Fable reviewed aw's 14 decisions accepted with agent calls in their amendments, and its 5 G-D3
+    waivers (read-only; .scratch/fable-aw-decisions/report.md): none suspicious; worth a look D-389,
+    D-374, D-386 (borderline D-411); 10 fine; all 5 waivers legitimate
+- **Still owed:**
+  - Owner: rule on aw D-389, D-374, D-386 (and D-411) agent calls; then accept or amend them in aw's
+    own session
+  - Owner: push audio-workspace (6 ahead, HEAD 4f325554) after a fresh gate run there, then a CI
+    watcher
+  - Owner: push context-engine (local commits incl. 6c7a373's kit README change) on your go
+  - Still open: CE-249 items 2, 3, 5, 6; CE-251 fix and adhoc's 27; decision_index in intervals and
+    zanzibar; DEC-347 review; CE-237 questions
+- **start head:** fe1bb43cfa91a8465d8a6bf0134a0abcd22a58ae
+
+---
+
 ## 2026-11-20a · kind: close
 
 - **continues:** 2026-11-19c
