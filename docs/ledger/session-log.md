@@ -7,6 +7,23 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-11-20c · kind: close
+
+- **rows:** none (no board items touched)
+- **receipts:**
+  - guards: not run
+  - read: orient, task list, docs/charter.md, CE-249/235/237/251
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Read-only: owner asked for the board and the next milestone; answered from task list and
+    docs/charter.md (milestone: Framework fully built, G-7)
+- **Still owed:**
+  - nothing
+- **start head:** c9a13a2396dc3f7c9c26d7f0f519e87e8adbe7f9
+
+---
+
 ## 2026-11-20b · kind: close
 
 - **continues:** 2026-11-20a
