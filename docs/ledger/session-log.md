@@ -7,6 +7,33 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-11-20a · kind: close
+
+- **continues:** 2026-11-19c
+- **rows:** none (no board items touched)
+- **receipts:**
+  - guards: gate not run: no code or record of this repo changed, only untracked folders in two
+    other repos were deleted
+  - read: orient
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Deleted the old 0.5 engine envs at the owner's request: intervals and
+    graph-reachability-zanzibar-index .context-engine/env-309641b (210 MB each); git-ignored, no
+    process ran from them, nothing tracked or in .claude/.mcp.json/~/.claude.json names them; live
+    0.6 envs still import, trees unchanged
+- **Still owed:**
+  - Owner: push audio-workspace (6 ahead, HEAD 4f325554) after a fresh gate run there, then a CI
+    watcher
+  - Owner: review aw's 14 decisions bulk-accepted with agent calls in amendments (D-426 first) and
+    its 5 G-D3 waivers (CE-251)
+  - Owner: push context-engine (local commits incl. 6c7a373's kit README change) on your go
+  - Still open: decision_index in intervals and zanzibar (their own sessions), DEC-347 review,
+    CE-237 questions
+- **start head:** e8117939797043d59996d5b4eaab9cdaa2febed5
+
+---
+
 ## 2026-11-19c · kind: close
 
 - **continues:** 2026-11-19b
