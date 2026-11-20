@@ -2,15 +2,15 @@
 type: Task
 id: CE-249
 title: Kit README § 4 fixes from the adhoc 0.6 rehearsal
-brief: items 1 and 4 before audio-workspace's upgrade
-pri: NOW
+brief: 'Items 1, 4 done (6c7a373); 2, 3, 5, 6 and Log gaps (a)-(d) left; none blocks a live upgrade: do before the next round'
+pri: LATER
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-11-19a
 created: 2026-11-19
-moved: 2026-11-19b
-updated: 2026-11-19b
+moved: 2026-11-20d
+updated: 2026-11-20d
 ---
 
 Kit README § 4 fixes from the adhoc 0.6 rehearsal (CE-241)
@@ -32,3 +32,4 @@ Before audio-workspace's upgrade, at least 1 and 4.
 
 - 2026-11-19b (claude-code/claude-opus-5-5): Items 1 and 4 done in 6c7a373 (kit README § 4: step 1 finds live engine processes before the rename and drops the false 'rename fails' claim; step 2 states one route rule, optional for a route that only points readers at a path another route holds, and Steps by pin points back at it; 319971a item says one waiver per text). Gate green (2205 passed). Items 2, 3, 5, 6 remain.
 - 2026-11-19b (claude-code/claude-opus-5-5): audio-workspace's upgrade (2026-11-19, .scratch/ce241-audio/log.md, verify.md) confirmed items 3 (orient cuts the 19b close's owed lines at a 33-line banner), 4, 5 (a 2nd copy of the ref sat in the banner) and 6; items 1 and 2 did not arise. New gaps: (a) manual-mode record waive step 1 says waive only text no amendment could correct, while RELEASE-NOTES 319971a says waive a citation of a section the target lacks; make them agree. (b) the G-W6 hazard note names only 15b, but the newest close 19a also failed the kit default. (c) section 4 has no step to sweep repo prose made stale by the upgrade (bin/README.md and bin/decisionIds.mjs said the engine generates the decision index; HANDOFF.md's kit intro). (d) F31 in docs/evidence/engine-feedback-2026-11-17.md wrongly calls D-284 section 2/3 mis-citations (CE-250).
+- 2026-11-20d (claude-code/claude-opus-5-5): rerank: items 1, 4 done in 6c7a373 and both upgrades are past; the rest blocks no upgrade and moves no milestone exit criterion (G-6)

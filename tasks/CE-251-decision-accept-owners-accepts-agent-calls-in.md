@@ -2,7 +2,7 @@
 type: Task
 id: CE-251
 title: decision accept --owners accepts agent calls in an owner decision's amendments
-brief: 14 in audio-workspace now read ACCEPTED unreviewed; check adhoc's 27 too
+brief: adhoc checked (2-4 of 27); decide if --owners skips or lists records with agent calls in amendments, then fix both repos
 pri: NEXT
 state: open
 deps: []
@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-19b
 created: 2026-11-19
 moved: 2026-11-19b
-updated: 2026-11-19b
+updated: 2026-11-20d
 ---
 
 `decision accept --owners` accepts agent calls held in an owner decision's amendments
@@ -25,3 +25,5 @@ Decide: should `--owners` skip (or list) records whose amendments carry a non-ow
 - DEC-347; the `decision accept` op; FRAMEWORK §6.5
 
 ## Log
+
+- 2026-11-20d (claude-code/claude-opus-5-5): adhoc checked (2026-11-20d, read-only, .scratch/ce251-adhoc/report.md): 27 accepted by one --owners op (adhoc 06ca306, AD-113); 23 have no amendments; agent calls in amendments: DEC-76 (seed re-allocation, fable 2026-10-16a), DEC-80 (KILL and seeds SPENT, opus 2026-10-19a); mixed DEC-74 (owner 'Okay to all' plus an agent condition on a deletion in step 4); borderline DEC-69 (implementation note after owner 'lgtm'). accepted_by on all 27 is the agent, not the owner.

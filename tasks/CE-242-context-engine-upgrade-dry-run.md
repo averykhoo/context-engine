@@ -2,7 +2,7 @@
 type: Task
 id: CE-242
 title: context-engine upgrade --dry-run
-brief: specify from CE-241's field evidence; promote to NEXT once CE-241 closes; writes nothing
+brief: Specify from CE-241's two upgrades, then build; read-only; promote when the 0.7 contract bump is planned
 pri: LATER
 state: open
 deps: [CE-241]
@@ -10,7 +10,7 @@ goals: [G-6, G-3]
 source: session 2026-11-17b
 created: 2026-11-17
 moved: 2026-11-17b
-updated: 2026-11-17b
+updated: 2026-11-20d
 ---
 
 context-engine upgrade --dry-run: what an upgrade from the pinned ref will ask, before it is done.

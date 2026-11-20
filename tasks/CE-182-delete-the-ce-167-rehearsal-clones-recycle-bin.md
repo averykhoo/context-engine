@@ -9,7 +9,8 @@ goals: [G-6]
 source: session 2026-11-04a
 created: 2026-11-04
 moved: 2026-11-04a
-updated: 2026-11-16a
+updated: 2026-11-20d
+brief: 'DLL half done (DEC-346); check .dll-trash is gone; zanzibar backup: keep ce167_import.py, transcribe salvage, delete'
 ---
 
 Delete the CE-167 rehearsal clones (Recycle Bin over its cap) and, later, the zanzibar backup.

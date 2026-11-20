@@ -3,13 +3,13 @@ type: Task
 id: CE-28
 title: Cross-repo owner-question index generated at session start (FRAMEWORK §5.6)
 brief: Generated and disposable, outside the repos; each repo's board stays the source of truth
-pri: LATER
+pri: NEXT
 state: open
 deps: [CE-15]
 source: session 2026-10-12b
 created: 2026-10-12
-moved: 2026-11-06c
-updated: 2026-11-06c
+moved: 2026-11-20d
+updated: 2026-11-20d
 goals: [G-6, G-1]
 ---
 
@@ -18,3 +18,4 @@ Filed by CE-16 from the coverage map (docs/evidence/framework-coverage-2026-10-1
 ## Log
 
 - 2026-11-06c (claude-code/claude-opus-5-5): Moved SOMEDAY->LATER (DEC-162): three repos run the framework and the owner's question queue is invisible across them; the CE-15 dep stays.
+- 2026-11-20d (claude-code/claude-opus-5-5): rerank: the cross-repo question index is all that is unbuilt of §5.6 (milestone exit criterion 1, G-7)
