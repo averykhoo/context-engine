@@ -20,3 +20,11 @@ Labels beyond the owner's list are agent calls: P2 READ with its liveness clause
 The builder changed one line of the planner's draft: P21's record now says the owner "asked whether it 'deserves a different point', and approved P21", since the owner's words were a question.
 
 Derived from: DEC-348
+
+## Amendments
+
+- **2026-11-25a (claude-code/claude-opus-5-5):** Verifier round 1 (CE-254) corrections, PROVISIONAL like the call.
+
+  (1) §0.2's "Not too simple" now reads "Nearly every component is here because something went wrong without it, or nearly did, and most of those failures are on record; the rest are argued, or taken from prior art, and say so", not the text quoted above, which still said every component had a failure or near miss. The owner said "just about everything" and, of P3, "not that I remember" (DEC-348), and the why-file labels P17 and P18 IMPORTED and P21 REASONED with no incident.
+
+  (2) The Why above overstates what the owner settled. In DEC-348's last two amendments the owner called P3, P12's no-stash clause, P14 and P15 reasoned; of P16 he gave a recollection, not a label; P17 and P18 he did not mention. P16 REASONED and P17 and P18 IMPORTED are agent calls from the census (docs/evidence/principles-origins-census-2026-11-26.md), alongside the agent calls the Why's last paragraph lists.
