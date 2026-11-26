@@ -7,10 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-26b · kind: open
+## 2026-11-26b · kind: close
 
-- **opened:** 2026-11-26T22:18:03+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-26a
+- **rows:** CE-258 (closed); CE-259 (new, LATER); CE-260 (new, LATER)
+- **receipts:**
+  - guards: lint: clean; gate readers 691 passed
+  - read: orient; CE-258 task; the measurer's and verifier's reports
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - CE-258 (cf4e5e8): measured an agent's ~83k start with claude -p (2026-11-26): the bridge's
+    inline tools (claude-code-remote + Artifact) ~43-54k; deferred MCP ~5k (context-engine 1.4k,
+    connectors 3.6k); instruction files ~15k; a sonnet verifier re-ran two configs within 0.13% and
+    PASSED
+  - Trap found: a --tools allowlist without ToolSearch inlines every MCP schema (+67k)
+  - Filed (agent calls): CE-259 role agent types with tool allowlists (est. 82k -> 20-30k per
+    start); CE-260 the orient hook fails in a plain CLI launch (PowerShell needs &)
+- **Still owed:**
+  - owner: go-ahead and role design for CE-259; the 3rd point (narrow re-verification, integration
+    tests always rerun) still unconfirmed
+  - owner: push (ahead of origin/main), and whether to delete grep.exe.stackdump
 - **start head:** a02bb2eee1bf45e0031b7aea6013628e72335256
 
 ---
