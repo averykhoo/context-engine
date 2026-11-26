@@ -10,7 +10,7 @@ goals: [G-1]
 source: session 2026-11-26c
 created: 2026-11-26
 moved: 2026-11-26c
-updated: 2026-11-26c
+updated: 2026-11-27a
 ---
 
 Ship the `worker` agent type with the engine, through its Claude Code plugin, and make every subagent at every depth start as it (owner, DEC-358: "It needs to be used for sub sub agents recursively too", "Let's ship it with the engine yes, and make it a rule or tool call to start the subagent, whichever is easier or costs fewer tokens in the long run").
@@ -41,3 +41,6 @@ The session's proposal (an agent's call, PROVISIONAL): a hook, not a rule, becau
 ## Log
 
 - 2026-11-26c (claude-code/claude-opus-5-5): Spike 2026-11-26 (claude -p, CLI 2.1.304, sonnet; log .scratch/ce-261/spike.md, to be moved into docs/evidence by the build): a PreToolUse hook (matcher Agent|Task) returning updatedInput with no permissionDecision rewrites subagent_type and the child runs as it; it fires for a subagent's own Agent call (stdin carries agent_id, agent_type), so the grandchild is a worker too (spawnDepth 2); a plugin agent is listed as <plugin>:worker and a bare 'worker' fails; a plugin agent's disallowedTools works; Workflow exists in -p, its hook sees tool_input.script and can deny, and hooks fire inside workflow agents; a silent or allowing hook added 0 tokens (33,752 both). Traps: updatedInput replaces the whole input (copy every field); agent() has a prompt-only form; scriptPath/name/resumeFromRunId carry no script; a hook 'allow' skips permission checks, so send updatedInput without a decision and only ever deny on Workflow.
+- 2026-11-27a (claude-code/claude-opus-5-5): df47598: CE-261: spike findings on the hooks
+- 2026-11-27a (claude-code/claude-opus-5-5): 380cf23: CE-261: the plugin ships the worker type, and a PreToolUse hook starts every default subagent as it
+- 2026-11-27a (claude-code/claude-opus-5-5): L2 2026-11-27a: 'claude --plugin-dir ... rc' does NOT load the plugin into Remote Control sessions: rc spawns each session as its own 'claude --print --sdk-url ...' worker and does not pass --plugin-dir on (a general-purpose probe and its child both ran general-purpose with the 34 remote tools). Installed instead at local scope ('claude plugin marketplace add <repo> --scope local', 'claude plugin install context-engine@context-engine --scope local'; read from the working tree's plugin/). A headless claude -p in this repo then ran a general-purpose Agent call as context-engine:worker (session e8cbc323, meta agentType context-engine:worker), through the git launcher on Windows. The Remote Control trial needs rc restarted so its worker reads the setting.

@@ -10,7 +10,7 @@ goals: [G-1, G-7]
 source: session 2026-11-26c
 created: 2026-11-26
 moved: 2026-11-26c
-updated: 2026-11-26c
+updated: 2026-11-27a
 ---
 
 Name the default subagent type in the kit contract at the next contract version bump (CE-261).
@@ -34,3 +34,5 @@ Do it with CE-207, CE-228 and CE-229.
 - src/context_engine/kit/README.md (§ Claude Code plugin)
 
 ## Log
+
+- 2026-11-27a (claude-code/claude-opus-5-5): 324ce70: CE-262: filed; name the default subagent type in the kit contract at its next version (DEC-310)
