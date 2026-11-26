@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-256
+title: 'Article ideas: "how I vibe code", for the team (context engineering)'
+brief: Ideas doc only; every anecdote cites its source
+pri: LATER
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-11-25a
+created: 2026-11-26
+moved: 2026-11-25a
+updated: 2026-11-25a
+---
+
+Track ideas for the owner's article "how I vibe code", which teaches the team context engineering (not this repo or harness).
+
+The ideas live in `docs/evidence/article-how-i-vibe-code-2026-11-26.md` (ACTIVE-PLAN while this task is open): framing and storyline, include/exclude, one section per topic the owner raised, an anecdote bank with sources, open questions. Add new ideas there as they come up; freeze the doc when the article is written.
+
+## Traps
+
+- Every anecdote cites its source; check the quote against the source before it goes into the article (several are in other repos: zanzibar, audio-workspace).
+- Measured numbers carry their date; the cost figures date quickly.
+
+## Read first
+
+- `docs/evidence/article-how-i-vibe-code-2026-11-26.md`
+
+## Log
