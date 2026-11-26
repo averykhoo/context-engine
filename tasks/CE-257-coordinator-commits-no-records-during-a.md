@@ -1,0 +1,33 @@
+---
+type: Task
+id: CE-257
+title: Coordinator commits no records during a workflow; the commit step writes the message from the final diff after PASS
+pri: LATER
+state: open
+deps: []
+goals: [G-1]
+source: session 2026-11-26a
+created: 2026-11-26
+moved: 2026-11-26a
+updated: 2026-11-26a
+---
+
+Stop the coordinator's bookkeeping from failing verifier rounds (owner, DEC-356: "Okay to the 2nd point").
+
+In run wf_d9db9b98-34e (session 2026-11-25a), CE-253's three FAIL rounds were all bookkeeping, not the work: a lint-red task file the coordinator had committed (round 1); a false clause in the pre-written commit message (round 2); the message and path list made stale by a record commit the coordinator made mid-run (6c443df), with a loose op line that would have pulled CE-255 into the commit (round 3). About 28M of the run's 127M cached re-reads (measured 2026-11-26). Two rules, written into `docs/runbooks/fan-out.md` (both copies) and the coordinator's workflow scripts:
+
+1. While a workflow is running, the coordinator commits no records; owner words and record writes wait for the run to end, or go to their own commit after its last commit step.
+2. The commit message and path list are written from the final diff after the verifier's PASS, by the commit step, not by the builder before verification; the verifier checks the work, not a draft message.
+
+## Traps
+
+- `context-engine commit` takes this session's uncommitted op lines: a record written during the run still rides on the task's commit unless it is committed first. Rule 1 must say what happens to owner words that arrive mid-run (they are recorded at once, procedures § Intake; only their commit waits, or goes in its own commit before the task's).
+- The runbook copies are byte-equal with the kit's; a change to the kit's runbook text is a kit change (DEC-310).
+- Never pass gitignored `.scratch` paths to the commit step (the 2025a script did).
+
+## Read first
+
+- `docs/runbooks/fan-out.md` § Build rounds
+- `docs/decisions/DEC-356-*.md`
+
+## Log
