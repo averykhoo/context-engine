@@ -7,10 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-26a · kind: open
+## 2026-11-26a · kind: close
 
-- **opened:** 2026-11-26T21:49:29+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-25a
+- **rows:** DEC-356 (new, owner); CE-257 (new, LATER)
+- **receipts:**
+  - guards: lint: clean; gate readers 688 passed
+  - read: orient; workflow transcripts of wf_d9db9b98-34e; docs/runbooks/fan-out.md; docs/charter.md
+    goals
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Workflow cost (run wf_d9db9b98-34e, measured 2026-11-26): 891 calls, 127M cached re-reads, 4.0M
+    cache writes, 185k out; the ~83k fixed start of every agent is ~58% of re-reads; verify+fix
+    rounds 67%
+  - DEC-356: owner approved no record commits during a workflow and the commit message written after
+    PASS; filed as CE-257 (LATER, G-1, an agent call: NEXT is full)
+  - Owner asked what each agent's startup context should hold; answered in chat, no change made
+- **Still owed:**
+  - owner: whether to measure and prune the ~83k startup context (proposal in chat)
+  - owner: push (ahead of origin/main), and whether to delete grep.exe.stackdump
 - **start head:** 3714fde805df9b16517a910accd3e4ea5597f05e
 
 ---
