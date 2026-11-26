@@ -33,3 +33,4 @@ In run wf_d9db9b98-34e (session 2026-11-25a), CE-253's three FAIL rounds were al
 ## Log
 
 - 2026-11-26c (claude-code/claude-opus-5-5): DEC-357: owner confirmed the 3rd point, which this task now carries as rule 3: from round 2 a verifier re-checks only the fix and re-runs only the tests it affects plus an always-run set (the integration tests, run on any code change); the whole gate runs once, on the final tree.
+- 2026-11-26c (claude-code/claude-opus-5-5): 2026-11-26c: the trap struck three times in one session: context-engine commit took every uncommitted op line under the session key, so a builder's criterion.new lines rode on the coordinator's record commit (8fd2d22: AC-213 with DEC-358; 324ce70: AC-214..216 with CE-262). A workflow's agents write under the coordinator's session key, so rule 1 must cover the commit step's op lines too, or commit should take only the op lines naming a path it carries.
