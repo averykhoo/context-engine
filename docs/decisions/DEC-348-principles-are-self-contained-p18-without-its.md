@@ -80,3 +80,11 @@ Also I know this wasn't something I asked for before but it would probably be go
 - **2026-11-25a (claude-code/claude-opus-5-5):** Owner, 2026-11-26 (session 2026-11-25a), after the session recommended keeping P12's no-stash clause as REASONED (git stash takes every uncommitted change in the shared tree and the stash list is shared by every session in the checkout) and asked whether to file the owner's idea of reading P2's liveness from git history as a LATER task:
 
   "Okay we'll keep the never stash rule and look into the redesign of p2 later"
+
+- **2026-11-25a (claude-code/claude-opus-5-5):** Owner, 2026-11-25 (session 2026-11-25a), words given in chat between the decision's first text and its first amendment, recorded late (the CE-254 close found them unrecorded):
+
+  While the session was filing the first tasks: "Hmm wait can you give your opinions first, or fables opinions"
+
+  After the session's opinions on P17, P18, sabotage as a principle and motivating stories: "Maybe the reasoning / story can go in a separate file, that the principles link to? Kind of like dogfooding the framework into itself?"
+
+  After the session endorsed the separate file (one section per principle, a link from each principle, a route, a guard, one inline "because" clause) and asked whether to get fable's opinion or go ahead: "And yes let's get fables opinion on what to do and how"
