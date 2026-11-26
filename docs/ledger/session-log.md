@@ -7,10 +7,31 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-27a · kind: open
+## 2026-11-27a · kind: close
 
-- **opened:** 2026-11-27T07:11:36+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-26c
+- **rows:** CE-261 (closed); INV-266 (filed)
+- **receipts:**
+  - guards: gate readers 696 passed; lint clean
+  - read: orient; CE-261; docs/evidence/worker-hooks-spike-2026-11-26.md
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - CE-261 L2 passed in a live Remote Control session (ff859d6, closed dc384a8): with the plugin
+    installed, default subagents run as context-engine:worker at depths 1 and 2
+  - Measured 2026-11-27: first call 44.1k (depth 1) and 43.9k (depth 2) against 83.1k without the
+    plugin, about 47% less; a typed workflow agent() 42.5k
+  - An untyped workflow agent() is refused by the hook with the remedy, before any agent starts
+  - Found: claude --plugin-dir does not reach rc sessions (each is its own --print worker); the
+    plugin is installed at local scope through the CLI instead
+  - Owner's call: keep the plugin on here (then drop the duplicate orient hook in
+    settings.local.json and the local-scope MCP server) or uninstall it (DEC-359 D6 said not to
+    enable it here)
+  - Owner's call: push 13 commits since 62299bb (gate green; linux_gate and a CI watcher before it);
+    review DEC-359; CE-262 contract bump to 0.7; ASK-39, 40, 41 still open
+  - Residual INV-266: the committed-settings install route is untested under Remote Control
+- **Still owed:**
+  - nothing
 - **start head:** 439430b2c1087786ee99b9c189d86c482d2316b3
 
 ---
