@@ -3,13 +3,15 @@ type: Task
 id: CE-258
 title: Measure what fills an agent's 83k starting context, by configuration (claude -p in a subprocess)
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-11-26b
 created: 2026-11-26
 moved: 2026-11-26b
 updated: 2026-11-26b
+status: deprecated
+closed: 2026-11-26b
 ---
 
 Measure what fills an agent's ~83k-token starting context, by configuration, so the trim (DEC-356's first point) is designed from numbers.
@@ -30,3 +32,5 @@ Run wf_d9db9b98-34e (session 2026-11-25a): every agent's first call was 83-85k t
 - `docs/evidence/us23-planner-and-cost-2026-11-08.md` (the 60k baseline of 2026-11-08)
 
 ## Log
+
+- 2026-11-26b (claude-code/claude-opus-5-5): closed: measured in cf4e5e8 (docs/evidence/agent-startup-context-2026-11-26.md); independent sonnet verifier PASS, its 3 wording fixes applied; follow-ups CE-259, CE-260
