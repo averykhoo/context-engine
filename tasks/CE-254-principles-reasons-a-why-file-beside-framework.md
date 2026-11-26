@@ -4,13 +4,15 @@ id: CE-254
 title: "Principles' reasons: a why-file beside FRAMEWORK.md, a because-line per principle, and a test that keeps them in step (DEC-348)"
 brief: 'Never invent a story: every cite verified first-hand; no record means REASONED'
 pri: LATER
-state: open
+state: closed
 deps: [CE-253]
 goals: [G-7]
 source: session 2026-11-25a
 created: 2026-11-26
 moved: 2026-11-25a
 updated: 2026-11-25a
+status: deprecated
+closed: 2026-11-25a
 ---
 
 Every principle P1-P21 gets a motivating story in a why-file beside FRAMEWORK.md, linked from each principle, with a test that keeps them in step (DEC-348).
@@ -44,3 +46,5 @@ Owner, DEC-348: "it would probably be good if all principles had motivating stor
 ## Log
 
 - 2026-11-25a (claude-code/claude-opus-5-5): From CE-253 (DEC-350): P17's five regulation bullets and its 'Adapted from ... Regulations 2015. What it takes from them...' sentence, and P18's BCA 'Adapted from' sentence, are still in FRAMEWORK §1: move P17's bullets into principles-why.md § P17 in the commit that creates the file, so no commit loses them, and point P18's Use line ('re-derive the intent from P17 and P18') at the why-file. P20 already carries its because-sentence ('a check that has never gone red is not a check; it is a comment that costs CI time'): give it the link only. Its source is zanzibar docs/sabotage-procedure.md, 2026-07-29 (cite by repo, path, date; verify first-hand). Keep tests/test_principles.py's P17 ladder and P18 tests green through the move.
+- 2026-11-25a (claude-code/claude-sonnet-5-5): closed: principles' reasons shipped in 6e0a786: why-file, because-lines, cite test; DEC-353..355 PROVISIONAL behind ASK-43
+  residual risk: none
