@@ -9,7 +9,7 @@ goals: [G-1]
 source: session 2026-11-26a
 created: 2026-11-26
 moved: 2026-11-26a
-updated: 2026-11-26a
+updated: 2026-11-26c
 ---
 
 Stop the coordinator's bookkeeping from failing verifier rounds (owner, DEC-356: "Okay to the 2nd point").
@@ -31,3 +31,5 @@ In run wf_d9db9b98-34e (session 2026-11-25a), CE-253's three FAIL rounds were al
 - `docs/decisions/DEC-356-*.md`
 
 ## Log
+
+- 2026-11-26c (claude-code/claude-opus-5-5): DEC-357: owner confirmed the 3rd point, which this task now carries as rule 3: from round 2 a verifier re-checks only the fix and re-runs only the tests it affects plus an always-run set (the integration tests, run on any code change); the whole gate runs once, on the final tree.
