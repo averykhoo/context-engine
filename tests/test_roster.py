@@ -115,3 +115,26 @@ def test_this_repos_housekeeping_agent_names_only_hk_tools():
         m = re.fullmatch(r"mcp__context-engine__(hk_\w+)", t)
         assert m and m.group(1) in ops.OPS, (t, sorted(o for o in ops.OPS if o.startswith("hk_")))
     assert "mcp__context-engine__hk_comment" in tools, tools
+
+
+WORKER = REPO / ".claude" / "agents" / "worker.md"
+
+
+@pytest.mark.criterion("AC-213")
+def test_this_repos_worker_agent_leaves_out_only_the_remote_control_bridges_tools():
+    """This repo's default subagent type (CE-259, DEC-357) leaves out the Remote Control bridge's
+    tools, which only the top level uses: its frontmatter has no `tools` (that would make it an
+    allowlist), no `model` (it inherits) and no `mcpServers`, and its `disallowedTools` is exactly
+    the bridge's five. The kit ships no such file (DEC-97, DEC-306)."""
+    from ruamel.yaml import YAML
+
+    text = WORKER.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert text.startswith("---\n"), text[:40]
+    front = YAML(typ="safe").load(text[4 : text.index("\n---\n", 4)])
+    assert set(front) == {"name", "description", "disallowedTools"}, sorted(front)
+    assert front["name"] == "worker", front
+    raw = front["disallowedTools"]
+    denied = [t.strip() for t in (raw.split(",") if isinstance(raw, str) else raw or []) if str(t).strip()]
+    assert sorted(denied) == sorted(
+        ["mcp__claude-code-remote", "Artifact", "ArtifactComments", "ArtifactData", "SendUserFile"]
+    ), denied

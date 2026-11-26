@@ -1,0 +1,39 @@
+---
+type: Task
+id: CE-261
+title: Ship the worker agent type in the engine's plugin, with hooks that start every subagent at every depth as it
+brief: a hook over a rule (no tokens, can't be forgotten); test in a real bridge session after the owner restarts
+pri: LATER
+state: open
+deps: [CE-259]
+goals: [G-1]
+source: session 2026-11-26c
+created: 2026-11-26
+moved: 2026-11-26c
+updated: 2026-11-26c
+---
+
+Ship the `worker` agent type with the engine, through its Claude Code plugin, and make every subagent at every depth start as it (owner, DEC-358: "It needs to be used for sub sub agents recursively too", "Let's ship it with the engine yes, and make it a rule or tool call to start the subagent, whichever is easier or costs fewer tokens in the long run").
+
+Measured 2026-11-26 in a Remote Control session (CE-259's log): a subagent's tools come from its own type, not its parent's. A `worker` started a `general-purpose` child at 79,793 first-call tokens with all 34 `mcp__claude-code-remote__*` tools and Artifact; a `worker` child started at 39,734 with none. A Workflow `agent()` with `agentType: 'worker'` started at 39,537, against 80,978 with none. Workflow agents have no Agent tool, so nesting comes only through the Agent tool.
+
+The session's proposal (an agent's call, PROVISIONAL): a hook, not a rule, because a hook costs no tokens and cannot be forgotten.
+
+1. `plugin/agents/worker.md`: the type, from this repo's `.claude/agents/worker.md` (AC-213).
+2. A `PreToolUse` hook on the Agent tool that rewrites `subagent_type` to the plugin's worker when it is `general-purpose`, `claude` or absent, and passes any other type through (`Explore`, `housekeeper`, a repo's own). Hooks fire for a subagent's own tool calls, which makes it recursive.
+3. A `PreToolUse` hook on `Workflow` that refuses a script with an `agent()` call naming no `agentType`, with the remedy in its message. Rewriting the script is too fragile.
+4. One line in the kit's contract naming the type, for a harness or session without the plugin.
+
+## Traps
+
+- Untested: whether a `PreToolUse` hook may change the Agent tool's input (`updatedInput`), or only allow or deny it; whether it fires inside subagents and inside a workflow's agents; what name a plugin agent type gets (it may be prefixed, `context-engine:worker`); whether a plugin agent may carry `disallowedTools`. Test each in a real Remote Control session: the owner restarts Claude Code to load the plugin (owner, DEC-358: "I can restart this Claude cli when you're ready to test things").
+- A custom type's body replaces Claude Code's default subagent prompt. Keep it short; the CLAUDE.md files still load.
+- The kit and plugin ship to every adopter's repos: the bridge's tool names do not exist where there is no Remote Control, and naming them must stay harmless there.
+- Then drop this repo's `.claude/agents/worker.md` and AC-213's test for the plugin's copy, or keep them pinned to it: never two copies that can drift.
+- The CLAUDE.md rule was tried in 2026-11-26c and dropped: CLAUDE.md is at its G-D1 cap (140 lines, 10,000 bytes), a cap that keeps every agent's start small (diff kept at `.scratch/ce-259/dropped-claude-md-rule.diff`).
+
+## Read first
+
+- `docs/evidence/agent-startup-context-2026-11-26.md`, CE-259's log
+- `plugin/hooks/hooks.json`, `tests/test_plugin.py`, FRAMEWORK §11.2
+- `docs/decisions/DEC-358-*.md`, DEC-97, DEC-306 (the kit ships no agent types today: this reverses that for the plugin)
