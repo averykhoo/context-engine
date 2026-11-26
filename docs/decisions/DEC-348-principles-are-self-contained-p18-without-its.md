@@ -76,3 +76,7 @@ Also I know this wasn't something I asked for before but it would probably be go
   P9 I had to repeat stories or ideas in the last before we introduced this, so there were certainly motivating incidents, I just can't remember what they were about
 
   It's likely true that many failures were not recorded, but as far as I recall just about everything has a motivating incident or near miss"
+
+- **2026-11-25a (claude-code/claude-opus-5-5):** Owner, 2026-11-26 (session 2026-11-25a), after the session recommended keeping P12's no-stash clause as REASONED (git stash takes every uncommitted change in the shared tree and the stash list is shared by every session in the checkout) and asked whether to file the owner's idea of reading P2's liveness from git history as a LATER task:
+
+  "Okay we'll keep the never stash rule and look into the redesign of p2 later"
