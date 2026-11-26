@@ -7,10 +7,10 @@ A board item above the threshold carries ``review: [<trigger>, ...]`` (the trigg
     - eliminated: <risk>
     - reduced: <risk> | rung: <rung> | control: <guard or rule>
     - residual: <risk> | rung: <rung> | why: <why not eliminated> | control: <guard or rule>
-    F: <forecast maintenance>
-    A: <access for maintenance>
+    F: <forecast the upkeep>
+    A: <as simple as possible>
     M: <minimise interventions>
-    E: <enable simple maintenance>
+    E: <enable through standard components>
 
 ``task promote <id> NOW`` refuses while :func:`problems` finds anything, and ``task close``
 appends every ``residual:`` line to the register: one markdown file of ``## <prefix>-n: <risk>``
@@ -48,10 +48,10 @@ TEMPLATE = """affects: <who can be hurt: the building session, the next session,
 - eliminated: <a risk the design cannot produce>
 - reduced: <risk> | rung: <reduce|collective> | control: <the refusal, guard or rule, by name>
 - residual: <risk> | rung: <reduce|collective|individual> | why: <why it was not eliminated> | control: <the guard or rule, by name>
-F: <what will need doing to it later, by whom, how often, and what makes it stale>
-A: <how it is read and fixed without the engine>
+F: <what will need doing to it later (an upgrade, adoption, a migration, a rollback), by whom, how often, and what makes it stale>
+A: <how it stays as simple as possible: the fewest steps, one command, a by-hand path short enough to follow>
 M: <which forms keep it from drifting>
-E: <what it reuses: one name, one format, one runbook section>"""
+E: <which standard components it reuses: one engine, one record format, one name per operation, one runbook section>"""
 PREFIX = "RISK"  # a new register's id prefix: the standard one (config.py::STANDARD_PREFIXES, pinned equal by a test)
 
 

@@ -15,6 +15,14 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **The principles gain P20 and P21, and P18 spells out F.A.M.E.** P20: no check is believed
+  until it has caught a regression, real or injected; it widens P7's sabotage rule from guards to
+  every test, refusal, hook, CI watcher and verifier's claim, and the sabotage runbook cites it.
+  P21: design for extension, add without editing the core. P17 is reworded for software; P18
+  now reads Forecast the upkeep (day-2 operations included), As simple as possible, Minimise
+  interventions, Enable through standard components, and a design review still answers it as
+  its `F:`, `A:`, `M:` and `E:` lines; the review template's F, A and E placeholders follow. No
+  principle is renumbered. FRAMEWORK §1, §5.2; DEC-348, CE-253. No upgrade step.
 - **Every upgrade step names the commit it is needed from.** Each step opens
   `**Upgrade (at <sha>):**`; a pin that contains the commit is past it, so a repo moving its pin
   reads the steps its pin lacks, whatever the section's date. The kit README § 4 lists the steps by pin, with the

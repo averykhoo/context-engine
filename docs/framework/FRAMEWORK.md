@@ -56,7 +56,7 @@ clean close, pause) are engine operations, and every one has a by-hand fallback 
 | § | Section | What it covers |
 |---|---|---|
 | 0 | What this framework is for | Who does what (owner intent, agents the rest), the four jobs, and the stance: plain files, records through a tool, mechanical refusal over warnings |
-| 1 | Principles | P1 to P19: one home per statement, change modes, stable ids, provenance, caps, guards that have been seen to fail, owner attention, concurrency, design for a context-free agent, fallbacks, design for safety and maintainability, a green gate as the whole release decision |
+| 1 | Principles | P1 to P21: one home per statement, change modes, stable ids, provenance, caps, a guard for every rule that matters, owner attention, concurrency, design for a context-free agent, fallbacks, design for safety and maintainability, a green gate as the whole release decision, no check believed until it has caught a regression, design for extension |
 | 2 | The components at a glance | The components by layer, how each changes and who writes it; terms; which separations are load-bearing |
 | 3 | The intent layer and the correctness chain | Charter, stories, criteria (including research repos), the chain from goal to test and its guards, the deviation register |
 | 4 | Drift: kinds and guards | Each way records drift from reality, and the guard (or the absence of one) for it |
@@ -92,7 +92,7 @@ Four jobs:
 1. **Make intent durable.** The owner's words survive sessions, context resets, concurrent
    sessions and model changes: verbatim, attributed to the owner, and dated.
 2. **Make correctness checkable.** Every piece of intent traces to something executable that
-   has been shown to fail when the behaviour breaks.
+   has been seen to go red when the behaviour breaks (P20).
 3. **Make continuity cheap.** A cold session, even a new model with no memory, can orient in
    minutes from a single query, resume mid-flight, and leave the repo easier for the next session
    to orient in. This is
@@ -202,14 +202,14 @@ component a way out.**
   single-file decision log, an uncapped contract.
 
 **P7. Every tracked text component has a schema and a cap; every rule that matters has a guard;
-every guard has been shown to fail.**
+every guard has caught a regression, real or injected (P20 widens this to every check).**
 - **Every component needs room, and checks on what is inside it:**
   - **room:** a schema, a cap, and a way out (archive or promotion), so it never has to bloat;
   - **a write-time check:** the engine refuses a bad write when it is made, and names the
     remedy;
   - **a check on the stored files:** a lint in the gate. Both are needed, because humans and hand edits
     bypass the tool (§6.10).
-- Sabotage what a guard protects and watch it go red before believing it.
+- Sabotage what a guard protects and watch it go red before believing it (P20).
 - Guard the guards:
   - **floors are raw totals with zero headroom, plus an automatic ratchet**, so deleting a
     corpus cannot lint clean;
@@ -307,10 +307,10 @@ continuity plan for a system it normally runs by machine.
 - A refusal with a sensible remedy is not a failure of the process (§8.0); the fallback is for
   an error, or for a refusal the process should not have made.
 
-**P17. Design for safety: foresee whom a design can hurt, and remove the risk before relying on
-anyone to avoid it.** Adapted from Singapore's Workplace Safety and Health (Design for Safety)
-Regulations 2015. What it takes from them, so the intent can be re-derived if a process here
-breaks:
+**P17. Design for safety: foresee whom a change can hurt, and remove the harm by design rather
+than by asking anyone to remember a rule.** Adapted from Singapore's Workplace Safety and Health
+(Design for Safety) Regulations 2015. What it takes from them, so the intent can be re-derived if
+a process here breaks:
 - eliminate every foreseeable design risk, as far as reasonably practicable;
 - reduce a risk that cannot be eliminated as low as reasonably practicable, **at its source**,
   with **collective protection before individual**;
@@ -344,26 +344,31 @@ breaks:
 - **Where it happens:** the design review of a task (§5.2) and a project's architectural design
   stage (§10). The review has a threshold (§5.2), so small work needs no design review (P8).
 
-**P18. Design for maintainability: F.A.M.E.** Adapted from the Singapore Building and
-Construction Authority's Design for Maintainability, which builds maintenance experience into
-design so that maintenance is easy, safe and economical over the whole life of the work:
-- **F, Forecast maintenance:** for each new component, say what will need doing to it later,
-  who does it (a session, housekeeping, the owner), how often, and what makes it stale; make the
-  provision now (a housekeeping operation, a guard, a `stale_after`).
-- **A, Access for maintenance:** every record is readable and fixable without the engine
-  (§6.10), and every process has a fallback done by hand (P16). Nothing is reachable only
-  through a server, a cache or a model.
-- **M, Minimise maintenance interventions:** choose the forms that do not drift: one home per
-  statement (P1), derived numbers generated (P5), schemas and write-time refusals (P7), owner
-  words append-only with a hash (§3).
-- **E, Enable simple maintenance:** standard parts: one engine and one record format across
-  every repo (§0.2), one name per operation across library, CLI and MCP, and one runbook section
-  per process.
+**P18. Design for maintainability: build the upkeep in (F.A.M.E.).** Adapted from the Singapore
+Building and Construction Authority's Design for Maintainability, which builds maintenance
+experience into design so that maintenance is easy, safe and economical over the whole life of
+the work. Here maintenance includes day-2 operations: upgrades, adoption into other repos,
+migrations and rollback. For every new component:
+- **F, Forecast the upkeep:** say what will need doing to it later (an upgrade, adoption into
+  another repo, a migration, a rollback, §6.13), who does it (a session, housekeeping, the
+  owner), how often, and what makes it stale; make the provision now (a housekeeping operation,
+  a guard, a `stale_after`, an upgrade step in the release notes, §6.12).
+- **A, As simple as possible:** the fewest steps, one command for an operation, and a by-hand
+  path short enough to follow. That a by-hand path exists at all is P16 and §6.10; this line
+  asks that the path, and the program, stay short.
+- **M, Minimise interventions:** choose the forms that do not drift, so there is less to fix:
+  one home per statement (P1), derived numbers generated (P5), schemas and write-time refusals
+  (P7), owner words append-only with a hash (§3).
+- **E, Enable through standard components:** one engine and one record format across every
+  repo (§0.2), one name per operation across library, CLI and MCP, and one runbook section per
+  process.
 
-**Use:** go through F.A.M.E. and P17 as a checklist at a project's architectural design stage (a new
-repo, §10, or a new engine subsystem) and in a task's design review (§5.2). **When a process
-here breaks or a rule is unclear, re-derive the intent from P17 and P18** and fix the process
-from them, not from the broken process.
+A design review (§5.2) answers them as its `F:`, `A:`, `M:` and `E:` lines, in this order.
+
+**Use:** go through P17 and P18's F, A, M and E as a checklist at a project's architectural
+design stage (a new repo, §10, or a new engine subsystem) and in a task's design review (§5.2).
+**When a process here breaks or a rule is unclear, re-derive the intent from P17 and P18** and
+fix the process from them, not from the broken process.
 
 **P19. A green gate is the whole release decision, so every check that matters runs in it.**
 - A change the gate passes may ship without a human checking it: no playtest, no hand-run smoke
@@ -377,6 +382,37 @@ from them, not from the broken process.
   is not closed by accepting it.
 - The owner's permission to push (§6.8) and their sign-off on criteria (§3.3) are decisions,
   not checks: they stay the owner's (P8), and a green gate does not stand in for them.
+
+**P20. No check is believed until it has caught a regression, real or injected.** A check that
+has never gone red is not a check; it is a comment that costs CI time.
+- **Every kind of check:** a test, a guard, a refusal, a hook, a CI watcher, and a verifier's
+  claim.
+- **Before believing one:** inject exactly the regression it protects against (edit the code it
+  guards, corrupt the fixture, drop the check, or plant the bad input), run it and read the
+  failure, not only the exit code, so that it is red for the right reason; then restore it and
+  see it green again.
+- **Record it beside the work,** in the commit message:
+  `Sabotage: <what was broken> -> <check> red`.
+- **A check that cannot be made to go red is a finding:** fix it or remove it, never keep it as
+  assurance.
+- The framework's word for the practice is *sabotage*. Its procedure and traps (a stale bytecode
+  cache, a shared tree, a guard that passes by finding nothing) are `docs/runbooks/sabotage.md`.
+  G-T5 (mutation per criterion, §8.2) mechanises it, and the runbook stays its fallback (P16).
+
+**P21. Design for extension: add without editing the core.**
+- **A repo extends the framework through config:** a record kind is a schema in `[kinds.*]`
+  (§8.0.1), a component one entry in `[[routes]]`, and what each doc guard reads a list in
+  `[guards]` (§8.0); the engine round-trips frontmatter keys it does not know (§8.0.1).
+- **An adopting repo maps the framework onto its own files** and keeps its paths, ids and check
+  numbers (§0.2, §11.4).
+- **The kit is replaced whole at a pinned version** (§8.0, the upgrade procedure), so a repo's
+  own rules live outside it: in its contract outside the kit block's markers, and in its config.
+- What only the engine can add (a guard, an operation, a change mode) is added once, in the
+  engine, for every repo (§0.2, one versioned implementation), never copied into one repo.
+- **It pulls against P18:** P18's A wants the fewest moving parts, and an extension point is a
+  deliberate one. Where they pull apart, less context per procedure wins over more features (the
+  engine's charter, its fourth rank): a seam is added when a real second use needs it, not ahead
+  of one.
 
 ---
 
@@ -780,7 +816,7 @@ a single revertible cutover commit.
   Sessions keep reading the orientation note for item detail until items carry these sections.
 - **`## Design review`** (P17, P18), required before a task above the threshold is promoted to
   NOW. It names the affected persons; lists each foreseeable risk as *eliminated*, *reduced (how,
-  at which rung of the P17 ladder)* or *residual*; and answers F.A.M.E. in one line each.
+  at which rung of the P17 ladder)* or *residual*; and answers P18's F, A, M and E in one line each.
   **Threshold:** the task adds a record kind, a guard, an operation that writes or commits, a git
   operation that can lose work, a long-lived process, or anything shipped to other repos. Other
   tasks skip it (P8).
@@ -1721,7 +1757,7 @@ the op log instead); *Writes* is what it may change beyond that file.
 | coordinator | the top-level session itself, for every request (above) | the session's | owner words verbatim (§6.2), trivial bookkeeping, and what a verified report carries | progress, blockers and delays, then the digest (§5.6) |
 | task owner | one agent per task, through a workflow | most | its task's files, under disjoint ownership | its commits, its own calls (PROVISIONAL, P8) and what is left |
 | planner | one agent per task above the size floor, before any builder; it reads the code | most | nothing | the design: the behaviour, the rejected options, the edge cases as test inputs, and its calls (PROVISIONAL, P8) |
-| builder, fixer | an agent a task owner sends, one per set of files | reading for a code build whose design a planner pinned (the ladder, above); most otherwise, and for every fix after the second FAIL | the files it owns | what it changed, and each new check seen to fail (P7) |
+| builder, fixer | an agent a task owner sends, one per set of files | reading for a code build whose design a planner pinned (the ladder, above); most otherwise, and for every fix after the second FAIL | the files it owns | what it changed, and each new check seen to go red (P20) |
 | verifier | another agent than the one that did the work; a skeptic by default | most | nothing | a verdict per claim, with `file::symbol` evidence |
 | adversarial reviewer | one agent per lens (build round 6) | most | nothing; probes in scratch | findings, each with its evidence |
 | scout, auditor | `Explore` when its answer is acted on in the same turn, since it cannot persist; otherwise an agent that can write | reading | nothing | verdicts plus `file::symbol` evidence, never dumps |
@@ -2165,7 +2201,7 @@ cite for each item.
   goes to the board as an item to automate that check, not to the register as a residual. A rule
   a reader must remember (P17's individual rung) is still a residual and still goes here.
 - **Where it lives:** one markdown file named by `[working] register` (a target repo:
-  `docs/invariants.md`, §10). It is not a record kind, so it is read and fixed by hand (P18 A).
+  `docs/invariants.md`, §10). It is not a record kind, so it is read and fixed by hand (§6.10, P16).
   Each entry is `## RISK-n: <risk>` followed by four lines: `- **affects:**`, `- **why not
   eliminated:**`, `- **control:** <rung>: <guard or rule>` and `- **from:** <task>, session
   <key>`. A new register's ids are `RISK-n`; a register kept from before keeps its entries'
@@ -2220,7 +2256,7 @@ LIVING`; P2), which G-D4 checks.
   ledger entry's `guards:` receipt; a suite outside the gate keeps a dated line where the
   repo's contract names it;
 - `docs/runbooks/sabotage.md`: seeing every new test, guard or refusal fail before believing it
-  (P7), and the traps that make a sabotage pass falsely; the fallback for G-T5;
+  (P7, P20), and the traps that make a sabotage pass falsely; the fallback for G-T5;
 - `docs/runbooks/fan-out.md`: delegation, persistence, watchers, worktrees and workflows, and the
   build rounds of §6.6 step by step, with the same numbers;
 - `docs/runbooks/release.md`: tag, publish, confirm the version is live, and the fresh-user
@@ -2468,7 +2504,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   is an explicit, reviewed act. Added when the spec first makes a structural claim (§11.2).
 - **G-T5 (mutation per criterion):** runs as a scheduled routine, or as the one slow background
   job, keyed on the hash, with results in a tracked evidence doc; it does not apply to formal
-  theorems, where G-T4 substitutes. It mechanises the by-hand sabotage of P7, which stays its
+  theorems, where G-T4 substitutes. It mechanises the by-hand sabotage of P20, which stays its
   fallback (`sabotage.md`).
 - **G-T6:** every criterion's `from` names a story or decision, and each resolves to a record.
   A criterion's actor is its source's (§3.3), so resolving the source is the whole check.

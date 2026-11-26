@@ -1084,10 +1084,10 @@ affects: <who can be hurt: the building session, the next session, the owner, a 
 - eliminated: <a risk the design cannot produce>
 - reduced: <risk> | rung: <reduce|collective> | control: <the refusal, guard or rule, by name>
 - residual: <risk> | rung: <reduce|collective|individual> | why: <why it was not eliminated> | control: <the guard or rule, by name>
-F: <what will need doing to it later, by whom, how often, and what makes it stale>
-A: <how it is read and fixed without the engine>
+F: <what will need doing to it later (an upgrade, adoption, a migration, a rollback), by whom, how often, and what makes it stale>
+A: <how it stays as simple as possible: the fewest steps, one command, a by-hand path short enough to follow>
 M: <which forms keep it from drifting>
-E: <what it reuses: one name, one format, one runbook section>
+E: <which standard components it reuses: one engine, one record format, one name per operation, one runbook section>
 ```
 
 The checks: no template line left verbatim; an `affects:` line with text; at least one risk

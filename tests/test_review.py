@@ -105,7 +105,7 @@ def test_promote_to_now_refuses_a_task_above_the_threshold_without_a_ready_revie
 @pytest.mark.criterion("AC-26")
 def test_the_promote_refusal_names_every_reason(eng):
     e, key = eng
-    text = GOOD.replace("M: one format, written by one function\n", "").replace("E: one runbook section", "") + "\nA: <how it is read and fixed without the engine>"
+    text = GOOD.replace("M: one format, written by one function\n", "").replace("E: one runbook section", "") + "\nA: <how it stays as simple as possible: the fewest steps, one command, a by-hand path short enough to follow>"
     rid = _reviewed(e, key, text)
     with pytest.raises(Refusal) as r:
         e.promote(rid, "NOW", **kw(key))
