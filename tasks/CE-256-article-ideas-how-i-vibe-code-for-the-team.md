@@ -27,3 +27,5 @@ The ideas live in `docs/evidence/article-how-i-vibe-code-2026-11-26.md` (ACTIVE-
 - `docs/evidence/article-how-i-vibe-code-2026-11-26.md`
 
 ## Log
+
+- 2026-11-25a (claude-code/claude-opus-5-5): Owner, 2026-11-26 (session 2026-11-25a), verbatim: "Also help me add all the article ideas I to a task or doc somewhere so I can keep track of things that might need to go in"

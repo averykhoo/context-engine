@@ -7,12 +7,41 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-25a · kind: open
+## 2026-11-25a · kind: close
 
-- **opened:** 2026-11-25T21:19:24+08:00 by claude-code/claude-opus-5-5
-- **start head:** a77670d37aeebb44806b930a37edc97efcc11905
 - **tasks:** CE-253, CE-254
-- **asked:** ASK-43
+- **rows:** CE-253 (closed); CE-254 (closed); CE-255 (new, LATER); CE-256 (new, LATER); DEC-348
+  (new, owner; 6 amendments); DEC-349..355 (PROVISIONAL); ASK-42, ASK-43 (raised)
+- **receipts:**
+  - guards: 2236 passed (all, 2026-11-26 14:51); readers 686 passed (15:17); lint: clean
+  - read: orient (hook); DEC-348; FRAMEWORK §0.2, §1, §3, §5.3, §6.2, §6.5, §6.6; procedures.md §
+    Session start, Intake, Clean close; evidence us23-planner-and-cost, article-takeaways-advice
+  - asked: ASK-43, ASK-42
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - CE-253 (1edf476): FRAMEWORK §1 wording: P17 retitled; P18 F.A.M.E. spelled out (Forecast incl.
+    day-2, As simple as possible, Minimise interventions, Enable through standard components); P20
+    'caught a regression, real or injected'; P21 design for extension; P7 no longer says 'fail'
+  - CE-254 (6e0a786): docs/framework/principles-why.md gives P1-P21 a labelled reason
+    (READ/REASONED/IMPORTED), each principle a Because line and link, §0.2 reworded, a test guard;
+    the verifier opened every cite
+  - Owner words: DEC-348 and 6 amendments (one recorded late, 59f7a04: the separate-file idea and
+    'get fables opinion'); evidence: fable advice, the principles origins census, the article ideas
+    doc (CE-256)
+  - Owner to approve agent wording: ASK-42 (DEC-349..352, CE-253) and ASK-43 (DEC-353..355, CE-254),
+    all PROVISIONAL, recommendation A; filed at LATER because NEXT was full
+  - Agent calls: CE-256 filed under G-6, the article serving no charter goal; CE-255 (P2 liveness
+    from git history) filed LATER as the owner asked
+  - Cost: one workflow, 24 agents, 3.84M subagent tokens, 3 FAIL rounds per task before PASS; the
+    coordinator's script handed gitignored .scratch paths to the commit step, so CE-254's closer
+    committed the work itself
+  - Untracked grep.exe.stackdump at the repo root (a crashed grep): deleting it is the owner's call
+- **Still owed:**
+  - owner answers to ASK-42 and ASK-43
+  - push: ask first (gate, tools/linux_gate.py, CI watcher)
+  - owner: delete grep.exe.stackdump or keep it
+- **start head:** a77670d37aeebb44806b930a37edc97efcc11905
 
 ---
 

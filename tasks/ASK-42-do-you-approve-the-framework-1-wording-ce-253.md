@@ -10,7 +10,7 @@ source: session 2026-11-25a
 created: 2026-11-26
 moved: 2026-11-25a
 updated: 2026-11-25a
-last_asked:
+last_asked: 2026-11-25a
 ---
 
 **Question:** Do you approve the FRAMEWORK §1 wording CE-253 committed in 1edf476 (DEC-349, DEC-350, DEC-351, DEC-352), so all four can be accepted?
