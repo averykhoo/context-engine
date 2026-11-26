@@ -24,3 +24,7 @@ body_sha: sha256:90c224dab371c95915e9cc15d4b73fd69660e072bda93de0d03d0e7c667bfe7
 **Why.** Each choice keeps a rule in one home (P1), lets the test find what it checks without a parser of its own, and keeps a cite from silently resolving to the wrong record (P3). FRAMEWORK may carry none of this repo's ids (`tests/test_kit.py::test_the_kit_and_framework_carry_none_of_this_repos_ids_or_paths`), so the ids live in the why-file, which is engine-repo provenance like the release notes.
 
 Derived from: DEC-348
+
+## Amendments
+
+- **2026-11-25a (claude-code/claude-opus-5-5):** Verifier round 1 (CE-254) correction to (f), PROVISIONAL like the call: P12's no-stash argument says most sessions share one checkout, a worktree only when opted into, and cites FRAMEWORK §5.5 and §6.13, not "sessions share one checkout" (§6.13) alone. §5.5 says most sessions run in the shared checkout, with a worktree only when opted into, and recommends a worktree for building.
