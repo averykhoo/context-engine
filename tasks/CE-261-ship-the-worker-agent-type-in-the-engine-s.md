@@ -37,3 +37,7 @@ The session's proposal (an agent's call, PROVISIONAL): a hook, not a rule, becau
 - `docs/evidence/agent-startup-context-2026-11-26.md`, CE-259's log
 - `plugin/hooks/hooks.json`, `tests/test_plugin.py`, FRAMEWORK §11.2
 - `docs/decisions/DEC-358-*.md`, DEC-97, DEC-306 (the kit ships no agent types today: this reverses that for the plugin)
+
+## Log
+
+- 2026-11-26c (claude-code/claude-opus-5-5): Spike 2026-11-26 (claude -p, CLI 2.1.304, sonnet; log .scratch/ce-261/spike.md, to be moved into docs/evidence by the build): a PreToolUse hook (matcher Agent|Task) returning updatedInput with no permissionDecision rewrites subagent_type and the child runs as it; it fires for a subagent's own Agent call (stdin carries agent_id, agent_type), so the grandchild is a worker too (spawnDepth 2); a plugin agent is listed as <plugin>:worker and a bare 'worker' fails; a plugin agent's disallowedTools works; Workflow exists in -p, its hook sees tool_input.script and can deny, and hooks fire inside workflow agents; a silent or allowing hook added 0 tokens (33,752 both). Traps: updatedInput replaces the whole input (copy every field); agent() has a prompt-only form; scriptPath/name/resumeFromRunId carry no script; a hook 'allow' skips permission checks, so send updatedInput without a decision and only ever deny on Workflow.
