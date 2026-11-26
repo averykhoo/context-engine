@@ -1862,3 +1862,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** their upgrade predates the checklist
 - **control:** individual: still owed in the close digest; done in each repo's own session
 - **from:** CE-240, session 2026-11-17b
+
+## INV-265: Subagents still start with the bridge's ~41k of tools wherever a caller does not name worker
+
+- **affects:** the owner's token spend
+- **why not eliminated:** no hook makes it the default yet
+- **control:** reduce: CE-261 (plugin hooks rewrite the type at every depth)
+- **from:** CE-259, session 2026-11-26c
