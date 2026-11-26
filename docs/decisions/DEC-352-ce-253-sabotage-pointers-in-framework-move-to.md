@@ -4,7 +4,7 @@ id: DEC-352
 title: "CE-253: sabotage pointers in FRAMEWORK move to P20; what cites P7 stays; P21 adds guards in the engine and names the engine's charter by its fourth rank"
 actor: agent (claude-opus-5-5)
 decision_status: PROVISIONAL
-refs: [DEC-348]
+refs: [DEC-348, ASK-42]
 tasks: [CE-253]
 decided: 2026-11-26
 session: 2026-11-25a

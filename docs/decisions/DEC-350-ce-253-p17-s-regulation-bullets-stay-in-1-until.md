@@ -4,7 +4,7 @@ id: DEC-350
 title: "CE-253: P17's regulation bullets stay in §1 until CE-254 moves them into the why-file"
 actor: agent (claude-opus-5-5)
 decision_status: PROVISIONAL
-refs: [DEC-348]
+refs: [DEC-348, ASK-42]
 tasks: [CE-253]
 decided: 2026-11-26
 session: 2026-11-25a

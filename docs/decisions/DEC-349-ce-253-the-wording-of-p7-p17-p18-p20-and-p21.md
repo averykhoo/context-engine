@@ -4,7 +4,7 @@ id: DEC-349
 title: 'CE-253: the wording of P7, P17, P18, P20 and P21'
 actor: agent (claude-opus-5-5)
 decision_status: PROVISIONAL
-refs: [DEC-348]
+refs: [DEC-348, ASK-42]
 tasks: [CE-253]
 decided: 2026-11-26
 session: 2026-11-25a

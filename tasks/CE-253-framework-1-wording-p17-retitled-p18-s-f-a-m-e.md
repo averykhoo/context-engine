@@ -4,13 +4,15 @@ id: CE-253
 title: "FRAMEWORK §1 wording: P17 retitled, P18's F.A.M.E. rewritten, sabotage as P20, extension as P21 (DEC-348)"
 brief: No renumbering, no contract change; design-review keys stay F/A/M/E
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-11-25a
 created: 2026-11-26
 moved: 2026-11-25a
 updated: 2026-11-25a
+status: deprecated
+closed: 2026-11-25a
 ---
 
 FRAMEWORK §1 wording: P17 retitled, P18 rewritten with a new F.A.M.E., sabotage promoted to P20, extensibility added as P21 (DEC-348 and its amendments).
@@ -39,3 +41,6 @@ FRAMEWORK §1 wording: P17 retitled, P18 rewritten with a new F.A.M.E., sabotage
 - `tests/test_principles.py`, `src/context_engine/review.py`, `docs/runbooks/sabotage.md`, `docs/framework/RELEASE-NOTES.md`
 
 ## Log
+
+- 2026-11-25a (claude-code/claude-sonnet-5-5): closed: FRAMEWORK §1 wording done in 1edf476: P17 retitled, P18 F.A.M.E. spelled out, P20 and P21 added; DEC-349..352 await ASK-42
+  residual risk: none
