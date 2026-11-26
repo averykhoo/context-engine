@@ -1,0 +1,26 @@
+---
+type: Task
+id: CE-260
+title: 'The orient SessionStart hook fails in a plain CLI launch: PowerShell needs the call operator'
+pri: LATER
+state: open
+deps: []
+goals: [G-4]
+source: session 2026-11-26b
+created: 2026-11-26
+moved: 2026-11-26b
+updated: 2026-11-26b
+---
+
+The SessionStart orient hook failed in every plain `claude -p` launch in CE-258: the CLI ran the hook in PowerShell, which cannot parse `"<python>" -m ...` without the call operator `&`. It succeeds in the bridge session. A failing hook is silent (contract § Session start), so a session started at the PC may run without orient.
+
+## Traps
+
+- Reproduce first in a plain CLI launch; the fix must work in both PowerShell and Git Bash (global CLAUDE.md § Two shells), and `context-engine init` writes this hook, so the fix is in the engine's template, with a test.
+
+## Read first
+
+- `docs/evidence/agent-startup-context-2026-11-26.md` (the hook finding)
+- `.claude/settings.local.json`
+
+## Log
