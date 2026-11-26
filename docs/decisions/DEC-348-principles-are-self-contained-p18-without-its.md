@@ -56,3 +56,23 @@ Also I know this wasn't something I asked for before but it would probably be go
   How about caught a regression? Or injected regression? "Break"  is not what I'd call the code sabotage, but if that's a commonly used term maybe it's fine
 
   Lmk which are to be recorded reasoned, I might remember a motivating incident that I might not have mentioned, or that was triggered too long ago to have been recorded"
+
+- **2026-11-25a (claude-code/claude-opus-5-5):** Owner, 2026-11-26 (session 2026-11-25a), after the session proposed P18 (F forecast the upkeep incl. day-2 ops, A as simple as possible, M minimise interventions, E enable through standard components), P21 (design for extension: add without editing the core) and P20 ("No check is believed until it has caught a regression, real or injected"), and relayed the origins census (docs/evidence/principles-origins-census-2026-11-26.md) with a recall question per REASONED, MIXED or weak principle:
+
+  "Okay to recommended p18 and 20 and 21
+
+  P14 - there was an incident using codex with one of the early gpt5 releases (ie quite long ago), and on a separate codebase. Iirc there was also a situation where a test vector was discovered to be wrong, and while it was correct to rewrite the test it shouldn't be done silently. Spec narrowing never happened silently but I think I was trying to get the session to stop asking to do it, since at the time we hadn't worked through the task. But let's not record all of this and just take it as reasoned plus unverifiable anecdotes
+
+  P16 no session got stuck because the one affected session read the source and performed the steps manually of it's own accord - this meant it just cost tokens plus a verifier, not a break with the framework or a block. I think the more common situation was where I had upgraded the framework but wasn't at my desk to restart Claude, so to avoid using the old procedure in the old mcp, it correctly decided fo fallback to manually running scripts
+
+  P3 not that I remember, this is probably reasoned, plus we're following the stamdard practice we're inheriting from jira like systems
+
+  P15 sonnet and haiku (before the 5.5 release) occasionally hallucinated the wrong place to start looking at, which never caused problems in the long run but did cost extra tokens. Minimizing the need to gather context from scratch (regardless of whether its by reading code or docs or trial and error) is the key here, but I think that's also reasoned
+
+  P12 I feel like something very minor happened and there was a conclusion that stashing has no value add vs committing and branching when everything is local, and when multiple agents run concurrently stashing has some potential for error, so I guess this was reasoned, but tbh I have not thought through the reasoning in detail and I'm okay to overturn this if you and fable think otherwise, or have some way to ensure race conditions don't occur when running agents in parallel on the same worktree
+
+  P2 I recall some docs where we recorded the current gate status including number of passing tests etc, and task progress, and long ago there was just a single handoff md doc, but that's long enough ago that it's not super applicable to this context engine. We might be able to get away with reading the last modified time or git history now that we've formalized the context engine and don't edit md files by hand
+
+  P9 I had to repeat stories or ideas in the last before we introduced this, so there were certainly motivating incidents, I just can't remember what they were about
+
+  It's likely true that many failures were not recorded, but as far as I recall just about everything has a motivating incident or near miss"
