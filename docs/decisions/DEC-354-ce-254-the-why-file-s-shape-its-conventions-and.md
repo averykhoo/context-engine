@@ -4,7 +4,7 @@ id: DEC-354
 title: "CE-254: the why-file's shape, its conventions and its guard"
 actor: agent (claude-opus-5-5)
 decision_status: PROVISIONAL
-refs: [DEC-348]
+refs: [DEC-348, ASK-43]
 tasks: [CE-254]
 decided: 2026-11-26
 session: 2026-11-25a

@@ -93,7 +93,8 @@ require = "code"
 # that touches an excluded path, so a new reader cannot slip in unseen. The readers are re-run on
 # every file (`gate run --readers`): the lint test, the OKF byte round-trip over every record, an
 # orient of this repo, the "ritual" sweep, which reads HANDOFF.md, and the plugin launcher's LF check,
-# whose `git check-attr` runs in the repo (CE-77).
+# whose `git check-attr` runs in the repo (CE-77), and the why-file's citation check, which lists the
+# record directories (CE-254).
 [gate.scopes.code]
 exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md"]
 readers = [
@@ -104,6 +105,7 @@ readers = [
     "tests/test_plugin.py::test_the_launcher_keeps_lf_line_endings_on_every_checkout",  # git check-attr in the repo (CE-77)
     "tests/test_coverage_status.py::test_every_enforced_home_resolves_names_no_lint_id_and_a_tested_criterion",  # reads docs/criteria.md (CE-164)
     "tests/test_release_notes.py::test_every_upgrade_stamp_names_a_commit_of_its_own_task",  # git history in the repo: no scope id hashes it (CE-240)
+    "tests/test_principles.py::test_every_record_the_why_file_cites_exists",  # lists docs/decisions, docs/stories and tasks, reads docs/criteria.md: the why-file's cites (CE-254)
 ]
 
 [gate.scopes.all]   # every file: a green run here is the whole gate on exactly this tree
@@ -114,6 +116,14 @@ readers = [
 component = "Spec"
 path = "docs/framework/FRAMEWORK.md"
 mode = "replaced in place; no change log, the why is in decisions and stories (DEC-26)"
+
+[[routes]]
+component = "Principles' reasons"
+path = "docs/framework/principles-why.md"
+mode = "replaced in place, by hand, LIVING: one section per FRAMEWORK §1 principle, changed in the commit that adds or rewords the principle; tests/test_principles.py keeps the two in step (CE-254)"
+max_lines = 500    # G-D1; provenance: MEASURED 2026-11-26, 399 lines, plus about a quarter; wrong if a principle's reason is cut to stay under it
+max_bytes = 28800  # G-D1; provenance: MEASURED 2026-11-26, 23102 bytes, plus about a quarter; wrong as above
+max_width = 100    # G-D1; provenance: MEASURED 2026-11-26, widest line 98, under the prose wrap of FRAMEWORK (100); wrong if wrapping splits a link or the backtick span of a quote
 
 [[routes]]
 component = "Release notes"
@@ -310,7 +320,7 @@ max_writes = 0   # no cap; provenance: JUDGEMENT, the engine default (DEC-136: o
 # what its guard reads; `off` names guards lint does not report (none here).
 [guards]
 off = []
-links = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/framework/FRAMEWORK.md", "docs/framework/RELEASE-NOTES.md", "docs/engine.md", "docs/runbooks", "docs/charter.md", "docs/criteria.md", "src/context_engine/REGISTER.md", "src/context_engine/kit", "tasks"]  # G-D3; closed tasks are skipped (status: deprecated)
+links = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/framework/FRAMEWORK.md", "docs/framework/principles-why.md", "docs/framework/RELEASE-NOTES.md", "docs/engine.md", "docs/runbooks", "docs/charter.md", "docs/criteria.md", "src/context_engine/REGISTER.md", "src/context_engine/kit", "tasks"]  # G-D3; closed tasks are skipped (status: deprecated)
 paths = ["CLAUDE.md", "README.md", "docs/charter.md", "docs/engine.md", "docs/framework/RELEASE-NOTES.md"]  # G-D3 (CE-142): docs whose every backticked file name or path points into this repo; FRAMEWORK, the runbooks, the kit and tasks cite example and other repos' paths, so they are not listed
 reader_docs = ["README.md"]  # G-D13 (CE-233, DEC-338): the page a code host shows a stranger orients them in its own words and cites no record id; what is built and next is the board's
 existence = ["docs/criteria.md", "src/context_engine/REGISTER.md"]  # G-T3: the normative docs (§11.2 "traps accumulate"); stories are owner words that cite other repos' files, so they are not listed
@@ -327,7 +337,7 @@ tests = ["tests"]             # G-T2: where tests claim criteria, as `@pytest.ma
 liveness = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/charter.md", "docs/engine.md", "docs/criteria.md", "docs/framework", "docs/ledger/session-log.md", "docs/runbooks", "src/context_engine/REGISTER.md", "src/context_engine/kit"]  # G-D4 (CE-33): every tracked doc that is not a record
 history = ["docs/evidence", "spike"]  # G-D4: provenance directories, FROZEN (or ACTIVE-PLAN while the item is open)
 liveness_lines = 10  # G-D4: the window; provenance: MEASURED 2026-10-13c, every declaration in this repo sits on line 3 or line 7 (docs/evidence/ce33-false-reds-2026-10-13.md), and the window the prior art measured is 10; wrong if the title block of a doc legitimately pushes its declaration further down
-numbers = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/FRAMEWORK.md", "docs/runbooks", "src/context_engine/REGISTER.md", "src/context_engine/kit"]  # G-D5 (CE-33, §11.2 "the repo measures things"): the LIVING docs
+numbers = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/FRAMEWORK.md", "docs/framework/principles-why.md", "docs/runbooks", "src/context_engine/REGISTER.md", "src/context_engine/kit"]  # G-D5 (CE-33, §11.2 "the repo measures things"): the LIVING docs
 
 # G-D4: the liveness of docs whose opening lines this repo may not edit, so they cannot carry the line
 [guards.liveness_given]

@@ -1225,11 +1225,11 @@ def test_lint_g_w1_is_red_when_a_session_closed_and_the_note_has_no_banner(tmp_p
 
 
 def test_no_living_framework_text_says_ritual():
-    """FRAMEWORK, the framework contract, CLAUDE.md, HANDOFF.md and every kit file say "procedure".
+    """FRAMEWORK, the principles' reasons, the framework contract, CLAUDE.md, HANDOFF.md and every kit file say "procedure".
     The only uses left are names a frozen file still carries: the `Ritual` column of a coverage map
     frozen before DEC-39 (G-D12 reads both), and the quoted "rituals" that count_nouns keeps so a
     count typed in an older doc is still caught."""
-    files = [FRAMEWORK, REPO / "docs" / "framework" / "contract.md", REPO / "CLAUDE.md", REPO / "HANDOFF.md"]
+    files = [FRAMEWORK, REPO / "docs" / "framework" / "principles-why.md", REPO / "docs" / "framework" / "contract.md", REPO / "CLAUDE.md", REPO / "HANDOFF.md"]
     files += [B.KIT.parent / "REGISTER.md"]  # the engine's register ships with it, so its controls are living text too (CE-69)
     files += sorted(p for p in B.KIT.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     found = []

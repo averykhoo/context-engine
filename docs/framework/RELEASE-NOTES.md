@@ -15,6 +15,14 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **Each principle says why, and links to its reasons.** Each principle of FRAMEWORK §1 now
+  carries a one-sentence because in its first paragraph (or, where the headline already gives
+  it, the link alone) and links to its own section of `docs/framework/principles-why.md`, beside
+  FRAMEWORK in the engine repo: how its reason is known (READ, REASONED or IMPORTED), the
+  argument, and pointers to the records. P17's regulation text and P18's source moved there.
+  §0.2 no longer says every component answers a recorded failure: nearly every one answers a
+  failure or a near miss, most of them on record, and the rest are argued or taken from prior
+  art. FRAMEWORK §0.2, §1, §6.12; DEC-348, CE-254. No upgrade step.
 - **The principles gain P20 and P21, and P18 spells out F.A.M.E.** P20: no check is believed
   until it has caught a regression, real or injected; it widens P7's sabotage rule from guards to
   every test, refusal, hook, CI watcher and verifier's claim, and the sabotage runbook cites it.

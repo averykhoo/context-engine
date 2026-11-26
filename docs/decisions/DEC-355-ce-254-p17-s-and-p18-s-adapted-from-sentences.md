@@ -4,7 +4,7 @@ id: DEC-355
 title: "CE-254: P17's and P18's 'Adapted from' sentences move to the why-file with P17's bullets"
 actor: agent (claude-opus-5-5)
 decision_status: PROVISIONAL
-refs: [DEC-348, DEC-350]
+refs: [DEC-348, DEC-350, ASK-43]
 tasks: [CE-254]
 decided: 2026-11-26
 session: 2026-11-25a

@@ -5,7 +5,9 @@ components, procedures and guards, written for whoever uses it, owner or agent. 
 of truth for what the `context-engine` repo builds.
 
 **What is not here,** and where it is, all in the engine repo:
-- why a rule exists: its decision or story (`docs/decisions/`, `docs/stories/`);
+- why a rule exists: its decision or story (`docs/decisions/`, `docs/stories/`); why each
+  principle exists, and how that is known: [the principles' reasons](principles-why.md), beside
+  this file;
 - what changed from one version to the next, for a repo that has adopted the framework:
   `RELEASE-NOTES.md`, beside this file;
 - how the engine carries out a rule: `docs/engine.md`; every operation done by hand:
@@ -117,9 +119,11 @@ Four jobs:
 - **One versioned implementation.** The engine and its guards ship as one versioned package,
   with a per-repo config and a `framework: <version>` pin in each contract (§8.0). Prose rules
   copied between repos diverge.
-- **Not too simple.** Every component exists because its absence caused a recorded failure
-  (the archived copies beside this file hold the record). "Simple" means no infrastructure, not
-  few concepts.
+- **Not too simple.** Nearly every component is here because something went wrong without it, or
+  nearly did, and most of those failures are on record; the rest are argued, or taken from prior
+  art, and say so. Each principle's reason, and how it is known, is in
+  [the principles' reasons](principles-why.md) beside this file; the archived copies hold the
+  dated incidents behind other components. "Simple" means no infrastructure, not few concepts.
 - **Adopting it in an existing repo: map, don't move.** Existing repos keep their paths, ids
   and check numbers. The routing map records how each framework component maps onto the repo's
   own files (§11.4), because moving heavily cited files breaks every citation.
@@ -129,10 +133,13 @@ Four jobs:
 ## 1. Principles
 
 **P1. One home per statement; everywhere else points to it.** A table of where things live is
-a pointer and nothing more.
+a pointer and nothing more. Because: copies are edited on different days and drift apart, and a
+reader cannot tell which one is live ([why](principles-why.md#p1-one-home-per-statement)).
 
 **P2. Every artifact declares how it changes and whether it is kept current (its liveness).**
-These are two separate properties.
+These are two separate properties. Because: a reader who cannot tell a page kept current from a
+dated record trusts whichever it finds first, and a writer who does not know how a page changes
+adds a layer where an edit was meant ([why](principles-why.md#p2-change-mode-and-liveness)).
 
 How it changes:
 - **replaced:** rewritten in place; git holds the history;
@@ -151,7 +158,9 @@ Whether it is kept current (its liveness):
 append-only kinds carry a body hash and accept only `amend`; session-stamped kinds expire mechanically;
 replaced kinds have tool-owned frontmatter and hand-written bodies.
 
-**P3. Stable ids, never reused, and never renumbered.**
+**P3. Stable ids, never reused, and never renumbered.** Because: records that cannot be edited
+cite ids for good, and a reused or renumbered id points each of them at something else without a
+trace ([why](principles-why.md#p3-stable-ids)).
 - Applies to stories, criteria, decisions, tasks and questions, and also to rule numbers,
   procedure step numbers, guard check numbers and the section numbers of this document.
 - Cite stable keys, never line numbers.
@@ -176,14 +185,17 @@ replaced kinds have tool-owned frontmatter and hand-written bodies.
   its old ids verbatim (owner words are never rewritten), and the guards read `GOAL-3`, `G-3`
   and the legacy `G3` as one goal, by number; a new write spells it as the charter does.
 
-**P4. Provenance on anything that can go stale:**
+**P4. Provenance on anything that can go stale.** Because: a claim with no author, date or source
+cannot be weighed, so the next reader either trusts it blindly or pays to find it out again
+([why](principles-why.md#p4-provenance)). Each such claim carries:
 - **who:** the actor vocabulary in §6.5, with the model id for agents;
 - **when:** a date or session key;
 - **how it is known:** READ / REASONED / UNVERIFIED. Finding out how a claim is known is part of
   the work, not overhead.
 
 **P5. Numbers that can be derived from the tree are generated. Measurements may be typed with
-a date.**
+a date.** Because: a typed number is true on the day it is typed, and nothing on the page says
+which day that was ([why](principles-why.md#p5-generated-numbers-dated-measurements)).
 - Derivable counts (scenario totals, task counts) live in generated blocks.
 - A measured value from a run may be typed **with its date on the line**, ideally in a
   single-baseline slot (one dated baseline per suite).
@@ -193,7 +205,8 @@ a date.**
 - Re-measure; never difference against a recorded number.
 
 **P6. Cap the dimension that actually grows, target the mechanism of growth, and give every
-component a way out.**
+component a way out.** Because: a file meant to be read in one sitting grows until nobody reads
+it, and what nobody reads stops being followed ([why](principles-why.md#p6-cap-what-grows)).
 - A guard bounds what it measures, and the growth moves to what it does not.
 - A note meant to be replaced, not added to, grows back by **stacking**: each session stacks
   its update on top. So the targeted guard is a stacking check (the banner carries exactly one
@@ -203,6 +216,8 @@ component a way out.**
 
 **P7. Every tracked text component has a schema and a cap; every rule that matters has a guard;
 every guard has caught a regression, real or injected (P20 widens this to every check).**
+Because: a rule kept only as prose holds only while every reader remembers it, and a guard can
+pass by checking nothing ([why](principles-why.md#p7-a-guard-for-every-rule-that-matters)).
 - **Every component needs room, and checks on what is inside it:**
   - **room:** a schema, a cap, and a way out (archive or promotion), so it never has to bloat;
   - **a write-time check:** the engine refuses a bad write when it is made, and names the
@@ -220,7 +235,9 @@ every guard has caught a regression, real or injected (P20 widens this to every 
 - **The gate these guards make up is the whole release decision** (P19): a check that runs
   outside it is a gap to automate.
 
-**P8. Owner attention is the scarcest resource.**
+**P8. Owner attention is the scarcest resource.** Because: the owner reads alone while the agents
+run many at once, and every question the records already settle spends time no session can buy
+back ([why](principles-why.md#p8-owner-attention)).
 - **The "who decides" test**, in this order:
   - **reversibility first:** a call that is cheap to undo, in time and tokens, is the agent's,
     whatever kind of call it is. A local commit or a record write is cheap to undo: git reverts
@@ -238,7 +255,9 @@ every guard has caught a regression, real or injected (P20 widens this to every 
   owner's recorded intent or is cheap to undo never reaches them (§5.3), and standing owner
   questions are bounded by the NEXT cap (§5.3).
 
-**P9. Skip what can be recovered; never skip what would be lost.**
+**P9. Skip what can be recovered; never skip what would be lost.** Because: a session can end at
+any moment, and what it skipped costs the next session a little time if it can be rebuilt and
+the work itself if it cannot ([why](principles-why.md#p9-never-skip-what-would-be-lost)).
 - Procedures may be shortened at an awkward stopping point (§6.4).
 - What may never be skipped:
   - unrecorded owner words;
@@ -247,10 +266,12 @@ every guard has caught a regression, real or injected (P20 widens this to every 
   - the session's ledger entry.
 
 **P10. Evidence goes into a tracked file the same hour.** `.scratch/` is throwaway space: anything
-recorded only there is already lost.
+recorded only there is already lost ([why](principles-why.md#p10-evidence-the-same-hour)).
 
 **P11. Delegate reading to save context; parallelise building only when file ownership is
-disjoint. Judgement stays with the session.**
+disjoint. Judgement stays with the session.** Because: a session that reads everything itself
+has little context left to decide with, and builders sharing files undo each other's work
+([why](principles-why.md#p11-delegate-reading-keep-judgement)).
 - Reading and auditing go to subagents, which return verdicts, not file dumps (§6.6).
 - The top-level session coordinates: every task above the size floor, even a lone one, goes to a
   subagent, checks and verification go to agents, and the top level only reports (§6.6).
@@ -264,6 +285,8 @@ disjoint. Judgement stays with the session.**
   for anything that cannot be undone, such as deleting from `.scratch/`.
 
 **P12. Concurrency is normal, and running sessions in parallel is a goal to build toward.**
+Because: in a shared tree, anything that moves every uncommitted change at once moves another
+session's work too ([why](principles-why.md#p12-concurrency)).
 - Several sessions share one tree; **working-state files must be safe with several writers**
   (§5.5).
 - Commit by path; never `git stash` in a shared tree; re-check `git status` right before
@@ -272,13 +295,19 @@ disjoint. Judgement stays with the session.**
 
 **P13. Behaviour claims are checked against the code, never against the decision log.**
 Restating a requirement from the decision log is not the same as checking it against the
-code. Decisions say what was *meant*; only the code says what *is*.
+code. Decisions say what was *meant*; only the code says what *is*
+([why](principles-why.md#p13-check-the-code-not-the-log)).
 
 **P14. Honesty norm: criteria, goldens and oracles are never edited to make a test pass.**
+Because: a test edited to agree with the code no longer checks it, and still looks like
+assurance ([why](principles-why.md#p14-honesty-norm)).
 - When a test and a criterion disagree, the default assumption is that the code is wrong.
 - Changing a criterion is a decision, with an actor.
 
-**P15. Design for an agent that starts with no context.**
+**P15. Design for an agent that starts with no context.** Because: every session and subagent
+starts from the files alone, and whatever they do not hold, stamped with what it is true for, is
+gathered again from scratch, by reading or by trial and error
+([why](principles-why.md#p15-an-agent-with-no-context)).
 - A context clear, a handoff to the next session, a parallel session and a fresh subagent are
   the same case: the reader has none of the current session's memory. Design every record for
   that reader.
@@ -293,7 +322,9 @@ code. Decisions say what was *meant*; only the code says what *is*.
   (§7.1), and the run ledger, with parts keyed on their inputs' hash (G-V1, §8.5).
 
 **P16. Every programmatic process has a by-hand fallback,** as a business keeps a
-continuity plan for a system it normally runs by machine.
+continuity plan for a system it normally runs by machine. Because: a program can be missing,
+stale or wrong on the day it is needed, and a session that has the steps can still do the work
+and then fix the program ([why](principles-why.md#p16-a-by-hand-fallback)).
 - The engine, its guards, the housekeeping run and the MCP server are conveniences over steps a
   session can do by hand, not replacements for them: for each one, a runbook gives the by-hand
   steps for when the program is missing, broken, or wrong.
@@ -308,18 +339,9 @@ continuity plan for a system it normally runs by machine.
   an error, or for a refusal the process should not have made.
 
 **P17. Design for safety: foresee whom a change can hurt, and remove the harm by design rather
-than by asking anyone to remember a rule.** Adapted from Singapore's Workplace Safety and Health
-(Design for Safety) Regulations 2015. What it takes from them, so the intent can be re-derived if
-a process here breaks:
-- eliminate every foreseeable design risk, as far as reasonably practicable;
-- reduce a risk that cannot be eliminated as low as reasonably practicable, **at its source**,
-  with **collective protection before individual**;
-- find risks in design reviews with everyone who designs and builds the work;
-- keep a **register** of the reviews and of every **residual risk** (one not reasonably
-  practicable to eliminate), up to date, open to everyone working on it, and **handed to
-  whoever next takes the structure over**;
-- whoever builds and notices a foreseeable risk reports it, and the designer passes on what is
-  needed to build and maintain the work.
+than by asking anyone to remember a rule.** Because: a rule each reader must remember is the
+control that fails first, and the harm lands on someone who was not there when the change was
+made ([why](principles-why.md#p17-design-for-safety)).
 - **Here:** the *structure* is the engine, a record kind, a guard, a procedure or a repo layout.
   The *affected persons* are the session building it, the next session with no context (P15),
   the owner, a human using plain git (§6.10), and every repo the engine is deployed to.
@@ -344,11 +366,12 @@ a process here breaks:
 - **Where it happens:** the design review of a task (§5.2) and a project's architectural design
   stage (§10). The review has a threshold (§5.2), so small work needs no design review (P8).
 
-**P18. Design for maintainability: build the upkeep in (F.A.M.E.).** Adapted from the Singapore
-Building and Construction Authority's Design for Maintainability, which builds maintenance
-experience into design so that maintenance is easy, safe and economical over the whole life of
-the work. Here maintenance includes day-2 operations: upgrades, adoption into other repos,
-migrations and rollback. For every new component:
+**P18. Design for maintainability: build the upkeep in (F.A.M.E.).** Because: most of what a
+component costs is paid after it is built, by whoever upgrades, adopts, migrates or rolls it
+back, and the cheap provisions are the ones made at design time
+([why](principles-why.md#p18-design-for-maintainability)). Here maintenance includes day-2
+operations: upgrades, adoption into other repos, migrations and rollback. For every new
+component:
 - **F, Forecast the upkeep:** say what will need doing to it later (an upgrade, adoption into
   another repo, a migration, a rollback, §6.13), who does it (a session, housekeeping, the
   owner), how often, and what makes it stale; make the provision now (a housekeeping operation,
@@ -367,10 +390,15 @@ A design review (§5.2) answers them as its `F:`, `A:`, `M:` and `E:` lines, in 
 
 **Use:** go through P17 and P18's F, A, M and E as a checklist at a project's architectural
 design stage (a new repo, §10, or a new engine subsystem) and in a task's design review (§5.2).
-**When a process here breaks or a rule is unclear, re-derive the intent from P17 and P18** and
-fix the process from them, not from the broken process.
+**When a process here breaks or a rule is unclear, re-derive the intent from P17 and P18**, and
+from what each was adapted from ([P17's](principles-why.md#p17-design-for-safety) and
+[P18's](principles-why.md#p18-design-for-maintainability) reasons), and fix the process from
+them, not from the broken process.
 
 **P19. A green gate is the whole release decision, so every check that matters runs in it.**
+Because: a check that only a human runs is skipped on the day nobody runs it, and a change that
+waits on one cannot ship while the owner is away
+([why](principles-why.md#p19-a-green-gate-decides-a-release)).
 - A change the gate passes may ship without a human checking it: no playtest, no hand-run smoke
   driver, no look over it before a push. So the gate's tests are as comprehensive as they can be,
   and each one runs automatically.
@@ -384,7 +412,8 @@ fix the process from them, not from the broken process.
   not checks: they stay the owner's (P8), and a green gate does not stand in for them.
 
 **P20. No check is believed until it has caught a regression, real or injected.** A check that
-has never gone red is not a check; it is a comment that costs CI time.
+has never gone red is not a check; it is a comment that costs CI time
+([why](principles-why.md#p20-sabotage)).
 - **Every kind of check:** a test, a guard, a refusal, a hook, a CI watcher, and a verifier's
   claim.
 - **Before believing one:** inject exactly the regression it protects against (edit the code it
@@ -399,7 +428,9 @@ has never gone red is not a check; it is a comment that costs CI time.
   cache, a shared tree, a guard that passes by finding nothing) are `docs/runbooks/sabotage.md`.
   G-T5 (mutation per criterion, §8.2) mechanises it, and the runbook stays its fallback (P16).
 
-**P21. Design for extension: add without editing the core.**
+**P21. Design for extension: add without editing the core.** Because: a repo that edits the
+engine's own files to add what it needs loses the edits at the next upgrade, and drifts from
+every other repo ([why](principles-why.md#p21-design-for-extension)).
 - **A repo extends the framework through config:** a record kind is a schema in `[kinds.*]`
   (§8.0.1), a component one entry in `[[routes]]`, and what each doc guard reads a list in
   `[guards]` (§8.0); the engine round-trips frontmatter keys it does not know (§8.0.1).
@@ -1995,6 +2026,9 @@ script and MCP prove insufficient.
   rules, components, procedures, tools and guards. Origin stories, prior art, owner Q&A, dated
   incidents and change history go to decisions, stories, evidence docs or an archived copy; how
   the engine carries out a rule goes to the engine's docs; build status stays on the board.
+- **A principle's reason** is its section of [the principles' reasons](principles-why.md),
+  beside this file: how the reason is known, the argument, and pointers to the records that hold
+  the story. A principle added or reworded changes its section there in the same commit.
 - **Release notes:** a change to a rule that an adopting repo must follow gets a line in
   `RELEASE-NOTES.md` beside this file, under the framework version that carries it: what
   changed, and the decision or story that says why. Each upgrade step opens `**Upgrade (at

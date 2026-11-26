@@ -4,17 +4,23 @@ range, and P19 makes a green gate the whole release decision (US-20, AC-184), wi
 §7.4 pointing at it. DEC-348: P17 keeps the ladder the review code is keyed on; P18 spells out
 F.A.M.E. and names the design review's lines; P20 makes sabotage a principle, with P7 and the
 sabotage runbook pointing at it; P21 says how the framework is extended and where it yields to
-P18.
+P18. CE-254 (DEC-348): each principle has its section in `docs/framework/principles-why.md`, saying
+how its reason is known (READ, REASONED or IMPORTED) and where its record is; §1 ends each
+principle's first paragraph with one `Because:` sentence (P10, P13 and P20 already say it) and a
+link to its own section; every id and path the why-file cites exists here; P17's regulation text
+and P18's source live there, not in §1.
 
 Not checked: whether the wording is right (the review does that), or that any repo follows P19
 or P20: no lint enforces either (CE-206), and whether a check was in fact sabotaged is the
-commit's `Sabotage:` line, read by people."""
+commit's `Sabotage:` line, read by people; whether a reason is true or a record says what the
+why-file quotes (the verifier opens each, and other repos' records do not resolve from here)."""
 
 import re
 from pathlib import Path
 
 import pytest
 
+from context_engine import guards as G
 from context_engine import review as R
 
 REPO = Path(__file__).resolve().parents[1]
@@ -69,6 +75,26 @@ P21_SAYS = (
     "it pulls against p18",
     "less context per procedure wins over more features",
 )
+WHY = REPO / "docs" / "framework" / "principles-why.md"
+# how a section's reason is known: P4's READ and REASONED, and IMPORTED for prior art; a clause on
+# another footing follows a semicolon (`READ; never `git stash`: REASONED`)
+KNOWN_RE = re.compile(r"- \*\*known:\*\* (?:READ|REASONED|IMPORTED)(?:; [^;:\n]+: (?:READ|REASONED|IMPORTED))*")
+# the principles whose headline paragraph already says the because: the why link alone
+LINK_ONLY = {10, 13, 20}
+WHY_LINK_RE = re.compile(r"\(\[why\]\(principles-why\.md#([\w-]+)\)\)")
+# a cite of this repo's records; another repo's ids are never written with these prefixes
+CITE_RE = re.compile(r"(?<![\w-])(DEC|US|CE|AC)-([1-9]\d*)\b")
+RECORD_DIRS = {"DEC": "docs/decisions", "US": "docs/stories", "CE": "tasks"}
+# a path in this repo is backticked from its top directory; another repo's path is never backticked
+PATH_RE = re.compile(r"`((?:docs|src|tests|tasks|tools|spike|plugin)/[^`\s:#]*)")
+# P17's and P18's prior art, moved out of §1 (§6.12): the source's name, then what must not be lost
+PRIOR_ART = {
+    17: ("Regulations 2015", ("as far as reasonably practicable", "collective protection before individual",
+                              "find risks in design reviews", "residual risk",
+                              "handed to whoever next takes the structure over",
+                              "the designer passes on what is needed to build and maintain the work")),
+    18: ("Building and Construction Authority", ("easy, safe and economical over the whole life of the work",)),
+}
 
 
 def _text() -> str:
@@ -90,6 +116,26 @@ def principles(text: str) -> list[tuple[int, str]]:
     heads = list(re.finditer(r"^\*\*P(\d+)\. ", one, re.M))
     ends = [m.start() for m in heads[1:]] + [len(one)]
     return [(int(m.group(1)), one[m.start() : end]) for m, end in zip(heads, ends)]
+
+
+def _why() -> str:
+    return WHY.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def why_sections(text: str) -> list[tuple[int, str, str]]:
+    """(number, heading, body) for every `## Pn. ` section of the why-file, in document order; a
+    body runs to the next `## ` heading of any kind."""
+    out = []
+    for part in re.split(r"^(?=## )", text, flags=re.M):
+        m = re.match(r"## (P(\d+)\. .+)\n", part)
+        if m:
+            out.append((int(m.group(2)), m.group(1), part[m.end():]))
+    return out
+
+
+def _head(body: str) -> str:
+    """A principle's first paragraph: up to its first blank line or bullet."""
+    return body.split("\n\n", 1)[0].split("\n- ", 1)[0]
 
 
 def test_the_principles_run_from_p1_with_no_gap_or_repeat_and_keep_their_numbers():
@@ -198,3 +244,67 @@ def test_the_sabotage_runbook_cites_p20_in_both_copies(path):
     text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     assert re.search(r"^source: .*\bP20\b", text, re.M), f"{path.name}'s `source:` must name P20"
     assert "(FRAMEWORK P20" in text, f"{path.name} must open by citing FRAMEWORK P20"
+
+
+def test_every_principle_has_its_own_section_in_the_why_file():
+    ns = [n for n, _ in principles(_text())]
+    got = [n for n, _, _ in why_sections(_why())]
+    assert got == ns, (
+        f"principles-why.md holds one `## Pn. ` section per FRAMEWORK §1 principle, in order (CE-254): §1 has {ns}, it has {got}"
+    )
+
+
+def test_every_why_section_says_how_its_reason_is_known_and_where_the_record_is():
+    bad = {}
+    for n, _, body in why_sections(_why()):
+        known = re.findall(r"^- \*\*known:\*\*.*$", body, re.M)
+        if len(known) != 1 or not KNOWN_RE.fullmatch(known[0]):
+            bad[n] = f"wants one `- **known:** READ | REASONED | IMPORTED` line, has {known}"
+        elif not re.search(r"^- \*\*record:\*\* \S", body, re.M):
+            bad[n] = "has no `- **record:**` line"
+    assert not bad, f"these why-file sections do not say how their reason is known, or where (P4, CE-254): {bad}"
+
+
+def test_every_principle_links_its_own_why_section_after_one_because():
+    text, why = _text(), _why()
+    anchor = {n: G.slug(heading) for n, heading, _ in why_sections(why)}
+    bad = {}
+    for n, body in principles(text):
+        head = _head(body)
+        links = WHY_LINK_RE.findall(head)
+        because = head.count("Because: ")
+        if links != [anchor.get(n)]:
+            bad[n] = f"its first paragraph links {links}; it must link only its own section, #{anchor.get(n)}"
+        elif because != (0 if n in LINK_ONLY else 1):
+            bad[n] = f"its first paragraph has {because} `Because: ` sentences; wants {0 if n in LINK_ONLY else 1}"
+    assert not bad, f"each principle ends its first paragraph with its because and a why link (CE-254): {bad}"
+    one = _section(text, "\n## 1. Principles\n", "\n## 2. ")
+    have = G.anchors(why)
+    dead = [f for f in re.findall(r"\]\(principles-why\.md#([^)\s]+)\)", one) if f not in have]
+    assert not dead, f"§1 links headings principles-why.md does not have: {dead}"
+
+
+def test_every_record_the_why_file_cites_exists():
+    """A reader (context.toml [gate.scopes.code] readers): it lists the record directories."""
+    why = _why()
+    missing = []
+    criteria = (REPO / "docs" / "criteria.md").read_text(encoding="utf-8")
+    for prefix, n in sorted(set(CITE_RE.findall(why))):
+        if prefix == "AC":
+            ok = re.search(rf"^\| AC-{n} \|", criteria, re.M) is not None
+        else:
+            ok = len(list((REPO / RECORD_DIRS[prefix]).glob(f"{prefix}-{n}-*.md"))) == 1
+        if not ok:
+            missing.append(f"{prefix}-{n}")
+    missing += [p for p in sorted(set(PATH_RE.findall(why))) if not (REPO / p).exists()]
+    assert not missing, f"principles-why.md cites records this repo does not have (never invent one, CE-254): {missing}"
+
+
+def test_p17_and_p18_prior_art_lives_in_the_why_file_and_not_in_section_1():
+    one = _section(_text(), "\n## 1. Principles\n", "\n## 2. ")
+    sections = {n: body for n, _, body in why_sections(_why())}
+    for n, (source, takes) in PRIOR_ART.items():
+        body = sections.get(n, "")
+        lost = [t for t in takes if _flat(t) not in _flat(body)]
+        assert source in body and not lost, f"P{n}'s section of principles-why.md must name {source!r} and keep {takes}; it lacks {lost}"
+        assert source not in one, f"P{n}'s source {source!r} is in FRAMEWORK §1 again: prior art has one home, the why-file (§6.12)"

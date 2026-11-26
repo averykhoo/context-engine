@@ -4,7 +4,7 @@ id: DEC-353
 title: "CE-254: the because-sentences of FRAMEWORK §1, §0.2's reworded stance, §6.12's new bullet, and the why-file's text"
 actor: agent (claude-opus-5-5)
 decision_status: PROVISIONAL
-refs: [DEC-348]
+refs: [DEC-348, ASK-43]
 tasks: [CE-254]
 decided: 2026-11-26
 session: 2026-11-25a
