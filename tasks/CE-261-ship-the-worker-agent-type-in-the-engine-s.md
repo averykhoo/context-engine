@@ -4,13 +4,15 @@ id: CE-261
 title: Ship the worker agent type in the engine's plugin, with hooks that start every subagent at every depth as it
 brief: a hook over a rule (no tokens, can't be forgotten); test in a real bridge session after the owner restarts
 pri: LATER
-state: open
+state: closed
 deps: [CE-259]
 goals: [G-1]
 source: session 2026-11-26c
 created: 2026-11-26
-moved: 2026-11-26c
+moved: 2026-11-27a
 updated: 2026-11-27a
+status: deprecated
+closed: 2026-11-27a
 ---
 
 Ship the `worker` agent type with the engine, through its Claude Code plugin, and make every subagent at every depth start as it (owner, DEC-358: "It needs to be used for sub sub agents recursively too", "Let's ship it with the engine yes, and make it a rule or tool call to start the subagent, whichever is easier or costs fewer tokens in the long run").
@@ -44,3 +46,5 @@ The session's proposal (an agent's call, PROVISIONAL): a hook, not a rule, becau
 - 2026-11-27a (claude-code/claude-opus-5-5): df47598: CE-261: spike findings on the hooks
 - 2026-11-27a (claude-code/claude-opus-5-5): 380cf23: CE-261: the plugin ships the worker type, and a PreToolUse hook starts every default subagent as it
 - 2026-11-27a (claude-code/claude-opus-5-5): L2 2026-11-27a: 'claude --plugin-dir ... rc' does NOT load the plugin into Remote Control sessions: rc spawns each session as its own 'claude --print --sdk-url ...' worker and does not pass --plugin-dir on (a general-purpose probe and its child both ran general-purpose with the 34 remote tools). Installed instead at local scope ('claude plugin marketplace add <repo> --scope local', 'claude plugin install context-engine@context-engine --scope local'; read from the working tree's plugin/). A headless claude -p in this repo then ran a general-purpose Agent call as context-engine:worker (session e8cbc323, meta agentType context-engine:worker), through the git launcher on Windows. The Remote Control trial needs rc restarted so its worker reads the setting.
+- 2026-11-27a (claude-code/claude-opus-5-5): closed: L2 passed in a live Remote Control session (ff859d6): default subagents run as context-engine:worker at depths 1 and 2 (44.1k/43.9k first call against 83k), an untyped workflow agent() is refused with the remedy
+  residual risk: INV-266

@@ -1869,3 +1869,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** no hook makes it the default yet
 - **control:** reduce: CE-261 (plugin hooks rewrite the type at every depth)
 - **from:** CE-259, session 2026-11-26c
+
+## INV-266: The committed-settings install route (extraKnownMarketplaces + enabledPlugins in .claude/settings.json) is untested in a Remote Control session; only the CLI install at local scope was tried, and a hand edit of local settings did not load the plugin
+
+- **affects:** adopter repos using Remote Control
+- **why not eliminated:** only one install route was trialled
+- **control:** reduce: the kit README names the CLI route; the first adopter repo's install is checked by spawning a general-purpose probe and reading its meta.json agentType
+- **from:** CE-261, session 2026-11-27a
