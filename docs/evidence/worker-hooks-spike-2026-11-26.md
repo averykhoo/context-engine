@@ -79,3 +79,33 @@ Verdict: a PreToolUse hook that stays silent, or returns updatedInput, costs 0 m
 
 - **L1: a type whose `disallowedTools` names tools that do not exist starts normally.** In a fresh `git init`ed directory, `.claude/agents/w.md` held the worker's text with `name: w`. With every `CLAUDE*` env var unset: `claude -p "Call the Agent tool once with subagent_type w and prompt 'Reply OK.', then reply with its answer." --model haiku --max-turns 3 --strict-mcp-config --mcp-config '{"mcpServers":{}}' --permission-prompts none`. That session had no MCP server and no bridge tools. init listed `w`; the child's meta was `{"agentType":"w","spawnDepth":1,"requestShape":"foreground","finished":true}`; it answered OK, and the run ended `success` in 2 turns. PASS: naming the bridge's tools is harmless where there is no bridge.
 - **The launcher's wall time.** One Agent event through the plugin's real path (`git -c alias.ce-run=!sh ce-run plugin/scripts/ce-engine <root> pre-tool-use`, then sh, then the engine's `python -m context_engine.hook`, the env interpreter named by `.context-engine/engine-python`) took a median of 117 ms (min 110, max 150) over 10 runs after one warm-up. That is the real per-call cost, beside the spike's bare 65 ms.
+
+## L2: the live Remote Control trial (2026-11-27a)
+
+- **`--plugin-dir` does not reach Remote Control sessions.** `claude rc` runs each session as its own
+  `claude --print --sdk-url ...` worker and does not pass the flag on: with `claude --plugin-dir <repo>/plugin rc`,
+  a `general-purpose` probe and its child both ran `general-purpose`, with all 34 `mcp__claude-code-remote__*` tools
+  (first calls 83,098 and 82,873). The plugin has to be installed through settings or the CLI; this trial used local
+  scope (`claude plugin marketplace add <repo> --scope local`, `claude plugin install context-engine@context-engine
+  --scope local`, read from the working tree's `plugin/`), then restarted `claude rc` with no flag.
+- **Results, first-call tokens measured 2026-11-27 in the bridge session:**
+
+| Probe | agentType (meta.json) | depth | remote tools | first call |
+|---|---|---|---|---|
+| Agent, `subagent_type: general-purpose` | `context-engine:worker` | 1 | 0, no Artifact/SendUserFile | 44,051 |
+| its own Agent call, `general-purpose` | `context-engine:worker` | 2 | 0 | 43,874 |
+| Workflow `agent()` with no `agentType` | refused by the hook, with the remedy, before any agent started | - | - | - |
+| Workflow `agent()`, `agentType: 'context-engine:worker'` | `context-engine:worker` | 1 | 0 | 42,478 |
+
+- Against 83k without the plugin, this is a saving of about 39k tokens (47%) on every subagent's first call, at every
+  depth. That's about 4k more than CE-259's 39.5-41.0k. The likely cause is that while the plugin is installed beside this
+  repo's local registrations, the engine's MCP server is registered twice (`mcp__context-engine__*` and
+  `mcp__plugin_context-engine_engine__*`, a second deferred name for each engine tool; not measured apart). The orient hook also runs twice at the top level.
+  The kit README's install steps (`init --skip-settings`, `claude mcp remove --scope local context-engine`) remove both.
+- The refusal's text, verbatim: "context-engine: the agent() call on line 7 of this workflow names no agentType, so its
+  agent would start with every tool of the top-level session, the Remote Control bridge's among them. Name a type in
+  each call's options, agent(prompt, { agentType: 'context-engine:worker' }) (or another type, such as 'Explore'), and
+  run the workflow again."
+
+Verdict: PASS. The plugin's hook starts every default subagent as `context-engine:worker` at depths 1 and 2 in a real
+Remote Control session, and refuses an untyped workflow `agent()`.
