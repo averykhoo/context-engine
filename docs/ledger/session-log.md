@@ -7,10 +7,40 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-26c · kind: open
+## 2026-11-26c · kind: close
 
-- **opened:** 2026-11-26T22:40:53+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-26b
+- **rows:** CE-259 (closed); CE-261 (built, open until the Remote Control trial); CE-262 (new,
+  LATER); CE-257 (rule 3 added); BTN-6 (done)
+- **receipts:**
+  - guards: gate PASSED in 703.5s (2276 passed in 702.36s (0:11:42)) on g1/all:8361f26d27839b61,
+    g1/code:e517e6d56a7fe44c, g1/code+readers:090ec14b1023b03a; lint: clean
+  - read: orient; CE-259, CE-257, CE-261 task show; .scratch/ce-258/runs.md; plugin/;
+    tests/test_roster.py
+  - asked: ASK-39, ASK-40, ASK-41
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Owner said yes to all four (DEC-357): CE-259 go-ahead, narrow re-verification (CE-257 rule 3),
+    the push (62299bb, CI gate and pages green), grep.exe.stackdump binned
+  - CE-259 (f46815f): a worker agent type with every tool but Remote Control's; measured in this
+    bridge session 2026-11-26: first call 39.5k against 81.0k for a default workflow agent
+  - Found: a subagent's tools come from its own type, not its parent's (a worker's general-purpose
+    child got the 34 remote tools back, 79.8k)
+  - CE-261 (380cf23): the plugin ships context-engine:worker and a PreToolUse hook that rewrites
+    default Agent calls to it at every depth and denies untyped workflow agent(); spike showed 0
+    tokens cost; verifier PASS round 1, gate green (2276)
+  - Agent calls, PROVISIONAL: DEC-359 (CE-261's design: hook in engine code, framework repos only,
+    one named agent type as a DEC-97 exception); dropped a CLAUDE.md rule and cap raise; filed
+    CE-262 (kit contract line at the next contract version)
+  - Trap seen 3 times: context-engine commit sweeps a builder's op lines into the coordinator's
+    record commits (logged on CE-257)
+- **Still owed:**
+  - owner: restart Claude Code with --plugin-dir plugin for CE-261's Remote Control trial
+    (.context-engine/engine-python written, excluded in .git/info/exclude)
+  - owner: push the commits after 62299bb (gate green on 380cf23's tree); review DEC-359; whether to
+    bump the contract to 0.7 now (CE-262)
+  - owner: ASK-39 (close CE-166), ASK-40 (CE-202 to SOMEDAY), ASK-41 (retire CE-203)
 - **start head:** 11a59b1a02508a893a7c185f6d94689abaab96d7
 
 ---
