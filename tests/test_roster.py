@@ -117,18 +117,28 @@ def test_this_repos_housekeeping_agent_names_only_hk_tools():
     assert "mcp__context-engine__hk_comment" in tools, tools
 
 
+PLUGIN_WORKER = REPO / "plugin" / "agents" / "worker.md"
 WORKER = REPO / ".claude" / "agents" / "worker.md"
 
 
 @pytest.mark.criterion("AC-213")
-def test_this_repos_worker_agent_leaves_out_only_the_remote_control_bridges_tools():
-    """This repo's default subagent type (CE-259, DEC-357) leaves out the Remote Control bridge's
-    tools, which only the top level uses: its frontmatter has no `tools` (that would make it an
-    allowlist), no `model` (it inherits) and no `mcpServers`, and its `disallowedTools` is exactly
-    the bridge's five. The kit ships no such file (DEC-97, DEC-306)."""
+def test_the_plugins_worker_leaves_out_only_the_bridges_tools_and_this_repos_copy_is_its_bytes():
+    """The plugin ships this one named type, `context-engine:worker` (DEC-358): the default type for
+    every subagent (FRAMEWORK §6.6), a narrow exception to the kit shipping the roster as text, not
+    as agents (DEC-97, DEC-306). It leaves out the Remote Control bridge's tools, which only the top
+    level uses: its frontmatter has no `tools` (that would make it an allowlist), no `model` (it
+    inherits) and no `mcpServers`, and its `disallowedTools` is exactly the bridge's five. It ships to
+    every adopter, so it carries none of this repo's ids or paths. This repo does not enable its own
+    plugin, so it keeps the same type as `.claude/agents/worker.md` (CE-259, DEC-357), byte for byte."""
     from ruamel.yaml import YAML
 
-    text = WORKER.read_text(encoding="utf-8").replace("\r\n", "\n")
+    from test_kit import leaks
+
+    assert sorted(p.name for p in PLUGIN_WORKER.parent.iterdir()) == ["worker.md"], "the plugin ships one agent"
+    raw_bytes = PLUGIN_WORKER.read_bytes()
+    assert WORKER.read_bytes() == raw_bytes, f"{WORKER.relative_to(REPO)} must be a byte copy of {PLUGIN_WORKER.relative_to(REPO)}"
+    text = raw_bytes.decode("utf-8").replace("\r\n", "\n")
+    assert leaks(text) == [], leaks(text)
     assert text.startswith("---\n"), text[:40]
     front = YAML(typ="safe").load(text[4 : text.index("\n---\n", 4)])
     assert set(front) == {"name", "description", "disallowedTools"}, sorted(front)

@@ -1801,6 +1801,18 @@ the op log instead); *Writes* is what it may change beyond that file.
 
 Each role runs on the harness's own agent types, with its row's limits in its prompt; the kit
 ships no named agent definitions (Claude Code's `.claude/agents/`), and a repo may add its own.
+The one type the engine ships, in its Claude Code plugin, is the default subagent type below.
+
+**The default subagent type.** A subagent's tools come from its own type, not its parent's: one
+started on the harness's general type carries every tool the top-level session has, those only the
+top level uses among them (a remote-control bridge's session and page tools, for one), and pays for
+their definitions on every call. So every subagent, at every depth, starts as a type that leaves
+those out. The engine's Claude Code plugin ships one, `context-engine:worker`, and two `PreToolUse`
+hooks that cost no tokens and cannot be forgotten: one starts an Agent call on the general type, or
+on none, as the worker, and holds at every depth because it fires for a subagent's own calls too;
+the other refuses a workflow script with an `agent()` call that names no `agentType`, saying how to
+fix it. Both only rewrite or refuse, never grant. A harness or session without the plugin starts
+each subagent as such a type itself, by name.
 
 ### 6.7 Promotion and demotion
 
@@ -2961,6 +2973,7 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
 | a task is above the design-review threshold (§5.2) | `review_triggers` and `register` in `[working]`; G-W12, G-W13 |
 | a bundle directory is declared OKF | G-D11 |
 | sessions skip a procedure's steps, or the hook and MCP set-up per machine is friction | the engine's Claude Code plugin: a skill per procedure that points at its runbook section, the `SessionStart` hook and the MCP server, each run with the repo's own pinned engine (kit README § Claude Code plugin) |
+| subagents start with tools only the top-level session uses (a remote-control bridge's, for one) | the plugin's default subagent type and its two hooks (§6.6, kit README § Claude Code plugin) |
 
 ### 11.4 Migration (existing repos)
 

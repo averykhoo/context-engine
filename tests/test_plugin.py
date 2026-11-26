@@ -6,6 +6,7 @@ The hook and the server are run here exactly as the manifests say, placeholders 
 test that passes has run the plugin's own command line, not a copy of it."""
 
 import asyncio
+import io
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import sysconfig
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from mcp import Client, StdioServerParameters
@@ -20,6 +22,7 @@ from ruamel.yaml import YAML
 
 import context_engine
 from context_engine import bootstrap as B
+from context_engine import hook
 from context_engine import ops
 
 from conftest import _toml
@@ -50,6 +53,14 @@ def _json(rel: str) -> dict:
 
 def _hook() -> dict:
     (entry,) = _json("plugin/hooks/hooks.json")["hooks"]["SessionStart"]
+    (hook,) = entry["hooks"]
+    return hook
+
+
+def _pre_hook() -> dict:
+    """The one PreToolUse hook (CE-261): on the Agent tool, under either of its names, and Workflow."""
+    (entry,) = _json("plugin/hooks/hooks.json")["hooks"]["PreToolUse"]
+    assert entry["matcher"] == "Agent|Task|Workflow", entry
     (hook,) = entry["hooks"]
     return hook
 
@@ -111,12 +122,12 @@ def test_the_marketplace_and_the_plugin_manifest_name_one_plugin_that_exists():
     assert not (PLUGIN / ".claude-plugin" / "hooks").exists(), "only plugin.json goes in .claude-plugin/"
 
 
-@pytest.mark.parametrize("entry, mode", [(_hook, "orient"), (_server, "mcp")], ids=["hook", "mcp"])
+@pytest.mark.parametrize("entry, mode", [(_hook, "orient"), (_server, "mcp"), (_pre_hook, "pre-tool-use")], ids=["hook", "mcp", "pre-tool-use"])
 def test_the_hook_and_the_server_run_the_launcher_through_git_in_exec_form(entry, mode, tmp_path):
     """Exec form (`args` present): on Windows only a real executable can be spawned, and `git` is
     one on every machine the framework runs on; it runs the launcher with its own sh."""
     e = entry()
-    if mode == "orient":
+    if mode != "mcp":
         assert e["type"] == "command" and "shell" not in e
     argv = _argv(e, tmp_path)
     assert argv[:4] == ["git", "-c", "alias.ce-run=!sh", "ce-run"]
@@ -272,6 +283,197 @@ def test_the_pinned_env_inside_the_repo_is_found_without_a_pointer(tmp_path):
     (shim / "__main__.py").write_text("import sys\nprint(sys.prefix)\n", encoding="utf-8")
     p = subprocess.run(_argv(_hook(), root), cwd=tmp_path, env={**_env(), "PYTHONPATH": str(shim.parent)}, capture_output=True, timeout=300)
     assert Path(_out(p).strip()).resolve() == env.resolve(), (p.stdout, p.stderr)
+
+
+# -- the PreToolUse hook (CE-261) -------------------------------------------------------------
+
+
+def _event(tool_name: str, tool_input, cwd: Path, **extra) -> dict:
+    """A PreToolUse event in the shape Claude Code sends on stdin (the CE-261 spike's)."""
+    return {
+        "session_id": "00000000-0000-0000-0000-000000000000", "transcript_path": (cwd / "t.jsonl").as_posix(),
+        "cwd": cwd.as_posix(), "prompt_id": "p1", "permission_mode": "default", "hook_event_name": "PreToolUse",
+        "tool_name": tool_name, "tool_input": tool_input, "tool_use_id": "toolu_1", **extra,
+    }
+
+
+def _pre(root: Path, event: dict | bytes, cwd: Path, **env: str) -> subprocess.CompletedProcess:
+    """The manifest's own PreToolUse command line, the event on stdin."""
+    data = event if isinstance(event, bytes) else json.dumps(event).encode("utf-8")
+    return subprocess.run(_argv(_pre_hook(), root), cwd=cwd, input=data, env=_env(**env), capture_output=True, timeout=300)
+
+
+def _rewritten(tool_input: dict) -> dict:
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {**tool_input, "subagent_type": "context-engine:worker"}}}
+
+
+@pytest.mark.criterion("AC-214")
+def test_the_agent_hook_starts_a_default_subagent_as_the_plugins_worker(tmp_path):
+    """Claude Code's updatedInput replaces the call's input, so every field is copied (an unknown one
+    too), and no permission decision goes with it (an `allow` would skip the session's rules). A
+    subagent's own call (its event carries agent_id) is rewritten the same way: every depth."""
+    root = _framework_repo(tmp_path / "repo")
+    top = {"description": "d", "prompt": "Résumé ✓ reply OK", "subagent_type": "general-purpose", "run_in_background": False, "model": "sonnet", "future": [1, {"x": None}]}
+    nested = {"description": "leaf", "prompt": "Reply OK."}
+    for tool_input, extra in ((top, {}), (nested, {"agent_id": "a8cb19e13a4fa2376", "agent_type": "context-engine:worker"})):
+        p = _pre(root, _event("Agent", tool_input, root, **extra), tmp_path)
+        assert p.returncode == 0, p
+        assert json.loads(p.stdout) == _rewritten(tool_input), p.stdout
+    for tool in ("Agent", "Task"):
+        for t in ("general-purpose", "claude", "", "  ", None, "absent"):
+            ti = {"description": "d", "prompt": "p"} | ({} if t == "absent" else {"subagent_type": t})
+            assert hook.respond(_event(tool, ti, tmp_path), tmp_path) == _rewritten(ti), (tool, t)
+
+
+@pytest.mark.criterion("AC-214")
+def test_the_agent_hook_passes_every_other_type_through(tmp_path):
+    for t in ("Explore", "Plan", "housekeeper", "worker", "context-engine:worker", "General-Purpose", 7):
+        ti = {"description": "d", "prompt": "p", "subagent_type": t}
+        assert hook.respond(_event("Agent", ti, tmp_path), tmp_path) is None, t
+    root = _framework_repo(tmp_path / "repo")
+    p = _pre(root, _event("Agent", {"description": "d", "prompt": "p", "subagent_type": "Explore"}, root), tmp_path)
+    assert p.returncode == 0 and p.stdout == b"", p
+
+
+@pytest.mark.criterion("AC-214")
+def test_the_worker_the_hook_names_is_the_plugins_agent():
+    """A plugin's agent is listed as `<plugin name>:<agent name>`; a bare `worker` written by the
+    hook is "not found" (the CE-261 spike, q3c), naming a type the model never asked for."""
+    plugin = _json("plugin/.claude-plugin/plugin.json")["name"]
+    front = _frontmatter((PLUGIN / "agents" / "worker.md").read_text(encoding="utf-8").replace("\r\n", "\n"))
+    assert hook.WORKER == f"{plugin}:{front['name']}", (hook.WORKER, plugin, front["name"])
+
+
+def _deny_lines(out: dict | None) -> str:
+    assert out is not None
+    spec = out["hookSpecificOutput"]
+    assert set(spec) == {"hookEventName", "permissionDecision", "permissionDecisionReason"}, spec
+    assert spec["hookEventName"] == "PreToolUse" and spec["permissionDecision"] == "deny", spec
+    reason = spec["permissionDecisionReason"]
+    assert "agentType" in reason and "context-engine:worker" in reason, reason
+    return reason
+
+
+@pytest.mark.criterion("AC-215")
+@pytest.mark.parametrize("script, lines", [
+    ('await agent("Reply DONE.")', [1]),
+    ('agent("x", { model: "haiku" })', [1]),
+    ('const a = await agent("x", { agentType: "context-engine:worker" })\nconst n = 2\nawait agent("y")', [3]),
+    ("agent(`t ${x}`)", [1]),
+    ('parallel([() => agent("a", {agentType: "w"}), () => agent("b")])', [1]),
+    ('agent("mention agentType: here")', [1]),
+    ('agent(\n  "p",\n  { label: "a" }\n)', [1]),
+    ('agent("a")\nagent("b", {agentType: "w"})\nagent("c")', [1, 3]),
+], ids=["prompt-only", "options-untyped", "third-line", "template", "parallel", "mentioned-in-string", "multiline", "two"])
+def test_the_workflow_hook_denies_an_untyped_agent_call_with_the_remedy(script, lines, tmp_path):
+    """agent() has a prompt-only form, options as a second argument (the spike's q4a): the hook parses
+    calls, not `agent({`. It never answers allow (that would skip the owner's workflow review)."""
+    reason = _deny_lines(hook.respond(_event("Workflow", {"script": script}, tmp_path), tmp_path))
+    where = ("lines " if len(lines) > 1 else "line ") + ", ".join(map(str, lines))
+    assert f"on {where} of this workflow" in reason, reason
+
+
+@pytest.mark.criterion("AC-215")
+def test_the_workflow_hook_denies_through_the_launcher(tmp_path):
+    root = _framework_repo(tmp_path / "repo")
+    event = _event("Workflow", {"script": 'await agent("Reply DONE.")'}, root)
+    p = _pre(root, event, tmp_path)
+    assert p.returncode == 0, p
+    assert json.loads(p.stdout) == hook.respond(event, root), p.stdout
+    _deny_lines(json.loads(p.stdout))
+
+
+@pytest.mark.criterion("AC-215")
+@pytest.mark.parametrize("script", [
+    'agent("x", { agentType: "context-engine:worker" })',
+    'agent("x", {"agentType": "Explore"})',
+    'agent("x", {agentType})',
+    "agent('x', {\n  label: 'a',\n  agentType: 'worker',\n})",
+    '// agent("x")',
+    '/* agent("x") */',
+    'const s = "call agent(\\"x\\") later"',
+    "log('agent(')",
+    'myagent("x")',
+    'obj.agent("x")',
+    'agent("then call agent(y)", {agentType: "w"})',
+    "return 1",
+    "",
+])
+def test_the_workflow_hook_is_silent_on_typed_calls_and_on_text_that_only_mentions_agent(script, tmp_path):
+    assert hook.respond(_event("Workflow", {"script": script}, tmp_path), tmp_path) is None
+
+
+@pytest.mark.criterion("AC-215")
+def test_the_workflow_hook_reads_script_path_and_passes_name_or_resume_alone(tmp_path):
+    """scriptPath wins over script (the Workflow tool's own precedence); a file it cannot read, a
+    `name` or a `resumeFromRunId` alone carry no script, and pass: the tool reports its own error."""
+    untyped, typed = tmp_path / "untyped.js", tmp_path / "typed.js"
+    untyped.write_text('await agent("x")\n', encoding="utf-8")
+    typed.write_text('await agent("x", { agentType: "context-engine:worker" })\n', encoding="utf-8")
+    (tmp_path / "wf").mkdir()
+    (tmp_path / "wf" / "a.js").write_text('agent("x")', encoding="utf-8")
+
+    def respond(ti: dict):
+        return hook.respond(_event("Workflow", ti, tmp_path), tmp_path)
+
+    _deny_lines(respond({"scriptPath": untyped.as_posix()}))
+    _deny_lines(respond({"scriptPath": "wf/a.js"}))
+    assert respond({"scriptPath": typed.as_posix(), "script": 'agent("x")'}) is None
+    assert respond({"scriptPath": (tmp_path / "missing.js").as_posix()}) is None
+    assert respond({"name": "review"}) is None
+    assert respond({"resumeFromRunId": "wf_1"}) is None
+    _deny_lines(respond({"script": 'agent("x")', "args": {}}))
+
+
+@pytest.mark.criterion("AC-216")
+def test_the_pre_tool_use_hook_never_blocks_a_call(tmp_path, capsysbinary, monkeypatch):
+    """Claude Code blocks a tool call on a PreToolUse hook's exit 2, so the hook exits 0 every way:
+    no framework, no project, no engine, an engine pinned before the hook (a shim package with no
+    `hook` module), one that exits 2, and stdin that is no event for it."""
+    agent = _event("Agent", {"description": "d", "prompt": "p", "subagent_type": "general-purpose"}, tmp_path)
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    old = tmp_path / "shim-old" / "context_engine"
+    old.mkdir(parents=True)
+    (old / "__init__.py").write_text("", encoding="utf-8")
+    two = tmp_path / "shim-two" / "context_engine"
+    two.mkdir(parents=True)
+    (two / "__init__.py").write_text("", encoding="utf-8")
+    (two / "hook.py").write_text("import sys; sys.exit(2)\n", encoding="utf-8")
+    cases = {
+        "no context.toml": (bare, agent, {}),
+        "no project": (tmp_path / "nope", agent, {}),
+        "no engine": (_framework_repo(tmp_path / "none", python=None), agent, {}),
+        "engine without the hook": (_framework_repo(tmp_path / "old"), agent, {"PYTHONPATH": str(old.parent)}),
+        "engine exits 2": (_framework_repo(tmp_path / "two"), agent, {"PYTHONPATH": str(two.parent)}),
+    }
+    root = _framework_repo(tmp_path / "repo")
+    cases |= {
+        "not json": (root, b"not json", {}),
+        "empty stdin": (root, b"", {}),
+        "another tool": (root, _event("Read", {"file_path": "x"}, root), {}),
+        "another event": (root, {**agent, "hook_event_name": "PostToolUse"}, {}),
+        "input not a dict": (root, {**agent, "tool_input": "x"}, {}),
+    }
+    for name, (project, event, env) in cases.items():
+        p = _pre(project, event, tmp_path, **env)
+        assert p.returncode == 0 and p.stdout == b"", (name, p)
+    # the engine's own exit code, too: the launcher's `|| :` is not the only guard
+    assert hook.main(["orient"]) == 0
+    assert capsysbinary.readouterr().out == b""
+    for raw in (b"not json", b"", b"[1]", b"\xff"):
+        out = io.BytesIO()
+        # the module's own name for sys, not sys itself (test_portability, AC-80)
+        monkeypatch.setattr(hook, "sys", SimpleNamespace(stdin=SimpleNamespace(buffer=io.BytesIO(raw)), stdout=SimpleNamespace(buffer=out), argv=[]))
+        assert hook.main(["pre-tool-use"]) == 0 and out.getvalue() == b"", raw
+
+
+@pytest.mark.criterion("AC-216")
+def test_the_hook_module_imports_only_the_standard_library(tmp_path):
+    """It starts on every Agent and Workflow call: none of the engine, nor its dependencies."""
+    code = "import sys, context_engine.hook; print(sorted(m for m in sys.modules if m.split('.')[0] in ('context_engine', 'ruamel', 'mcp')))"
+    p = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=_env(), capture_output=True, text=True, timeout=300)
+    assert p.returncode == 0 and p.stdout.strip() == "['context_engine', 'context_engine.hook']", (p.stdout, p.stderr)
 
 
 # -- the MCP server ---------------------------------------------------------------------------

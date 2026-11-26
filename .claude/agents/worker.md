@@ -1,6 +1,6 @@
 ---
 name: worker
-description: The default type for every subagent this repo's coordinator starts, through the Agent tool or a Workflow agent() (CE-259, DEC-357). It has every tool the session has except the Remote Control bridge's (the claude-code-remote server, Artifact, SendUserFile), which only the top level uses; that took an agent's first call from 81.0k tokens to 39.5k (measured 2026-11-26).
+description: The default type for every subagent, at every depth, started through the Agent tool or a workflow's agent(). It has every tool the session has except the Remote Control bridge's (the claude-code-remote server, Artifact, SendUserFile), which only the top-level session uses.
 disallowedTools: mcp__claude-code-remote, Artifact, ArtifactComments, ArtifactData, SendUserFile
 ---
 

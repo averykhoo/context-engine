@@ -237,7 +237,14 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   not a skill: it must hold in every session, so it stays in the `CLAUDE.md` import and the hook;
 - **the `SessionStart` hook**, running `orient`;
 - **the MCP server**, as `plugin:context-engine:engine`: its tools are
-  `mcp__plugin_context-engine_engine__<group>_<verb>`.
+  `mcp__plugin_context-engine_engine__<group>_<verb>`;
+- **the default subagent type**, `context-engine:worker`: every tool the session has but a Remote
+  Control bridge's (`mcp__claude-code-remote`, `Artifact`, `ArtifactComments`, `ArtifactData`,
+  `SendUserFile`; naming them is harmless where there is no bridge), with **two `PreToolUse` hooks**
+  (FRAMEWORK §6.6). An Agent call on `general-purpose`, `claude` or no type starts as
+  `context-engine:worker`, at every depth; a workflow script with an `agent()` call naming no
+  `agentType` is refused, its message giving the fix. They never grant a call, and do nothing where
+  the engine cannot run, so an engine pinned before them leaves every call as it was.
 
 The hook and the server run **this repo's pinned engine**, never one shared across repos (a kit
 change made for another repo would turn this one's lint red): the plugin's `scripts/ce-engine`,
@@ -265,7 +272,9 @@ keep `git` on the PATH.
 
 **Without the plugin, by hand** (FRAMEWORK P16): copy the plugin's `skills/*` folders into the repo's
 `.claude/skills/`, add the hook (§ Hook) and register the server (§ 1). The skills then answer to
-`/intake` and so on instead of `/context-engine:intake`; nothing else changes.
+`/intake` and so on instead of `/context-engine:intake`; nothing else changes. Copy
+`agents/worker.md` into `.claude/agents/` (it is then `worker`) and start every subagent as it: an
+Agent call's `subagent_type`, a workflow `agent()`'s `agentType`.
 
 ## 3. An existing repo: map, don't move (FRAMEWORK §11.4)
 
@@ -479,5 +488,5 @@ They are the repo's own copies from then on (see § 4 for upgrades).
 ## Skills, workflows and agents
 
 The kit ships no `.claude/skills/`, `.claude/workflows/` or `.claude/agents/`, and `init` writes
-none: the procedures' skills come with the Claude Code plugin (§ Claude Code plugin), or are copied
+none: the procedures' skills and the default subagent type come with the Claude Code plugin (§ Claude Code plugin), or are copied
 from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.

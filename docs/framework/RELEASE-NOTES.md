@@ -15,6 +15,11 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **The plugin ships a default subagent type, and hooks that start every subagent as it.**
+  `context-engine:worker` has every tool but a Remote Control bridge's; a `PreToolUse` hook starts an
+  Agent call on the general type, or none, as it at every depth, and another refuses a workflow
+  `agent()` call that names no `agentType`. The hooks run the repo's pinned engine and do nothing
+  with an engine pinned before them. FRAMEWORK §6.6, §11.2; DEC-358, CE-261. No upgrade step.
 - **Each principle says why, and links to its reasons.** Each principle of FRAMEWORK §1 now
   carries a one-sentence because in its first paragraph (or, where the headline already gives
   it, the link alone) and links to its own section of `docs/framework/principles-why.md`, beside
