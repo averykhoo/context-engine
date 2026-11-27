@@ -7,13 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-27f · kind: open
+## 2026-11-27f · kind: close
 
-- **opened:** 2026-11-27T13:38:15+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-27e
-- **start head:** 3ba7d15215e24b3a507c41b530d9a7cb13dfb293
-- **asked:** ASK-39, ASK-40, ASK-41
 - **tasks:** CE-266
+- **rows:** CE-266 (closed, INV-269); CE-166 (closed, DEC-365); CE-202 (SOMEDAY, DEC-366); CE-203
+  (closed: retired, DEC-367); ASK-39, ASK-40, ASK-41 (answered)
+- **receipts:**
+  - guards: gate run: 2323 passed in 1265.20s (gate PASSED, GATE_EXIT=0); lint inside the gate
+  - read: orient; CE-266; working.py::Engine._hk_stamp, Engine.session_close, Engine.ask_raised;
+    .scratch/ce-266/plan.md, verify-2.md; ASK-39..41
+  - asked: ASK-39, ASK-40, ASK-41 raised in chat; answered as DEC-365, DEC-366, DEC-367
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - CE-266 closed: hk stamp and the close check read only the ids an asked receipt opens with
+    (ledger.py::asked_ids); 'none raised: ASK-30 ...' names none (2ccbc9f, 867dbbe; gate 2320,
+    verifier PASS round 2)
+  - Residual INV-269: 'ASK-1 not raised' still counts, since it opens with the id; documented and
+    pinned by a test
+  - Owner took the recommendations on ASK-39..41: CE-166 closed (DEC-365), CE-202 to SOMEDAY
+    (DEC-366), CE-203 retired (DEC-367)
+  - adhoc-microphone-array and audio-workspace: start new Claude Code sessions to load the plugin;
+    adhoc's c62dadc pin lacks CE-266, so raise ASK-30 there before its hk stamp, or skip that line
+  - Nothing pushed: context-engine is 3+9 commits ahead of origin/main; pushing is the owner's call
+    (gate, linux_gate, CI watcher)
+- **Still owed:**
+  - push context-engine (owner's call), then re-pin adhoc and audio-workspace to carry CE-266
+- **start head:** 3ba7d15215e24b3a507c41b530d9a7cb13dfb293
 
 ---
 
