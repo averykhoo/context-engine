@@ -9,8 +9,8 @@ deps: []
 source: session 2026-11-25a
 created: 2026-11-26
 moved: 2026-11-25a
-updated: 2026-11-25a
-last_asked: 2026-11-25a
+updated: 2026-11-27c
+last_asked: 2026-11-27c
 ---
 
 **Question:** Do you approve the FRAMEWORK §0.2 and §1 wording that CE-254 wrote (DEC-353), the shape of the new why-file and its guard (DEC-354), and moving P17's and P18's "Adapted from" sentences into the why-file (DEC-355), so all three can be accepted?

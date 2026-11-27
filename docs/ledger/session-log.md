@@ -7,10 +7,37 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-27c · kind: open
+## 2026-11-27c · kind: close
 
-- **opened:** 2026-11-27T08:52:51+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-27b
+- **rows:** DEC-361, DEC-363 (owner); DEC-362, DEC-364 (PROVISIONAL); CE-264 (closed, INV-267);
+  CE-263 (open: two repos done, two blocked); ASK-42, ASK-43 (raised)
+- **receipts:**
+  - guards: gate 2292 passed; lint clean
+  - read: orient; CE-263; CE-264; .scratch/ce-264/design.md; .scratch/ce-263/rollout.md
+  - asked: ASK-42, ASK-43
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Pushed f0469ad (gate 2281, linux gate, CI gate and pages green)
+  - CE-264: five plugin role types with tools allowlists (755256a), trialled in rc: first calls
+    20.1-27.2k against 42.9-44.1k for context-engine:worker; children keep their types; workflow
+    schemas work
+  - DEC-364 (agent's call on DEC-363's delegation, PROVISIONAL): ToolSearch in every type defers
+    Monitor and TaskStop (watcher 23.2k -> 20.1k, ceca9b1); reader and verifier load the web on
+    demand; no engine MCP wildcard (+1.5k, unused)
+  - CE-263: intervals and graph-reachability-zanzibar-index re-pinned to f0469ad, own orient hook
+    dropped, plugin on (ceca9b1 snapshot), probes ran as context-engine:worker; their commits are
+    unpushed
+  - Owner: adhoc-microphone-array and audio-workspace are blocked by live rc conversations on the
+    old engine; end them, then the rollout re-runs there. ASK-30 (adhoc), ASK-42, ASK-43 raised in
+    chat
+  - Owner: push 7 commits since f0469ad; restart rc here and in the switched repos; review DEC-359,
+    362, 364; CE-262; ASK-39..41
+  - Found: new agent types load at the next turn boundary; a plugin install snapshots plugin/
+    (update with claude plugin update); intervals gate:rest red on an oracle bug (IV-24 there)
+- **Still owed:**
+  - nothing
 - **start head:** 57c61d5806571cfe0c889300f6175638f21609c3
 
 ---
