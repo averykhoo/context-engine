@@ -33,3 +33,6 @@ Measured 2026-11-27 in a Remote Control session (CE-261 L2): a `context-engine:w
 - `.claude/agents/housekeeper.md`, `plugin/agents/worker.md`
 
 ## Log
+
+- 2026-11-27c (claude-code/claude-opus-5-5): design 2026-11-27c (.scratch/ce-264/design.md, 94 real agents sampled): five types, reader (Bash Read Grep Glob Write Edit TaskStop, sonnet), builder and verifier (Bash Read Grep Write Edit Monitor TaskStop), watcher (Bash Write Monitor TaskStop, haiku), lead (builder's plus Agent); est. 22-29k first call against worker's 44.1k; no PowerShell or Skill (powershell.exe from Bash). Trial copies went into .claude/agents/ at 2026-11-27T09:06:58+08:00 (untracked) and did NOT load mid-session in this Remote Control session: 'Agent type reader not found' via the Agent tool and a workflow agentType, twice, minutes apart. So the 2026-11-26 hot-load observation does not hold here; the trial needs an rc restart.
+- 2026-11-27c (claude-code/claude-opus-5-5): correction: the trial types DID load, at the next turn boundary (listed as new agent types when the CI watcher's report arrived, a few minutes after the copy); a call made in the same turn as the copy, or right after, gets 'not found'. No restart needed. Push f0469ad: CI gate run 45920686944 and pages 45920686858 green (.scratch/ci-watch/f0469ad.md).
