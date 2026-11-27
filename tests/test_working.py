@@ -479,7 +479,8 @@ ADHOC = "none raised: {q} still to be raised in chat (the closer is a subagent a
         ("ASK-109 (context given), ASK-110", ["ASK-109", "ASK-110"]),  # audio-workspace 2026-11-08c
         ("ASK-48..ASK-53 raised in chat", ["ASK-48", "ASK-53"]),  # audio-workspace-demo 2026-10-20d
         ("ASK-97..ASK-106", ["ASK-97", "ASK-106"]),  # 2026-11-05a
-        ("ASK-1 (raised), ASK-2 (not raised yet) ASK-3", ["ASK-1", "ASK-2", "ASK-3"]),
+        ("ASK-1 (raised), ASK-2 (context given) ASK-3", ["ASK-1", "ASK-2", "ASK-3"]),
+        ("ASK-1 not raised", ["ASK-1"]),  # an opening id counts whatever follows it (the docstring says so)
         ("ASK-1 (note, one only) (second note), ASK-2", ["ASK-1"]),
         ("ASK-1 (unclosed, ASK-2", ["ASK-1"]),
         (ADHOC.format(q="ASK-30"), []),

@@ -229,8 +229,9 @@ def asked_ids(text: str | None) -> list[str]:
     """The questions an `asked` receipt or `asked:` line says were raised (CE-266): the ids it opens
     with, separated by commas, whitespace, `and` or `..` (a range names both ends), each id optionally
     followed by one bracketed note (`ASK-109 (context given), ASK-110`), up to the first other word. A receipt that opens
-    with anything else (`none`, `none raised: ASK-30 ...`) names none, so naming a question while saying
-    it was not raised never counts as raising it. The id pattern is the engine's `ID_RE`.
+    with anything else (`none`, `none raised: ASK-30 ...`) names none. An id the receipt opens with
+    counts whatever follows it (`ASK-1 not raised` names ASK-1), so a question that was not raised is
+    written after a word. The id pattern is the engine's `ID_RE`.
 
     Not checked: whether a leading id was really raised (the receipt is that session's word)."""
     out, pos, text = [], 0, text or ""

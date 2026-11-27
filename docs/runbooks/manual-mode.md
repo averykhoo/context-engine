@@ -1680,8 +1680,10 @@ empty or older than that key, set `last_asked: <that key>` and `updated: <your k
 
 **Why:** a question raised in chat restarts its overdue clock (FRAMEWORK §5.3), but an `asked`
 receipt written by hand, or given to `session close --asked` without `ask raised`, stamps
-nothing, so the question would come back as overdue though the owner saw it. A receipt that says a
-question was not raised must not restart its clock, so only the ids it opens with count.
+nothing, so the question would come back as overdue though the owner saw it. Only the ids a
+receipt opens with count, so `none raised: ASK-30 ...` restarts no clock; an id it opens with counts
+whatever follows it (`ASK-1 not raised` names ASK-1), so write a question that was not raised after
+a word.
 
 ### context-engine hk run
 
