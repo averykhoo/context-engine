@@ -4,7 +4,7 @@ id: ASK-39
 title: Close CE-166 as done in adhoc?
 brief: 'Rerank 2026-11-20d: adhoc context.toml already sets gate_receipt (AD-113 follow-up)'
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-11-20d
 created: 2026-11-20
@@ -12,6 +12,9 @@ moved: 2026-11-20d
 updated: 2026-11-27f
 last_asked: 2026-11-27f
 blocks: [CE-166]
+status: deprecated
+closed: 2026-11-27f
+answered: {on: 2026-11-27, session: 2026-11-27f, decision: DEC-365}
 ---
 
 ## Context
@@ -26,3 +29,7 @@ Rerank 2026-11-20d (proposal and verification in `.scratch/rerank-2026-11-20d/`)
 ## Recommendation
 
 Close CE-166: the work it names is done and was measured, and no other item depends on it.
+
+## Log
+
+- 2026-11-27f (claude-code/claude-opus-5-5): answered by the owner: DEC-365
