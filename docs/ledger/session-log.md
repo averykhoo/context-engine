@@ -7,10 +7,29 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-27e · kind: open
+## 2026-11-27e · kind: close
 
-- **opened:** 2026-11-27T12:39:10+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-27d
+- **rows:** CE-263 (closed, INV-268); CE-266 (new, LATER)
+- **receipts:**
+  - guards: 2292 passed
+  - read: orient; .scratch/ce-263/worker-prompt.md, rollout.md and the blocked workers' reports
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - CE-263 closed: plugin on in all four repos; adhoc-microphone-array (ae889a4, 1cf7d46; gate 2569)
+    and audio-workspace (93308437, dba74b84; tsc+lint) re-pinned 5e38301 -> c62dadc, probes ran
+    context-engine:worker with orient once from the plugin, verifiers PASS
+  - Both old local MCP servers removed; old envs kept as .context-engine/env-5e38301 (deleting them
+    is the owner's call); nothing pushed in any of the four repos
+  - INV-268: intervals and graph stay on f0469ad, whose hook text predates the role types
+  - CE-266 (engine bug, verified): hk stamp and session close read any id in an asked receipt as
+    raised, so adhoc's 'none raised: ASK-30' would stamp ASK-30 as asked; adhoc's orient still lists
+    the stamp, do not run it
+  - Owed by the owner: ASK-30 (adhoc), push decisions for the four repos and for context-engine's 2
+    local commits, ASK-39..43, DEC-359/362/364, CE-262, token rotation
+- **Still owed:**
+  - nothing
 - **start head:** 404d74744b1a7f8d28aa3831ae803ea2fcfe8fd3
 
 ---
