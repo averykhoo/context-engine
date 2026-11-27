@@ -249,15 +249,17 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
 
   | type | tools | model | for |
   |---|---|---|---|
-  | `context-engine:reader` | Bash, Read, Grep, Glob, Write, Edit, TaskStop | sonnet | scout, auditor, planner, ranking agent, install trial, sweep auditor |
-  | `context-engine:builder` | Bash, Read, Grep, Write, Edit, Monitor, TaskStop | the caller's | builder, fixer |
-  | `context-engine:verifier` | as the builder; it commits nothing | the caller's | verifier, adversarial reviewer |
-  | `context-engine:watcher` | Bash, Write, Monitor, TaskStop | haiku | CI watcher |
+  | `context-engine:reader` | Bash, Read, Grep, Glob, Write, Edit, ToolSearch, TaskStop, WebFetch, WebSearch | sonnet | scout, auditor, planner, ranking agent, install trial, sweep auditor |
+  | `context-engine:builder` | Bash, Read, Grep, Write, Edit, ToolSearch, Monitor, TaskStop | the caller's | builder, fixer |
+  | `context-engine:verifier` | as the builder, and WebFetch, WebSearch; it commits nothing | the caller's | verifier, adversarial reviewer |
+  | `context-engine:watcher` | Bash, Write, ToolSearch, Monitor, TaskStop | haiku | CI watcher |
   | `context-engine:lead` | Agent and the builder's | the caller's | a task owner that delegates, started through the Agent tool (a workflow agent gets no Agent tool) |
 
   Name one as an Agent call's `subagent_type` or a workflow `agent()`'s `agentType`; a caller's `model` wins
   over the type's. `context-engine:worker` stays the default the hook starts an untyped call as, and the
-  fallback for a task that needs a tool no role type has (the web, an MCP tool). On Windows the role types
+  fallback for a task that needs a tool no role type has (an MCP tool). ToolSearch is in every list so that Monitor,
+  TaskStop and the web tools are loaded when a task needs them (`select:<name>`), their names alone costing a
+  start about 3k less than their definitions. On Windows the role types
   have no PowerShell tool and run `powershell.exe` from Bash instead.
 
 The hook and the server run **this repo's pinned engine**, never one shared across repos (a kit

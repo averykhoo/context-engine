@@ -1817,15 +1817,18 @@ each subagent as such a type itself, by name.
 **The role types.** Most of the tools a subagent starts with go unused by its role, and each is paid for on
 every call. The plugin's five role types each list only the tools their role's real work used (an allowlist: a
 tool not listed is not loaded): `context-engine:reader` for a scout, auditor, planner, ranking agent, install
-trial or sweep auditor (its own model is a reading-tier one); `context-engine:builder` for a builder or fixer;
-`context-engine:verifier` for a verifier or adversarial reviewer, which commits nothing;
+trial or sweep auditor (its own model is a reading-tier one, and it reads a web page itself); `context-engine:builder` for a builder or fixer;
+`context-engine:verifier` for a verifier or adversarial reviewer, which commits nothing and can read the web;
 `context-engine:watcher` for a watcher (its own model is a least-tier one); and `context-engine:lead` for a task
 owner, the one type with the Agent tool, which gives each child it starts a type. A caller's model, where it
 names one, wins over the type's, so a planner or ranking agent still runs on the most tier. A workflow agent
-gets no Agent tool, so a lead is started through the Agent tool. None lists an MCP tool; a type that does must
-list the tool-search tool too, or every allowed MCP definition loads at start. The default type stays what the
-hook starts an untyped call as, and the fallback for a task that needs a tool no role type has (the web, an MCP
-tool). A type that lacks a tool fails quietly mid-task, so a role type's list changes only after a real task of
+gets no Agent tool, so a lead is started through the Agent tool. Every type lists the tool-search tool, so
+Monitor, TaskStop and (reader, verifier) WebFetch and WebSearch are loaded on demand (`select:<name>`): only their
+names are sent at start, about 3k less than their definitions. None lists an MCP tool: its names alone cost about
+1.5k a start and the CLI in Bash does the same work
+(a type that does list one must list the tool-search tool too, or every allowed MCP definition loads at start).
+The default type stays what the hook starts an untyped call as, and the fallback for a task that needs a tool no
+role type has (an MCP tool). A type that lacks a tool fails quietly mid-task, so a role type's list changes only after a real task of
 that role has run on it.
 
 ### 6.7 Promotion and demotion

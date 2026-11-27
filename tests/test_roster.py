@@ -122,11 +122,19 @@ REPO_AGENTS = REPO / ".claude" / "agents"
 # The plugin's role types (DEC-361; docs/evidence/role-allowlists-trial-2026-11-27.md): the tools each role's
 # real work used, in the frontmatter's order, and the model where the type pins one (a caller's wins).
 ROLE_TYPES = {
-    "reader": (["Bash", "Read", "Grep", "Glob", "Write", "Edit", "TaskStop"], "sonnet"),
-    "builder": (["Bash", "Read", "Grep", "Write", "Edit", "Monitor", "TaskStop"], None),
-    "verifier": (["Bash", "Read", "Grep", "Write", "Edit", "Monitor", "TaskStop"], None),
-    "watcher": (["Bash", "Write", "Monitor", "TaskStop"], "haiku"),
-    "lead": (["Agent", "Bash", "Read", "Grep", "Write", "Edit", "Monitor", "TaskStop"], None),
+    "reader": (["Bash", "Read", "Grep", "Glob", "Write", "Edit", "ToolSearch", "TaskStop", "WebFetch", "WebSearch"], "sonnet"),
+    "builder": (["Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop"], None),
+    "verifier": (["Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop", "WebFetch", "WebSearch"], None),
+    "watcher": (["Bash", "Write", "ToolSearch", "Monitor", "TaskStop"], "haiku"),
+    "lead": (["Agent", "Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop"], None),
+}
+# What each role loads on demand through ToolSearch (DEC-364): listed, but only their names are sent at start.
+ON_DEMAND = {
+    "reader": ["TaskStop", "WebFetch", "WebSearch"],
+    "builder": ["Monitor", "TaskStop"],
+    "verifier": ["Monitor", "TaskStop", "WebFetch", "WebSearch"],
+    "watcher": ["Monitor", "TaskStop"],
+    "lead": ["Monitor", "TaskStop"],
 }
 
 
@@ -180,7 +188,8 @@ def test_the_plugins_worker_leaves_out_only_the_bridges_tools_and_this_repos_cop
 def test_each_role_type_lists_exactly_the_tools_its_role_uses(name):
     """Each role type (FRAMEWORK §6.6) is an allowlist: `tools` names exactly what its role's real work used,
     so a tool added to it (PowerShell, Skill, an MCP tool without ToolSearch) is a cost no one measured, and a
-    tool dropped from it fails quietly mid-task. No key but name, description, tools and the model it pins: a
+    tool dropped from it fails quietly mid-task. Every type lists ToolSearch and the tools it loads on demand
+    (Monitor, TaskStop, the web tools; DEC-364) and says so. No key but name, description, tools and the model it pins: a
     `disallowedTools` or `mcpServers` would widen or muddle the list, and a missing `tools` inherits every tool."""
     front, body = _agent(PLUGIN_AGENTS / f"{name}.md")
     tools, model = ROLE_TYPES[name]
@@ -190,6 +199,24 @@ def test_each_role_type_lists_exactly_the_tools_its_role_uses(name):
     assert [t.strip() for t in front["tools"].split(",")] == tools, front["tools"]
     assert front.get("model") == model, front
     assert isinstance(front["description"], str) and front["description"].strip() and body.strip(), name
+    assert "ToolSearch" in tools and not any(t.startswith("mcp__") for t in tools), tools
+    for tool in ON_DEMAND[name]:
+        assert tool in tools, (name, tool)
+    # The description and the body each carry the on-demand clause on its own: the description's list of tools
+    # names every tool, so only the clause "<tools> are loaded when needed ... ToolSearch ... select:" tells
+    # the model it must load them.
+    for where, text in (("description", front["description"]), ("body", body)):
+        head, found, after = re.sub(r"\s+", " ", text).partition(" loaded when needed")
+        assert found, f"{name} {where} must say its on-demand tools are loaded when needed"
+        clause = re.split(r"[.;:] ", head)[-1]
+        for tool in ON_DEMAND[name]:
+            names = [tool] + (["web tools"] if tool.startswith("Web") else [])
+            assert any(n in clause for n in names), f"{name} {where}: {tool} is not in its loaded-when-needed clause {clause!r}"
+        assert "ToolSearch" in after and "select:" in after, f"{name} {where} must name ToolSearch and its select: query"
+    text = front["description"] + " " + body
+    if name in ("reader", "verifier"):
+        assert "no web tools" not in text and "or web tools" not in text and "MCP or PowerShell tools" in body, name
+        assert "needs the web" not in text, f"{name} reads a page itself, so a page does not send it to the worker"
 
 
 @pytest.mark.criterion("AC-218")
@@ -211,14 +238,15 @@ def test_every_plugin_agent_names_no_repo_id_and_this_repo_keeps_its_bytes():
 @pytest.mark.criterion("AC-219")
 def test_the_lead_names_its_children_by_their_plugin_names():
     """A plugin's agent is listed as `<plugin>:<agent>`, so a bare `reader` in the lead's body would be "not
-    found" wherever only the plugin carries it. Every such name a plugin agent's body gives is one of the
-    plugin's agents, and the lead gives its children the plugin names."""
+    found" wherever only the plugin carries it. Every such name a plugin agent's description or body gives is
+    one of the plugin's agents, and the lead gives its children the plugin names."""
     import json
 
     plugin = json.loads((REPO / "plugin" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]
     names = {p.stem for p in PLUGIN_AGENTS.glob("*.md")}
     for p in sorted(PLUGIN_AGENTS.glob("*.md")):
-        named = set(re.findall(rf"{re.escape(plugin)}:([\w-]+)", _agent(p)[1]))
+        meta, body = _agent(p)
+        named = set(re.findall(rf"{re.escape(plugin)}:([\w-]+)", f"{meta.get('description', '')}\n{body}"))
         assert named <= names, (p.name, sorted(named - names))
     lead = _agent(PLUGIN_AGENTS / "lead.md")[1]
     for child in ("reader", "builder", "verifier", "worker"):

@@ -19,8 +19,10 @@ component, procedure, guard and operation.
   `:verifier`, `:watcher` and `:lead` each list only the tools their role's real work used. They started at
   22.8-27.2k first-call tokens against the default type's 42.9-44.1k (measured 2026-11-27). The lead is the
   only one that delegates, and names its children by these types. `context-engine:worker` stays the default the
-  hook starts an untyped call as, and the fallback for the web or an MCP tool. The workflow hook's refusal now
-  names the role types. FRAMEWORK §6.6, §11.2; DEC-361, CE-264. No upgrade step: the types come with the
+  hook starts an untyped call as, and the fallback for an MCP tool. The workflow hook's refusal now
+  names the role types. Each also lists ToolSearch, so Monitor, TaskStop and (reader, verifier) WebFetch and
+  WebSearch are loaded when needed and cost a start about 3k less (watcher 23,201 to 20,120 first-call tokens);
+  none lists the engine's MCP tools. FRAMEWORK §6.6, §11.2; DEC-361, DEC-364, CE-264. No upgrade step: the types come with the
   plugin, so updating the installed plugin brings them.
 - **The plugin ships a default subagent type, and hooks that start every subagent as it.**
   `context-engine:worker` has every tool but a Remote Control bridge's; a `PreToolUse` hook starts an

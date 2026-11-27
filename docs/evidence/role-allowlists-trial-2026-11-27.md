@@ -19,6 +19,11 @@ for. A workflow `agent()` with a schema kept StructuredOutput.
   of 536 called an MCP tool: one `hk_run`, now done by the `housekeeper` type, and two bridge tools.
 - **ToolSearch** was used only to load Monitor and TaskStop: 47 queries. **Skill:** 0 calls of 536 all-time. Agent
   (delegation): 1 real agent all-time. WebFetch and WebSearch: 2 agents all-time, both fable advisers.
+- **A workflow agent gets no Agent tool, whatever its type allows.** CE-261's L2 workflow agent typed
+  `context-engine:worker` (wf_0bd1e6f8-a8b, 2026-11-27) had a prompt snapshot of Bash, Edit, Glob, Grep, ListAgents,
+  PowerShell, Read, ReportFindings, Skill, ToolSearch and Write, with no Agent. An Agent-tool spawn of the same type
+  did have Agent: it started its own child, depth 2. So only an Agent-tool spawn can delegate, and the `lead` is
+  started that way.
 - **PowerShell:** 12 agents in two weeks. All but one were Windows process queries, which also work through
   `powershell.exe` from Bash. **Monitor:** 47 of 94, mostly to wait on a gate run in the background.
 
@@ -86,3 +91,18 @@ stayed in context, about 1k.
 
 Verdict: PASS for the five types as tried. The next step is to ship them in the plugin as `context-engine:<name>`, held
 by tests as `worker` is (CE-261's AC-213).
+
+## P5: tools on demand (DEC-364, 2026-11-27, session 2026-11-27c, haiku, first calls)
+
+First-call tokens (input + cache_read + cache_creation of the first assistant message), one haiku agent each:
+
+| probe | tools | first call | note |
+|---|---|---|---|
+| `watcher` | Bash, Write, Monitor, TaskStop | 23,201 | Monitor and TaskStop inline |
+| p5a | the watcher's plus ToolSearch | 20,120 | Monitor and TaskStop deferred: only their names are sent; the snapshot held Bash, Write, ToolSearch and SubagentHandback |
+| p5b | p5a plus WebFetch, WebSearch, `mcp__plugin_context-engine_engine__*` | 21,654 | 72 deferred names, 68 of them the engine's |
+
+Adding ToolSearch saves 3,081 tokens a start, because two inline tool definitions become two names. `tools:` accepts
+the server wildcard. In p5b WebFetch loaded through ToolSearch, and the engine's `routes` tool loaded and ran. The
+70 names added in p5b (WebFetch, WebSearch and 68 of the engine's) cost 1,534 tokens a start (p5b less p5a; 72 names are deferred in all, Monitor and TaskStop already in p5a), and the census showed an
+engine MCP tool in 1 of 536 agents, so DEC-364 lists none and keeps `context-engine:worker` for an MCP-only job.

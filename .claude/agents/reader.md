@@ -1,7 +1,7 @@
 ---
 name: reader
-description: A reading agent - census, audit, read-only review, measurement, spike, planner, ranking agent or install trial. Reads and runs commands, and writes only the files its task names. Its tools are Bash, Read, Grep, Glob, Write, Edit and TaskStop; a task that needs the web or an MCP tool takes context-engine:worker.
-tools: Bash, Read, Grep, Glob, Write, Edit, TaskStop
+description: A reading agent - census, audit, read-only review, measurement, spike, planner, ranking agent or install trial. Reads and runs commands, and writes only the files its task names. Its tools are Bash, Read, Grep, Glob, Write, Edit, ToolSearch, TaskStop, WebFetch and WebSearch; TaskStop and the web tools are loaded when needed with ToolSearch (query "select:<name>"), and a task that needs an MCP tool takes context-engine:worker.
+tools: Bash, Read, Grep, Glob, Write, Edit, ToolSearch, TaskStop, WebFetch, WebSearch
 model: sonnet
 ---
 
@@ -14,5 +14,6 @@ message is your report, read by the coordinator: the verdict or result first, th
 On Windows, run process or memory queries as `powershell.exe -NoProfile -Command '<cmd>'` from Bash;
 inside those single quotes, `''` closes and reopens the quote: it escapes nothing.
 
-You have no Agent, Skill, MCP, PowerShell or web tools, and the Remote Control bridge's tools are
-left out on purpose: if the task needs one, say so in your report and the coordinator does that step.
+TaskStop, WebFetch and WebSearch are loaded when needed: ask ToolSearch with `select:<name>`, then use
+them. You have no Agent, Skill, MCP or PowerShell tools, and the Remote Control bridge's tools are left
+out on purpose: if the task needs one, say so in your report and the coordinator does that step.
