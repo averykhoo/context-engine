@@ -10,7 +10,7 @@ goals: [G-1]
 source: session 2026-11-27b
 created: 2026-11-27
 moved: 2026-11-27b
-updated: 2026-11-27b
+updated: 2026-11-27c
 ---
 
 Enable the context-engine plugin in this repo and in every repo on this machine that runs the engine (owner, DEC-360: "The plugin should be enabled for this repo and asap for the other repos using context engine, to avoid wasting tokens").
@@ -35,3 +35,4 @@ Repos with a `context.toml` on 2026-11-27: adhoc-microphone-array, audio-workspa
 ## Log
 
 - 2026-11-27b (claude-code/claude-opus-5-5): census 2026-11-27b (.scratch/ce-263/census.md): no other repo's engine has context_engine.hook: adhoc-microphone-array and audio-workspace pin 5e38301, graph-reachability-zanzibar-index and intervals pin 989982a, all before 380cf23, which is unpushed; each env is a non-editable git+https install of its pin. Order: push the engine, move each repo's pin past 380cf23 (kit README § 4 Upgrade; all four are framework 0.6, so no contract change), then remove its settings.local.json orient hook and local MCP server (adhoc-microphone-array, audio-workspace) and install the plugin at local scope. audio-workspace-demo is a worktree of audio-workspace (demo/offline, framework 0.5) with no engine env, settings or MCP: owner's call. No open sessions anywhere.
+- 2026-11-27c (claude-code/claude-opus-5-5): rollout 2026-11-27c (.scratch/ce-263/rollout.md; verifier per repo): intervals 989982a -> f0469ad (fb132fc, 5ec521a) and graph-reachability-zanzibar-index 989982a -> f0469ad (b12659a, 13667c4): own orient hook removed, plugin installed at local scope, a headless probe's general-purpose child ran as context-engine:worker with orient once from the plugin; unpushed. adhoc-microphone-array and audio-workspace BLOCKED: each has a live rc conversation running an MCP server from the old engine env (kit README § 4 step 1: owner's call). The directory marketplace installs plugin/ as it is at install time, not the pin (graph's copy already carries 755256a's role types). intervals' gate:rest red on unchanged code: a test oracle at ctx.prec 60 (filed IV-24 there).
