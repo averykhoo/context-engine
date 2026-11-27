@@ -7,6 +7,33 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-11-27d · kind: close
+
+- **continues:** 2026-11-27c
+- **rows:** CE-265 (new, LATER)
+- **receipts:**
+  - guards: 2292 passed
+  - read: orient; installed_plugins.json; .mcp.json
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+  - pushed: c62dadc: the 7 commits since f0469ad, after the full gate (2292) and the linux gate
+    (2292) on that commit; CI gate and pages green
+- **summary** (the owner digest):
+  - Pushed c62dadc (7 commits): gate 2292, linux gate 2292, CI gate 45940239389 and pages
+    45940239322 green
+  - After the owner's restart this session lists the five context-engine role types with ToolSearch
+    (ceca9b1); this repo's plugin snapshot was still 439430b, now updated to c62dadc (applies at
+    next restart)
+  - Filed CE-265: tracked .mcp.json's context-engine server fails (CE_PYTHON unset under rc);
+    housekeeper's hk_ tools ride on it
+  - Owed by the owner: CE-263's two blocked repos, ASK-30, ASK-39..43, review DEC-359/362/364,
+    CE-262, token rotation
+- **Still owed:**
+  - nothing
+- **start head:** c62dadcb4af7f5fc2ae94bc10eb6451047933414
+
+---
+
 ## 2026-11-27c · kind: close
 
 - **continues:** 2026-11-27b
