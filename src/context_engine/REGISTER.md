@@ -1883,3 +1883,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** seen once, not reproduced
 - **control:** reduce: the contract's rule to check a claim against the files, and a verifier who re-reads the log
 - **from:** CE-264, session 2026-11-27c
+
+## INV-268: intervals and graph run engine f0469ad, whose worker hook's deny text predates the role types, while the other two run c62dadc
+
+- **affects:** agents in intervals and graph, which see an older hint when the hook rewrites a type
+- **why not eliminated:** re-pinning needs another gate run in each repo and their commits wait on the owner's push
+- **control:** individual: each repo's pin is recorded in its ledger and HANDOFF banner; the next re-pin takes them to the newest ref
+- **from:** CE-263, session 2026-11-27e
