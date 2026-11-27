@@ -43,16 +43,11 @@ OKF reserves `status`: use `state`, `decision_status`, `story_status`, `charter_
 - **`context-engine` below means `<interpreter> -m context_engine`** (the `context-engine` script is not on PATH). Set
   `CE_ACTOR=claude-code/<model-id>` and `CE_SESSION=<key>` in every command: shell state does
   not persist between tool calls.
-- **The MCP server** (CE-3) carries the same operations as `mcp__context-engine__<group>_<verb>`
-  tools (`session_start`, `task_list`, ...). Call `session_start(actor=...)` first: the server
-  remembers the key and actor, and a subagent passes its own `actor`.
-- **If the MCP tools are missing at session start, set the server up, use the CLI for this
-  session, and ask the owner to restart Claude Code** (DEC-25). Set-up is one command, run once
-  per machine: `claude mcp add --scope local context-engine -- <interpreter> -m
-  context_engine.mcp` (stored in `~/.claude.json` for this project; no env var, no new
-  terminal). `.mcp.json`'s `${CE_PYTHON}` also works, but only from the environment Claude Code
-  was started in: an `env` block in `.claude/settings.local.json` does NOT reach it (tested
-  2026-10-10d). Neither takes effect until Claude Code restarts.
+- **The plugin** (`plugin/`, DEC-360) is installed here at local scope: it brings the orient hook,
+  the `worker` hook and the MCP server (`mcp__plugin_context-engine_engine__<group>_<verb>`;
+  call `session_start(actor=...)` first). Add no second orient hook or `claude mcp add` server
+  beside it. If it is missing, use the CLI and ask the owner to run `claude plugin install
+  context-engine@context-engine --scope local` and restart (CE-261, kit README § Claude Code plugin).
 
 ## Gate
 
