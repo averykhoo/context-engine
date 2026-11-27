@@ -14,7 +14,7 @@ from context_engine.errors import Refusal
 from context_engine.working import Engine
 
 from conftest import ASK_BODY, _toml
-from test_working import ACTOR, CONFIG, _closes, _git, _repo, eng, kw, receipts, started, task  # noqa: F401  (eng is a fixture)
+from test_working import ACTOR, ADHOC, CONFIG, _closes, _git, _repo, eng, kw, receipts, started, task  # noqa: F401  (eng is a fixture)
 
 
 def _commit(root, message, name="work.txt", text="x\n"):
@@ -254,6 +254,29 @@ def test_hk_stamp_sets_last_asked_from_the_newest_asked_receipt_and_g_w7_reads_t
     path = rec.path
     path.write_text(path.read_text(encoding="utf-8").replace(f"last_asked: {me}", f"last_asked: {first}"), encoding="utf-8")
     assert [f.guard for f in _g(eng, "G-W7")] == ["G-W7"]  # a hand edit still fails
+
+
+@pytest.mark.criterion("AC-166")
+def test_hk_stamp_ignores_a_receipt_that_says_the_question_was_not_raised(eng):
+    """CE-266: `none raised: ASK-30 still to be raised ...` names no question, so it stamps nothing, plans no
+    `hk stamp` and is not an unstamped receipt; a receipt that opens with the id still stamps."""
+    _repo(eng.root)
+    first = started(eng)
+    q = eng.ask_new("Which way?", body=ASK_BODY, pri="LATER", **kw(first))
+    eng.ask_raised([q.id], **kw(first))
+    eng.session_close(first, actor=ACTOR, rows="none", summary=["raised"], receipts=receipts())
+    second = started(eng)
+    eng.session_close(second, actor=ACTOR, rows="none", summary=["not raised"], receipts=receipts(asked=ADHOC.format(q=q.id)))  # q is not overdue: LATER, stamped
+    me = started(eng)
+    ops = len(_ops(eng))
+    assert eng.stamp_asked(**kw(me)).startswith("no open question")
+    assert eng.store.get(q.id).doc.get("last_asked") == first
+    assert [x for x in _ops(eng)[ops:] if x["op"] == "hk.stamp_asked"] == []
+    assert _ops_listed(eng.hk_run("start", check=True, **kw(me))) == []
+    assert not any("unstamped asked receipt" in ln for ln in eng.housekeeping_owed()), eng.housekeeping_owed()
+    eng.session_close(me, actor=ACTOR, rows="none", summary=["raised"], receipts=receipts(asked=f"{q.id} raised in chat"))  # control: a leading id counts
+    third = started(eng)
+    assert eng.stamp_asked(**kw(third)) == f"{q.id}: last_asked {me} (was {first})"
 
 
 @pytest.mark.criterion("AC-166")

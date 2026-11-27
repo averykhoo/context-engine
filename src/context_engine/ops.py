@@ -143,7 +143,7 @@ def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") 
 @op(write=True)
 def session_close(e: Engine, c: Caller, rows: str, summary: list[str], guards: str, read: str, asked: str = "", pushed: str = "", owed: list[str] | None = None,
                   banner: str = "", seen: str = "", housekeeping: bool = True) -> tuple[int, str]:
-    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines. Without `banner` the banner is kept, and the entry says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while items stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag."""
+    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines. Without `banner` the banner is kept, and the entry says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while items stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none."""
     receipts = {"guards": guards, "read": read, "asked": asked, "pushed": pushed}
     return 0, e.session_close(c.session, actor=c.actor, rows=rows, summary=summary, receipts=receipts, owed=owed or [], banner=banner or "", seen=seen or "", housekeeping=housekeeping)
 
@@ -382,7 +382,7 @@ def hk_run(e: Engine, c: Caller, phase: str, check: bool = False, anyway: bool =
 
 @op(write=True)
 def hk_stamp_asked(e: Engine, c: Caller) -> tuple[int, str]:
-    """Housekeeping: stamp each open question's `last_asked` from the newest finished ledger entry whose `asked` receipt names it, where that is newer (a receipt written by hand, or given to `session close` without `ask raised`)."""
+    """Housekeeping: stamp each open question's `last_asked` from the newest finished ledger entry whose `asked` receipt opens with its id (`none raised: ASK-30 ...` names none), where that is newer (a receipt written by hand, or given to `session close` without `ask raised`)."""
     return 0, e.stamp_asked(session=c.session, actor=c.actor or "process:housekeep")
 
 

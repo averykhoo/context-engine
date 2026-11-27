@@ -222,6 +222,24 @@ def closed_in_rows(rows: str, rid: str) -> re.Match | None:
     return re.search(rf"(?<![\w-]){re.escape(rid)}(?![\w-])\s*\(closed", rows)
 
 
+ASKED_ID_RE = re.compile(r"\s*(?:(?:,|\band\b|\.\.)\s*)?([A-Z]+-\d+)\b(?:[ \t]*\([^()\n]*\))?")
+
+
+def asked_ids(text: str | None) -> list[str]:
+    """The questions an `asked` receipt or `asked:` line says were raised (CE-266): the ids it opens
+    with, separated by commas, whitespace, `and` or `..` (a range names both ends), each id optionally
+    followed by one bracketed note (`ASK-109 (context given), ASK-110`), up to the first other word. A receipt that opens
+    with anything else (`none`, `none raised: ASK-30 ...`) names none, so naming a question while saying
+    it was not raised never counts as raising it. The id pattern is the engine's `ID_RE`.
+
+    Not checked: whether a leading id was really raised (the receipt is that session's word)."""
+    out, pos, text = [], 0, text or ""
+    while m := ASKED_ID_RE.match(text, pos):
+        out.append(m.group(1))
+        pos = m.end()
+    return list(dict.fromkeys(out))
+
+
 def render_pause(key: str, rows: str, deferred: str, head: str | None = None, follows: str | None = None, tasks: str | None = None, continues: str | None = None) -> str:
     return f"## {key} · kind: pause\n\n" + _link(follows, continues) + _tasks(tasks) + bullet("rows", rows) + bullet("deferred", deferred) + _head(head)
 

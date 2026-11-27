@@ -461,6 +461,71 @@ def test_close_refuses_until_next_tier_questions_are_named_as_asked(eng):
     assert eng.read_ledger().get(key).receipt("asked") == q.id  # carried from the stub
 
 
+ADHOC = "none raised: {q} still to be raised in chat (the closer is a subagent and cannot reach the owner)"  # CE-266: adhoc-microphone-array's 2026-11-27c receipt
+
+
+@pytest.mark.criterion("AC-11")
+@pytest.mark.parametrize(
+    "text, expect",
+    [
+        ("ASK-1, ASK-2", ["ASK-1", "ASK-2"]),
+        ("ASK-43, ASK-42", ["ASK-43", "ASK-42"]),
+        ("ASK-1 and ASK-2 raised in chat", ["ASK-1", "ASK-2"]),
+        ("ASK-6 raised in chat", ["ASK-6"]),
+        ("ASK-110 raised in the final reply (overdue; the owner was away)", ["ASK-110"]),
+        ("ASK-1, ASK-2 raised; ASK-1 answered, ASK-2 still open", ["ASK-1", "ASK-2"]),
+        ("ASK-1 raised; ASK-2 not raised", ["ASK-1"]),
+        ("ASK-1, ASK-1", ["ASK-1"]),
+        ("ASK-109 (context given), ASK-110", ["ASK-109", "ASK-110"]),  # audio-workspace 2026-11-08c
+        ("ASK-48..ASK-53 raised in chat", ["ASK-48", "ASK-53"]),  # audio-workspace-demo 2026-10-20d
+        ("ASK-97..ASK-106", ["ASK-97", "ASK-106"]),  # 2026-11-05a
+        ("ASK-1 (raised), ASK-2 (not raised yet) ASK-3", ["ASK-1", "ASK-2", "ASK-3"]),
+        ("ASK-1 (note, one only) (second note), ASK-2", ["ASK-1"]),
+        ("ASK-1 (unclosed, ASK-2", ["ASK-1"]),
+        (ADHOC.format(q="ASK-30"), []),
+        ("none", []),
+        ("none open", []),
+        ("none (INV prefix asked in chat, answered DEC-27)", []),
+        ("raised ASK-5", []),
+        ("not raised: ASK-5", []),
+        ("", []),
+        (None, []),
+    ],
+)
+def test_asked_ids_reads_the_ids_a_receipt_opens_with(text, expect):
+    """CE-266: an `asked` receipt names the question ids it opens with, up to the first other word."""
+    assert L.asked_ids(text) == expect
+
+
+@pytest.mark.criterion("AC-11")
+def test_close_refuses_a_receipt_that_names_a_next_question_as_not_raised(eng):
+    """CE-266: naming a NOW/NEXT question in a receipt that says it was not raised does not satisfy the close."""
+    key = started(eng)
+    q = eng.ask_new("Pick a colour?", body=ASK_BODY, pri="NEXT", **kw(key))
+    before = eng.read_ledger().get(key)
+    with pytest.raises(Refusal, match=f"does not name {q.id}") as exc:
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(asked=ADHOC.format(q=q.id)))
+    assert "opens with" in exc.value.remedy, exc.value.remedy
+    assert eng.read_ledger().get(key).kind == "open" == before.kind  # refused before any write
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(asked=f"{q.id} raised in chat"))
+    assert eng.read_ledger().get(key).kind == "close"
+
+
+@pytest.mark.criterion("AC-11")
+def test_close_refuses_an_overdue_question_named_only_after_a_none(eng):
+    """CE-266: G-W8 reads the receipt the same way, so a negated receipt does not clear an overdue question."""
+    key = started(eng)
+    q = eng.ask_new("Pick a colour?", body=ASK_BODY, pri="LATER", **kw(key))  # last_asked empty: overdue
+    with pytest.raises(Refusal, match=rf"overdue owner questions {q.id} .*\(G-W8\)"):
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(asked=f"none raised: {q.id} (owner away)"))
+    a = eng.ask_new("And this?", body=ASK_BODY, pri="NEXT", **kw(key))
+    with pytest.raises(Refusal, match="G-W8") as exc:
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(asked=f"{a.id} raised; {q.id} not raised"))
+    assert q.id in exc.value.message and a.id not in exc.value.message, exc.value.message
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(asked=f"{a.id}, {q.id} raised in chat"))
+    assert eng.read_ledger().get(key).kind == "close"
+
+
 @pytest.mark.criterion("AC-11")
 def test_ask_raised_refuses_a_question_id_its_line_would_not_read_back_and_writes_nothing(tmp_path):
     """CE-152: the `asked:` line is read back with ID_RE, so an id of another form (`Ask-1`) would be

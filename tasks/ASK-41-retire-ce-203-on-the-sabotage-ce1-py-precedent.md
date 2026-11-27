@@ -9,8 +9,8 @@ deps: []
 source: session 2026-11-20d
 created: 2026-11-20
 moved: 2026-11-20d
-updated: 2026-11-26c
-last_asked: 2026-11-26c
+updated: 2026-11-27f
+last_asked: 2026-11-27f
 blocks: [CE-203]
 ---
 

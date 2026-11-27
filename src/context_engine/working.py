@@ -487,6 +487,11 @@ class Engine:
         the question and its decision; the remedy gives the line `ASK-n decided by the agent as DEC-n
         (overturn: ask answer ASK-n)`.
 
+        The `asked` receipt, and the stub's `asked:` line, name the question ids they open with
+        (`ledger.py::asked_ids`, CE-266): `ASK-5, ASK-6 raised in chat` names both; one that opens
+        with any other word (`none raised: ASK-30 ...`) names none, so it satisfies no NOW/NEXT or
+        overdue question.
+
         Not checked: whether the banner kept still holds only true lines (judgement: a durable
         line that went false is the closer's to rewrite); the grants' quotes once the entry is
         written (the questions hold the hashed words).
@@ -513,17 +518,19 @@ class Engine:
             stated = receipts.get("asked") or ""
             if not stated and stub.field("asked"):
                 receipts["asked"] = stated = stub.field("asked")
-            named = set(ID_RE.findall(stated)) | set(ID_RE.findall(stub.field("asked") or ""))
+            named = set(L.asked_ids(stated)) | set(L.asked_ids(stub.field("asked")))
             pending, overdue = self._pending_asks(led)
             missing = [q for q in pending if q not in named]
             if missing:
                 raise Refusal(
                     f"the `asked` receipt does not name {_one(missing)}, which sit at NOW or NEXT",
-                    "raise each in chat, one line each, then run `ask raised`; or demote the question to LATER",
+                    "raise each in chat, one line each, then run `ask raised`; or demote the question to LATER. "
+                    "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none",
                 )
             unraised = [q for q in overdue if q not in named]
             if unraised:
-                raise Refusal(f"overdue owner questions {_one(unraised)} were not raised this session (G-W8)", "raise each in chat, then run `ask raised`, or `ask later` if the owner defers")
+                raise Refusal(f"overdue owner questions {_one(unraised)} were not raised this session (G-W8)", "raise each in chat, then run `ask raised`, or `ask later` if the owner defers. "
+                                                                     "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none")
             if unsaid := self._unsaid_tasks(stub.field(L.TASKS), rows):
                 raise Refusal(f"the rows do not say how {_one(unsaid)} ended, which the owner asked for (the stub's `{L.TASKS}:` line, CE-112)",
                               f"name each in --rows with how it ended, e.g. `{unsaid[0]} (closed)` or `{unsaid[0]} (open: <why>)`")
@@ -1708,7 +1715,8 @@ class Engine:
 
     def stamp_asked(self, *, session: str, actor: str) -> str:
         """Housekeeping (FRAMEWORK §6.11 tier 0, CE-6, DEC-130): stamp each open question's `last_asked`
-        with the newest finished ledger entry whose `asked` receipt names it, where that is newer
+        with the newest finished ledger entry whose `asked` receipt opens with its id (`ledger.py::asked_ids`,
+        CE-266: `none raised: ASK-30 still to be raised` names none), where that is newer
         than the stamp it has (an `asked:` receipt written by hand, or given to `session close
         --asked` without `ask raised`). Each write is mechanical, and its op line records the
         stamped key under `as`, which G-W7 checks the field against.
@@ -1726,7 +1734,7 @@ class Engine:
         for e in self.read_ledger().entries:
             if e.kind == "open":
                 continue
-            for q in ID_RE.findall(" ".join(x for x in (e.receipt("asked"), e.field("asked")) if x)):
+            for q in L.asked_ids(e.receipt("asked")) + L.asked_ids(e.field("asked")):
                 if q not in newest or key_order(e.key) > key_order(newest[q]):
                     newest[q] = e.key
         done = []
@@ -1976,7 +1984,7 @@ class Engine:
     def housekeeping_owed(self) -> list[str]:
         """Orient's keyless "Housekeeping owed" lines (DEC-136): every stale `kind: open` stub, the
         caller's own included (orient from the SessionStart hook holds no key), and every open
-        question an `asked` receipt names more newly than its `last_asked`. Cheap: no commit
+        question an `asked` receipt opens with more newly than its `last_asked`. Cheap: no commit
         range and no `Closes:` scan, which need a key and git. [] when nothing is owed."""
         out = []
         stale = self.stale_stubs(None)
@@ -2175,7 +2183,7 @@ class Engine:
             raise Refusal("no questions named", "pass the ids raised in chat")
         for rid in ids:
             self._is_question(rid)
-            if not ID_RE.fullmatch(rid):  # the line is read back with ID_RE: another form would drop out of every check unseen (CE-152)
+            if not ID_RE.fullmatch(rid):  # the line is read back through `asked_ids`, whose id pattern is ID_RE's: another form would drop out of every check unseen (CE-152)
                 raise Refusal(f"{rid} is not read back from an `asked:` line, which reads ids of capital letters, a hyphen and digits", "say in the close's digest that it was raised; a question prefix of capital letters only makes it checkable")
         led = self.read_ledger()
         stub = led.get(session)
@@ -2189,7 +2197,7 @@ class Engine:
             stub = led.get(session)
             if stub is None or stub.kind != "open":
                 raise Refusal(f"session {session} closed while its questions were being raised", "record the receipt by hand in the ledger entry")
-            already = ID_RE.findall(stub.field("asked") or "")
+            already = L.asked_ids(stub.field("asked"))
             named = already + [i for i in ids if i not in already]
             text = re.sub(r"^- \*\*asked:\*\*.*(?:\n  .*)*\n?", "", stub.text, flags=re.MULTILINE)
             stub.text = text.rstrip("\n") + "\n" + L.bullet("asked", ", ".join(named))
