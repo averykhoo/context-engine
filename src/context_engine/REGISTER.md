@@ -1890,3 +1890,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** re-pinning needs another gate run in each repo and their commits wait on the owner's push
 - **control:** individual: each repo's pin is recorded in its ledger and HANDOFF banner; the next re-pin takes them to the newest ref
 - **from:** CE-263, session 2026-11-27e
+
+## INV-269: a receipt that opens with an id then says it was not raised (ASK-1 not raised) still counts as raising it
+
+- **affects:** a closer writing an asked receipt by hand
+- **why not eliminated:** telling a negation after an id needs wording heuristics; no real ledger has that shape (verifier census, 2026-11-27)
+- **control:** individual: the rule is documented in asked_ids, manual-mode § hk stamp and close --asked help, and a test pins it
+- **from:** CE-266, session 2026-11-27f
