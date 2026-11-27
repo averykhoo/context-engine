@@ -7,10 +7,32 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-27b · kind: open
+## 2026-11-27b · kind: close
 
-- **opened:** 2026-11-27T08:32:03+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-27a
+- **rows:** DEC-360 (new, owner); CE-263 (open: this repo done, four repos blocked on the push)
+- **receipts:**
+  - guards: gate 2279 passed; lint clean
+  - read: orient; CE-261; docs/evidence/agent-startup-context-2026-11-26.md;
+    .scratch/ce-263/census.md
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - DEC-360 (owner): enable the plugin here and as soon as possible in every repo using the engine
+  - This repo (59279ea): the plugin's orient hook and MCP server replace the repo's own
+    (settings.local.json hook and local-scope server removed); CLAUDE.md names the plugin; restart
+    rc to take effect
+  - Census (CE-263): no other repo's engine has context_engine.hook; their pins (5e38301, 989982a)
+    predate 380cf23, which is unpushed
+  - Owner's call: push context-engine (16 commits; full gate 2279 passed), then move the four repos'
+    pins, drop their own hook and server, install the plugin
+  - Owner's call: audio-workspace-demo (worktree, framework 0.5, no engine env) in or out
+  - Security: graph-reachability-zanzibar-index's settings.local.json holds a GitLab token in
+    permissions.allow; rotate it and strip those entries
+  - Pruning list after the worker type: per-role tools allowlists (INV-265, ~15-20k), shorter
+    instruction files (~5-8k), the data plugin (~1.5-3k), connectors (~3.6k)
+- **Still owed:**
+  - nothing
 - **start head:** 05970edfb5101bf242625f0cd8f3560e7852ef06
 
 ---
