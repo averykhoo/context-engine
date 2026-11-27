@@ -4,7 +4,7 @@ id: ASK-41
 title: Retire CE-203 on the sabotage_ce1.py precedent?
 brief: 'Rerank 2026-11-20d: its red results stand as evidence; G-T5 replaces the hand tables'
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-11-20d
 created: 2026-11-20
@@ -12,6 +12,9 @@ moved: 2026-11-20d
 updated: 2026-11-27f
 last_asked: 2026-11-27f
 blocks: [CE-203]
+status: deprecated
+closed: 2026-11-27f
+answered: {on: 2026-11-27, session: 2026-11-27f, decision: DEC-367}
 ---
 
 ## Context
@@ -27,3 +30,7 @@ Rerank 2026-11-20d (proposal and verification in `.scratch/rerank-2026-11-20d/`)
 ## Recommendation
 
 Retire it: re-pointing keeps a hand table alive that G-T5 is meant to replace, and the evidence it holds is already recorded.
+
+## Log
+
+- 2026-11-27f (claude-code/claude-opus-5-5): answered by the owner: DEC-367
