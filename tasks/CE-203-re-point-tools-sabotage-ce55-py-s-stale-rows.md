@@ -4,13 +4,15 @@ id: CE-203
 title: Re-point tools/sabotage_ce55.py's stale rows
 brief: nine rows match nothing; re-point each, keep its reason line
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-2]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
-updated: 2026-11-07e
+moved: 2026-11-27f
+updated: 2026-11-27f
+status: deprecated
+closed: 2026-11-27f
 ---
 
 Re-point tools/sabotage_ce55.py's stale rows
@@ -36,3 +38,8 @@ Re-check the row numbers with a static count before starting; they shift if a ro
 - tools/sabotage_ce49.py::run
 - src/context_engine/commit.py
 - src/context_engine/working.py
+
+## Log
+
+- 2026-11-27f (claude-code/claude-opus-5-5): closed: retired: the CE-55 table's red results and each commit's Sabotage: lines stand as evidence, as tools/sabotage_ce1.py's do; owner DEC-367
+  residual risk: none

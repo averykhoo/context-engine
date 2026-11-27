@@ -3,14 +3,14 @@ type: Task
 id: CE-202
 title: "decision import: alias a log's bare unhyphenated ids (D17) when its prefix is kept"
 brief: Split from CE-171 part 4; design not pinned
-pri: LATER
+pri: SOMEDAY
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
-updated: 2026-11-07e
+moved: 2026-11-27f
+updated: 2026-11-27f
 ---
 
 Split from CE-171 part 4 (DEC-213). From the CE-11 intervals cutover (2026-11-02a): with a kind prefix equal to the log's, no imported record gets an alias, so the bare unhyphenated `D17` form (about 287 uses in intervals) cannot be aliased at import, and a citation in that form does not resolve.
