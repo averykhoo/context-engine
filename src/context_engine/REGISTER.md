@@ -1876,3 +1876,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** only one install route was trialled
 - **control:** reduce: the kit README names the CLI route; the first adopter repo's install is checked by spawning a general-purpose probe and reading its meta.json agentType
 - **from:** CE-261, session 2026-11-27a
+
+## INV-267: A P3 builder reported a Monitor event (exit 0, '1046 passed') that the files on disk contradict and no gate log here holds; its source is unexplained, and an agent that believed it would report a false green
+
+- **affects:** every agent that waits with Monitor
+- **why not eliminated:** seen once, not reproduced
+- **control:** reduce: the contract's rule to check a claim against the files, and a verifier who re-reads the log
+- **from:** CE-264, session 2026-11-27c
