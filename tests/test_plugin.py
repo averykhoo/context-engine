@@ -327,7 +327,11 @@ def test_the_agent_hook_starts_a_default_subagent_as_the_plugins_worker(tmp_path
 
 @pytest.mark.criterion("AC-214")
 def test_the_agent_hook_passes_every_other_type_through(tmp_path):
-    for t in ("Explore", "Plan", "housekeeper", "worker", "context-engine:worker", "General-Purpose", 7):
+    for t in (
+        "Explore", "Plan", "housekeeper", "worker", "context-engine:worker", "General-Purpose", 7, "reader",
+        "context-engine:reader", "context-engine:builder", "context-engine:verifier", "context-engine:watcher",
+        "context-engine:lead",
+    ):
         ti = {"description": "d", "prompt": "p", "subagent_type": t}
         assert hook.respond(_event("Agent", ti, tmp_path), tmp_path) is None, t
     root = _framework_repo(tmp_path / "repo")
@@ -352,6 +356,18 @@ def _deny_lines(out: dict | None) -> str:
     reason = spec["permissionDecisionReason"]
     assert "agentType" in reason and "context-engine:worker" in reason, reason
     return reason
+
+
+@pytest.mark.criterion("AC-220")
+def test_the_workflow_hooks_remedy_names_the_plugins_types_a_workflow_agent_can_take():
+    """The refusal's remedy names the default type and the role types (FRAMEWORK §6.6) as the plugin lists
+    them, each one of its agents. It leaves out the lead, which needs the Agent tool a workflow agent lacks."""
+    plugin = _json("plugin/.claude-plugin/plugin.json")["name"]
+    agents = {p.stem for p in (PLUGIN / "agents").glob("*.md")}
+    reason = hook.REASON.format(word="line", lines="1")
+    named = re.findall(rf"'{re.escape(plugin)}:([\w-]+)'", reason)
+    assert sorted(named) == ["builder", "reader", "verifier", "watcher", "worker"], named
+    assert set(named) <= agents, sorted(set(named) - agents)
 
 
 @pytest.mark.criterion("AC-215")

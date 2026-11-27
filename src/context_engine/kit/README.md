@@ -244,7 +244,21 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   (FRAMEWORK §6.6). An Agent call on `general-purpose`, `claude` or no type starts as
   `context-engine:worker`, at every depth; a workflow script with an `agent()` call naming no
   `agentType` is refused, its message giving the fix. They never grant a call, and do nothing where
-  the engine cannot run, so an engine pinned before them leaves every call as it was.
+  the engine cannot run, so an engine pinned before them leaves every call as it was;
+- **five role types**, each a `tools` allowlist of what its role's real work used (FRAMEWORK §6.6):
+
+  | type | tools | model | for |
+  |---|---|---|---|
+  | `context-engine:reader` | Bash, Read, Grep, Glob, Write, Edit, TaskStop | sonnet | scout, auditor, planner, ranking agent, install trial, sweep auditor |
+  | `context-engine:builder` | Bash, Read, Grep, Write, Edit, Monitor, TaskStop | the caller's | builder, fixer |
+  | `context-engine:verifier` | as the builder; it commits nothing | the caller's | verifier, adversarial reviewer |
+  | `context-engine:watcher` | Bash, Write, Monitor, TaskStop | haiku | CI watcher |
+  | `context-engine:lead` | Agent and the builder's | the caller's | a task owner that delegates, started through the Agent tool (a workflow agent gets no Agent tool) |
+
+  Name one as an Agent call's `subagent_type` or a workflow `agent()`'s `agentType`; a caller's `model` wins
+  over the type's. `context-engine:worker` stays the default the hook starts an untyped call as, and the
+  fallback for a task that needs a tool no role type has (the web, an MCP tool). On Windows the role types
+  have no PowerShell tool and run `powershell.exe` from Bash instead.
 
 The hook and the server run **this repo's pinned engine**, never one shared across repos (a kit
 change made for another repo would turn this one's lint red): the plugin's `scripts/ce-engine`,
@@ -273,8 +287,9 @@ keep `git` on the PATH.
 **Without the plugin, by hand** (FRAMEWORK P16): copy the plugin's `skills/*` folders into the repo's
 `.claude/skills/`, add the hook (§ Hook) and register the server (§ 1). The skills then answer to
 `/intake` and so on instead of `/context-engine:intake`; nothing else changes. Copy
-`agents/worker.md` into `.claude/agents/` (it is then `worker`) and start every subagent as it: an
-Agent call's `subagent_type`, a workflow `agent()`'s `agentType`.
+`agents/*.md` into `.claude/agents/` (they are then `worker`, `reader` and so on, without
+`context-engine:`; the lead falls back to those names itself) and start every subagent as one: an Agent
+call's `subagent_type`, a workflow `agent()`'s `agentType`.
 
 ## 3. An existing repo: map, don't move (FRAMEWORK §11.4)
 
@@ -488,5 +503,5 @@ They are the repo's own copies from then on (see § 4 for upgrades).
 ## Skills, workflows and agents
 
 The kit ships no `.claude/skills/`, `.claude/workflows/` or `.claude/agents/`, and `init` writes
-none: the procedures' skills and the default subagent type come with the Claude Code plugin (§ Claude Code plugin), or are copied
+none: the procedures' skills, the default subagent type and the role types come with the Claude Code plugin (§ Claude Code plugin), or are copied
 from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.

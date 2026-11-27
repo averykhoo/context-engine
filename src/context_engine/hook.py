@@ -15,7 +15,8 @@ engine for every `Agent` (also named `Task`) and `Workflow` call, the session's 
 - a Workflow call whose script (its `script`, or the file its `scriptPath` names, which wins) holds an
   `agent()` call naming no `agentType` is denied, with a reason that says how to fix it. It never
   answers `allow` for Workflow: that would skip the owner's review of a dynamic workflow. A call with
-  only `name` or `resumeFromRunId`, or a `scriptPath` that cannot be read, passes silently.
+  only `name` or `resumeFromRunId`, or a `scriptPath` that cannot be read, passes silently. Its reason
+  names the default type and the plugin's role types a workflow agent can take.
 
 It always exits 0 and writes one JSON object or nothing: Claude Code blocks a tool call on exit 2, and
 the hook must never block on its own failure. It imports only the standard library, since it starts on
@@ -42,11 +43,15 @@ from pathlib import Path
 WORKER = "context-engine:worker"  # the plugin's name and its agent's: a bare `worker` is not found
 DEFAULT_TYPES = frozenset({"", "general-purpose", "claude"})
 AGENT_TOOLS = frozenset({"Agent", "Task"})
+# The plugin's role types a workflow agent can take (FRAMEWORK §6.6), each with only its role's tools; not its
+# lead, which needs the Agent tool a workflow agent never gets.
+ROLE_TYPES = ("context-engine:reader", "context-engine:builder", "context-engine:verifier", "context-engine:watcher")
 REASON = (
     "context-engine: the agent() call on {word} {lines} of this workflow names no agentType, so its agent "
     "would start with every tool of the top-level session, the Remote Control bridge's among them. Name a "
-    "type in each call's options, agent(prompt, {{ agentType: '" + WORKER + "' }}) (or another type, such as "
-    "'Explore'), and run the workflow again."
+    "type in each call's options, agent(prompt, {{ agentType: '" + WORKER + "' }}): the default, or a role "
+    "type with only its role's tools (" + ", ".join(f"'{t}'" for t in ROLE_TYPES) + "), or another type "
+    "such as 'Explore'; then run the workflow again."
 )
 
 _CALL = re.compile(r"(?<![\w$.])agent\s*\(")

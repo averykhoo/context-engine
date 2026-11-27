@@ -1,6 +1,6 @@
 ---
 name: worker
-description: The default type for every subagent, at every depth, started through the Agent tool or a workflow's agent(). It has every tool the session has except the Remote Control bridge's (the claude-code-remote server, Artifact, SendUserFile), which only the top-level session uses.
+description: The default type for every subagent the hook starts, and the fallback for a task that needs a tool no narrower type has (the web, an MCP tool); prefer context-engine:reader, builder, verifier, watcher or lead where one fits. It has every tool the session has except the Remote Control bridge's (the claude-code-remote server, Artifact, SendUserFile), which only the top-level session uses.
 disallowedTools: mcp__claude-code-remote, Artifact, ArtifactComments, ArtifactData, SendUserFile
 ---
 

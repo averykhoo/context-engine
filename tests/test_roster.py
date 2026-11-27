@@ -117,24 +117,49 @@ def test_this_repos_housekeeping_agent_names_only_hk_tools():
     assert "mcp__context-engine__hk_comment" in tools, tools
 
 
+PLUGIN_AGENTS = REPO / "plugin" / "agents"
+REPO_AGENTS = REPO / ".claude" / "agents"
+# The plugin's role types (DEC-361; docs/evidence/role-allowlists-trial-2026-11-27.md): the tools each role's
+# real work used, in the frontmatter's order, and the model where the type pins one (a caller's wins).
+ROLE_TYPES = {
+    "reader": (["Bash", "Read", "Grep", "Glob", "Write", "Edit", "TaskStop"], "sonnet"),
+    "builder": (["Bash", "Read", "Grep", "Write", "Edit", "Monitor", "TaskStop"], None),
+    "verifier": (["Bash", "Read", "Grep", "Write", "Edit", "Monitor", "TaskStop"], None),
+    "watcher": (["Bash", "Write", "Monitor", "TaskStop"], "haiku"),
+    "lead": (["Agent", "Bash", "Read", "Grep", "Write", "Edit", "Monitor", "TaskStop"], None),
+}
+
+
+def _agent(path: Path) -> tuple[dict, str]:
+    """An agent file's frontmatter and body; Claude Code reads frontmatter only from a first-line `---`."""
+    from ruamel.yaml import YAML
+
+    text = path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+    assert text.startswith("---\n"), (path.name, text[:40])
+    end = text.index("\n---\n", 4)
+    return YAML(typ="safe").load(text[4:end]), text[end + 5 :]
+
+
 PLUGIN_WORKER = REPO / "plugin" / "agents" / "worker.md"
 WORKER = REPO / ".claude" / "agents" / "worker.md"
 
 
 @pytest.mark.criterion("AC-213")
 def test_the_plugins_worker_leaves_out_only_the_bridges_tools_and_this_repos_copy_is_its_bytes():
-    """The plugin ships this one named type, `context-engine:worker` (DEC-358): the default type for
+    """The plugin's default type, `context-engine:worker` (DEC-358): the default type for
     every subagent (FRAMEWORK §6.6), a narrow exception to the kit shipping the roster as text, not
     as agents (DEC-97, DEC-306). It leaves out the Remote Control bridge's tools, which only the top
     level uses: its frontmatter has no `tools` (that would make it an allowlist), no `model` (it
     inherits) and no `mcpServers`, and its `disallowedTools` is exactly the bridge's five. It ships to
-    every adopter, so it carries none of this repo's ids or paths. This repo does not enable its own
-    plugin, so it keeps the same type as `.claude/agents/worker.md` (CE-259, DEC-357), byte for byte."""
+    every adopter, so it carries none of this repo's ids or paths. This repo's sessions run the plugin
+    from a cached commit, and its agents use these types before an update reaches that cache, so it keeps
+    the same type as `.claude/agents/worker.md` (CE-259, DEC-357), byte for byte. The plugin ships it
+    beside the five role types (below), and nothing else."""
     from ruamel.yaml import YAML
 
     from test_kit import leaks
 
-    assert sorted(p.name for p in PLUGIN_WORKER.parent.iterdir()) == ["worker.md"], "the plugin ships one agent"
+    assert sorted(p.name for p in PLUGIN_AGENTS.iterdir()) == sorted(["worker.md", *(f"{n}.md" for n in ROLE_TYPES)]), "the plugin ships the worker and the five role types, nothing else"
     raw_bytes = PLUGIN_WORKER.read_bytes()
     assert WORKER.read_bytes() == raw_bytes, f"{WORKER.relative_to(REPO)} must be a byte copy of {PLUGIN_WORKER.relative_to(REPO)}"
     text = raw_bytes.decode("utf-8").replace("\r\n", "\n")
@@ -148,3 +173,55 @@ def test_the_plugins_worker_leaves_out_only_the_bridges_tools_and_this_repos_cop
     assert sorted(denied) == sorted(
         ["mcp__claude-code-remote", "Artifact", "ArtifactComments", "ArtifactData", "SendUserFile"]
     ), denied
+
+
+@pytest.mark.criterion("AC-217")
+@pytest.mark.parametrize("name", sorted(ROLE_TYPES))
+def test_each_role_type_lists_exactly_the_tools_its_role_uses(name):
+    """Each role type (FRAMEWORK §6.6) is an allowlist: `tools` names exactly what its role's real work used,
+    so a tool added to it (PowerShell, Skill, an MCP tool without ToolSearch) is a cost no one measured, and a
+    tool dropped from it fails quietly mid-task. No key but name, description, tools and the model it pins: a
+    `disallowedTools` or `mcpServers` would widen or muddle the list, and a missing `tools` inherits every tool."""
+    front, body = _agent(PLUGIN_AGENTS / f"{name}.md")
+    tools, model = ROLE_TYPES[name]
+    assert set(front) == {"name", "description", "tools"} | ({"model"} if model else set()), sorted(front)
+    assert front["name"] == name, front
+    assert isinstance(front["tools"], str), front["tools"]
+    assert [t.strip() for t in front["tools"].split(",")] == tools, front["tools"]
+    assert front.get("model") == model, front
+    assert isinstance(front["description"], str) and front["description"].strip() and body.strip(), name
+
+
+@pytest.mark.criterion("AC-218")
+def test_every_plugin_agent_names_no_repo_id_and_this_repo_keeps_its_bytes():
+    """Every agent the plugin ships goes to every adopter, so it carries none of this repo's ids or paths; this
+    repo keeps a byte copy of each in `.claude/agents/`, because its sessions use them before the installed
+    plugin's cache has them (DEC-359 D6 for the worker, widened)."""
+    from test_kit import leaks
+
+    agents = sorted(PLUGIN_AGENTS.glob("*.md"))
+    assert len(agents) == 1 + len(ROLE_TYPES), agents
+    for p in agents:
+        raw = p.read_bytes()
+        assert leaks(raw.decode("utf-8")) == [], (p.name, leaks(raw.decode("utf-8")))
+        copy = REPO_AGENTS / p.name
+        assert copy.is_file() and copy.read_bytes() == raw, f"{copy.relative_to(REPO)} must be a byte copy of {p.relative_to(REPO)}"
+
+
+@pytest.mark.criterion("AC-219")
+def test_the_lead_names_its_children_by_their_plugin_names():
+    """A plugin's agent is listed as `<plugin>:<agent>`, so a bare `reader` in the lead's body would be "not
+    found" wherever only the plugin carries it. Every such name a plugin agent's body gives is one of the
+    plugin's agents, and the lead gives its children the plugin names."""
+    import json
+
+    plugin = json.loads((REPO / "plugin" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]
+    names = {p.stem for p in PLUGIN_AGENTS.glob("*.md")}
+    for p in sorted(PLUGIN_AGENTS.glob("*.md")):
+        named = set(re.findall(rf"{re.escape(plugin)}:([\w-]+)", _agent(p)[1]))
+        assert named <= names, (p.name, sorted(named - names))
+    lead = _agent(PLUGIN_AGENTS / "lead.md")[1]
+    for child in ("reader", "builder", "verifier", "worker"):
+        assert f"`{plugin}:{child}`" in lead, child
+    bare = re.findall(r"`(?:" + "|".join(sorted(names)) + r")`", lead)
+    assert not bare, bare

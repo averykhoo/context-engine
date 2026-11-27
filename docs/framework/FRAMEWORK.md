@@ -1801,7 +1801,7 @@ the op log instead); *Writes* is what it may change beyond that file.
 
 Each role runs on the harness's own agent types, with its row's limits in its prompt; the kit
 ships no named agent definitions (Claude Code's `.claude/agents/`), and a repo may add its own.
-The one type the engine ships, in its Claude Code plugin, is the default subagent type below.
+The engine's Claude Code plugin ships six: the default subagent type and the five role types, below.
 
 **The default subagent type.** A subagent's tools come from its own type, not its parent's: one
 started on the harness's general type carries every tool the top-level session has, those only the
@@ -1813,6 +1813,20 @@ on none, as the worker, and holds at every depth because it fires for a subagent
 the other refuses a workflow script with an `agent()` call that names no `agentType`, saying how to
 fix it. Both only rewrite or refuse, never grant. A harness or session without the plugin starts
 each subagent as such a type itself, by name.
+
+**The role types.** Most of the tools a subagent starts with go unused by its role, and each is paid for on
+every call. The plugin's five role types each list only the tools their role's real work used (an allowlist: a
+tool not listed is not loaded): `context-engine:reader` for a scout, auditor, planner, ranking agent, install
+trial or sweep auditor (its own model is a reading-tier one); `context-engine:builder` for a builder or fixer;
+`context-engine:verifier` for a verifier or adversarial reviewer, which commits nothing;
+`context-engine:watcher` for a watcher (its own model is a least-tier one); and `context-engine:lead` for a task
+owner, the one type with the Agent tool, which gives each child it starts a type. A caller's model, where it
+names one, wins over the type's, so a planner or ranking agent still runs on the most tier. A workflow agent
+gets no Agent tool, so a lead is started through the Agent tool. None lists an MCP tool; a type that does must
+list the tool-search tool too, or every allowed MCP definition loads at start. The default type stays what the
+hook starts an untyped call as, and the fallback for a task that needs a tool no role type has (the web, an MCP
+tool). A type that lacks a tool fails quietly mid-task, so a role type's list changes only after a real task of
+that role has run on it.
 
 ### 6.7 Promotion and demotion
 
@@ -2973,7 +2987,7 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
 | a task is above the design-review threshold (§5.2) | `review_triggers` and `register` in `[working]`; G-W12, G-W13 |
 | a bundle directory is declared OKF | G-D11 |
 | sessions skip a procedure's steps, or the hook and MCP set-up per machine is friction | the engine's Claude Code plugin: a skill per procedure that points at its runbook section, the `SessionStart` hook and the MCP server, each run with the repo's own pinned engine (kit README § Claude Code plugin) |
-| subagents start with tools only the top-level session uses (a remote-control bridge's, for one) | the plugin's default subagent type and its two hooks (§6.6, kit README § Claude Code plugin) |
+| subagents start with tools only the top-level session uses (a remote-control bridge's, for one), or that their role never uses | the plugin's default subagent type and its two hooks, and its role types (§6.6, kit README § Claude Code plugin) |
 
 ### 11.4 Migration (existing repos)
 
