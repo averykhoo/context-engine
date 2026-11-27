@@ -4,7 +4,7 @@ id: ASK-40
 title: Move CE-202 to SOMEDAY?
 brief: 'Rerank 2026-11-20d: intervals is cut over and green; nothing depends on the D17 alias'
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-11-20d
 created: 2026-11-20
@@ -12,6 +12,9 @@ moved: 2026-11-20d
 updated: 2026-11-27f
 last_asked: 2026-11-27f
 blocks: [CE-202]
+status: deprecated
+closed: 2026-11-27f
+answered: {on: 2026-11-27, session: 2026-11-27f, decision: DEC-366}
 ---
 
 ## Context
@@ -27,3 +30,7 @@ Rerank 2026-11-20d (proposal and verification in `.scratch/rerank-2026-11-20d/`)
 ## Recommendation
 
 Move it to SOMEDAY: no adopter is blocked, but a future import of an older log could still need the alias.
+
+## Log
+
+- 2026-11-27f (claude-code/claude-opus-5-5): answered by the owner: DEC-366
