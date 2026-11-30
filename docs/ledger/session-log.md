@@ -7,10 +7,35 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-30a · kind: open
+## 2026-11-30a · kind: close
 
-- **opened:** 2026-11-30T14:24:55+08:00 by claude-code/claude-opus-5-5
 - **follows:** 2026-11-27f
+- **rows:** CE-265 (closed); CE-267 (new, LATER); US-25 (new, amended); AC-221..223 (planned)
+- **receipts:**
+  - guards: gate PASSED 2325 on g1/all:8e5c2ef64790c112 (20 min, machine loaded); lint clean;
+    sabotage on AC-203's test red then green
+  - read: tasks/CE-265; context.toml [gate.scopes.code]; Fable's review
+    docs/evidence/close-before-push-fable-2026-11-30.md; verifier
+    .scratch/verify-ce265-2026-11-30.md
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - CE-265 closed: root .mcp.json (${CE_PYTHON}, unset: failed every start) and
+    .claude/settings.json removed; housekeeper uses the plugin server's hk_ tools (4b11b1e; verifier
+    PASS). Other repos needed nothing
+  - US-25 (owner): close before push, so the close commit is pushed with the work; amended: an extra
+    check is fine at zero tokens, but the agent must not have to think about it
+  - CE-267 filed at LATER (NEXT full): Fable says adopt with changes: no carries-push flag;
+    attribute a pushed close by its Session trailer; owed verdict keyed on sha, a --ci receipt like
+    --pushed
+  - Push requested by the owner; this close goes with it. CI verdict owed for the pushed sha: the
+    next session records it
+  - Owner check: docs/charter.md G-4 still lists `.mcp.json` among the committed setup files; the
+    setup is now the plugin's (charter is owner-signed, left as is)
+  - Note: an API-cost estimate for the last 7 days on this PC was ~$1,577 at list rates, mostly Opus
+    cache traffic
+- **Still owed:**
+  - nothing
 - **start head:** 586ebc1b415b3a3cfc6a9cd47a4e5376ab936525
 
 ---
