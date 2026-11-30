@@ -12,3 +12,9 @@ body_sha: sha256:883b6a32a662a4ebcc3ffaa4484d5a736644decaba9fd25bfa5a49f081ec108
 Btw we should try to use sonnet more, I saw in the stats you pulled recently that the vast majority of tokens are opus, I would expect sonnet to be capable of many of the tasks
 
 Fair and count fable and haiku too. Fable should be reserved for decision making and haiku for any babysitting like task with minimal decision making
+
+## Amendments
+
+- **2026-11-30d (claude-code/claude-opus-5-5):** On CE-268's proposed mapping (agent asked: should verifiers drop to sonnet?):
+
+  Hmm let's take a less risky move and make opus the verifier for now. Opus planning has not be a problem so far so we can continue that but it should escalate to fable if it's unsure. And get fables opinion on this whole thing too
