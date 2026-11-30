@@ -112,9 +112,9 @@ def test_this_repos_housekeeping_agent_names_only_hk_tools():
     tools = [t.strip() for t in (raw.split(",") if isinstance(raw, str) else raw or []) if str(t).strip()]
     assert tools, raw
     for t in tools:
-        m = re.fullmatch(r"mcp__context-engine__(hk_\w+)", t)
+        m = re.fullmatch(r"mcp__plugin_context-engine_engine__(hk_\w+)", t)
         assert m and m.group(1) in ops.OPS, (t, sorted(o for o in ops.OPS if o.startswith("hk_")))
-    assert "mcp__context-engine__hk_comment" in tools, tools
+    assert "mcp__plugin_context-engine_engine__hk_comment" in tools, tools
 
 
 PLUGIN_AGENTS = REPO / "plugin" / "agents"
