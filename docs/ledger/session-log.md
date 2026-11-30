@@ -7,10 +7,25 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-30b · kind: open
+## 2026-11-30b · kind: close
 
-- **opened:** 2026-11-30T19:19:08+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-30a
+- **rows:** DEC-368 (new, owner)
+- **receipts:**
+  - guards: lint clean; gate readers PASSED 711 on g1/code+readers:ba785e751dbd127d; code unchanged
+    since the green all run
+  - read: docs/charter.md G-4; verifier .scratch/verify-g4-2026-11-30.md (PASS)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Owner retired .mcp.json from charter G-4 (DEC-368): context.toml, CLAUDE.md and the
+    context-engine plugin are the whole setup (195bd50; verifier PASS)
+  - CI verdict for 3a3b3d2 (pushed with 2026-11-30a's close): gate and pages green (runs
+    46373277807, 46373277754)
+  - Not pushed: 3 commits (a749952, 195bd50, this close) wait for the owner's go; push them with
+    CE-267's order (close first, then the Linux gate and one push)
+- **Still owed:**
+  - nothing
 - **start head:** 3a3b3d200ecfd338e18eba2578ae21e78c58723e
 
 ---
