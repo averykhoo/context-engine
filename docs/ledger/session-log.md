@@ -7,10 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-01a · kind: open
+## 2026-12-01a · kind: close
 
-- **opened:** 2026-12-01T06:55:31+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-30d
+- **rows:** DEC-369 (amended, owner)
+- **receipts:**
+  - guards: gate run --readers: 713 passed (GATE_EXIT=0); code covered by the all run of 2026-11-30;
+    linux gate 2328 passed
+  - read: ASK-42, ASK-43; kit README § 4 Upgrade; plugin/scripts/ce-engine;
+    ~/.claude/plugins/installed_plugins.json; the repos' engine envs and running engine processes
+  - asked: ASK-42, ASK-43 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+  - pushed: f9b83ce: records only (DEC-369, CE-268, Fable's review, closes 2026-11-30b..d), after a
+    green code+readers gate and the Linux gate; CI gate and pages green
+- **summary** (the owner digest):
+  - Owner: measure opus vs sonnet (even haiku for a planner's script) verifiers rather than guess;
+    removed the global CLAUDE.md 'opus by default' line, replaced by DEC-369's tiers (DEC-369
+    amendment)
+  - Pushed bfc6d7d..f9b83ce: gate run 46532431872 and pages run 46532431885 green
+  - ASK-42/43 read to the owner in chat; still open. ASK-43 also asks whether the owner said the
+    separate-why-file sentence CE-254 attributes to them
+  - Upgrade of the other repos held: CE-268's model: lines are not built yet; they ship through
+    'claude plugin update', the engine env can be upgraded in place by pip (restart open
+    conversations after)
+  - Owner to choose: build CE-268 first, then one pass of plugin update and in-place engine upgrades
+    in intervals, zanzibar, adhoc, audio-workspace; or upgrade the engines now
+- **Still owed:**
+  - nothing
 - **start head:** 82399ef48000e9056982086e4d570659f7c4762c
 
 ---
