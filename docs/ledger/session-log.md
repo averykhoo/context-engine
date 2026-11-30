@@ -7,10 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-30c · kind: open
+## 2026-11-30c · kind: close
 
-- **opened:** 2026-11-30T22:43:49+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-30b
+- **rows:** DEC-369 (new, owner); CE-268 (new, LATER)
+- **receipts:**
+  - guards: not run
+  - read: orient; ~/.claude/projects transcripts (scratchpad split.py, bytype.py); FRAMEWORK §6.6
+    ladder and roster; hook.py::agent_rewrite, untyped_agent_calls; plugin/agents/*.md
+  - asked: ASK-42, ASK-43 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Owner: use sonnet more; fable for decision making, haiku for babysitting (DEC-369, owner words)
+  - Measured 7 days: subagents ~$1,590 of ~$1,700; ~$1,060 of the $1,515 Opus subagent spend was
+    workflow steps and untyped agents inheriting Opus (no model set)
+  - Filed CE-268 (LATER, NEXT full): proposed role->model mapping and a hook default so the tier is
+    set mechanically
+  - Owner to confirm CE-268's mapping (sonnet builders and verifiers; fable planner, ranker,
+    arbiter; opus only to escalate) before it is built
+  - Not pushed: DEC-369, CE-268 and this close wait for the owner's go
+- **Still owed:**
+  - nothing
 - **start head:** bfc6d7dd474d84f019ec75eacb3c9a8478230396
 
 ---
