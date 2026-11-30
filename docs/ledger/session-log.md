@@ -7,10 +7,33 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-11-30d · kind: open
+## 2026-11-30d · kind: close
 
-- **opened:** 2026-11-30T23:20:23+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-11-30c
+- **rows:** DEC-369 (amended, owner); CE-268 (Fable review, LATER)
+- **receipts:**
+  - guards: not run
+  - read: CE-268; DEC-369; Fable's report; ~/.claude.json and the repos'
+    .claude/settings.local.json; git log of plugin/hooks and hook.py
+  - asked: ASK-42, ASK-43 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-11-17a
+- **summary** (the owner digest):
+  - Owner: verifier stays opus for now; planner stays opus and escalates to fable when unsure; Fable
+    asked to review (DEC-369 amendment)
+  - Fable: adopt with changes. Adversarial reviewer opus; planner's '## Open calls' triggers one
+    capped fable ruling; model: frontmatter is enough (worker/builder/lead sonnet, verifier opus
+    explicit) plus a test (docs/evidence/subagent-tiers-fable-2026-11-30.md)
+  - Fable: cost is mostly context re-reads (cache read 57%, write 40%, output 2%), so tiering cuts
+    ~40% of per-token price but fewer calls per agent and leaner briefs save more
+  - Corrected Fable: the untyped opus workflow runs predate the hook and the plugin in
+    adhoc/audio-workspace (both 2026-11-27); now they become worker, which has no model: and so
+    still runs opus
+  - Owner to decide: an exit criterion for 'verifier opus for now', and the global CLAUDE.md 'opus
+    by default' line (owner's file)
+  - Not pushed: DEC-369, CE-268, the evidence and these closes wait for the owner's go
+- **Still owed:**
+  - nothing
 - **start head:** f6e298bf35c0fb8af2dc708744ef2378e8509050
 
 ---
