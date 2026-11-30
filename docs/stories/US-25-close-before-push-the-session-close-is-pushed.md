@@ -14,3 +14,9 @@ btw i've noticed that in many repos, i'll say push and it'll happen during a ses
 AGENT (2026-11-30a) proposed: when a push is asked for, run the clean close first so it is the last commit, its digest saying a CI verdict is owed; then the Linux gate, one push of HEAD with the close in it, and the watcher reporting in chat; the next session's orient lists "CI verdict owed for <sha>" until a session records it. The push itself stays out of the engine; `session close` only records that the close carries a push.
 
 okay with the flow but get fables opinion too. and continue the gate and push
+
+## Amendments
+
+- **2026-11-30a (claude-code/claude-opus-5-5):** On the readers re-run before a push (an engine-written ledger line making the tests that read records stale, about 2 min):
+
+  actually as long as it takes zero extra tokens running the extra check is fine, but ideally the agent shouldn't need to think about it before continuing to do stuff
