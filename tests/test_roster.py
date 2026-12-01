@@ -120,13 +120,13 @@ def test_this_repos_housekeeping_agent_names_only_hk_tools():
 PLUGIN_AGENTS = REPO / "plugin" / "agents"
 REPO_AGENTS = REPO / ".claude" / "agents"
 # The plugin's role types (DEC-361; docs/evidence/role-allowlists-trial-2026-11-27.md): the tools each role's
-# real work used, in the frontmatter's order, and the model where the type pins one (a caller's wins).
+# real work used, in the frontmatter's order, and the model each type pins (DEC-369: every type names one; a caller's wins).
 ROLE_TYPES = {
     "reader": (["Bash", "Read", "Grep", "Glob", "Write", "Edit", "ToolSearch", "TaskStop", "WebFetch", "WebSearch"], "sonnet"),
-    "builder": (["Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop"], None),
-    "verifier": (["Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop", "WebFetch", "WebSearch"], None),
+    "builder": (["Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop"], "sonnet"),
+    "verifier": (["Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop", "WebFetch", "WebSearch"], "opus"),
     "watcher": (["Bash", "Write", "ToolSearch", "Monitor", "TaskStop"], "haiku"),
-    "lead": (["Agent", "Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop"], None),
+    "lead": (["Agent", "Bash", "Read", "Grep", "Write", "Edit", "ToolSearch", "Monitor", "TaskStop"], "sonnet"),
 }
 # What each role loads on demand through ToolSearch (DEC-364): listed, but only their names are sent at start.
 ON_DEMAND = {
@@ -157,8 +157,8 @@ def test_the_plugins_worker_leaves_out_only_the_bridges_tools_and_this_repos_cop
     """The plugin's default type, `context-engine:worker` (DEC-358): the default type for
     every subagent (FRAMEWORK §6.6), a narrow exception to the kit shipping the roster as text, not
     as agents (DEC-97, DEC-306). It leaves out the Remote Control bridge's tools, which only the top
-    level uses: its frontmatter has no `tools` (that would make it an allowlist), no `model` (it
-    inherits) and no `mcpServers`, and its `disallowedTools` is exactly the bridge's five. It ships to
+    level uses: its frontmatter has no `tools` (that would make it an allowlist), `model: sonnet`, the
+    reading tier, so a call the hook starts as it never inherits its caller's model (DEC-369), and no `mcpServers`, and its `disallowedTools` is exactly the bridge's five. It ships to
     every adopter, so it carries none of this repo's ids or paths. This repo's sessions run the plugin
     from a cached commit, and its agents use these types before an update reaches that cache, so it keeps
     the same type as `.claude/agents/worker.md` (CE-259, DEC-357), byte for byte. The plugin ships it
@@ -174,7 +174,8 @@ def test_the_plugins_worker_leaves_out_only_the_bridges_tools_and_this_repos_cop
     assert leaks(text) == [], leaks(text)
     assert text.startswith("---\n"), text[:40]
     front = YAML(typ="safe").load(text[4 : text.index("\n---\n", 4)])
-    assert set(front) == {"name", "description", "disallowedTools"}, sorted(front)
+    assert set(front) == {"name", "description", "disallowedTools", "model"}, sorted(front)
+    assert front["model"] == "sonnet", front
     assert front["name"] == "worker", front
     raw = front["disallowedTools"]
     denied = [t.strip() for t in (raw.split(",") if isinstance(raw, str) else raw or []) if str(t).strip()]

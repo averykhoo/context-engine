@@ -107,8 +107,10 @@ This repo's values for those steps:
 - **Never run `context-engine init` here** (it holds the kit's sources). Close eagerly, without asking (DEC-31).
 - **Coordinator** (DEC-16, DEC-44, DEC-60; contract § Rules): every task above the size floor (FRAMEWORK §6.6,
   DEC-173; narrows the contract until CE-228) to an ultracode subagent; checks and verification to agents.
-  Tiers (DEC-45, DEC-326): least haiku; reading sonnet (census, a diff review under the floor, code an opus
-  planner pinned); most opus.
+  Tiers (DEC-45, DEC-326, DEC-369): least haiku (watchers, polls); reading sonnet, the default (task owner,
+  census, a diff review under the floor, code an opus planner pinned); most opus (planner, verifier, adversarial
+  review, every fix after the 2nd FAIL). Each plugin agent names its model. A planner's non-empty `## Open calls`
+  go to one capped fable reader, logged `escalated: planner->fable`.
 - Commit by path through `context-engine commit <paths> -m ...` (a plain `git commit -o` only for paths no uncommitted op
   line names, and for a `code` path only on a green `gate status --require code`); never `git add -A`, never `git stash`.
 - **Commits** (DEC-22): commit whenever progress is made, on a green gate unless a really huge

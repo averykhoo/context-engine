@@ -1742,9 +1742,12 @@ persist and watch: `docs/runbooks/fan-out.md` (§7.5).
   the narrowest prompt and a capped output; it runs on `fable` only where the owner asked for
   that role, a standing ask counting.
 - The default for delegated work is the cheapest model that can do it, on three tiers: the
-  least for a watcher, the reading tier for bulk reading and a census, and the most for code and
-  review; but a code build whose design a planner pinned takes the reading tier (the build
-  ladder, below). The repo's contract names each tier's model.
+  least for a watcher and any wait or poll; the reading tier for most work: bulk reading, a
+  census, a task owner, a code build whose design a planner pinned, and every agent that names
+  no model; and the most for planning, verifying and review, a code build with no pinned design,
+  and every fix after the second FAIL (the build ladder, below). The repo's contract names each
+  tier's model, and each agent type names its own, so no agent inherits its caller's (the role
+  types, below).
 
 **The size floor and the build ladder.** A task is under the size floor when all of these hold
 for its edits summed over the whole task (a task split into smaller edits is still summed), each
@@ -1766,7 +1769,13 @@ contract, which narrows the coordinator rule there.
 Above the floor, every task runs the build ladder:
 1. a planner on the most tier reads the code and writes the design: the behaviour, the rejected
    options, the edge cases as concrete test inputs, and its design calls, recorded PROVISIONAL
-   (P8); then `plan.check` (CLI `plan check <plan>`) lists each path and `file::symbol` the plan
+   (P8), ending in `## Open calls`: each call it could not settle, its options and what each
+   costs, empty when it is sure. A non-empty one goes to one arbiter (the roster), started by
+   the task owner, never by the planner, briefed with the plan and those calls alone, its output
+   capped; its rulings are appended to the plan, each recorded PROVISIONAL with `ruled_by`, and
+   the escalation is logged once as a comment on the task,
+   `escalated: planner->fable, <n> calls` where the arbiter runs on `fable`. At most one per
+   task; a call that is the owner's becomes a question, not a ruling. Then `plan.check` (CLI `plan check <plan>`) lists each path and `file::symbol` the plan
    cites that does not resolve, by G-D3's rules, and a plan it fails goes back to the planner
    before any builder starts (a path the plan creates is marked ` (new)` after its span; a path
    that exists is not new, so a plan that adds to a file marks each new `file::symbol`);
@@ -1788,8 +1797,8 @@ the op log instead); *Writes* is what it may change beyond that file.
 | Role | Runs as | Model | Writes | Returns |
 |---|---|---|---|---|
 | coordinator | the top-level session itself, for every request (above) | the session's | owner words verbatim (§6.2), trivial bookkeeping, and what a verified report carries | progress, blockers and delays, then the digest (§5.6) |
-| task owner | one agent per task, through a workflow | most | its task's files, under disjoint ownership | its commits, its own calls (PROVISIONAL, P8) and what is left |
-| planner | one agent per task above the size floor, before any builder; it reads the code | most | nothing | the design: the behaviour, the rejected options, the edge cases as test inputs, and its calls (PROVISIONAL, P8) |
+| task owner | one agent per task, through a workflow | reading | its task's files, under disjoint ownership | its commits, its own calls (PROVISIONAL, P8) and what is left |
+| planner | one agent per task above the size floor, before any builder; it reads the code | most | nothing | the design: the behaviour, the rejected options, the edge cases as test inputs, and its calls (PROVISIONAL, P8), with `## Open calls` for those it could not settle |
 | builder, fixer | an agent a task owner sends, one per set of files | reading for a code build whose design a planner pinned (the ladder, above); most otherwise, and for every fix after the second FAIL | the files it owns | what it changed, and each new check seen to go red (P20) |
 | verifier | another agent than the one that did the work; a skeptic by default | most | nothing | a verdict per claim, with `file::symbol` evidence |
 | adversarial reviewer | one agent per lens (build round 6) | most | nothing; probes in scratch | findings, each with its evidence |
@@ -1799,7 +1808,7 @@ the op log instead); *Writes* is what it may change beyond that file.
 | install trial | a background agent in a blank environment outside the repo (`release.md`) | reading | only its environment and probes, removed when done | each finding as broken, confusing or working |
 | `.scratch/` sweep auditor | an agent that reads `.scratch/` and deletes nothing (P11) | reading | nothing | a class per entry, naming the tracked file each finding worth keeping belongs in (P10) |
 | housekeeping agent | §6.11 tier 1: its only tools are the engine's `hk_` operations | least | only through `hk_` operations, each logged as mechanical | its operation list, for the digest |
-| arbiter | one agent, never a fan-out | `fable` where the owner asked for it for this role (a standing ask counts); otherwise most | nothing | its calls against the repo's goals (the agent's own, P8, recorded PROVISIONAL), each open question thought through, and a recommendation for each call that stays the owner's |
+| arbiter | one agent, never a fan-out; also, once per task, a planner's open calls (the ladder, above) | `fable` where the owner asked for it for this role (a standing ask counts); otherwise most | nothing | its calls against the repo's goals (the agent's own, P8, recorded PROVISIONAL), each open question thought through, and a recommendation for each call that stays the owner's |
 
 Each role runs on the harness's own agent types, with its row's limits in its prompt; the kit
 ships no named agent definitions (Claude Code's `.claude/agents/`), and a repo may add its own.
@@ -1813,17 +1822,20 @@ those out. The engine's Claude Code plugin ships one, `context-engine:worker`, a
 hooks that cost no tokens and cannot be forgotten: one starts an Agent call on the general type, or
 on none, as the worker, and holds at every depth because it fires for a subagent's own calls too;
 the other refuses a workflow script with an `agent()` call that names no `agentType`, saying how to
-fix it. Both only rewrite or refuse, never grant. A harness or session without the plugin starts
+fix it. Both only rewrite or refuse, never grant. The worker names its own model, a reading-tier one, so a call the hook starts as the worker never
+takes the top-level session's. A harness or session without the plugin starts
 each subagent as such a type itself, by name.
 
 **The role types.** Most of the tools a subagent starts with go unused by its role, and each is paid for on
 every call. The plugin's five role types each list only the tools their role's real work used (an allowlist: a
 tool not listed is not loaded): `context-engine:reader` for a scout, auditor, planner, ranking agent, install
-trial or sweep auditor (its own model is a reading-tier one, and it reads a web page itself); `context-engine:builder` for a builder or fixer;
+trial or sweep auditor (it reads a web page itself); `context-engine:builder` for a builder or fixer;
 `context-engine:verifier` for a verifier or adversarial reviewer, which commits nothing and can read the web;
-`context-engine:watcher` for a watcher (its own model is a least-tier one); and `context-engine:lead` for a task
-owner, the one type with the Agent tool, which gives each child it starts a type. A caller's model, where it
-names one, wins over the type's, so a planner or ranking agent still runs on the most tier. A workflow agent
+`context-engine:watcher` for a watcher; and `context-engine:lead` for a task
+owner, the one type with the Agent tool, which gives each child it starts a type. Each names its own model, as the worker
+does: the reading tier for the reader, builder and lead, the most for the verifier, the least for the
+watcher. A caller's model, where it names one, wins over the type's, so a planner or ranking agent on the
+reader, a builder or fixer the ladder puts on the most tier, and an arbiter name theirs. A workflow agent
 gets no Agent tool, so a lead is started through the Agent tool. Every type lists the tool-search tool, so
 Monitor, TaskStop and (reader, verifier) WebFetch and WebSearch are loaded on demand (`select:<name>`): only their
 names are sent at start, about 3k less than their definitions. None lists an MCP tool: its names alone cost about

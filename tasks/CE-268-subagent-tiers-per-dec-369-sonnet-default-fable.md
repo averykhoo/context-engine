@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-11-30c
 created: 2026-11-30
 moved: 2026-11-30c
-updated: 2026-11-30d
+updated: 2026-12-01b
 ---
 
 ## Why (measured 2026-11-30c, this PC, the 7 days to 2026-11-30, list prices)
@@ -43,6 +43,16 @@ Scripts: the session scratchpad `split.py`, `bytype.py`.
 - Text: FRAMEWORK §6.6 ladder and roster, the kit contract if it names tiers, CLAUDE.md § Rules tiers
   line, the banner's lesson line, the global CLAUDE.md subagent-model line (owner's file: propose only).
 - Sabotage each new guard (DEC-11).
+
+## Verifier measurement plan
+
+- Why: DEC-369 2026-12-01a, "measure and not guess": which verifications a sonnet or haiku verifier can take.
+- Sample: the next 20 verifications above the size floor, chosen at random plus targeted, each classed scripted (the planner wrote the check as commands or a script), bounded (a named claim list with `file::symbol`), or open-ended (review, "is this right"); at least 5 of each class.
+- Run: the opus verifier is the one acted on; on the same brief and commit, a sonnet shadow, and for scripted checks a haiku shadow too. Shadows persist to `.scratch/verifier-shadow/<task>-<model>.md`, are never acted on, and do not see each other's reports.
+- Seed: in about a quarter, the coordinator plants one known defect (a sabotage already in the plan) in a scratch worktree copy, to measure misses, not only agreement.
+- Record per verification: verdict per claim per model; each disagreement and who was right (the coordinator reading both, or a fresh opus verifier on the dispute); seeded defects caught; tokens and cost from the transcripts (`message.model`, usage).
+- Decide: a model may verify a class when it missed no seeded defect and disagreed with the settled verdict on at most 1 in 10 of that class; the table goes to `docs/evidence/verifier-tiers-<date>.md`; the owner rules.
+- Cap: at most 2 shadows per verification; stop at 20 or after 2 weeks.
 
 ## Log
 

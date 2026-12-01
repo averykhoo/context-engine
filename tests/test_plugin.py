@@ -535,6 +535,21 @@ def _frontmatter(text: str) -> dict:
     return YAML(typ="safe").load(head)
 
 
+AGENT_MODELS = {"haiku", "sonnet", "opus"}
+AGENT_FILES = sorted([*(PLUGIN / "agents").glob("*.md"), *(REPO / ".claude" / "agents").glob("*.md")])
+
+
+@pytest.mark.criterion("AC-224")
+@pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: f"{p.parent.parent.name}/{p.name}")
+def test_every_agent_definition_names_its_model(path):
+    """An agent definition with no `model:` runs on its caller's model, the top-level session's (the most
+    tier) for a workflow step or a hook-started worker; that was most of a week's subagent spend
+    (docs/evidence/subagent-tiers-fable-2026-11-30.md). So every agent the plugin ships, and every one this
+    repo keeps, names its tier's model (DEC-369); which model each role type takes is test_roster's."""
+    meta = _frontmatter(path.read_text(encoding="utf-8").replace("\r\n", "\n"))
+    assert meta.get("model") in AGENT_MODELS, (path.name, meta.get("model"))
+
+
 @pytest.mark.parametrize("name", sorted(p.parent.name for p in (PLUGIN / "skills").glob("*/SKILL.md")))
 def test_every_skill_has_valid_frontmatter_naming_its_directory(name):
     meta = _frontmatter(_skills()[name])
