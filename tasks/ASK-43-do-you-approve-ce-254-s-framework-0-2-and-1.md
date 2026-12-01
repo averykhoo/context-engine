@@ -4,13 +4,16 @@ id: ASK-43
 title: Do you approve CE-254's FRAMEWORK §0.2 and §1 reasons, the why-file's shape and the moved prior-art sentences (DEC-353..355)?
 brief: Owner approval of CE-254's why-file wording and shape; DEC-353..355 stay PROVISIONAL until answered
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-11-25a
 created: 2026-11-26
 moved: 2026-11-25a
-updated: 2026-11-27c
-last_asked: 2026-11-27c
+updated: 2026-12-01b
+last_asked: 2026-12-01b
+status: deprecated
+closed: 2026-12-01b
+answered: {on: 2026-12-01, session: 2026-12-01b, decision: DEC-371}
 ---
 
 **Question:** Do you approve the FRAMEWORK §0.2 and §1 wording that CE-254 wrote (DEC-353), the shape of the new why-file and its guard (DEC-354), and moving P17's and P18's "Adapted from" sentences into the why-file (DEC-355), so all three can be accepted?
@@ -60,3 +63,7 @@ The labels the decision owns as agent calls, not yours: P2's liveness clause, P8
 **Recommendation:** A. The 21 sentences carry out DEC-348's "motivating stories" and its labels, every cite was opened first-hand by the verifier, and tests pin the structure. The wording can still be amended later without renumbering (P3), and the why-file's move of the prior art is word for word, so reversing any of the three stays cheap.
 
 **Blocks:** none (the three decisions are linked to this question with `decision link`; CE-254 closes without the answer)
+
+## Log
+
+- 2026-12-01b (claude-code/claude-opus-5-5): answered by the owner: DEC-371
