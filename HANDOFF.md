@@ -3,7 +3,7 @@
 LIVING. Orientation note (FRAMEWORK §5.1). The banner holds durable lines only, replaced when one changes;
 no session history here (that is `docs/ledger/session-log.md`). The banner carries exactly one session key.
 
-## Banner (2026-11-17a)
+## Banner (2026-12-01b)
 
 - **This repo builds the whole framework** (`docs/framework/FRAMEWORK.md`) to deploy across the owner's repos (DEC-10); the
   record engine (§8.0) runs this repo's own records (CE-8), and the repo dogfoods the framework as it is built (DEC-35).
@@ -12,10 +12,11 @@ no session history here (that is `docs/ledger/session-log.md`). The banner carri
 - **Owner-held:** a reboot frees CE-182's 42 DLL names; audio-workspace's ba31e29d handles itself (owner 2026-11-07b).
 - **Records site:** https://averykhoo.github.io/context-engine/, built by `.github/workflows/pages.yml` (`site build`, DEC-159).
 - **The MCP server runs stale code after an engine change:** use the CLI, and ask the owner to restart Claude Code.
-- **Lesson (2026-11-02a..2026-11-10a):** a task runs as one workflow: an opus planner, a builder, an independent opus
-  verifier, fix rounds until PASS, then the push and a CI watcher; under DEC-173's size floor the coordinator edits
-  directly. A code task whose design the planner pinned gets a sonnet builder, opus after 2 FAILs (DEC-326): log each
-  escalation as a task comment starting `escalated:`. `task close` files a reviewed item's residuals itself.
+- **Lesson (2026-11-02a..2026-12-01b):** a task runs as one workflow: an opus planner, a sonnet builder, an independent
+  opus verifier, fix rounds until PASS, then the push and a CI watcher; under DEC-173's size floor the coordinator edits
+  directly. Models come from each agent definition's `model:` (DEC-369, CE-268): worker, builder, lead and reader sonnet,
+  verifier opus until measured, watcher haiku. A planner's non-empty `## Open calls` goes to one capped fable reader; a
+  builder fix after 2 FAILs runs on opus; log each as a task comment starting `escalated:`.
 - **The top-level session coordinates (DEC-44, DEC-60):** every task above the size floor goes through subagents that persist
   to files; checks and verification go to agents; the top level keeps owner words, the final call on a verifier's report, and
   trivial bookkeeping.
