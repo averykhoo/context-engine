@@ -7,10 +7,30 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-01b · kind: open
+## 2026-12-01b · kind: close
 
-- **opened:** 2026-12-01T19:51:03+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-01a
+- **rows:** ASK-42 (answered: DEC-370); ASK-43 (answered: DEC-371); DEC-349..355 (accepted); CE-268
+  (closed)
+- **receipts:**
+  - guards: 2343 passed
+  - read: orient, ASK-43, DEC-348, the CE-268 lead's report and verifier verdict
+  - asked: none raised this session
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: set
+- **summary** (the owner digest):
+  - Owner approved ASK-42 and ASK-43 as written (DEC-370, DEC-371); DEC-349..355 accepted; the
+    separate-why-file sentence was already in DEC-348's amendment and matches the owner's
+    recollection
+  - CE-268 built (9baddb2): every plugin agent names its model (worker/builder/lead/reader sonnet,
+    verifier opus, watcher haiku), a planner's Open calls escalate to one capped fable reader; opus
+    verifier PASS, 4 sabotages, Linux gate green
+  - Banner lesson line now names the per-definition models
+- **Still owed:**
+  - Push 4875398..HEAD (owner's permission), then claude plugin update and the in-place upgrade pass
+    over intervals, zanzibar, adhoc and audio-workspace
+  - After the plugin update and a restart: check from transcripts that a typed builder runs on
+    sonnet and a verifier on opus (CE-268 left it unrun)
 - **start head:** 4875398d20939046549a30853748e483bc62c20f
 
 ---
