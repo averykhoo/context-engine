@@ -4,13 +4,15 @@ id: CE-268
 title: 'Subagent tiers per DEC-369: sonnet default, fable decides, haiku babysits, opus escalates; set mechanically'
 brief: the model is set by the hook and agent definitions, not by the coordinator remembering it
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-11-30c
 created: 2026-11-30
-moved: 2026-11-30c
+moved: 2026-12-01b
 updated: 2026-12-01b
+status: deprecated
+closed: 2026-12-01b
 ---
 
 ## Why (measured 2026-11-30c, this PC, the 7 days to 2026-11-30, list prices)
@@ -58,3 +60,4 @@ Scripts: the session scratchpad `split.py`, `bytype.py`.
 
 - 2026-11-30d (claude-code/claude-opus-5-5): owner 2026-11-30d (DEC-369 amendment): verifier stays opus for now; planner stays opus and escalates to fable when unsure; fable to review the whole mapping
 - 2026-11-30d (claude-code/claude-opus-5-5): Fable review (docs/evidence/subagent-tiers-fable-2026-11-30.md): adopt with changes. Adversarial reviewer opus (or sonnet per lens + one opus skeptic); planner emits ## Open calls, non-empty -> one capped fable reader started by the lead, rulings PROVISIONAL with ruled_by, logged escalated: planner->fable; mechanism is model: frontmatter (workflow agent() with agentType takes it), no hook model logic: model: sonnet on worker/builder/lead, explicit opus on verifier, plus a test that every plugin agent names a model; sabotage via transcript message.model. Cost is mostly context re-reads (cache read 57%, write 40%), so tiering alone will not halve the bill.
+- 2026-12-01b (claude-code/claude-sonnet-5-5): closed: done in 9baddb2
