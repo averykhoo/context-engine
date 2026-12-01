@@ -3,12 +3,14 @@ type: Decision
 id: DEC-353
 title: "CE-254: the because-sentences of FRAMEWORK §1, §0.2's reworded stance, §6.12's new bullet, and the why-file's text"
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [DEC-348, ASK-43]
 tasks: [CE-254]
 decided: 2026-11-26
 session: 2026-11-25a
 body_sha: sha256:f0d12d8f4e603b2d7910ebc5d57ea2e882ff881e99b4f3b71fa97262d42ed2d8
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-371
 ---
 
 **Call (CE-254, PROVISIONAL, A4: FRAMEWORK §0.2 and §1 wording).** FRAMEWORK §1 ends every principle's first paragraph with one `Because:` sentence and a link to its own section of `docs/framework/principles-why.md` (P10, P13 and P20, whose headline paragraph already says the because, get the link alone); §0.2's "Not too simple" now reads "Every component is here because something went wrong without it, or nearly did. Most of those failures are on record, and where none is, the reason is argued and says so", pointing at the why-file; the top "What is not here" list and §6.12 gain a pointer to it. The why-file's preambles, record lines and labels are as committed.

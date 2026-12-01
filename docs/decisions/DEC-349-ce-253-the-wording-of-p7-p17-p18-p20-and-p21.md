@@ -3,12 +3,14 @@ type: Decision
 id: DEC-349
 title: 'CE-253: the wording of P7, P17, P18, P20 and P21'
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [DEC-348, ASK-42]
 tasks: [CE-253]
 decided: 2026-11-26
 session: 2026-11-25a
 body_sha: sha256:86d2a9525e436f17525d5881c5056958c4fd2263e26709e68b86727a51a50fd9
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-370
 ---
 
 **Call (CE-253, PROVISIONAL, A4: FRAMEWORK §1 wording).** The principles' headlines and P18's lines read:
