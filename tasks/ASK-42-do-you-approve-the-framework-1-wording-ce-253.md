@@ -4,13 +4,16 @@ id: ASK-42
 title: Do you approve the FRAMEWORK §1 wording CE-253 committed in 1edf476 (DEC-349..352) so all four can be accepted?
 brief: Owner approval of CE-253's FRAMEWORK §1 wording; DEC-349..352 stay PROVISIONAL until answered
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-11-25a
 created: 2026-11-26
 moved: 2026-11-25a
-updated: 2026-11-27c
-last_asked: 2026-11-27c
+updated: 2026-12-01b
+last_asked: 2026-12-01b
+status: deprecated
+closed: 2026-12-01b
+answered: {on: 2026-12-01, session: 2026-12-01b, decision: DEC-370}
 ---
 
 **Question:** Do you approve the FRAMEWORK §1 wording CE-253 committed in 1edf476 (DEC-349, DEC-350, DEC-351, DEC-352), so all four can be accepted?
@@ -37,3 +40,5 @@ Also decided, with no §1 text of its own: DEC-350 leaves P17's Singapore-regula
 **Blocks:** none (the four decisions are linked to this question with `decision link`; CE-253 closes without the answer)
 
 ## Log
+
+- 2026-12-01b (claude-code/claude-opus-5-5): answered by the owner: DEC-370
