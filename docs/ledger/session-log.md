@@ -12,6 +12,7 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 - **opened:** 2026-12-02T22:06:55+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-02a
 - **start head:** 3e95ee902ce5568b495f8290bb4eadd1cf610d0f
+- **tasks:** CE-272
 
 ---
 
