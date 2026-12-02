@@ -3639,6 +3639,7 @@ class Engine:
             out.append(f"- `[working] decision_index` is set, but the engine no longer writes a decision index (CE-185): "
                        f"delete the key from {CONFIG_NAME}" + (f" and `git rm {self.w.decision_index}`, which is no longer kept current" if stored else "")
                        + "; `context-engine decision index` prints the listing and `context-engine site build <dir>` publishes it")
+        out += G.okf_notices(self)  # OKF v0.3 shapes read for one more release (CE-269)
         return out
 
     def mcp_mark(self) -> Path | None:

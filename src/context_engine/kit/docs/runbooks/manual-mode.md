@@ -505,7 +505,8 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      one line while `[working] decision_index` is set, saying the engine no longer writes a
      decision index: delete the key from `context.toml`, and `git rm` the index file when it
      exists; `decision index` prints the listing and `site build <dir>` publishes it; the rest is
-     FRAMEWORK §6.5;
+     FRAMEWORK §6.5. It also holds the OKF notices (G-D14): a `types` entry or records still in
+     a shape OKF v0.3 deprecates (a list-valued `superseded_by`), with the remedy, until 0.7;
    - an `MCP server not seen: register it` part (its bytes come with parts 6 and 7's): one line
      while `<lockfile dir>/mcp-seen` (by default `.context/mcp-seen`) is absent, naming the
      `claude mcp add` command and the restart, and saying the CLI carries every operation until
@@ -877,6 +878,15 @@ first bullet's check that every record parses.
   ids. *Why: the README is the page a stranger reads first; an id is a pointer they cannot
   follow, and what is built and what is next belongs on the board, so give the reader the
   words, or point at the board or the records site.*
+- **G-D14**: for each key in the OKF v0.3 list the engine pins (the engine's defined-keys table: `type`, `title`,
+  `description`, `status`, `runtime` strings; `resource`, `superseded_by`, `computation` paths; `tags`,
+  `sources`, `verified`, `parameters` lists; `generated`, `executor`, `attester`, `usage_window`
+  mappings; `stale_after` one timestamp), read `context.toml`'s `[kinds.*] types` and every record's
+  frontmatter: a key typed with a config type that cannot hold its shape (a list key as `str`) is red,
+  and so is a value of another shape (an absent, null, `""` or `[]` value is fine; a scalar or a bare
+  mapping for a list key is fine). A list-valued `superseded_by` (a record, or `types` saying `list`)
+  is not red until framework 0.7: orient names it. *Why: a key OKF defines, written in another shape,
+  is misread by every other OKF consumer.*
 - **G-D7**: in each file `[guards] signals` lists, outside fenced code: at most `warn_max` ⚠, at
   most `bold_caps_max` bold spans with a run of four capitals and no lower case (`**NEVER**`),
   and none of `retired_glyphs`. *Why: a signal stands out only while it is rare.*

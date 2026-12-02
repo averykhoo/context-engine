@@ -2728,6 +2728,17 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   the kit leaves it empty, since an adopted repo's README may already cite ids). A listed path
   that is missing is red. Not checked: progress or status prose that cites no id (a judgement,
   left to review), and ids of series the repo does not keep.
+- **G-D14:** a key OKF defines holds the shape the spec gives it. The engine pins the spec version it follows
+  (`okf.py::SPEC_VERSION`, 0.3) and lists the top-level keys that version defines with their shapes
+  (`okf.py::DEFINED_KEYS`: strings, paths, lists, mappings, the `stale_after` instant). Red: a `[kinds.*]
+  types` entry for such a key whose config type cannot hold the shape (`tags = "str"`), and a record whose
+  value for one is of another shape (`generated: claude`); an absent, null, empty value is fine, and a
+  scalar or a bare mapping where a list is defined is taken (OKF §11.2). One shape is read and only noticed,
+  for one framework release (`okf.py::DEPRECATED_SHAPES`, removed at 0.7): a list-valued `superseded_by`,
+  which orient's deprecated-config part names with its remedy. Not checked: a bundle's `index.md` (G-D11
+  and this guard read it once the bundle-metadata step lands), the charter and other non-record docs, what a path points
+  at, and `stale_after`'s value (G-D4's). *Why: a profile that writes a key its spec defines in another
+  shape is read wrongly by every other OKF consumer.*
 - **Record schema** (reported as `schema`): every record has its kind's required keys, enum
   values and types (`[kinds.*]` in config), and `status` uses only `draft`, `stable` or
   `deprecated` (§9.3.1).

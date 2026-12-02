@@ -58,3 +58,6 @@ Follow OKF v0.3 in the engine and this repo (DEC-372). The other repos come late
 - docs/framework/FRAMEWORK.md §9.3, §9.3.1
 
 ## Log
+
+- 2026-12-02a (claude-code/claude-sonnet-5-5): escalated: planner->fable, 3 calls
+- 2026-12-02a (claude-code/claude-sonnet-5-5): G-D14 built: lint holds the keys OKF v0.3 defines to their shapes, reads a list-valued superseded_by and notices it in orient until 0.7; SPEC_VERSION pinned 0.3 (step 1)

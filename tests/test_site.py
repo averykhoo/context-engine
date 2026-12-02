@@ -169,4 +169,4 @@ def test_a_deprecated_decision_index_still_loads_and_orient_names_the_remedy(tmp
     assert "## Deprecated config: tell the owner" in text, text
     assert "`[working] decision_index` is set" in text and "`git rm decisions/index.md`" in text
     plain = _records(_repo(tmp_path / "plain"))
-    assert "Deprecated config" not in plain.orient(S)
+    assert "decision_index" not in plain.orient(S)  # CE-269: the OKF notices also sit under this part

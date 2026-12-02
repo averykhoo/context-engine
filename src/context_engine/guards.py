@@ -8,6 +8,7 @@ What a doc guard reads is configured, never guessed: G-D1's caps sit on ``[[rout
 G-T3 and G-D7 read the paths listed in ``[guards]``. A path list that is empty checks nothing.
 G-D12 reads the spec and the coverage maps ``[guards]`` names, and is off while neither is set.
 G-D13 reads ``[guards] reader_docs`` and the repo's id series, and is off while that list is empty.
+G-D14 (CE-269) reads every kind's ``types`` and records for the keys OKF v0.3 defines (``okf.DEFINED_KEYS``).
 G-T3 also reads the `code:` links of the ``[working] decision`` kind's current records. G-D4
 reads ``[guards] liveness`` and ``history`` (with ``liveness_given`` for docs whose opening lines
 the repo may not edit), and G-D5 reads ``[guards] numbers``; each is off while its lists are empty.
@@ -78,7 +79,7 @@ SKIP_DIRS = {".git", ".scratch", ".context", ENGINE_DIR, "__pycache__", "node_mo
 
 
 def lint(e: Engine) -> list[Failure]:
-    return caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + record_refs(e) + waiver_entries(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------
@@ -832,6 +833,70 @@ def reader_ids(e: Engine) -> list[Failure]:
 
 def _is_file(p: Path | None) -> bool:
     return p is not None and p.is_file()
+
+
+# -- G-D14 the keys OKF v0.3 defines ----------------------------------------------------------
+
+
+def _okf_scan(e: Engine) -> tuple[list[Failure], list[str], dict[str, list[str]]]:
+    """(failures, config types a key in its deprecated shape, key -> ids of records holding it so)."""
+    st = e.store
+    out: list[Failure] = []
+    cfg: list[str] = []
+    recs: dict[str, list[str]] = {}
+    for kind in st.config.kinds.values():
+        for key, typ in kind.types.items():
+            shape = okf.DEFINED_KEYS.get(key)
+            if shape is None or typ in okf.CONFIG_FITS[shape]:
+                continue
+            if okf.DEPRECATED_SHAPES.get(key) == typ:
+                cfg.append(f"{kind.name}.{key}")
+                continue
+            fits = " or ".join(f"`{t}`" for t in okf.CONFIG_FITS[shape]) or "no config type (a mapping)"
+            out.append(Failure("G-D14", CONFIG_NAME, f"[kinds.{kind.name}] types `{key}` as `{typ}`, but OKF v0.3 defines `{key}` as a {shape}",
+                               f"type it as {fits}, or rename the field if it is not OKF's `{key}` (FRAMEWORK §9.3.1)"))
+        for path in st._files(kind):
+            try:
+                doc = st.read(path)
+            except Exception:
+                continue  # the schema check reports an unreadable record
+            rid = st._id_of(kind, path) or path.name
+            for key, shape in okf.DEFINED_KEYS.items():
+                value = doc.get(key)
+                if isinstance(value, list) and value and okf.DEPRECATED_SHAPES.get(key) == "list":
+                    recs.setdefault(key, []).append(rid)
+                    continue
+                problem = okf.shape_problem(key, value)
+                if problem:
+                    out.append(Failure("G-D14", st._rel(path), f"{rid}: {problem}", f"write `{key}` as OKF v0.3 defines it (a {shape}; FRAMEWORK §9.3.1)"))
+    return out, cfg, recs
+
+
+def okf_keys(e: Engine) -> list[Failure]:
+    """G-D14 (CE-269, DEC-372): a key OKF v0.3 defines (`okf.DEFINED_KEYS`) holds the shape the spec
+    gives it: each ``[kinds.<k>] types`` entry for such a key names a config type that can hold that
+    shape, and each record's value for it has that shape (an absent, null, "" or [] value is fine; a
+    scalar or bare mapping where a list is defined is taken). A pair in ``okf.DEPRECATED_SHAPES`` (a
+    list-valued `superseded_by`) is read and only noticed (``okf_notices``) until framework 0.7.
+
+    Not checked: a bundle's `index.md` (until G-D11 and this guard read it), the charter and other
+    non-record docs, a path's target, and `stale_after`'s value (G-D4)."""
+    return _okf_scan(e)[0]
+
+
+def okf_notices(e: Engine) -> list[str]:
+    """Orient's lines for what G-D14 reads but will refuse at framework 0.7: a deprecated config type
+    and the records still in a deprecated shape. Empty when none (or when the window is emptied)."""
+    _, cfg, recs = _okf_scan(e)
+    out: list[str] = []
+    if cfg:
+        out.append(f"- `[kinds.*] types` holds an OKF v0.3 key in its old shape ({', '.join(cfg)}): set `superseded_by = \"path\"` "
+                   f"(kit README § 4, Steps by pin); lint turns red on the old type at framework 0.7 (CE-269)")
+    for key, ids in sorted(recs.items()):
+        shown = ", ".join(ids[:10]) + (f" and {len(ids) - 10} more" if len(ids) > 10 else "")
+        out.append(f"- {len(ids)} record(s) hold `{key}` as a list ({shown}): OKF v0.3 defines one path; run `context-engine record migrate {key}` "
+                   f"(a dry run), then `--apply`; lint turns red on them at framework 0.7 (CE-269)")
+    return out
 
 
 MIRROR = {"supersedes": "superseded_by", "superseded_by": "supersedes"}

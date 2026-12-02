@@ -25,6 +25,43 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from .errors import Refusal
 
+SPEC_VERSION = "0.3"  # the OKF version this engine writes and lints against (CE-269, DEC-372); a spec bump must touch it
+
+# The top-level keys OKF v0.3 defines, each with its value's shape (G-D14): str; path (a link target);
+# list; mapping; instant (a timestamp: G-D4 owns its value, G-D14 checks only that it is not a container).
+DEFINED_KEYS = {
+    "type": "str", "title": "str", "description": "str", "status": "str", "runtime": "str",
+    "resource": "path", "superseded_by": "path", "computation": "path",
+    "tags": "list", "sources": "list", "verified": "list", "parameters": "list",
+    "generated": "mapping", "executor": "mapping", "attester": "mapping", "usage_window": "mapping",
+    "stale_after": "instant",
+}
+# The keys a bundle's own index.md may carry (§8.1); used by G-D11 and G-D14 from CE-269 step 3
+INDEX_KEYS = ("okf_version", "title", "description", "license")
+# Which config field types (config.py::FIELD_TYPES) can hold each shape
+CONFIG_FITS = {"str": ("str",), "path": ("path",), "list": ("list",), "instant": ("str",), "mapping": ()}
+# Shapes read and only noticed (orient) for one framework release: removed at framework 0.7 (CE-269, DEC-372).
+# key -> the old shape name a record or a config type used (a list-valued `superseded_by`)
+DEPRECATED_SHAPES = {"superseded_by": "list"}
+
+
+def shape_problem(key: str, value: Any) -> str | None:
+    """None when ``value`` suits OKF's shape for ``key`` (or the key is not defined, or the value is
+    absent, null, "" or []: §11.2 rule 1); else what is wrong. A scalar or a bare mapping where a list
+    is defined is taken (§11.2 rule 2). Not checked: what a path points at, an instant's value."""
+    shape = DEFINED_KEYS.get(key)
+    if shape is None or value is None or value == "" or (isinstance(value, (list, tuple)) and not value):
+        return None
+    got = "list" if isinstance(value, list) else "mapping" if isinstance(value, dict) else type(value).__name__
+    if shape in ("str", "path"):
+        return None if isinstance(value, str) else f"`{key}` is a {got}, but OKF v0.3 defines it as a {'string' if shape == 'str' else 'path string'}"
+    if shape == "list":
+        return None if isinstance(value, (list, tuple, str, dict)) else f"`{key}` is a {got}, but OKF v0.3 defines it as a list"
+    if shape == "mapping":
+        return None if isinstance(value, dict) else f"`{key}` is a {got}, but OKF v0.3 defines it as a mapping"
+    return None if not isinstance(value, (list, tuple, dict)) else f"`{key}` is a {got}, but OKF v0.3 defines it as one timestamp"
+
+
 AMENDMENTS_HEADING = re.compile(r"^## Amendments[ \t]*$", re.MULTILINE)
 
 
