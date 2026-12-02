@@ -3,14 +3,14 @@ type: Task
 id: CE-252
 title: 'Framework coverage map: class the deferred rows and settle how exit criterion 1 is read'
 brief: 'Supersede the 2026-11-07e map: class §6.13, G-T5, §6.11 DEFERRED; rule if a refinement keeps a built row open'
-pri: NEXT
+pri: LATER
 state: open
 deps: []
 goals: [G-7]
 source: session 2026-11-20d
 created: 2026-11-20
-moved: 2026-11-20d
-updated: 2026-11-20d
+moved: 2026-12-02a
+updated: 2026-12-02a
 ---
 
 Framework coverage map: class the deferred rows and settle how exit criterion 1 is read

@@ -3,13 +3,13 @@ type: Task
 id: CE-17
 title: "Gate split into parts with a run ledger keyed on each part's input hash; orient() shows tested and untested"
 brief: 'G-V1 built (CE-78 scopes, CE-181 parts, gate run --stale): verify, close; §8.5 drops the orient clause; G-V3 is CE-135'
-pri: NOW
+pri: NEXT
 state: open
 deps: [CE-1]
 source: session 2026-10-08b
 created: 2026-10-08
-moved: 2026-11-20d
-updated: 2026-11-20d
+moved: 2026-12-02a
+updated: 2026-12-02a
 closed:
 goals: [G-7, G-1]
 ---
