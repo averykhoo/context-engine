@@ -77,7 +77,7 @@ class Op:
                           "unset CE_AGENT (or drop --agent, or the MCP `agent` parameter)")
         if self.engine:
             target.store.lane = c.lane
-        if not (self.write and self.engine) or kw.get("dry_run"):
+        if not (self.write and self.engine) or kw.get("dry_run") or kw.get("apply") is False:  # `apply=False`: a dry run (`record migrate`)
             return self.fn(target, c, **kw)
         store = target.store
         store.last_commit = Outcome()
@@ -442,6 +442,12 @@ def record_retire(e: Engine, c: Caller, id: str, why: str, by: str, superseded_b
 def record_confirm(e: Engine, c: Caller, id: str, words: str, by: str = "owner", status: str = "live") -> tuple[int, str]:
     """Confirm a story an agent reconstructed: story_status unconfirmed to `status` (`live`, or `unspecified` while no criterion comes from it), the confirmer's `words` verbatim as an amendment. `by` is `owner` or `human:<id>`; an agent never confirms. Not redone once logged. A successor is confirmed in new words, never those that confirmed a story it replaces."""
     return 0, e.confirm(id, words, by=by, status=status, **c.kw)
+
+
+@op(write=True)
+def record_migrate(e: Engine, c: Caller, key: str, apply: bool = False) -> tuple[int, str]:
+    """Rewrite a key whose OKF shape changed: only `superseded_by` (a list of ids to the replacement's file name; OKF v0.3). A dry run by default, which writes nothing; `apply` writes every record in one write, one `migrate` op line each; bodies and `body_sha` are untouched. A second run finds nothing."""
+    return 0, e.migrate(key, apply=apply, **c.kw)
 
 
 # -- decisions (FRAMEWORK §6.5) -----------------------------------------------------------

@@ -112,6 +112,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
+| record migrate | `migrate`: one line per record rewritten | the record | `["superseded_by"]` (no body change, `body_sha` untouched) |
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |
 | decision relink | `relink` | the decision | `["code"]` |
@@ -131,7 +132,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | Kind | Id | Directory | Mode | Required keys | Enums and types |
 |---|---|---|---|---|---|
 | decision | `DEC-n` | `docs/decisions` | append-only | title, actor, decided, session, decision_status | decision_status: BUILT, ACCEPTED, PROVISIONAL, DEFERRED, SUPERSEDED, REJECTED; decided date; session key; tags, supersedes, superseded_by, relaxes, narrowed_by, creates, amends, retires, tasks, code, refs lists |
-| story | `STORY-n` | `docs/stories` | append-only | title, actor, date, story_status, goals | story_status: live, unspecified, unconfirmed, retired; date date; goals, supersedes, superseded_by lists |
+| story | `STORY-n` | `docs/stories` | append-only | title, actor, date, story_status, goals | story_status: live, unspecified, unconfirmed, retired; date date; goals, supersedes lists; superseded_by a path (the replacement's file name) |
 | task | `<prefix>-n`, the prefix init was given (`PRJ-n`) | `tasks` | replaced | title, pri, state, created | pri: NOW, NEXT, LATER, SOMEDAY, HOLD; state: open, closed; created date; moved, updated, closed keys; deps, labels, review lists |
 | question | `ASK-n` | `tasks` | replaced | title, pri, state, created | as task, plus blocks list, last_asked key |
 | baton | `BATON-n` | `docs/working` | stamped | title, session, state, created | state: open, done, expired; session, done keys; created date |
@@ -2167,7 +2168,7 @@ name this step). `record retire <id> --by <who> --why "<words>" [--superseded-by
    cites an id no record has.
 3. On the successor: add the story to `supersedes` (a list; a new key goes last). On the story:
    set `story_status: retired`, set `status: deprecated`, and with a successor add it to
-   `superseded_by` (a list), each new key going last in that order. Then append an amendment
+   `superseded_by` (a path: the successor's file name, in the same directory; OKF v0.3 §6), each new key going last in that order. Then append an amendment
    as in § context-engine record amend, with the text `retired (by <who>): <why>`, or
    `retired (by <who>; superseded by <new id>): <why>`.
 4. Log one `retire` line for the successor, then one for the story (table above), and commit
@@ -2188,6 +2189,30 @@ retirement needs the story's own
 words on the successor, so it moves a record and never drops owner intent. `status: deprecated`
 is OKF's word for "kept for history, no longer current" (FRAMEWORK §9.3); a retired story
 serves no goal (G-I1) and needs no criterion (G-T1).
+
+### context-engine record migrate
+
+`record migrate superseded_by [--apply]` rewrites the one key OKF v0.3 changed the shape of: a
+`superseded_by` that is a list of ids (or a bare id) becomes the replacement's file name. By hand,
+for each record of any kind whose `superseded_by` is such a value:
+1. Refuse the whole run, and change nothing, when a value holds no id or two or more (a path names
+   one replacement: decide which, by hand), when its id is no record of the same kind (an alias
+   resolves), or when the target's file name does not lead with its own `id`.
+2. Set `[kinds.<k>] types` in `context.toml` to `superseded_by = "path"` for each kind (else the
+   rewritten value fails the schema check).
+3. Replace the list with the target's file name (its path relative to the record's directory, POSIX:
+   the bare file name in the same directory) in the frontmatter line, and nothing else: never touch
+   the body, `body_sha` or any other key.
+4. Log one `migrate` line per file, with `fields` `["superseded_by"]` (table above), and commit.
+The dry run (no `--apply`) is steps 1 and 3 on paper: one line per record,
+`DEC-a: superseded_by [DEC-b] -> DEC-b-the-slug.md`, and the `context.toml` edit to make; it writes
+nothing. A second run finds nothing to migrate. Orient names the records still in the list shape
+until framework 0.7, when G-D14 turns red on them.
+
+**Why:** OKF v0.3 §6 defines `superseded_by` as one path, so a reader that follows it opens the
+file; a list of ids is no path. The frontmatter is not covered by `body_sha`, so the rewrite leaves
+the words and their stamp as they were; one op keeps it all-or-nothing and logged, where a hand edit
+of an operation-owned key is not.
 
 ### context-engine record confirm
 
@@ -2229,7 +2254,9 @@ one: their earlier words, quoted here, would record a confirmation they never ga
 
 ## Decisions
 
-The decision kind is the one `[working] decision` names. Its link fields are lists:
+The decision kind is the one `[working] decision` names. Its link fields are lists, except
+`superseded_by`, which OKF v0.3 defines as one path: the replacement's file name in the same
+directory (`DEC-b-the-slug.md`; `[kinds.*] types` says `path`). The pairs
 `supersedes` / `superseded_by`, `relaxes` / `narrowed_by` (each pair written together),
 `creates`, `amends`, `retires`, `tasks`, `code` (`file` or `file::symbol`) and `refs`.
 No decision write stores an index: the listing is printed on demand (§ context-engine
@@ -2238,12 +2265,19 @@ decision index) and published (§ context-engine site build).
 ### context-engine decision supersede
 
 `<new>` replaces `<old>`. Both must be decisions; `<new>` must not be SUPERSEDED or REJECTED
-itself, and must not already supersede `<old>`. Re-read both files, then in one change:
-on `<old>` set `decision_status: SUPERSEDED`, `status: deprecated` and add `<new>` to
-`superseded_by`; on `<new>` add `<old>` to `supersedes`. Log one `supersede` line per file.
+itself, and must not already supersede `<old>`. Refuse when `<old>` is already superseded by another
+decision (OKF v0.3 `superseded_by` names one replacement): the remedy is to supersede that one
+instead, or link with `decision link <new> <old> --rel relaxes`. Re-read both files, then in one change:
+on `<old>` set `decision_status: SUPERSEDED`, `status: deprecated` and `superseded_by` to `<new>`'s
+file name (its path relative to `<old>`'s directory); on `<new>` add `<old>` to `supersedes`. Log one `supersede` line per file.
 
 **Why:** a link written in one direction only is a half-truth, and the engine writes both under
 one lock. `status: deprecated` is OKF's word for "kept for history, no longer current" (§9.3).
+
+Lint (G-D3) reads `superseded_by` as that path: a bare file name (no `/`, `..` or scheme) of a file
+beside the record whose own `id` is the id its name leads with, and the mirror and cycle checks run on
+that id. A file name with another id inside, or none, is red; the old list of ids is read until
+framework 0.7 (§ context-engine record migrate).
 
 ### context-engine decision set
 
@@ -2406,7 +2440,8 @@ nothing; print:
    `untagged` last. Per group: a blank line, `### <tag>`, a blank line, then one line per
    decision by id number:
    `- [<id>](<the record's path from the repo root>): <description, else title> *(<actor>, ruled by <ruled_by> where set, <decided>)*`,
-   followed by `; superseded by <ids, comma-separated>` when `superseded_by` is set.
+   followed by `; superseded by <ids, comma-separated>` when `superseded_by` is set (the id its file name
+   leads with; an old list of ids is read as it stands).
 
 **Why:** the listing is what a stored `index.md` used to hold, and printing it on demand means it
 can never be stale and no two sessions collide on it. OKF v0.2 §8 lets a consumer synthesize an
@@ -2470,7 +2505,9 @@ on a branch; nothing is written if any check fails.
 4. The note: `SUPERSEDED by <id>`, `supersedes <id>`, `relaxes <id>`, `relaxed by <id>` and
    `narrowed by <id>` become links to the new ids, written on both records (a link to an id not
    in the log stops the import); a SUPERSEDED record also gets `status: deprecated`. The note
-   itself is kept, old ids and all, as an amendment: `imported heading note: <note>`.
+   itself is kept, old ids and all, as an amendment: `imported heading note: <note>`. `superseded_by`
+   is written as the new record's file name (`<id>-<slug>.md`, the slug of its title), and an entry
+   that two notes give two replacements stops the import (reword one note as `narrowed by <id>`).
 5. The first `## ` section before the first entry whose heading says "rejected" and holds a
    table outside a fence or comment (one inside an entry is that entry's text; a second table in
    that section stops the import): each row becomes a

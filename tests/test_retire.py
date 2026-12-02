@@ -47,7 +47,7 @@ def test_record_retire_writes_the_status_the_links_and_the_reason_in_one_write(c
     assert line.startswith("US-1: retired by agent (status: deprecated); superseded by US-3, which now supersedes US-1; the reason is under ## Amendments"), line
     old, new = doc(chain, "US-1"), doc(chain, "US-3")
     head = old.split("\n---\n", 1)[0]
-    assert head.endswith("story_status: retired\ngoals: [G-1]\nstatus: deprecated\nsuperseded_by: [US-3]"), head  # new keys last, in the runbook's order
+    assert head.endswith("story_status: retired\ngoals: [G-1]\nstatus: deprecated\nsuperseded_by: US-3-again.md"), head  # new keys last, in the runbook's order
     assert old.endswith("\n## Amendments\n\n- **2026-10-13a (claude-code/test):** retired (by agent; superseded by US-3): it named the wrong goal\n")
     assert "supersedes: [US-1]\n" in new and "story_status: live\n" in new and "## Amendments" not in new
     log = [(o["op"], o["id"], o["fields"]) for o in oplog(chain)][-2:]
@@ -144,7 +144,7 @@ def test_a_retire_whose_second_write_fails_is_completed_by_a_retry(chain, monkey
     assert snapshot(chain) == before and len(oplog(chain)) == lines  # CE-59: the successor's write is put back, nothing logged
     monkeypatch.setattr(Store, "_write", real)
     e.retire("US-1", "recorded again", by="agent", superseded_by="US-3", **W)  # the retry the remedy asks for
-    assert "supersedes: [US-1]\n" in doc(chain, "US-3") and "superseded_by: [US-3]" in doc(chain, "US-1")
+    assert "supersedes: [US-1]\n" in doc(chain, "US-3") and "superseded_by: US-3-again.md" in doc(chain, "US-1")
     assert reds(e, "G-I2") == []
 
 
@@ -170,7 +170,7 @@ def test_a_retire_whose_successor_cannot_be_put_back_is_logged_and_completed_by_
     assert [(o["op"], o["id"]) for o in oplog(chain)][-1] == ("retire", "US-3")  # and the op log says so
     monkeypatch.setattr(Store, "_write", real)
     e.retire("US-1", "recorded again", by="agent", superseded_by="US-3", **W)  # the successor first: the retry completes it
-    assert "supersedes: [US-1]\n" in doc(chain, "US-3") and "superseded_by: [US-3]" in doc(chain, "US-1")
+    assert "supersedes: [US-1]\n" in doc(chain, "US-3") and "superseded_by: US-3-again.md" in doc(chain, "US-1")
     assert reds(e, "G-I2") == []
 
 

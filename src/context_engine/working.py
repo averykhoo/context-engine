@@ -1566,7 +1566,7 @@ class Engine:
         seen = {dec}
         while True:
             try:
-                later = D.as_list(self.store.get(dec).doc.get("superseded_by"))
+                later = D.superseded_ids(self.store.get(dec).doc.get("superseded_by"))
             except (Refusal, OSError, UnicodeDecodeError):  # missing or unreadable: name what `answered:` says
                 break
             if not later or str(later[-1]) in seen:
@@ -2961,7 +2961,7 @@ class Engine:
             o.set("status", "deprecated")
             keys = {rid: ["story_status", "status"]}
             if new:
-                o.set("superseded_by", [*dict.fromkeys([*D.as_list(o.get("superseded_by")), new])])
+                o.set("superseded_by", D.superseded_path(recs[new].path, recs[rid].path))
                 n.set("supersedes", [*dict.fromkeys([*D.as_list(n.get("supersedes")), rid])])
                 keys = {new: ["supersedes"], rid: [*keys[rid], "superseded_by"]}
             return keys
@@ -3063,19 +3063,82 @@ class Engine:
 
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
             o, n = recs[old].doc, recs[new].doc
-            if new in D.as_list(o.get("superseded_by")):
+            have = D.superseded_ids(o.get("superseded_by"))
+            if new in have:
                 raise Refusal(f"{old} is already superseded by {new}", "nothing to do")
+            if have:
+                raise Refusal(f"{old} is already superseded by {have[0]}, and OKF v0.3 `superseded_by` names one replacement",
+                              f"supersede that one instead (`decision supersede {have[0]} {new}`), or link {new} with `decision link {new} {old} --rel relaxes`")
             if str(n.get(D.STATUS_KEY)) in ("SUPERSEDED", "REJECTED"):
                 raise Refusal(f"{new} is {n.get(D.STATUS_KEY)}, so it cannot replace anything", "supersede with a decision that stands, or record a new one first")
             o.set(D.STATUS_KEY, "SUPERSEDED")
             o.set("status", "deprecated")
-            o.set("superseded_by", [*D.as_list(o.get("superseded_by")), new])
+            o.set("superseded_by", D.superseded_path(recs[new].path, recs[old].path))
             n.set("supersedes", [*dict.fromkeys([*D.as_list(n.get("supersedes")), old])])
             return {old: [D.STATUS_KEY, "status", "superseded_by"], new: ["supersedes"]}
 
         self.store.update([old, new], mutate, session=session, actor=actor, op="supersede")
         via = "".join(f" ({a} is an alias of {i})" for a, i in ((was_old, old), (was_new, new)) if a)
         return f"{old}: SUPERSEDED by {new} (status: deprecated); {new} supersedes {old}{via}"
+
+    MIGRATIONS = ("superseded_by",)
+
+    def migrate(self, key: str, *, apply: bool = False, session: str, actor: str) -> str:
+        """`record migrate <key>` (CE-269, DEC-372): rewrite the one key OKF v0.3 changed the shape of,
+        `superseded_by`, from the old list of ids to the replacement's file name, in every kind's records
+        that hold it so. A dry run (the default) says each rewrite and writes nothing. ``apply`` makes
+        them in one write, all validated before any is written, one `migrate` op line per file; the
+        body and `body_sha` are never touched. Refused whole, before any byte, for another key, a value
+        that names no id or two or more, an id naming no record of the same kind (aliases resolve), a
+        target whose file name does not lead with its own id, or (apply) a kind still typing the key `list`."""
+        self._check(session, actor)
+        if key not in self.MIGRATIONS:
+            raise Refusal(f"only `superseded_by` has a migration (OKF v0.3, CE-269), not `{key}`", "`record migrate superseded_by`")
+        st = self.store
+        amap = st.alias_map()
+        files: dict[str, dict[str, Path]] = {}  # kind -> id -> path
+        for kind in st.config.kinds.values():
+            files[kind.name] = {rid: path for path in st._files(kind) if (rid := st._id_of(kind, path))}
+        by_hand = "do it by hand (manual-mode.md § context-engine record migrate): name the one replacement's file name in the record"
+        plan: list[tuple[str, str, Path, Path, str, str]] = []  # id, kind, path, target path, old text, new value
+        for kind in st.config.kinds.values():
+            for rid, path in sorted(files[kind.name].items(), key=lambda kv: G.key_order_id(kv[0])):
+                try:
+                    value = st.read(path).get(key)
+                except Exception:
+                    continue  # the schema check reports an unreadable record
+                if not (isinstance(value, list) and value or isinstance(value, str) and D._BARE_ID.match(value)):
+                    continue
+                ids = D.superseded_ids(value)
+                if len(ids) != 1:
+                    raise Refusal(f"{rid} `{key}` names {len(ids)} records ({', '.join(ids)}), and an OKF v0.3 path names one replacement", by_hand)
+                ref = ids[0]
+                hits = [ref] if ref in files[kind.name] else [h for h in amap.get(ref, []) if h in files[kind.name]]
+                if len(hits) != 1:
+                    raise Refusal(f"{rid} `{key}` names {ref}, which is no {kind.name} record", f"fix the link first; {by_hand}")
+                target = files[kind.name][hits[0]]
+                if D.superseded_ids(target.name) != [hits[0]]:
+                    raise Refusal(f"{rid} `{key}` would name {target.name}, whose file name does not lead with its own id {hits[0]}", "rename the file to start with its id first")
+                plan.append((rid, kind.name, path, target, ", ".join(ids) if isinstance(value, list) else str(value), D.superseded_path(target, path)))
+        if not plan:
+            return f"nothing to migrate: no record holds `{key}` as a list of ids"
+        lines = [f"{rid}: {key} [{old}] -> {new}" for rid, _, _, _, old, new in plan]
+        listed = sorted({k for _, k, *_ in plan if st.config.kind(k).types.get(key) == "list"})
+        if not apply:
+            tail = [f"set `{key} = \"path\"` in [kinds.{k}] types of context.toml before --apply" for k in listed]
+            return "dry run, nothing written:\n" + "\n".join([*lines, *tail, f"run `record migrate {key} --apply` to write {len(plan)} record(s)"])
+        if listed:
+            raise Refusal(f"[kinds.{listed[0]}] types still types `{key}` as `list`, which the rewritten value is not", f"set `{key} = \"path\"` in [kinds.{listed[0]}] types of context.toml, then run it again")
+        new_of = {rid: new for rid, _, _, _, _, new in plan}
+
+        def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
+            for rid, new in new_of.items():
+                recs[rid].doc.set(key, new)
+            return {rid: [key] for rid in new_of}
+
+        with self.store.milestone():
+            self.store.update(list(new_of), mutate, session=session, actor=actor, op="migrate")
+        return f"migrated {len(plan)} record(s): " + "; ".join(lines)
 
     def decision_set(self, rid: str, raw: dict[str, str], *, session: str, actor: str, unset: tuple[str, ...] = ()) -> str:
         """Set or unset a decision's own frontmatter (`decision.set`, CE-32): `decision_status`
@@ -3098,7 +3161,7 @@ class Engine:
         def check(rec: Record) -> None:
             was = str(rec.doc.get(D.STATUS_KEY))
             if was == "SUPERSEDED" and (D.STATUS_KEY in changes or D.STATUS_KEY in unset):
-                later = ", ".join(D.as_list(rec.doc.get("superseded_by"))) or "<DEC>"
+                later = ", ".join(D.superseded_ids(rec.doc.get("superseded_by"))) or "<DEC>"
                 raise Refusal(f"{rid} is SUPERSEDED by {later}, so its status is kept as history and does not change", f"a superseded decision stays superseded; to bring it back, record a new decision and `decision supersede {later} <new>`")
             if "reopen_if" in changes or D.STATUS_KEY in changes or D.STATUS_KEY in unset:
                 status = None if D.STATUS_KEY in unset else changes.get(D.STATUS_KEY, rec.doc.get(D.STATUS_KEY))
@@ -3188,7 +3251,7 @@ class Engine:
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
             wrong = [(i, str(recs[i].doc.get(D.STATUS_KEY))) for i in todo if str(recs[i].doc.get(D.STATUS_KEY)) != D.PROVISIONAL]
             if wrong:
-                said = "; ".join(f"{i} is {st}" + (f" (by {', '.join(D.as_list(recs[i].doc.get('superseded_by')))})" if st == "SUPERSEDED" else "") for i, st in wrong)
+                said = "; ".join(f"{i} is {st}" + (f" (by {', '.join(D.superseded_ids(recs[i].doc.get('superseded_by')))})" if st == "SUPERSEDED" else "") for i, st in wrong)
                 raise Refusal(f"only a PROVISIONAL decision is accepted: {said}",
                               "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, an ACCEPTED one already reviewed")
             keys = [D.STATUS_KEY, D.ACCEPTED_BY, *([D.COVERED_BY] if basis else [])]
@@ -3524,12 +3587,12 @@ class Engine:
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
             d = recs[rid].doc
             if d.get("status") == "deprecated":
-                later = D.as_list(d.get("superseded_by")) or ["<successor>"]
+                later = D.superseded_ids(d.get("superseded_by")) or ["<successor>"]
                 cmds = " or ".join(f"`decision link {s} {new}`" for s in later)
                 raise Refusal(f"{rid} is superseded, so its links are kept as history and do not change", f"link the code to the decision that replaced it: {cmds}")
             have = D.as_list(d.get("code"))
             if old not in have:
-                field = next((f for f in D.LINK_FIELDS if old in D.as_list(d.get(f))), None)
+                field = next((f for f in D.LINK_FIELDS if old in D.link_ids(d, f)), None)
                 if field:
                     raise Refusal(f"{rid} links {old} in `{field}`, not `code`", "only a `code:` link moves; an id is never reused, so an id link never goes stale")
                 raise Refusal(f"{rid} has no `code:` link {old!r}", f"name one of its `code:` links ({', '.join(have) or 'it has none'}), or add a link with `decision link {rid} {new}`")
@@ -3551,7 +3614,7 @@ class Engine:
         links, and `file::symbol` matches a link to the whole file."""
         out = []
         for f in (*D.LINK_FIELDS, "answers"):
-            for v in D.as_list(d.get(f)):
+            for v in D.link_ids(d, f):
                 if v == target or ("::" in target and v == target.split("::")[0]) or ("::" not in target and v.startswith(target + "::")):
                     out.append(f)
                     break
@@ -3598,7 +3661,7 @@ class Engine:
         d = rec.doc
         top = _resolved(alias, rid) + f"{rid} · {d.get(D.STATUS_KEY)} · {d.get('title')}\n"
         top += "".join(f"{k}: {d.get(k)}\n" for k in ("actor", "decided", "session") if d.get(k))
-        top += "".join(f"{k}: {', '.join(D.as_list(d.get(k)))}\n" for k in (ALIASES, *D.LINK_FIELDS, "tags", "answers") if D.as_list(d.get(k)))
+        top += "".join(f"{k}: {', '.join(D.link_ids(d, k))}\n" for k in (ALIASES, *D.LINK_FIELDS, "tags", "answers") if D.link_ids(d, k))
         body = d.body.replace("\r\n", "\n")
         if section:
             got = okf.get_section(body, section)
@@ -3697,12 +3760,15 @@ class Engine:
             for msg, _ in self.store.alias_problems(e.id, e.fields.get(ALIASES) or [], amap):
                 raise Refusal(f"the log's entry {e.old} would become {e.id}, whose old id {msg.removeprefix('has alias ')}", "the old id cannot stay an alias: rename the entry in the copy (or, if the prefix is a kind's here, change that kind's prefix), then import again")
         items = []
+        by_id = {e.id: e for e in planned}
         for e in planned:
             f = e.fields
             fields: dict[str, Any] = {"title": f["title"], "actor": f["actor"], "decided": f["decided"], "session": session, D.STATUS_KEY: f["decision_status"]}
             if f["decision_status"] == "SUPERSEDED":
                 fields["status"] = "deprecated"
             fields.update({k: e.links[k] for k in D.LINK_FIELDS if e.links.get(k)})
+            if e.links.get("superseded_by"):  # OKF v0.3: one path, the replacement's file name (CE-269); plan_import refused two
+                fields["superseded_by"] = self.store.file_name(e.links["superseded_by"][0], {"title": by_id[e.links["superseded_by"][0]].fields["title"]})
             fields.update({k: f[k] for k in ("attribution", "imported_from", ALIASES) if f.get(k)})
             body = amended(e.body, f"imported heading note: {e.note}", session, actor) if e.note else e.body
             items.append((e.id, fields, body))

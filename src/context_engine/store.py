@@ -119,6 +119,8 @@ def coerce(kind: Kind, key: str, text: str) -> Any:
         if not SESSION_RE.match(text.strip()):
             raise Refusal(f"{key}={text!r} is not a session key", "give a key like 2026-10-08c")
         return text.strip()
+    if want == "path":
+        return text.strip()
     return text
 
 
@@ -133,6 +135,8 @@ def _wrong_type(want: str, value: Any) -> bool:
         return not isinstance(value, list)
     if want == "key":
         return not isinstance(value, str) or not SESSION_RE.match(value)
+    if want == "path":  # OKF v0.3 §6: one link target, a space percent-encoded
+        return not isinstance(value, str) or not value or any(c.isspace() for c in value)
     return False
 
 
@@ -487,6 +491,8 @@ class Store:
             if value is not None and str(value) not in allowed:
                 out.append((f"has {key} {value!r}", f"use one of {', '.join(allowed)}"))
         for key, want in kind.types.items():
+            if okf.DEPRECATED_SHAPES.get(key) == "list" and want == "path" and isinstance(doc.get(key), list):
+                continue  # read for one release, and noticed by G-D14 (CE-269)
             if _wrong_type(want, doc.get(key)):
                 hint = " (unquoted YYYY-MM-DD)" if want == "date" else ""
                 out.append((f"has {key} {doc.get(key)!r}, not a {want}", f"set `{key}` to a {want}{hint}"))
@@ -872,6 +878,13 @@ class Store:
             )
         return fields
 
+    @staticmethod
+    def file_name(rid: str, fields: dict[str, Any]) -> str:
+        """The file name a new record gets: its id, then its title's slug (the one rule `new` and
+        `create_many` share, so a name and a link to it cannot drift)."""
+        slug = slugify(str(fields.get("title", "")))
+        return f"{rid}-{slug}.md" if slug else f"{rid}.md"
+
     def new(self, kind_name: str, fields: dict[str, Any], body: str = "", *, session: str, actor: str, mechanical: bool = False) -> Record:
         """Create a record with the next free id in its series. A board item created closed gets
         `status: deprecated`, and one whose `status` contradicts its `state` is refused (CE-179)."""
@@ -884,8 +897,7 @@ class Store:
             used = self.ids_in_use(kind) | self._numbers(kind, self.reserved_ids(kind))  # a reserved id is never handed out again
             rid = f"{kind.prefix}-{max(used, default=0) + 1}"
             fields = self._board_status(kind, fields, rid)
-            slug = slugify(str(fields.get("title", "")))
-            path = self.root / kind.dir / (f"{rid}-{slug}.md" if slug else f"{rid}.md")
+            path = self.root / kind.dir / self.file_name(rid, fields)
             doc = okf.new_document({"type": kind.type, "id": rid, **fields}, body)
             if kind.mode == "append-only":
                 doc.set("body_sha", okf.body_sha(doc.body))
@@ -1136,8 +1148,7 @@ class Store:
                 if clash:
                     raise Refusal(f"`{clash[0]}` is set by the engine", f"drop `{clash[0]}` from the fields")
                 fields = self._board_status(kind, fields, rid)
-                slug = slugify(str(fields.get("title", "")))
-                path = self.root / kind.dir / (f"{rid}-{slug}.md" if slug else f"{rid}.md")
+                path = self.root / kind.dir / self.file_name(rid, fields)
                 doc = okf.new_document({"type": kind.type, "id": rid, **fields}, body)
                 if kind.mode == "append-only":
                     doc.set("body_sha", okf.body_sha(doc.body))

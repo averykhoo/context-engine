@@ -3478,7 +3478,7 @@ def test_ask_answer_overturns_an_agent_decision_and_task_reopen_refuses_it(eng):
     qq = eng.store.get(q.id)
     assert qq.doc.get("state") == "closed" and qq.doc.get("answered")["decision"] == new and _decided(eng, q.id) == agent_dec
     old, nd = eng.store.get(agent_dec).doc, eng.store.get(new).doc
-    assert old.get("decision_status") == "SUPERSEDED" and old.get("superseded_by") == [new] and nd.get("supersedes") == [agent_dec]
+    assert old.get("decision_status") == "SUPERSEDED" and old.get("superseded_by") == eng.store.get(new).path.name and nd.get("supersedes") == [agent_dec]
     assert nd.get("actor") == "owner" and nd.get("answers") == q.id
     assert [f for f in eng.lint() if f.guard == "G-W4"] == []
     with pytest.raises(Refusal, match="is already closed"):  # answered and decided: no second answer

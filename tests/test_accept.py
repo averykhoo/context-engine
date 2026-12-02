@@ -29,6 +29,7 @@ W = {"session": S, "actor": ACTOR}
 WO = {"session": S, "actor": OWNER}
 STATUSES = ["BUILT", "ACCEPTED", "PROVISIONAL", "DEFERRED", "SUPERSEDED", "REJECTED"]
 LISTS = {k: "list" for k in ("tags", "supersedes", "superseded_by", "relaxes", "narrowed_by", "creates", "amends", "retires", "tasks", "code", "refs")}
+LISTS["superseded_by"] = "path"  # OKF v0.3: one path (CE-269)
 BOARD = {"enums": {"state": ["open", "closed"], "pri": ["NOW", "NEXT", "LATER", "SOMEDAY"]}, "types": {"created": "date", "moved": "key", "updated": "key", "closed": "key", "deps": "list", "last_asked": "key"}}
 
 

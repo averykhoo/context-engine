@@ -25,7 +25,7 @@ CONFIG = {
         "question": {"type": "Question", "prefix": "ASK", "dir": "tasks", "mode": "replaced", "required": ["title", "pri", "state", "created"], **BOARD},
         "decision": {"type": "Decision", "prefix": "DEC", "dir": "decisions", "mode": "append-only", "required": ["title", "actor", "decided", "session", "decision_status"],
                      "enums": {"decision_status": ["BUILT", "PROVISIONAL", "SUPERSEDED", "REJECTED"]},
-                     "types": {"decided": "date", "session": "key", "tags": "list", "supersedes": "list", "superseded_by": "list", "tasks": "list"}},
+                     "types": {"decided": "date", "session": "key", "tags": "list", "supersedes": "list", "superseded_by": "path", "tasks": "list"}},
         "story": {"type": "Story", "prefix": "US", "dir": "stories", "mode": "append-only", "required": ["title", "actor", "date", "story_status"],
                   "enums": {"story_status": ["live", "unspecified", "unconfirmed", "retired"]}, "types": {"date": "date"}},
     },

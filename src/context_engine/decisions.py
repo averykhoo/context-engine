@@ -147,12 +147,47 @@ def as_list(value: Any) -> list[str]:
     return [str(value)]
 
 
+_ID_OF_NAME = re.compile(r"^([A-Za-z]+-\d+)(?:-[^/]*)?\.md$")
+_BARE_ID = re.compile(r"^[A-Za-z]+-\d+$")
+
+
+def superseded_ids(value: Any) -> list[str]:
+    """The ids a `superseded_by` value names, in either shape (CE-269, DEC-372; the one read helper):
+    OKF v0.3's path (a str: the `<ID>` its file name leads with), the old list of ids (read for one
+    release, until framework 0.7), or a bare id str. Anything else comes back as given, so G-D3
+    reports it as naming no record."""
+    if value is None or value == "":
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(v) for v in value]
+    text = str(value)
+    if _BARE_ID.match(text):
+        return [text]
+    m = _ID_OF_NAME.match(text.rsplit("/", 1)[-1])
+    return [m.group(1)] if m else [text]
+
+
+def link_ids(doc: Any, name: str) -> list[str]:
+    """The values of link field ``name`` of ``doc``, as ids: `superseded_by` through ``superseded_ids``
+    (it is a file name now), every other field as a list."""
+    return superseded_ids(doc.get(name)) if name == "superseded_by" else as_list(doc.get(name))
+
+
+def superseded_path(target: Any, source: Any) -> str:
+    """The path a `superseded_by` writes (OKF v0.3 §6): ``target``'s path relative to ``source``'s
+    directory, POSIX; just the file name for the same directory."""
+    import os
+    from pathlib import Path
+    rel = os.path.relpath(Path(target), Path(source).parent)
+    return Path(rel).as_posix()
+
+
 def line_parts(r: Row) -> tuple[str, str, list[str]]:
     """One decision's index line as (its text, who and when, the ids superseding it)."""
     text = str(r.get("description") or r.get("title") or "")
     ruled = f"ruled by {r.get('ruled_by')}" if r.get("ruled_by") else None  # CE-113: a ruling on the owner's delegation
     who = ", ".join(str(x) for x in (r.get("actor"), ruled, r.get("decided")) if x)
-    return text, who, as_list(r.get("superseded_by"))
+    return text, who, superseded_ids(r.get("superseded_by"))
 
 
 def index_line(r: Row) -> str:
@@ -610,6 +645,9 @@ def plan_import(
     for e in entries:
         for key in list(e.links):
             e.links[key] = sorted(dict.fromkeys(by_old[t].id for t in e.links[key]), key=_num)
+        if len(e.links.get("superseded_by", [])) > 1:  # OKF v0.3 `superseded_by` names one replacement (CE-269)
+            raise Refusal(f"{e.old} is superseded by {' and '.join(by_new_old(entries, e.links['superseded_by']))} in the log's heading notes, and OKF v0.3 `superseded_by` names one replacement",
+                          "reword one of the notes in the copy of the log (`narrowed by <id>`), then import again")
         e.fields["decision_status"] = "SUPERSEDED" if e.links.get("superseded_by") else "BUILT"
     rows: list[tuple[str, str, list[str]]] = []  # per row: header, separator and row verbatim; its first cell; the rest
     table = parsed.rejected  # only before the first entry: a table inside an entry is that entry's text
@@ -679,6 +717,11 @@ def plan_import(
     if built:
         notes.append(f"{len(built)} set BUILT by default, as the log gives no status: review each and `decision set <id> --set decision_status=<status>` any that was parked, deferred or not built")
     return entries + rejected, notes, parsed
+
+
+def by_new_old(entries: list[Entry], ids: list[str]) -> list[str]:
+    """The log's own ids of the entries with these (new) ids, for a message."""
+    return [next((e.old for e in entries if e.id == i), i) for i in ids]
 
 
 def excluded_line(excluded: list[Excluded]) -> str:

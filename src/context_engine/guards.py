@@ -50,7 +50,7 @@ from .bootstrap import ENGINE_DIR
 from .commit import op_paths
 from .config import CONFIG_NAME, LIVENESS, RESERVED_PREFIXES, STANDARD_PREFIXES
 from .errors import Refusal
-from .store import ALIASES, LANE_RE, OKF_STATUS, SESSION_OWNED, Failure, key_order
+from .store import ALIASES, LANE_RE, OKF_STATUS, SESSION_OWNED, Failure, head_id, key_order
 
 if TYPE_CHECKING:
     from .working import Engine
@@ -938,10 +938,17 @@ def supersede_links(e: Engine) -> list[Failure]:
         remedy = ("restore the links from git (`git log -p` on both files); story links are written only by `record retire`"
                   if kind.name == stories else
                   "restore the links from git (`git log -p` on both files); `decision supersede <old> <new>` writes both sides at once")
+        path_remedy = ("this profile writes the replacement's file name, in the same directory (FRAMEWORK §9.3.1); restore the link from git "
+                       "(`git log -p` on the file), or `decision supersede <old> <new>` / `record retire` writes it")
         later: dict[str, set[str]] = {}  # each record and the records that supersede it
         for rid, (rel, doc) in sorted(heads.items()):
             for key, back in MIRROR.items():
-                for ref in D.as_list(doc.get(key)):
+                if key == "superseded_by" and isinstance(doc.get(key), str) and doc.get(key):
+                    why = _path_problem(st, rel, str(doc.get(key)))
+                    if why:
+                        out.append(Failure("G-D3", rel, f"{rid} `superseded_by` {why}", path_remedy))
+                        continue
+                for ref in (D.superseded_ids if key == "superseded_by" else D.as_list)(doc.get(key)):
                     target = resolve(ref)
                     if target == rid:
                         out.append(Failure("G-D3", rel, f"{rid} `{key}` names {ref}, itself", remedy))
@@ -949,7 +956,7 @@ def supersede_links(e: Engine) -> list[Failure]:
                         if kind.name != stories:
                             out.append(Failure("G-D3", rel, f"{rid} `{key}` names {ref}, which is no {kind.name} record", remedy))
                     else:
-                        if rid not in {resolve(r) for r in D.as_list(heads[target][1].get(back))}:
+                        if rid not in {resolve(r) for r in (D.superseded_ids if back == "superseded_by" else D.as_list)(heads[target][1].get(back))}:
                             out.append(Failure("G-D3", rel, f"{rid} `{key}` names {target}, but {target} does not name {rid} in `{back}`: the missing side is {target}'s `{back}`", remedy))
                         old, new = (target, rid) if key == "supersedes" else (rid, target)
                         later.setdefault(old, set()).add(new)
@@ -957,6 +964,24 @@ def supersede_links(e: Engine) -> list[Failure]:
             rel = heads[cycle[0]][0]
             out.append(Failure("G-D3", rel, f"supersedes links form a cycle: {' -> '.join([*cycle, cycle[0]])} (each is superseded by the next)", remedy))
     return out
+
+
+def _path_problem(st, rel: str, value: str) -> str | None:
+    """What is wrong with a `superseded_by` path (OKF v0.3 §6; this profile: the replacement's bare file
+    name, in the record's own directory), or None: not a bare file name; no such file beside the record;
+    or a file whose own `id` is not the id its name leads with (the link would name one record and reach
+    another)."""
+    if "/" in value or "\\" in value or ".." in value or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", value):
+        return f"`{value}` is not a bare file name (a `/`, `..` or a scheme in it)"
+    target = st.root / rel
+    target = target.parent / value
+    if not target.is_file():
+        return f"`{value}` names no file beside {rel}"
+    named = D.superseded_ids(value)[0]
+    own = head_id(target)
+    if own != named:
+        return f"`{value}` names {named}, whose own id is {own}"
+    return None
 
 
 def _cycles(graph: dict[str, set[str]]) -> list[list[str]]:
@@ -2814,10 +2839,10 @@ def retire_problems(e: Engine, stories: list[tuple[str, str, object]]) -> list[t
             out.append((rid, rel, f"is `status: deprecated` but `{status}`: only a retired story is deprecated, so readers would skip it as history",
                         f"restore `status` from git; to retire {rid}, `record retire {rid}` (it writes both)"))
         for key in RETIRE_KEYS:
-            for ref in D.as_list(doc.get(key)):
+            for ref in (D.superseded_ids if key == "superseded_by" else D.as_list)(doc.get(key)):
                 if str(ref) not in known:
                     out.append((rid, rel, f"`{key}` names {ref}, which is not a story", "restore the link from git; story links are written only by `record retire`"))
-        if D.as_list(doc.get("superseded_by")) and status != "retired":
+        if D.superseded_ids(doc.get("superseded_by")) and status != "retired":
             out.append((rid, rel, f"has `superseded_by` but is `{status}`, not retired", "restore the story from git; `record retire --superseded-by` writes the link and the retire together"))
     return out
 

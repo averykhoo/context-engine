@@ -78,7 +78,7 @@ S = [
  (GU, '        elif op is not None and (status != "retired" or doc.get("status") != "deprecated"):', "        elif False:", T, [HAND], "now says `story_status: live`"),
  (GU, '        elif op is None and status != "retired" and doc.get("status") == "deprecated":', "        elif False:", T, [HAND], "only a retired story is deprecated"),
  (GU, "                if str(ref) not in known:", "                if False:", T, [HAND], "names US-9, which is no story"),
- (GU, '        if D.as_list(doc.get("superseded_by")) and status != "retired":', "        if False:", T, [HAND], "has `superseded_by` but is `live`, not retired"),
+ (GU, '        if D.superseded_ids(doc.get("superseded_by")) and status != "retired":', "        if False:", T, [HAND], "has `superseded_by` but is `live`, not retired"),
  # only the line that set story_status is a retire; the successor's `supersedes` line is not
  (GU, ' and "story_status" in (op.get("fields") or ())', "", T, [ONE, RETRY, REMEDY], 'reds(e, "G-I2") == []'),
  # G-I2 reads no provenance of a retired story, so following the remedy clears the red

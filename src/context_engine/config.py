@@ -16,7 +16,7 @@ from . import gate as G
 from .errors import Refusal
 
 CHANGE_MODES = ("append-only", "replaced", "stamped")
-FIELD_TYPES = ("str", "date", "key", "list", "int")  # `key` is a session key, e.g. 2026-10-08c
+FIELD_TYPES = ("str", "date", "key", "list", "int", "path")  # `key` is a session key, e.g. 2026-10-08c
 CONFIG_NAME = "context.toml"
 # The standard id prefixes (FRAMEWORK P3, DEC-38): one per role, the kit's defaults. A repo that kept
 # its own at adoption keeps them (DEC-37's aliases, DEC-162); tasks take a per-repo prefix of their own.

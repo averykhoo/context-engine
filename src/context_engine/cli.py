@@ -282,6 +282,10 @@ def build() -> argparse.ArgumentParser:
     rf.add_argument("--by", default="owner", help="whose words: owner (the default) or human:<id>; never an agent")
     rf.add_argument("--status", default="live", help="live (the default), or unspecified while no criterion comes from the story")
 
+    rm = _sub(r, "migrate", "rewrite a key whose OKF v0.3 shape changed (only `superseded_by`: ids to the replacement's file name); a dry run unless --apply")
+    rm.add_argument("key", help="superseded_by")
+    rm.add_argument("--apply", action="store_true", help="write the changes (one write, one `migrate` op line per record); without it, say what would change")
+
     dc = _sub(groups, "decision", "decision records (FRAMEWORK §6.5)").add_subparsers(dest="op", required=True)
     ds = _sub(dc, "supersede", "NEW replaces OLD: link them both ways and mark OLD SUPERSEDED")
     ds.add_argument("old", help="the decision being replaced, or an alias")
@@ -417,6 +421,7 @@ CLI_OPS = {
     ("record", "waive"): "record_waive",
     ("record", "retire"): "record_retire",
     ("record", "confirm"): "record_confirm",
+    ("record", "migrate"): "record_migrate",
     ("decision", "supersede"): "decision_supersede",
     ("decision", "set"): "decision_set",
     ("decision", "accept"): "decision_accept",

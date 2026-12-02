@@ -22,6 +22,7 @@ S, ACTOR = "2026-10-12d", "claude-code/test"
 W = {"session": S, "actor": ACTOR}
 STATUSES = ["BUILT", "PROVISIONAL", "DEFERRED", "SUPERSEDED", "REJECTED"]
 LISTS = {k: "list" for k in ("tags", "supersedes", "superseded_by", "relaxes", "narrowed_by", "creates", "amends", "retires", "tasks", "code", "refs")}
+LISTS["superseded_by"] = "path"  # OKF v0.3: one path (CE-269)
 BOARD = {"enums": {"state": ["open", "closed"], "pri": ["NOW", "NEXT", "LATER", "SOMEDAY"]}, "types": {"created": "date", "moved": "key", "updated": "key", "closed": "key", "deps": "list", "last_asked": "key"}}
 CONFIG = {
     "engine": {"oplog": "ops.jsonl", "lockfile": ".context/engine.lock", "bundles": ["decisions"]},
@@ -154,7 +155,7 @@ def test_supersede_writes_both_directions_and_derives_okf_status(eng):
     out = eng.supersede(old, new, **W)
     assert "\n" not in out
     o, n = eng.store.get(old).doc, eng.store.get(new).doc
-    assert (o.get("decision_status"), o.get("status"), o.get("superseded_by")) == ("SUPERSEDED", "deprecated", [new])
+    assert (o.get("decision_status"), o.get("status"), o.get("superseded_by")) == ("SUPERSEDED", "deprecated", eng.store.get(new).path.name)  # OKF v0.3: the file name
     assert n.get("supersedes") == [old] and n.get("decision_status") == "BUILT"
     assert [x["op"] for x in ops(eng) if x["op"] == "supersede"] == ["supersede", "supersede"]
     assert eng.store.lint() == []
@@ -230,7 +231,7 @@ def test_a_multi_record_write_whose_second_write_fails_changes_nothing_and_a_ret
     if op == "import":
         assert len(list((eng.root / "decisions").glob("D-*.md"))) == 6
     elif op == "supersede":
-        assert eng.store.get(a).doc.get("superseded_by") == [b] and eng.store.get(b).doc.get("supersedes") == [a]
+        assert eng.store.get(a).doc.get("superseded_by") == eng.store.get(b).path.name and eng.store.get(b).doc.get("supersedes") == [a]
     else:
         assert eng.store.get(b).doc.get("relaxes") == [a] and eng.store.get(a).doc.get("narrowed_by") == [b]
     assert eng.store.lint() == []
@@ -491,7 +492,7 @@ def test_relink_refuses_writing_nothing_unless_it_moves_an_existing_code_link_of
     eng.link(rid, tid, **W)
     eng.link(gone, "src/mod.py::Store", **W)
     eng.supersede(gone, new, **W)
-    eng.supersede(gone, other, **W)  # two successors: one runnable `decision link` each
+
     before = {i: eng.store.get(i).path.read_bytes() for i in (rid, gone)}
     n_ops = len(ops(eng))
     for who, old, target, match in [
@@ -501,7 +502,7 @@ def test_relink_refuses_writing_nothing_unless_it_moves_an_existing_code_link_of
         *[(rid, "src/mod.py::Store", t, m) for t, m in NO_CODE],
         (rid, "src/mod.py::Other", "src/mod.py::Store.lint", "has no `code:` link"),
         (rid, tid, "src/mod.py::Store.lint", f"in `tasks`, not `code`"),
-        (gone, "src/mod.py::Store", "src/mod.py::Store.lint", f"superseded.*`decision link {new} src/mod.py::Store.lint` or `decision link {other} src/mod.py::Store.lint`"),
+        (gone, "src/mod.py::Store", "src/mod.py::Store.lint", f"superseded.*`decision link {new} src/mod.py::Store.lint`"),
         (tid, "src/mod.py::Store", "src/mod.py::Store.lint", "not a decision"),
     ]:
         with pytest.raises(Refusal, match=match):
@@ -644,7 +645,7 @@ def test_import_keeps_every_id_and_text_verbatim_stamped_with_links_both_ways(en
     assert okf.canonical(get("D-1").body) == "Body one.\n\n## Appendix\n\nNot an entry.\n"  # CE-98: the last entry runs to the end of the log, like every entry
     assert "not imported: lines 1-3 (before the first entry, from '# Decisions log'), line 12 (before the first entry, from '## Entries')" in out  # not the rejected table's lines: they are records
     d3, d4, d2, d1 = get("D-3"), get("D-4"), get("D-2"), get("D-1")
-    assert (d3.get("decision_status"), d3.get("status"), d3.get("superseded_by")) == ("SUPERSEDED", "deprecated", ["D-4"])
+    assert (d3.get("decision_status"), d3.get("status"), d3.get("superseded_by")) == ("SUPERSEDED", "deprecated", eng.store.get("D-4").path.name)
     assert (d4.get("supersedes"), d4.get("relaxes"), d4.get("actor"), d4.get("decided")) == (["D-3"], ["D-2"], "owner asked + agent", dt.date(2026, 10, 6))
     assert d2.get("narrowed_by") == ["D-4"] and d2.get("attribution") == "owner, brief added 2026-09-02" and d2.get("title") == "scope is narrow"
     assert d1.get("attribution") == "owner, 2026-09-01; amended by evidence" and d1.get("decision_status") == "BUILT"
@@ -993,7 +994,7 @@ def test_import_renames_a_foreign_prefix_keeping_each_number_and_the_old_id_as_a
     assert "3 set BUILT by default, as the log gives no status: review each" in out  # F22: the defaulted statuses are named, not silent
     get = lambda i: deng.store.get(i).doc  # noqa: E731
     assert [get(f"DEC-{n}").get("aliases") for n in range(1, 7)] == [["D-1"], ["D-2"], ["D-3"], ["D-4"], None, None]
-    assert (get("DEC-3").get("superseded_by"), get("DEC-4").get("supersedes"), get("DEC-4").get("relaxes"), get("DEC-2").get("narrowed_by")) == (["DEC-4"], ["DEC-3"], ["DEC-2"], ["DEC-4"])
+    assert (get("DEC-3").get("superseded_by"), get("DEC-4").get("supersedes"), get("DEC-4").get("relaxes"), get("DEC-2").get("narrowed_by")) == (deng.store.get("DEC-4").path.name, ["DEC-3"], ["DEC-2"], ["DEC-4"])
     assert get("DEC-5").get("refs") == ["DEC-3"] and get("DEC-5").get("attribution").endswith("the reasoning is under DEC-3")
     assert "imported heading note: **SUPERSEDED by D-4 (for X); the rest stands**" in okf.get_section(get("DEC-3").body, "Amendments")  # history keeps the old id
     assert not list((deng.root / "decisions").glob("D-*.md"))
