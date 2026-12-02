@@ -7,12 +7,37 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-02b · kind: open
+## 2026-12-02b · kind: close
 
-- **opened:** 2026-12-02T22:06:55+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-02a
-- **start head:** 3e95ee902ce5568b495f8290bb4eadd1cf610d0f
 - **tasks:** CE-272
+- **rows:** CE-272 (open: zanzibar and audio-workspace migrated, intervals blocked on a live MCP
+  server, adhoc busy); DEC-372 (amended twice, owner)
+- **receipts:**
+  - guards: gate status --require code: green (full gate PASSED 2382 at 2026-12-02a close,
+    g1/code:53b1f9fb25a548d1); gate readers PASSED in 48.3s (726 passed) on
+    g1/code+readers:f24d8db233c0d4bd; linux gate: green on 8e253bb06120
+  - read: orient, .scratch/okf-v03/downstream.md, .scratch/ce-272 lead, intervals and verifier
+    reports, .scratch/ci-watch/8e253bb.md
+  - asked: none (no open questions)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+  - pushed: 8e253bb: CE-269 OKF v0.3 and session records, CI green
+- **summary** (the owner digest):
+  - Pushed 8e253bb (CE-269, OKF v0.3) on owner's OK; Linux gate green; CI gate 46900300272 and pages
+    46900300228 success
+  - CE-272: zanzibar (DEC-10/11/12) and audio-workspace (D-435/442/454) re-pinned to 8e253bb and
+    migrated, gates green, opus verifier PASS; local commits only
+  - intervals not touched: a live MCP server from its env (PID 16688, another conversation) must
+    stop before the reinstall; adhoc skipped while its session 2026-12-02b is open
+- **Still owed:**
+  - Owner: close the intervals conversation (PID 16688) or allow killing it, then rerun CE-272 for
+    intervals
+  - CE-272 for adhoc once its session 2026-12-02b closes; push zanzibar (6 ahead) and
+    audio-workspace (21 ahead) on the owner's word
+  - Next session in zanzibar and audio-workspace: gate first (close moved the scope id); audio
+    banner still names 39edf65
+- **start head:** 3e95ee902ce5568b495f8290bb4eadd1cf610d0f
 
 ---
 
