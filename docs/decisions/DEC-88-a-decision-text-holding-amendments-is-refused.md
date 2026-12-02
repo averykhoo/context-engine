@@ -8,7 +8,7 @@ decided: 2026-10-31
 session: 2026-10-30a
 body_sha: sha256:67aea9742cfd83ee0b76e418d1a150ac91864fa1ebc71451afbbef2e8332e1c6
 status: deprecated
-superseded_by: [DEC-125]
+superseded_by: DEC-125-the-amendments-refusal-at-the-write-covers.md
 ---
 
 `guards.py::delegation_problems(new=True)`, called by `record new` and `ask answer`, refuses a

@@ -8,7 +8,7 @@ decided: 2026-10-31
 session: 2026-10-30a
 body_sha: sha256:3b10f5ea8a32576839e012241729f346b9da34597f52b8b65c822d5a34389e3c
 status: deprecated
-superseded_by: [DEC-92]
+superseded_by: DEC-92-linked-batches-reserve-their-ids-with-an-id.md
 ---
 
 The agent's call on CE-105 (with CE-119), made while building it in session 2026-10-30a: how a batch of linked records gets ids it can cite before they are written.
