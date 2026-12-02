@@ -22,3 +22,9 @@ how about migrations for the repos that use this engine
 On the plan (Fable's: superseded_by as one relative path, a version pin and an OKF-defined-keys lint, okf_version in bundle-root index.md, no key prefixing, no migration of extension dates):
 
 lets migrate this repo first and migrate the engine too, then we'll work on the other repos, but this as the current task
+
+## Amendments
+
+- **2026-12-02b (claude-code/claude-opus-5-5):** On migrating the other repos to OKF v0.3 after CE-269 (the closing digest had listed zanzibar 3, adhoc 4 and audio-workspace 3 superseded_by records plus index.md as still owed):
+
+  Migrate all the other repos except adhoc which is busy
