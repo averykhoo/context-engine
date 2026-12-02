@@ -28,3 +28,7 @@ lets migrate this repo first and migrate the engine too, then we'll work on the 
 - **2026-12-02b (claude-code/claude-opus-5-5):** On migrating the other repos to OKF v0.3 after CE-269 (the closing digest had listed zanzibar 3, adhoc 4 and audio-workspace 3 superseded_by records plus index.md as still owed):
 
   Migrate all the other repos except adhoc which is busy
+
+- **2026-12-02b (claude-code/claude-opus-5-5):** Following on, mid-turn, from "Migrate all the other repos except adhoc which is busy":
+
+  Unless it being busy doesn't matter in which case migrate adhoc too
