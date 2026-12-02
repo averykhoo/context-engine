@@ -2691,8 +2691,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   op's shape, waives a guard that can be waived, holds a count the body above it has, and has its
   op line; one failing any of these is red and waives nothing.
 - **G-D11:** each configured OKF bundle directory is conformant: every non-reserved `.md` has
-  frontmatter with a `type`; every `index.md` has no frontmatter (except an `okf_version` key at
-  the bundle root) and the list shape. That `status` agrees with the record's own state key is
+  frontmatter with a `type`; an `index.md` has no frontmatter, except the one directly in a bundle
+  directory, which may carry the OKF §8.1 bundle keys (`okf_version`, `title`, `description`, `license`) and
+  `x-` keys, and the list shape. That `status` agrees with the record's own state key is
   G-W4. Not checked: an `index.md`'s list shape.
 - **G-D12:** coverage: every component (§2's table), procedure (§5.6 and the §6 headings),
   G-id and operation (each backticked `noun.verb` name §8.0.2 gives, file names aside) this
@@ -2735,8 +2736,10 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   value for one is of another shape (`generated: claude`); an absent, null, empty value is fine, and a
   scalar or a bare mapping where a list is defined is taken (OKF §11.2). One shape is read and only noticed,
   for one framework release (`okf.py::DEPRECATED_SHAPES`, removed at 0.7): a list-valued `superseded_by`,
-  which orient's deprecated-config part names with its remedy. Not checked: a bundle's `index.md` (G-D11
-  and this guard read it once the bundle-metadata step lands), the charter and other non-record docs, what a path points
+  which orient's deprecated-config part names with its remedy. A bundle directory's own `index.md` that
+  declares `okf_version` other than the pinned string (an unquoted `0.3` is a float) is red; a missing one is
+  not (OKF §11.2: a reader never rejects a bundle for lacking one). Not checked: the other keys of an
+  `index.md` (G-D11's), the charter and other non-record docs, what a path points
   at, and `stale_after`'s value (G-D4's). *Why: a profile that writes a key its spec defines in another
   shape is read wrongly by every other OKF consumer.*
 - **Record schema** (reported as `schema`): every record has its kind's required keys, enum

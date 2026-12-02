@@ -157,9 +157,9 @@ def test_site_build_refuses_a_tracked_or_non_empty_directory(tmp_path):
 
 @pytest.mark.criterion("AC-183")
 def test_a_deprecated_decision_index_still_loads_and_orient_names_the_remedy(tmp_path):
-    cfg = {**CONFIG, "working": {**CONFIG["working"], "decision_index": "decisions/index.md"}}
+    cfg = {**CONFIG, "working": {**CONFIG["working"], "decision_index": "docs/decisions.md"}}
     e = _repo(tmp_path / "repo", cfg)
-    stored = e.root / "decisions" / "index.md"
+    stored = e.root / "docs" / "decisions.md"
     stored.parent.mkdir()
     stored.write_text("# Decisions\n\n- an old listing\n", encoding="utf-8")
     _records(e)
@@ -167,6 +167,6 @@ def test_a_deprecated_decision_index_still_loads_and_orient_names_the_remedy(tmp
     assert [f for f in e.lint() if f.guard == "G-D6"] == []
     text = e.orient(S)
     assert "## Deprecated config: tell the owner" in text, text
-    assert "`[working] decision_index` is set" in text and "`git rm decisions/index.md`" in text
+    assert "`[working] decision_index` is set" in text and "`git rm docs/decisions.md`" in text
     plain = _records(_repo(tmp_path / "plain"))
     assert "decision_index" not in plain.orient(S)  # CE-269: the OKF notices also sit under this part

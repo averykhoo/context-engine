@@ -39,11 +39,27 @@ def test_an_md_without_type_in_a_bundle_directory_fails_lint(repo):
     new_task(repo)
     (repo.root / "tasks" / "README.md").write_text("# Tasks\n", encoding="utf-8")
     (repo.root / "tasks" / "notes.md").write_text("---\ntitle: no type\n---\n", encoding="utf-8")
-    (repo.root / "tasks" / "index.md").write_text("---\ntitle: x\n---\n- a\n", encoding="utf-8")
+    (repo.root / "tasks" / "index.md").write_text("---\nfoo: x\n---\n- a\n", encoding="utf-8")
     failures = {(f.guard, f.path) for f in repo.lint()}
     assert ("G-D11", "tasks/README.md") in failures
     assert ("G-D11", "tasks/notes.md") in failures
     assert ("G-D11", "tasks/index.md") in failures
+
+
+@pytest.mark.criterion("AC-229")
+def test_a_bundle_root_index_takes_the_okf_bundle_keys_and_a_subdirectory_index_takes_none(repo):
+    new_task(repo)
+    meta = '---\nokf_version: "0.3"\ntitle: x\ndescription: y\nlicense: MIT\nx-mine: 1\n---\n- a\n'
+    (repo.root / "tasks" / "index.md").write_text(meta, encoding="utf-8")
+    assert [f for f in repo.lint() if f.guard == "G-D11"] == []
+    sub = repo.root / "tasks" / "sub"
+    sub.mkdir()
+    (sub / "index.md").write_text('---\ntitle: x\n---\n- a\n', encoding="utf-8")
+    assert [(f.guard, f.path) for f in repo.lint() if f.guard == "G-D11"] == [("G-D11", "tasks/sub/index.md")]
+    (sub / "index.md").write_text("- a\n", encoding="utf-8")
+    (repo.root / "tasks" / "index.md").write_text('---\nowner: x\n---\n', encoding="utf-8")
+    reds = [f for f in repo.lint() if f.guard == "G-D11"]
+    assert len(reds) == 1 and "owner" in reds[0].message and "§8.1" in reds[0].message
 
 
 @pytest.mark.criterion("AC-3")

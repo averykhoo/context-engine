@@ -110,3 +110,30 @@ def test_the_pin_names_v0_3_and_superseded_by_is_a_path():
     assert okf.SPEC_VERSION == "0.3"
     assert okf.DEFINED_KEYS["superseded_by"] == "path"
     assert "G-D14" in __import__("context_engine.config", fromlist=["LINT_IDS"]).LINT_IDS
+
+
+@pytest.mark.criterion("AC-229")
+@pytest.mark.parametrize("line", ['okf_version: "0.2"', "okf_version: 0.3"])
+def test_a_bundle_index_declaring_another_version_or_an_unquoted_one_is_red(tmp_path, line):
+    e = _repo(tmp_path, {})
+    (tmp_path / "decisions" / "index.md").write_text(f"---\n{line}\n---\n\n# Records\n", encoding="utf-8")
+    reds = _reds(e)
+    assert len(reds) == 1 and reds[0].startswith("decisions/index.md: `okf_version` is"), reds
+
+
+@pytest.mark.criterion("AC-229")
+def test_a_bundle_index_with_the_pinned_version_or_no_index_is_green(tmp_path):
+    e = _repo(tmp_path, {})
+    assert _reds(e) == []
+    (tmp_path / "decisions" / "index.md").write_text('---\nokf_version: "0.3"\ntitle: t\n---\n\n# Records\n', encoding="utf-8")
+    assert _reds(e) == []
+
+
+@pytest.mark.criterion("AC-229")
+def test_a_stored_decision_index_that_is_a_bundle_root_index_is_replaced_not_removed(tmp_path):
+    cfg = _config()
+    cfg["working"]["decision_index"] = "decisions/index.md"
+    e = _repo(tmp_path, {}, cfg)
+    (tmp_path / "decisions" / "index.md").write_text('---\nokf_version: "0.3"\n---\n\n# Records\n', encoding="utf-8")
+    notice = "\n".join(e.deprecated_config())
+    assert "replace the listing in decisions/index.md with the bundle metadata" in notice and "git rm" not in notice, notice

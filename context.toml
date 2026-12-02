@@ -104,6 +104,7 @@ readers = [
     "tests/test_kit.py::test_no_living_framework_text_says_ritual",
     "tests/test_plugin.py::test_the_launcher_keeps_lf_line_endings_on_every_checkout",  # git check-attr in the repo (CE-77)
     "tests/test_coverage_status.py::test_every_enforced_home_resolves_names_no_lint_id_and_a_tested_criterion",  # reads docs/criteria.md (CE-164)
+    "tests/test_repo_records.py::test_every_bundle_directory_declares_the_pinned_okf_version",  # reads tasks/** and the record directories (CE-269)
     "tests/test_release_notes.py::test_every_upgrade_stamp_names_a_commit_of_its_own_task",  # git history in the repo: no scope id hashes it (CE-240)
     "tests/test_principles.py::test_every_record_the_why_file_cites_exists",  # lists docs/decisions, docs/stories and tasks, reads docs/criteria.md: the why-file's cites (CE-254)
 ]

@@ -869,6 +869,18 @@ def _okf_scan(e: Engine) -> tuple[list[Failure], list[str], dict[str, list[str]]
                 problem = okf.shape_problem(key, value)
                 if problem:
                     out.append(Failure("G-D14", st._rel(path), f"{rid}: {problem}", f"write `{key}` as OKF v0.3 defines it (a {shape}; FRAMEWORK §9.3.1)"))
+    for d in sorted(st.bundle_dirs()):
+        idx = st.root / d / "index.md"
+        if not idx.is_file():
+            continue  # OKF §11.2: a reader never rejects a bundle for lacking one
+        try:
+            doc = st.read(idx)
+        except Exception:
+            continue  # G-D11 reports it
+        if okf.has_frontmatter(doc) and "okf_version" in doc.data and doc.data["okf_version"] != okf.SPEC_VERSION:
+            got = doc.data["okf_version"]
+            hint = f"quote it: `okf_version: \"{okf.SPEC_VERSION}\"` (an unquoted number is a float)" if not isinstance(got, str) else f"set `okf_version: \"{okf.SPEC_VERSION}\"`, the version this engine pins"
+            out.append(Failure("G-D14", st._rel(idx), f"`okf_version` is {got!r}, but the engine pins OKF v{okf.SPEC_VERSION}", hint))
     return out, cfg, recs
 
 
@@ -879,7 +891,10 @@ def okf_keys(e: Engine) -> list[Failure]:
     scalar or bare mapping where a list is defined is taken). A pair in ``okf.DEPRECATED_SHAPES`` (a
     list-valued `superseded_by`) is read and only noticed (``okf_notices``) until framework 0.7.
 
-    Not checked: a bundle's `index.md` (until G-D11 and this guard read it), the charter and other
+    A bundle directory's `index.md` that declares `okf_version` other than the pinned string is red (a missing
+    one is not: OKF §11.2).
+
+    Not checked: the other keys of an `index.md` (G-D11), the charter and other
     non-record docs, a path's target, and `stale_after`'s value (G-D4)."""
     return _okf_scan(e)[0]
 

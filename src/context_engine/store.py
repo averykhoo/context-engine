@@ -569,16 +569,21 @@ class Store:
                     out.append(Failure("G-D10", rel, *bp))
         return out if unreadable_only else out + self.lint_bundles()
 
+    def bundle_dirs(self) -> set[str]:
+        """The OKF bundle directories (relative, POSIX): `[engine] bundles` and every kind's `dir`.
+        G-D11, G-D14 and the repo test read them. Not checked: that a directory exists."""
+        return {*self.config.bundles, *(k.dir for k in self.config.kinds.values())}
+
     def lint_bundles(self) -> list[Failure]:
         """G-D11: every non-reserved .md in a bundle directory has frontmatter with a `type`, and
-        no `index.md` carries frontmatter other than `okf_version`.
+        an `index.md` carries frontmatter only
+        at a bundle directory's own root, and then only the OKF §8.1 bundle keys (`okf.INDEX_KEYS`) or `x-` keys.
 
         Not checked: an `index.md`'s list shape; whether `okf_version` sits only at the bundle
         root; the other reserved files (`log.md`); a configured directory that does not exist
         (skipped); and whether `status` agrees with the record's own state key (G-W4)."""
         out = []
-        dirs = {*self.config.bundles, *(k.dir for k in self.config.kinds.values())}
-        for d in sorted(dirs):
+        for d in sorted(self.bundle_dirs()):
             base = self.root / d
             if not base.is_dir():
                 continue
@@ -590,9 +595,15 @@ class Store:
                     out.append(Failure("G-D11", rel, r.message, r.remedy))
                     continue
                 if path.name == "index.md":
-                    extra = set(doc.data) - {"okf_version"} if okf.has_frontmatter(doc) else set()
+                    if not okf.has_frontmatter(doc):
+                        continue
+                    if path.parent != base:
+                        out.append(Failure("G-D11", rel, "index.md has frontmatter", "remove it; only a bundle directory's own index.md carries bundle metadata (OKF §8)"))
+                        continue
+                    extra = sorted(k for k in doc.data if k not in okf.INDEX_KEYS and not k.startswith("x-"))
                     if extra:
-                        out.append(Failure("G-D11", rel, "index.md has frontmatter", "remove it; index.md is a plain generated listing"))
+                        out.append(Failure("G-D11", rel, f"index.md has `{', '.join(extra)}`, which is not an OKF §8.1 bundle key",
+                                           f"keep only {', '.join(okf.INDEX_KEYS)} (or an `x-` key) in a bundle's index.md"))
                     continue
                 if path.name in RESERVED_MD:
                     continue

@@ -642,8 +642,10 @@ first bullet's check that every record parses.
   entry. Any entry failing one of these is red and waives nothing.
 - **G-D11**: every `.md` in a bundle directory (`docs/decisions`, `docs/stories`, `tasks`, and
   each kind's directory), subdirectories included, parses and has frontmatter with a `type`. The exceptions are `log.md` and
-  `index.md`, and `index.md` may carry no frontmatter key but `okf_version`. *Why: a typeless file is invisible to
-  every tool.*
+  `index.md`, and an `index.md` may carry no frontmatter, except the one directly in a bundle directory, which may
+  carry `okf_version`, `title`, `description`, `license` (OKF §8.1) and `x-` keys. **G-D14** also reads that file: its
+  `okf_version`, if declared, is the quoted string the engine pins (`"0.3"`); a missing `index.md` is fine. *Why: a typeless
+  file is invisible to every tool; a version a bundle declares that the engine does not follow is read wrongly.*
 - **G-W1**: the banner key is not older than the newest `kind: close` entry, unless that entry's
   `banner:` receipt is `kept <the banner's key>` and another close says `banner: set` or kept
   that same banner; and once a session has closed, the orientation note has a `## Banner
