@@ -1897,3 +1897,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** telling a negation after an id needs wording heuristics; no real ledger has that shape (verifier census, 2026-11-27)
 - **control:** individual: the rule is documented in asked_ids, manual-mode § hk stamp and close --asked help, and a test pins it
 - **from:** CE-266, session 2026-11-27f
+
+## INV-270: an adopter repo that misses the orient notice meets a red lint at 0.7
+
+- **affects:** adopter repos
+- **why not eliminated:** the dual read is one release by ruling, and a red lint names its own remedy
+- **control:** reduce: orient notice, kit README Steps by pin, G-D14
+- **from:** CE-269, session 2026-12-02a

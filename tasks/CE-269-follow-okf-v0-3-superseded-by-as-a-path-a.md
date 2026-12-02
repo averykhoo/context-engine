@@ -4,13 +4,15 @@ id: CE-269
 title: 'Follow OKF v0.3: superseded_by as a path, a version pin and defined-keys guard, okf_version index.md, migrate this repo'
 brief: Engine and this repo only (DEC-372); read both superseded_by shapes for one release so downstream repos stay green
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-2, G-5]
 source: session 2026-12-02a
 created: 2026-12-02
 moved: 2026-12-02a
 updated: 2026-12-02a
+status: deprecated
+closed: 2026-12-02a
 ---
 
 Follow OKF v0.3 in the engine and this repo (DEC-372). The other repos come later, as their own task.
@@ -61,3 +63,5 @@ Follow OKF v0.3 in the engine and this repo (DEC-372). The other repos come late
 
 - 2026-12-02a (claude-code/claude-sonnet-5-5): escalated: planner->fable, 3 calls
 - 2026-12-02a (claude-code/claude-sonnet-5-5): G-D14 built: lint holds the keys OKF v0.3 defines to their shapes, reads a list-valued superseded_by and notices it in orient until 0.7; SPEC_VERSION pinned 0.3 (step 1)
+- 2026-12-02a (claude-code/claude-sonnet-5-5): closed: CE-269: OKF v0.3 followed; verifier PASS (39/39 sabotages red), gate 2380 passed, Linux gate green
+  residual risk: INV-270
