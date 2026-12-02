@@ -7,11 +7,39 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-02a · kind: open
+## 2026-12-02a · kind: close
 
-- **opened:** 2026-12-02T15:35:47+08:00 by claude-code/claude-opus-5-5
-- **start head:** 39edf652949372078879c87eabf647072e000ac0
 - **tasks:** CE-269, CE-270
+- **rows:** CE-269 (closed); CE-270 (filed, LATER: BDD design call, Fable's opinion in its body);
+  CE-271 (filed, LATER); DEC-372 (owner); DEC-373 (PROVISIONAL); US-26 (new); CE-17 (back to NOW);
+  CE-252 (NEXT -> LATER)
+- **receipts:**
+  - guards: gate PASSED in 674.5s (2382 passed in 673.62s (0:11:13)) on g1/all:0a2b9a4ede42c5de,
+    g1/code:53b1f9fb25a548d1, g1/code+readers:246b8051338a6a86; log
+    .context/gate/20261202T184148-12308.log
+  - read: orient, CE-269, .scratch/okf-v03 reports, .scratch/ce-269 lead and verify reports,
+    .scratch/bdd/fable-opinion.md
+  - asked: none (no open questions)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - OKF moved to open-knowledge-format/open-knowledge-format and is v0.3; owner chose to follow it,
+    engine and this repo first (DEC-372)
+  - CE-269 built: OKF pin + G-D14 defined-keys guard, superseded_by as one path (both shapes read
+    until 0.7, CE-271), record migrate, DEC-88/91/107 migrated, bundle-root index.md; opus verifier
+    PASS, 39/39 sabotages red; gate and Linux gate green
+  - DEC-373 PROVISIONAL for owner review: dual read, narrow migrate command, offset-only stale_after
+    (owner leaned toward the spec), no key prefixing, index.md not written by init
+  - BDD/Gherkin filed as US-26 and CE-270; Fable: optional as a criterion form via tagged .feature
+    files, not core; smallest experiment in audio-workspace
+  - Container restart killed the first CE-269 lead after step 4; a second lead finished from disk
+- **Still owed:**
+  - Push 39edf65..HEAD (owner's permission); restart Claude Code so the MCP server runs the new
+    engine
+  - Owner: review DEC-373, especially stale_after strict vs spec; decide CE-270's experiment
+  - Later task: migrate zanzibar (3), adhoc (4), audio-workspace (3) superseded_by and add index.md
+    (downstream.md in .scratch/okf-v03)
+- **start head:** 39edf652949372078879c87eabf647072e000ac0
 
 ---
 
