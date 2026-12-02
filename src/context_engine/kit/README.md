@@ -425,6 +425,10 @@ listed here. A lint failure not listed names its own remedy (step 3).
   change runs no code gate. A pin from that commit on has the capability, and a repo that never set
   it is still on the whole suite: hence "whatever the pin".
 - Whatever the pin, keep the old environment renamed until lint and the gate are green (step 1).
+- From `9f01cf3` (2026-12-02), OKF v0.3: `superseded_by = "path"` in the decision and story kinds'
+  `types`; `context-engine record migrate superseded_by`, then `--apply`; a bundle-root index.md with
+  `okf_version: "0.3"` in each bundle directory. Until 0.7 lint
+  stays green without them, and orient names what is left.
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
   numbered paragraph lead or a top-level ordered item is a section, so lint again first. From
   `319971a` (2026-11-17), `context-engine record waive <id> G-D3 "<exact text>" --reason "<why>"`

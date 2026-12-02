@@ -2817,11 +2817,11 @@ class Engine:
         gone = "`--unset stale_after`" if can_unset else "leave it out"
         if value is None:
             raise Refusal("an empty `stale_after` would be written as null, which is not an absolute instant (G-D4)",
-                          f"give a timestamp with its offset, e.g. `2026-12-01T00:00:00Z` (OKF §5.5), or {gone}")
+                          f"give a timestamp with its offset, e.g. `2026-12-01T00:00:00Z` (our profile, FRAMEWORK §9.3.1: OKF v0.3 reads a bare date as midnight UTC), or {gone}")
         when = G.instant(value)
         if when is None:
             raise Refusal(f"`stale_after: {value}` is not an absolute instant, so G-D4 would be red on it",
-                          f"write it as a timestamp with its offset, e.g. `2026-12-01T00:00:00Z` (OKF §5.5), or {gone}")
+                          f"write it as a timestamp with its offset, e.g. `2026-12-01T00:00:00Z` (our profile, FRAMEWORK §9.3.1: OKF v0.3 reads a bare date as midnight UTC), or {gone}")
         now = self.now()
         if now > when:
             raise Refusal(f"`stale_after: {value}` has already passed (now is {now.isoformat(timespec='seconds')}), so G-D4 would be red on it",

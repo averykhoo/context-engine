@@ -15,6 +15,17 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **The engine follows OKF v0.3.** `superseded_by` is one path, the replacement's file name in the same
+  directory (`supersedes` stays our list of ids); a list-valued one is still read, and orient names it, until
+  framework 0.7. G-D14 holds every key OKF defines to its shape and ties a bundle's `okf_version` to the engine's
+  pin; G-D11 lets a bundle directory's own index.md carry the bundle keys; `context-engine record migrate
+  superseded_by` rewrites the old lists (a dry run, then `--apply`). `stale_after` stays an offset timestamp
+  (our profile rule: OKF v0.3 reads a bare date as midnight UTC). FRAMEWORK §8.3 G-D11, G-D14, §9.3, §9.3.1;
+  DEC-372, CE-269.
+  **Upgrade (at 9f01cf3):** in `context.toml` type `superseded_by = "path"` in the decision and story kinds'
+  `types`; run `context-engine record migrate superseded_by`, then with `--apply`; add a bundle-root index.md
+  with `okf_version: "0.3"` to each bundle directory. Until 0.7 lint
+  stays green without them, and orient says what is left.
 - **The plugin ships five role types, each with a tools allowlist.** `context-engine:reader`, `:builder`,
   `:verifier`, `:watcher` and `:lead` each list only the tools their role's real work used. They started at
   22.8-27.2k first-call tokens against the default type's 42.9-44.1k (measured 2026-11-27). The lead is the

@@ -1491,7 +1491,7 @@ session: 2026-10-08a
 decision_status: BUILT            # BUILT | ACCEPTED | PROVISIONAL | DEFERRED | SUPERSEDED | REJECTED
 status: deprecated                # OKF; derived by the engine, present only when SUPERSEDED
 supersedes: [D-157]
-superseded_by: []                 # backlink, maintained by the engine
+superseded_by: D-160-x.md         # one path: the replacement's file name, same directory; maintained by the engine
 relaxes: []                       # narrowed_by likewise
 creates: [S-4]                    # amends: / retires: likewise
 tasks: [T-96]
@@ -1664,8 +1664,8 @@ then by each decision's first tag, one line per decision: id, link, description 
 frontmatter**, never from prose, and printed on demand (`decision.index`, CLI `decision index`);
 the published site carries it for a reader without the CLI (`site.build`, §8.0.2). Nothing
 stores it: a stored copy goes stale after a hand edit and couples concurrent sessions through
-its commits, and OKF v0.2 makes `index.md` optional (§8: a consumer may synthesize
-one; §11: it must not reject a bundle without one). Until late in v0.5 the engine kept an OKF
+its commits, and OKF v0.3 makes `index.md` optional (§8: a consumer may synthesize
+one; §11.2: it must not reject a bundle without one). Until late in v0.5 the engine kept an OKF
 `docs/decisions/index.md` regenerated on every decision write (`[working] decision_index`); a
 repo whose config still sets that key loads as before, and orient names the key and the stored
 file to remove.
@@ -2643,7 +2643,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   `liveness_given` (a repo-relative glob to a liveness; one that matches no file is red) and
   `liveness_lines`. A listed path that is missing, and a `liveness` list holding no doc, are red.
   **Freshness** (§9.3), whatever those lists hold: no live item carries a `stale_after`
-  that has passed, or one that is not an absolute instant (a timestamp with its offset, OKF §5.5).
+  that has passed, or one that is not an absolute instant (a timestamp with its offset: our profile, §9.3.1).
   It reads the frontmatter of every record that is not `status: deprecated` and whose `state`,
   where it has one, is not closed, done or expired; the `stale_after` column of a criteria table,
   for a criterion that is not `retired`; and a register entry's `- **stale_after:**` line.
@@ -2874,39 +2874,39 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 
 ### 9.3 How OKF is used
 
-OKF v0.2 (`GoogleCloudPlatform/open-knowledge-format`, `SPEC.md`):
+OKF v0.3 (https://github.com/open-knowledge-format/open-knowledge-format, `SPEC.md`):
 
 | Our need | OKF feature | Our profile adds |
 |---|---|---|
 | component type | required `type:` (`Story`, `Criterion`, `Decision`, `Evidence`, `Invariant`, `Deviation`, `Runbook`, `Charter`) | — |
 | identity | concept id = path minus `.md` | **`id:`** extension: stable series ids that survive moves (P3) |
-| routing map / progressive loading | `index.md` per directory | **none is stored**: OKF makes `index.md` optional and lets a consumer synthesize one (§9.3.1), so listings are printed on demand (`decision index`, `task list`) and published as a site built by CI (`site build`, §6.5); the component → path mapping lives in `context.toml`, because `index.md`'s shape is fixed (§9.3.1) |
+| routing map / progressive loading | `index.md` per directory | **no listing is stored**: OKF makes `index.md` optional and lets a consumer synthesize one (§9.3.1), so listings are printed on demand (`decision index`, `task list`) and published as a site built by CI (`site build`, §6.5); the component → path mapping lives in `context.toml`, because `index.md`'s shape is fixed (§9.3.1). A bundle directory's own `index.md` holds only bundle metadata (`okf_version`, `title`, `description`; §8.1), and G-D14 ties its `okf_version` to the engine's pin |
 | concept changelog | `log.md` | **none is written**: OKF does not require one, and what changed when is already in the op log, per write, and in the decision listing; decisions' `creates/amends/retires` feed the census and trace-check (§6.5). `log.md` stays reserved, and G-D11 skips it. The session ledger is *not* an OKF `log.md` (§9.3.1) |
 | who and when | `generated: {by, at}`; actors `human:<id>` / `<producer>/<version>` | `actor:` in our vocabulary (§6.5); the writing agent (`claude-code/<model-id>`) goes into the op log, per write, and only there: the engine writes no `generated`, so who wrote a record is never kept in two places that can disagree. A hand-written `generated` is round-tripped like any unknown key |
 | owner sign-off | `verified:`, by `human:owner` at a time → "human-reviewed" tier | distinct from `criterion_status: tested`. **Not settled:** whether it is one mapping or a list of them is fixed when the first owner endorsement is recorded; until then no operation writes it (`decision.set` refuses it, §6.5) |
-| no longer current | `status: deprecated` | **one mapping:** SUPERSEDED decision, `retired` story or criterion, FROZEN archive item, closed task → all carry `status: deprecated`, derived by the engine from the record's own state |
-| freshness | `stale_after:` (the spec defines when a concept is stale; it does not prescribe what a reader does) | **our profile refuses** an expired `stale_after` on a live item, and one that is not an absolute instant: lint G-D4 reads it on a record that is live, in a criteria table's `stale_after` column and on a register entry's `- **stale_after:**` line. Bound to `manual` criteria (re-run the driver by date) and register entries about something external |
+| no longer current | `status: deprecated` | **one mapping:** SUPERSEDED decision, `retired` story or criterion, FROZEN archive item, closed task → all carry `status: deprecated`, derived by the engine from the record's own state. `superseded_by` is one path (OKF v0.3 §6): the replacement's file name in the same directory, so a v0.2 and a v0.3 reader resolve it alike; G-D3 checks it. `supersedes` is our own list of ids. A list-valued `superseded_by` is read, and noticed, until framework 0.7 (G-D14) |
+| freshness | `stale_after:` (the spec defines when a concept is stale; it does not prescribe what a reader does) | **our profile refuses** an expired `stale_after` on a live item, and one that is not an absolute instant: lint G-D4 reads it on a record that is live, in a criteria table's `stale_after` column and on a register entry's `- **stale_after:**` line. Bound to `manual` criteria (re-run the driver by date) and register entries about something external. **Only a timestamp with its offset is taken** (our profile rule, not OKF's): OKF v0.3 reads a bare date as midnight UTC, which is 08:00 here (UTC+8), so the writer states the instant. Extension dates (`decided`, `created`, `date`) are not OKF keys and stay dates |
 | provenance | `sources:` with ids, cited as footnotes | evidence docs cite their runs |
-| extensions | readers SHOULD preserve unknown keys and MUST NOT reject them | `supersedes`, `relaxes`, `retires`, `criterion_status`, `test`, `liveness`, `sign-off` |
+| extensions | producers MUST keep unknown keys when they rewrite a file, readers MUST NOT reject them (v0.3 §4.1); `x-` is reserved for producers | `supersedes`, `relaxes`, `retires`, `criterion_status`, `test`, `liveness`, `sign-off`. We do not prefix them with `x-`; G-D14 would notice a clash if the pin moves onto a key of ours |
 | attested results (later) | `type: Attested Computation`: a deterministic attester checks a receipt | candidate format for G-V1 run-ledger rows |
 
 **What OKF does not cover:** ranking, owner-question rationing, session-stamped batons and
 pause records, writes from several sessions, replace-vs-append discipline, procedures, guards. OKF readers
 are deliberately permissive; our profile is strict on top of conformant files.
 
-#### 9.3.1 Constraints from the OKF v0.2 spec
+#### 9.3.1 Constraints from the OKF v0.3 spec
 
 | The spec says | What it means for us |
 |---|---|
 | **`status` is a defined lifecycle key: `draft` \| `stable` \| `deprecated`; absent means `stable`** (§5.4). `deprecated` = "kept for links and history; no longer current" | Our own states must not go into `status`. Tasks carry **`state: open \| closed`** (an extension key); the engine derives `status`: absent while open, `deprecated` once closed. Decisions use `decision_status`, stories `story_status`, the charter `charter_status` (`confirmed`, or `unconfirmed` for an agent's reconstruction until the owner reviews it, §11.4). G-W4 checks the two keys agree for board items and decisions (a decision is `status: deprecated` exactly when it is SUPERSEDED), and G-I2 for stories; G-I1 checks the charter's `charter_status` is from its vocabulary and its `status`, where set, is OKF's, and orient asks the owner about an `unconfirmed` charter. |
 | **Concept id = the file's path minus `.md`** (§2) | Closing in place (§5.2) and never renaming a file on retitle keep record ids stable as OKF ids. The `id:` extension stays, for series ids that survive a migration. |
-| **Every non-reserved `.md` in a bundle needs frontmatter with a non-empty `type`** (§11) | **A bundle is a chosen set of directories, not the repo root;** otherwise README, CLAUDE.md and HANDOFF would all need frontmatter. Non-record files inside a bundle directory need a `type` too (e.g. `type: Readme`), and the engine filters on `type` rather than excluding files by name. |
-| **`index.md` and `log.md` are reserved at every level; `index.md` has no frontmatter (except `okf_version` at the bundle root) and a fixed list shape** (§3.1, §8) | The component → path mapping lives in `context.toml` (§8.0); the engine writes no `index.md` (§6.5), and one a repo keeps is a plain listing. |
+| **A `.md` without a `type` is no concept** (§3.2; §11) | **A bundle is a chosen set of directories, not the repo root;** otherwise README, CLAUDE.md and HANDOFF would all need frontmatter. Our G-D11 is stricter than the spec: non-record files inside a bundle directory need a `type` too (e.g. `type: Readme`), and the engine filters on `type` rather than excluding files by name. |
+| **`index.md` and `log.md` are reserved at every level; `index.md` has no frontmatter, except the bundle root's, which may carry `okf_version`, `title`, `description`, `license` (§8.1), and a fixed list shape** (§3.1, §8, §8.1) | The component → path mapping lives in `context.toml` (§8.0); the engine writes no `index.md` listing (§6.5). Each bundle directory of this repo has an `index.md` of bundle metadata and one link; G-D11 allows those keys, and G-D14 ties `okf_version` to the pin. |
 | **`log.md` headings must be `YYYY-MM-DD`** (§9) | Session keys like `2026-10-07c` cannot be log headings, so the ledger is not an OKF `log.md` (§7.1). |
 | **Actors: `<producer>/<version>`, `human:<id>`, `process:<id>`** (§7); trust tiers key off the `human:` prefix (§5.3) | Agent writes carry `claude-code/<model-id>`; the housekeeping script is `process:housekeep`; owner sign-off is `verified` by `human:<id>`. |
-| **`stale_after` is an absolute instant** (§5.5) | Baton expiry counts sessions, so it is an extension key; `stale_after` may serve as a time backstop. |
-| **Producers MAY add keys; consumers SHOULD preserve unknown keys when round-tripping and MUST NOT reject them** (§4.1, §11) | The engine round-trips unknown keys (§8.0.1). |
-| Links: bundle-relative `/…` is recommended (§6.1) | Record links use bundle-relative paths, stable when files move within a directory. |
+| **`stale_after` is a date or a timestamp; a bare date means midnight UTC** (§5, §5.5) | Our profile takes only a timestamp with its offset (G-D4), because a bare date is 08:00 here (UTC+8) and the writer should state the instant. Baton expiry counts sessions, so it is an extension key; `stale_after` may serve as a time backstop. |
+| **Producers MAY add keys; a producer MUST keep the unknown keys of a file it rewrites; consumers MUST NOT reject them** (§4.1, §11) | The engine round-trips unknown keys (§8.0.1). |
+| **Both link forms are valid: a path from the file's own directory, or bundle-relative with a leading `/`** (§6, §6.2) | Our links resolve from the file's directory, with no leading `/`. `superseded_by` is a bare file name in the same directory, so both v0.2 and v0.3 readers resolve it alike; G-D3 checks it. |
 
 ### 9.4 Later
 

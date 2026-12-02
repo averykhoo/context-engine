@@ -1066,7 +1066,7 @@ Only a write that sets `aliases` checks them; a clash made elsewhere shows in li
 `goals` on a task where `[guards] task_goals` names the kind: at least one goal of the charter,
 each spelled as the charter spells it; never unset it on an open task (lint G-I1).
 Stop, writing nothing, if you were given `stale_after` and it is empty, not a timestamp with
-its offset (`2026-12-01T00:00:00Z`, OKF §5.5; a bare date is not one), or already passed by the
+its offset (`2026-12-01T00:00:00Z`; our profile, FRAMEWORK §9.3.1: OKF v0.3 reads a bare date as midnight UTC, so a bare date is not one), or already passed by the
 clock (one equal to now is taken), whatever the item's state: G-D4 of § context-engine lint
 would be red on it (off with it). Unsetting it is always taken.
 
@@ -2446,7 +2446,7 @@ nothing; print:
    leads with; an old list of ids is read as it stands).
 
 **Why:** the listing is what a stored `index.md` used to hold, and printing it on demand means it
-can never be stale and no two sessions collide on it. OKF v0.2 §8 lets a consumer synthesize an
+can never be stale and no two sessions collide on it. OKF v0.3 §8 lets a consumer synthesize an
 index on the fly, and the published site (§ context-engine site build) carries it for a reader
 without the CLI (FRAMEWORK §6.5). A repo that still sets `[working] decision_index` loads as
 before; orient names the key and the stored file to remove.

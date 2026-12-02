@@ -1507,13 +1507,13 @@ def liveness(e: Engine) -> list[Failure]:
     return out
 
 
-STALE_AFTER = "stale_after"  # OKF §5.5: the absolute instant after which a concept is stale (FRAMEWORK §9.3)
+STALE_AFTER = "stale_after"  # the instant after which a concept is stale (OKF §5; our profile takes only an absolute instant, FRAMEWORK §9.3.1)
 DONE_STATES = ("closed", "done", "expired")  # a record's own `state` once it is no longer live (tasks, questions, batons, pause records)
 
 
 def instant(value: object) -> dt.datetime | None:
-    """``value`` as an absolute instant (OKF §5.5: a timestamp with its offset,
-    `2026-12-01T00:00:00Z`), else None: a bare date, a time without an offset, and anything that
+    """``value`` as an absolute instant (our profile, FRAMEWORK §9.3.1: a timestamp with its offset,
+    `2026-12-01T00:00:00Z`; OKF v0.3 reads a bare date as midnight UTC), else None: a bare date, a time without an offset, and anything that
     does not parse are not instants, so none of them can be compared with the clock."""
     if isinstance(value, dt.datetime):  # YAML reads an unquoted timestamp as one; check it before date, its base class
         return value if value.tzinfo is not None else None
@@ -1533,7 +1533,7 @@ def stale(e: Engine) -> list[Failure]:
     expired); the `stale_after` cell of each criterion of `[working] criteria` that is not
     `retired`, in a criteria table with a `stale_after` column; and the `- **stale_after:**` line
     of an entry of `[working] register`. A value that is not an absolute instant (a timestamp
-    with its offset, OKF §5.5) is red too, since it cannot be compared with the clock
+    with its offset: our profile, §9.3.1) is red too, since it cannot be compared with the clock
     (`Engine.now`). Runs whatever `[guards] liveness` and `history` hold; off only with G-D4.
 
     Not checked: whether an item that should carry one does (`manual` criteria and register
@@ -1546,7 +1546,7 @@ def stale(e: Engine) -> list[Failure]:
     def check(rel: str, what: str, value: object) -> None:
         when = instant(value)
         if when is None:
-            out.append(Failure("G-D4", rel, f"{what}: `stale_after: {value}` is not an absolute instant", "write it as a timestamp with its offset, e.g. `2026-12-01T00:00:00Z` (OKF §5.5)"))
+            out.append(Failure("G-D4", rel, f"{what}: `stale_after: {value}` is not an absolute instant", "write it as a timestamp with its offset, e.g. `2026-12-01T00:00:00Z` (our profile, FRAMEWORK §9.3.1: OKF v0.3 reads a bare date as midnight UTC)"))
         elif now > when:
             out.append(Failure("G-D4", rel, f"{what} is live and went stale at {when.isoformat()} (`stale_after`)", "re-check what it rests on (re-run a manual criterion's driver; confirm the external fact a register entry is about), then move `stale_after` forward; or retire or close the item (FRAMEWORK §9.3)"))
 

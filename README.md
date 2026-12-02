@@ -2,7 +2,7 @@
 
 LIVING. The record engine for agent-built repos. It is one tool that owns every component made of
 id'd records: tasks, owner questions, batons, pause records, ledger entries, decisions and stories.
-It stores them as [OKF](https://github.com/GoogleCloudPlatform/open-knowledge-format) markdown
+It stores them as [OKF](https://github.com/open-knowledge-format/open-knowledge-format) markdown
 files and exposes them through a CLI and an optional per-session MCP server, which Claude Code
 starts itself. It also lints a repo's records, routes and docs against the framework's guards.
 
