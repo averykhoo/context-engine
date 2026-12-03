@@ -7,10 +7,29 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-03a · kind: open
+## 2026-12-03a · kind: close
 
-- **opened:** 2026-12-03T12:54:29+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-02b
+- **rows:** CE-272 (closed); US-27 (new, owner); AC-230..AC-232 (planned); CE-273 (new, NEXT)
+- **receipts:**
+  - guards: not run: records-only session; lint clean; gate status --require code green
+  - read: orient (compact hook); CE-272 and .scratch/ce-272 notes; adhoc and intervals orient for
+    open sessions
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - CE-272 closed: intervals (0 records to migrate) and adhoc (DEC-7/168/170/182) re-pinned to
+    8e253bb, opus verifier PASS each; all four repos done
+  - Local commits only: intervals 7 ahead, adhoc 5, zanzibar 7, audio-workspace 22 ahead of origin
+  - Owner words recorded as US-27 (docs/task/story edits need no full gate; new tests do), criteria
+    AC-230..232, task CE-273 at NEXT
+- **Still owed:**
+  - Owner: push intervals, adhoc, zanzibar and audio-workspace on your word (each gets its gate and
+    a CI watcher)
+  - adhoc HANDOFF.md still says engine pinned at c62dadc; old gitignored .context-engine/env-5e38301
+    there, delete on owner's word
+  - Push context-engine (records only since 8e253bb); restart Claude Code so the MCP server runs the
+    new engine
 - **start head:** 4646be57b0d14a8e92d188237ac2065a3daec103
 
 ---
