@@ -312,6 +312,9 @@ back through the digest (FRAMEWORK §3.3).
 | AC-201 | The fan-out runbook's guidance on how to split work across agents and when to compact gives measured, dated cost per completed task from this repo's transcripts, and names what was not measured | US-23 | planned |
 | AC-205 | Before a question reaches the owner, the procedure decides it as a PROVISIONAL agent decision citing its source (one fable opinion, never a fan-out) when it follows from the goals or earlier decisions, or goes ahead when it is cheap to reverse and leaves the direction unchanged; what reaches the owner carries context and a recommendation, with fable's opinion where the recommendation is not clear | US-24, DEC-325 | tested |
 | AC-206 | `ask decide` closes a question with a PROVISIONAL agent decision that never has actor owner, and the next close digest lists every question closed that way | US-24, DEC-325 | tested |
+| AC-230 | A commit that changes only prose, task or record files needs no code or fuzz gate run, in every adopted repo | US-27 | planned |
+| AC-231 | A story edit checks that its criteria have claiming tests, or that the story is pending, without running the full gate | US-27 | planned |
+| AC-232 | A commit adding or changing a test requires the full gate | US-27 | planned |
 
 ## Criterion write op (CE-42)
 
