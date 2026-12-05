@@ -22,6 +22,7 @@ claim), so a reworded table or a pattern that does not fit cannot pass by findin
 G-I3 (CE-113) reads the ``[working] decision`` kind's current records: a ruling made on the owner's
 delegation names who ruled (`ruled_by`) and keeps the owner's words apart from it. G-I4 (CE-189)
 reads them too: no two current decisions share a title.
+G-V5 (CE-273, ``tests_in_scope``) reads ``[gate] require`` and ``[guards] tests``: the required scope keeps every test.
 
 ``framework_status`` (CE-141) is no guard: it reads what G-D12 reads, the board and the guard ids lint
 reports, and gives each item of the spec one build status, on demand (`context-engine coverage`).
@@ -78,8 +79,38 @@ PROVENANCE_RE = re.compile(r"provenance:\s*(MEASURED|JUDGEMENT)\b")
 SKIP_DIRS = {".git", ".scratch", ".context", ENGINE_DIR, "__pycache__", "node_modules", ".venv", "venv", ".pytest_cache"}  # ENGINE_DIR holds the engine's env (kit README § 1)
 
 
+def tests_in_scope(e: Engine) -> list[Failure]:
+    """G-V5 (CE-273, US-27, AC-232): the scope `[gate] require` names keeps every test. A test is
+    code: a commit that adds or changes one must need a green gate run, so a scope that excludes
+    a file under `[guards] tests` would let `context-engine commit` wave it through. Red for each
+    such file, naming the scope. A test that reads prose or records goes in the scope's `readers`,
+    never out of the scope.
+
+    Off while `[gate] require` or `[guards] tests` is unset, outside a git work tree (the gate
+    lists files through git), and with G-V5 in `[guards] off`.
+
+    Not checked: a part's scope (`[gate.parts]`: the part's own tests are checked against it by
+    scope_guard), a file under a test root that is not a test (a fixture is code here too), and
+    files git ignores."""
+    gate, roots = e.store.config.gate, e.store.config.guards.tests
+    if not (gate.require and roots and gate.require in gate.scopes):
+        return []
+    try:
+        listed = GATE.listing(e.root, gate)
+    except Refusal:
+        return []
+    scope = gate.scopes[gate.require]
+    tops = [r.rstrip("/") for r in roots]
+    out: list[Failure] = []
+    for rel in listed:
+        if any(rel == t or rel.startswith(t + "/") for t in tops) and (e.root / rel).is_file() and not scope.matches(rel):
+            out.append(Failure("G-V5", "context.toml", f"`[gate.scopes.{scope.name}]` leaves out {rel}, a test: a commit changing it would need no gate run",
+                               "take it out of `exclude` (a test is code: US-27, AC-232); a test that reads prose or records goes in the scope's `readers`"))
+    return out
+
+
 def lint(e: Engine) -> list[Failure]:
-    return caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return tests_in_scope(e) + caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------

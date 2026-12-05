@@ -2600,7 +2600,7 @@ instead of grepping a log.
 co_author, model)`). It takes your session's uncommitted op lines of your lane (`CE_AGENT`),
 not another session's or lane's (§ What every write does, **Commit the write**), and its reply names the lines it
 left: `left uncommitted: <n> op lines of <key>` (`<key> lane <lane>` for a subagent's). `--sweep` takes every line, whoever wrote it:
-use it once the owner, or housekeeping's stale-stub step, says that session is dead. **Run the gate first:** it runs none. When `[gate] require` names
+use it once the owner, or housekeeping's stale-stub step, says that session is dead. **Run the gate first** when the commit carries code or tests (one of only records and prose needs lint and the readers, never the test command): it runs none. When `[gate] require` names
 a scope, it refuses a path in that scope (a directory: any file under it) unless a green gate run
 covers the scope's id (§ context-engine gate status); the paths the op log's lines name are not
 counted. By hand: check that first, then:

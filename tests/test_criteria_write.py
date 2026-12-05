@@ -296,3 +296,33 @@ def test_the_next_id_counts_an_indented_row_and_any_table_but_not_fenced_code(re
     write(repo, "docs/criteria.md", "# Criteria\n\n" + HEADER + "| AC-1 | a | US-1 | tested |\n\n| id | note |\n|---|---|\n| AC-30 | not a criteria table |\n")
     e = Engine(repo)
     assert e.criterion_new("f", "US-1", **W).startswith("AC-31: ")
+
+
+# -- US-27: a story narrowed, or a pending criterion added, needs lint alone (CE-273) ----------
+
+
+@pytest.mark.criterion("AC-231")
+def test_narrowing_a_story_and_adding_a_pending_criterion_needs_lint_alone(repo):
+    """With stories and the criteria table outside the code scope, `record amend` and `criterion
+    new` leave a green code run covering the tree: no test run is owed. What checks them is lint
+    (G-T1, G-T2), which reds a criterion marked `tested` that no test claims."""
+    from context_engine import gate as G
+    from context_engine.config import load
+    from test_commit import _init
+
+    scopes = {"code": {"exclude": ["docs/stories/**", "docs/criteria.md", "docs/decisions/**", "ops.jsonl"]}, "all": {}}
+    cfg = {**config(), "gate": {"command": ["{python}", "-c", "print('1 passed')"], "require": "code", "scopes": scopes}}
+    write(repo, "context.toml", _toml(cfg))
+    write(repo, ".gitignore", ".context/\n")
+    _init(repo)
+    g = load(repo).gate
+    assert G.run(repo, g)[0] == 0
+    e = Engine(repo)
+    assert e.amend("US-1", "Narrowed: only the first half is wanted.", **W).startswith("US-1: amendment added")
+    assert e.criterion_new("the first half holds", "US-1", under="Core", **W).startswith("AC-4: planned row added")
+    assert [f for f in e.lint() if f.guard in ("G-T1", "G-T2")] == []  # lint alone checks a planned criterion: it needs no claim
+    code, text = G.status(repo, g, require="code")
+    assert code == 0 and "require code: green" in text, text  # no test run is owed for either edit
+    row = "| AC-4 | the first half holds | US-1 | planned |"
+    write(repo, "docs/criteria.md", crit(repo).decode("utf-8").replace(row, row.replace("planned", "tested")))
+    assert any("AC-4 is `tested` but no test or driver claims it" in f.message for f in e.lint() if f.guard == "G-T2")

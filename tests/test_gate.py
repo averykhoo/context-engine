@@ -444,7 +444,8 @@ def test_a_close_s_own_writes_leave_step_2_s_run_covering_the_code_and_a_code_ch
     """Clean close step 7 (procedures.md, CE-92) checks `gate status --require <scope>` instead of
     a second test run: the close's writes after step 2 (the ledger entry, the banner) are records,
     outside the code scope, so step 2's run still covers it; a code change after step 2 moves the
-    id, so status is red and step 7 runs the gate again. The readers read those records (HANDOFF.md,
+    id, so status is red and step 7 runs the gate again for that code change (never for records
+    alone: a commit of only records and prose needs lint and the readers, US-27). The readers read those records (HANDOFF.md,
     the op log), so the close's writes leave `<scope>+readers` red: step 7 re-runs them
     (`gate run --readers`), as the full second run once did (review of 2026-10-16a)."""
     g = gate_of(repo, scopes={"code": {"exclude": EXCLUDE, "readers": ["tests/test_r.py::test_reads"]}, "all": {}})
@@ -763,3 +764,128 @@ def test_the_templates_commented_code_scope_parses_and_keeps_the_tests():
     code = g.scopes["code"]
     assert code.matches("tests/x.py") and code.matches("src/x.py")
     assert not code.matches("tasks/CE-1.md") and not code.matches("HANDOFF.md")
+
+
+# -- G-V3: one gate run per working tree (CE-135) -------------------------------------------
+
+
+def _holding(tmp_path) -> tuple[list[str], object, object]:
+    """A gate command that writes `started`, then waits for `go` (30 s at most, so a broken
+    test cannot hang the gate). The markers are outside the repo, so they move no scope id."""
+    started, go, script = tmp_path / "held-started", tmp_path / "held-go", tmp_path / "held.py"
+    script.write_text("import os, sys, time\n"
+                      "open(sys.argv[1], 'w').close()\n"
+                      "for _ in range(600):\n    if os.path.exists(sys.argv[2]): break\n    time.sleep(0.05)\n", encoding="utf-8")
+    return ["{python}", script.as_posix(), started.as_posix(), go.as_posix()], started, go
+
+
+def _wait_for(path) -> None:
+    import time
+
+    for _ in range(600):
+        if path.exists():
+            return
+        time.sleep(0.05)
+    raise AssertionError(f"{path} never appeared")
+
+
+def _hold(root, g, started, go, **kw):
+    """Start `G.run` on a thread; return it once its command is running. `release()` ends it."""
+    import threading
+
+    box = {}
+    t = threading.Thread(target=lambda: box.update(out=G.run(root, g, **kw)))
+    t.start()
+    _wait_for(started)
+
+    def release():
+        go.write_text("", encoding="utf-8")
+        t.join(60)
+        assert not t.is_alive()
+        return box["out"]
+
+    return release
+
+
+@pytest.mark.parametrize("shape", ["command", "parts"])
+def test_a_second_gate_run_in_the_same_tree_is_refused_and_names_the_first(repo, tmp_path, shape):
+    hold, started, go = _holding(tmp_path)
+    g = gate_of(repo, command=hold) if shape == "command" else gate_of(repo, parts={"a": {"command": OK, "scope": "code"}, "b": {"command": hold, "scope": "code"}})
+    release = _hold(repo, g, started, go, session="2026-12-05h", actor=ACTOR)
+    try:
+        with pytest.raises(Refusal, match=r"gate lock \(session 2026-12-05h, actor .*pid \d+") as err:
+            G.run(repo, g, session="2026-12-05i", actor=ACTOR)
+        assert "context-engine gate status" in err.value.remedy
+        logs = sorted((repo / ".context" / "gate").glob("*.log"))
+        assert len(logs) == (1 if shape == "command" else 2)  # the first run's own: the refused one wrote none
+    finally:
+        code, _ = release()
+    assert code == 0
+    rows = G.read_rows(repo / g.ledger)
+    assert [r["session"] for r in rows] == ["2026-12-05h"] * (1 if shape == "command" else 2)
+    g = gate_of(repo, command=OK) if shape == "command" else gate_of(repo, parts={"a": {"command": OK, "scope": "code"}})
+    assert G.run(repo, g, session="2026-12-05j", actor=ACTOR)[0] == 0  # the lock was let go
+
+
+def test_the_cli_refuses_a_gate_run_while_another_holds_the_tree(repo, tmp_path, capsys, monkeypatch):
+    hold, started, go = _holding(tmp_path)
+    g = gate_of(repo, command=hold)
+    release = _hold(repo, g, started, go)
+    monkeypatch.chdir(repo)
+    try:
+        assert main(["gate", "run"]) == 2
+        err = capsys.readouterr().err
+        assert "gate lock" in err and "gate status" in err, err
+    finally:
+        release()
+
+
+def test_a_gate_run_in_another_working_tree_is_not_held_by_this_one(repo, tmp_path):
+    hold, started, go = _holding(tmp_path)
+    g = gate_of(repo, command=hold)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-m", "tree")
+    other = tmp_path / "other"
+    git(repo, "worktree", "add", str(other), "-b", "other")
+    release = _hold(repo, g, started, go)
+    try:
+        (other / ".context").mkdir(exist_ok=True)  # untracked: a worktree has its own
+        code, line = G.run(other, gate_of(other, command=OK))
+        assert code == 0 and line.startswith("gate PASSED"), line
+    finally:
+        release()
+
+
+def test_a_gate_lock_whose_holder_died_lets_the_next_run_in(repo):
+    g = gate_of(repo)
+    lock = repo / ".context" / "gate" / G.RUN_LOCK
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    (lock.parent / ".gitignore").write_text("*" + chr(10), encoding="utf-8")  # as `gate run` leaves a ledger directory
+    code = ("import sys, time\n"
+            "from context_engine.lock import RunLock\n"
+            "RunLock(sys.argv[1], 'a dead run').__enter__()\n"
+            "print('locked', flush=True)\n"
+            "time.sleep(60)\n")
+    p = subprocess.Popen([sys.executable, "-c", code, str(lock)], stdout=subprocess.PIPE, text=True)
+    try:
+        assert p.stdout.readline().strip() == "locked"
+        with pytest.raises(Refusal, match="a dead run"):
+            G.run(repo, g)
+    finally:
+        p.kill()
+        p.wait()
+    assert lock.exists()  # the file stays; the lock does not
+    assert G.run(repo, g)[0] == 0
+
+
+def test_the_gate_lock_is_in_no_scope_id(repo, tmp_path):
+    hold, started, go = _holding(tmp_path)
+    g = gate_of(repo, command=hold)
+    before = code_id(repo)
+    release = _hold(repo, g, started, go)
+    try:
+        assert (repo / ".context" / "gate" / G.RUN_LOCK).exists()
+        assert code_id(repo) == before
+    finally:
+        code, line = release()
+    assert code == 0 and "PASSED" in line, line  # a lock inside the id would have made it INCONSISTENT or moved

@@ -95,8 +95,14 @@ require = "code"
 # orient of this repo, the "ritual" sweep, which reads HANDOFF.md, and the plugin launcher's LF check,
 # whose `git check-attr` runs in the repo (CE-77), and the why-file's citation check, which lists the
 # record directories (CE-254).
+# The spec, the runbooks, engine.md and CLAUDE.md left the scope on 2026-12-05c (CE-273, US-27: a prose
+# edit needs lint and the readers, not the hour of tests). MEASURED 2026-12-05c by one full gate run with
+# the wider exclusion: the scope guard failed 44 test ids (52 tests) that open those paths, all now
+# readers; the readers part is about 780 of 2400 tests (was 726; the 44 ids run in about 60 s), under
+# the half of the suite where a parts split (CE-273 open call 2) would be the better shape. Lint G-V5
+# keeps every test in this scope.
 [gate.scopes.code]
-exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md"]
+exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "CLAUDE.md"]
 readers = [
     "tests/test_repo_records.py::test_this_repos_records_pass_lint",
     "tests/test_okf.py::test_every_record_in_this_repo_round_trips_byte_identical",
@@ -107,6 +113,51 @@ readers = [
     "tests/test_repo_records.py::test_every_bundle_directory_declares_the_pinned_okf_version",  # reads tasks/** and the record directories (CE-269)
     "tests/test_release_notes.py::test_every_upgrade_stamp_names_a_commit_of_its_own_task",  # git history in the repo: no scope id hashes it (CE-240)
     "tests/test_principles.py::test_every_record_the_why_file_cites_exists",  # lists docs/decisions, docs/stories and tasks, reads docs/criteria.md: the why-file's cites (CE-254)
+    # the framework spec, the runbooks, the contract or engine.md, now outside `code` (CE-273, US-27): each test below reads one, so it re-runs on every file
+    "tests/test_ci.py::test_the_procedures_runbook_gives_ci_s_by_hand_fallback_and_the_contract_names_the_workflow",
+    "tests/test_ci.py::test_the_workflow_installs_dev_and_runs_exactly_the_gate",
+    "tests/test_kit.py::test_the_hazard_label_is_named_where_the_close_rule_is_written",
+    "tests/test_kit.py::test_the_kit_and_framework_carry_none_of_this_repos_ids_or_paths",
+    "tests/test_kit.py::test_the_kit_contract_carries_framework_6_6_verbatim",
+    "tests/test_kit.py::test_the_kit_runbooks_are_this_repos_runbooks",
+    "tests/test_kit.py::test_the_kit_text_names_the_engine_env_convention",
+    "tests/test_method_runbooks.py::test_each_method_runbook_declares_how_it_changes_and_how_alive_it_is",
+    "tests/test_method_runbooks.py::test_framework_7_5_and_the_kit_name_the_same_runbooks",
+    "tests/test_method_runbooks.py::test_the_fan_out_build_rounds_are_framework_6_6s_steps",
+    "tests/test_plan_check.py::test_the_build_ladder_runs_plan_check_between_the_planner_and_the_builder",
+    "tests/test_principles.py::test_every_principle_has_its_own_section_in_the_why_file",
+    "tests/test_principles.py::test_every_principle_links_its_own_why_section_after_one_because",
+    "tests/test_principles.py::test_every_why_section_says_how_its_reason_is_known_and_where_the_record_is",
+    "tests/test_principles.py::test_p17_and_p18_prior_art_lives_in_the_why_file_and_not_in_section_1",
+    "tests/test_principles.py::test_p17_keeps_the_ladder_the_review_code_is_keyed_on",
+    "tests/test_principles.py::test_p18_spells_out_its_letters_and_names_the_review_lines",
+    "tests/test_principles.py::test_p19_makes_a_green_gate_the_whole_release_decision",
+    "tests/test_principles.py::test_p20_says_what_dec_348_settled",
+    "tests/test_principles.py::test_p21_says_how_to_extend_and_where_it_yields_to_p18",
+    "tests/test_principles.py::test_p7_keeps_its_sabotage_line_and_points_at_p20",
+    "tests/test_principles.py::test_p7_section_3_3_and_section_7_4_point_at_p19",
+    "tests/test_principles.py::test_the_principles_run_from_p1_with_no_gap_or_repeat_and_keep_their_numbers",
+    "tests/test_principles.py::test_the_sabotage_runbook_cites_p20_in_both_copies",
+    "tests/test_principles.py::test_the_section_table_names_every_principle",
+    "tests/test_release_notes.py::test_every_upgrade_step_is_stamped_and_listed_by_pin",
+    "tests/test_review.py::test_the_runbook_carries_the_review_template_verbatim",
+    "tests/test_rollback_recipe.py::test_no_step_of_the_rollback_runs_a_command_the_shared_tree_forbids",
+    "tests/test_rollback_recipe.py::test_the_runbook_gives_the_commands_these_tests_run",
+    "tests/test_roster.py::test_the_build_ladder_puts_only_a_pinned_code_build_on_the_reading_tier",
+    "tests/test_roster.py::test_the_roster_defines_every_delegated_role_with_every_column_filled",
+    "tests/test_roster.py::test_the_roster_keeps_fable_to_the_arbiter_explore_to_a_scout_that_need_not_persist_and_hk_to_its_tools",
+    "tests/test_runbook.py::test_a_question_is_triaged_before_it_reaches_the_owner",
+    "tests/test_runbook.py::test_every_cli_operation_has_a_runbook_section_with_its_reason",
+    "tests/test_runbook.py::test_every_framework_procedure_has_a_procedures_section",
+    "tests/test_runbook.py::test_every_framework_step_a_procedure_cites_exists",
+    "tests/test_runbook.py::test_every_procedure_step_names_an_existing_operation_and_its_by_hand_section",
+    "tests/test_runbook.py::test_procedures_runbook_names_every_mcp_tool_its_naming_rule_misses",
+    "tests/test_runbook.py::test_the_lint_section_names_every_guard_id_lint_reports",
+    "tests/test_runbook.py::test_the_orient_section_names_every_part_orient_shows",
+    "tests/test_runbook.py::test_the_orient_section_names_the_parts_in_the_order_orient_shows_them",
+    "tests/test_trailers.py::test_no_documented_commit_message_puts_session_outside_the_last_paragraph",
+    "tests/test_version.py::test_the_spec_names_the_framework_version_the_engine_implements",
+    "tests/test_working.py::test_the_runbook_pause_commit_carries_the_same_trailer",
 ]
 
 [gate.scopes.all]   # every file: a green run here is the whole gate on exactly this tree

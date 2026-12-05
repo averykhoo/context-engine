@@ -1123,7 +1123,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      (the second, as on every engine commit, names the actor's model unless the session names
      another or none; an actor that is a person gets none). A plain `git commit -o`
      of a record whose op line is still uncommitted fails G-W7 on a clean checkout. `commit`
-     runs no gate: the session runs it first, as before every commit of its own (§6.3 item 7).
+     runs no gate: the session runs it first when the commit carries code or tests, and lint (with
+     the readers) for one of only records and prose (§8.0, §6.3 item 7).
      It runs lint and refuses when a failure sits on a path it would carry, and where `[gate]
      require` names a scope, it refuses a path in that scope that no green gate run covers (§8.5
      G-V1).
@@ -1409,7 +1410,8 @@ numbered for citation (the order is below):
    its op line, §5.5 rule 4). Since the gate run in item 2's receipt, the close has written only
    records, which lie outside the code scope, so that run still covers the code (§8.5 G-V1): a
    second test run is needed only when `gate status` says the scope's id moved, and a repo
-   without `[gate] require` runs the gate again. The scope's readers read those records, so where
+   without `[gate] require` runs lint alone: a commit of only records and prose never needs the
+   test command (§8.0). The scope's readers read those records, so where
    the scope names readers the close requires `<scope>+readers` and re-runs just the readers
    (`gate run --readers`) when the close's writes left them uncovered. Where the gate is split
    into parts, the close re-runs just the stale parts (`gate run --stale`), the ones keyed on a
