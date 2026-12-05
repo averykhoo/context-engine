@@ -422,12 +422,12 @@ a clone of the engine); the date only helps you scan. The engine's
 `docs/framework/RELEASE-NOTES.md` marks each step `**Upgrade (at <commit>):**`, and every one is
 listed here. A lint failure not listed names its own remedy (step 3).
 - Whatever the pin, `[gate]`. The scoped gate is from `a687954` (2026-10-15) and its parts from
-  `cb56879` (2026-11-08). If `[gate] command` in `context.toml` is empty, every close runs the
-  whole suite. Give it the repo's own test interpreter and command, `require = "code"`, and a
+  `cb56879` (2026-11-08). If `[gate] command` in `context.toml` is empty, the engine has no test
+  command to run or record. Give it the repo's own test interpreter and command, `require = "code"`, and a
   `[gate.scopes.code]` whose `exclude` lists the records and prose no test reads (§ 5); then
   `gate run` records the result against the scope's content id, and a close after a records-only
   change runs no code gate. A pin from that commit on has the capability, and a repo that never set
-  it is still on the whole suite: hence "whatever the pin".
+  it has no recorded code gate: hence "whatever the pin".
 - Whatever the pin, keep the old environment renamed until lint and the gate are green (step 1).
 - From `9f01cf3` (2026-12-02), OKF v0.3: `superseded_by = "path"` in the decision and story kinds'
   `types`; `context-engine record migrate superseded_by`, then `--apply`; a bundle-root index.md with

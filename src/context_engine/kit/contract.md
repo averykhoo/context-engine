@@ -34,8 +34,8 @@ This repo's own test command, as `CLAUDE.md` § Gate names it, then `context-eng
 the repo root. Run it before every commit that touches code or tests, and before every push. A
 commit of only records and prose (a task, a story, a decision, a doc) needs `context-engine lint`
 and, where the scope names readers, the readers, never the test command. The engine's own
-commits of its writes are the one exception, and `context-engine commit` does not run the gate,
-so run the gate first. **The code gate runs only when the code
+commits of its writes run no gate before them, and `context-engine commit` does not run it either,
+so run the gate first where the commit carries code or tests. **The code gate runs only when the code
 changed** (FRAMEWORK §8.5 G-V1): where `[gate]` in `context.toml` names the test command and a
 code scope, run it as `context-engine gate run`, which records its result against the scope's
 content id. Before a commit, `context-engine gate status --require <scope>` says whether

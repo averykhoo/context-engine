@@ -743,6 +743,11 @@ def test_a_prose_and_records_only_commit_needs_no_gate_run(repo):
     (repo / "src" / "x.py").write_text("x = 1\n", encoding="utf-8")
     with pytest.raises(Refusal, match="src/x.py is in gate scope 'code'"):
         e.commit(["src/x.py"], "CE-1: code", session=key, actor=ACTOR)
+    # the code is now NOT covered (src/x.py is uncommitted and new): prose and records still go through
+    assert G.status(repo, g, require="code")[0] != 0
+    (repo / "docs" / "guide2.md").write_text("# Guide 2\n\nmore prose\n", encoding="utf-8")
+    assert e.commit(["docs/guide2.md"], "more prose", session=key, actor=ACTOR).startswith("committed ")
+    assert ledger.read_text(encoding="utf-8") == before
 
 
 def test_the_templates_commented_code_scope_parses_and_keeps_the_tests():

@@ -1136,7 +1136,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      decision and closes its question) commits them together, titled `engine: <op> <id>, ...`,
      this operation's first (a pause and a task close keep their own titles, with an `Ops:` line
      naming what the commit carries), and ending in the `Session: <key>` trailer. **No gate runs
-     before the engine's own commits of its writes,** the gate's one exception (§11.1): the
+     before the engine's own commits of its writes,** a gate that is never owed there (§11.1): the
      operation has already refused any write its schema forbids, and the gate still runs before
      the session's own commits and before every push.
    - **It never undoes the write.** Where it cannot commit (a merge, rebase or similar in
@@ -3014,7 +3014,7 @@ is not in the minimum set until the §8.0.3 trial reports.
 **The gate** of an adopting repo is its own test command followed by `context-engine lint`, run
 from the repo root before every commit that touches code or tests, and before every push; a
 commit of only records and prose needs `context-engine lint` (and the readers), not the test
-command; the engine's own commits of its writes are the one exception (§5.5 rule 4). The kit's contract
+command; the engine's own commits of its writes run no gate (§5.5 rule 4). The kit's contract
 (§6.9) states it; the test command itself is in `CLAUDE.md` § Gate. **The code gate runs only
 when its code changed** (G-V1): where `[gate]` names the test command and a code scope,
 `context-engine gate run` records each run against the scope's content id, a commit whose code

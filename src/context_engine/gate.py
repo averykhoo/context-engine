@@ -666,7 +666,7 @@ def _under(root: Path, path: str, listed: list[str]) -> list[str]:
 def check_commit(root: Path, gate: Gate, paths: list[str]) -> None:
     """Refuse a session's own commit that names a path in the ``require`` scope unless a green run
     covers that scope's current id (FRAMEWORK §8.5 G-V1). Paths the op log's lines name are not
-    counted: the engine's own commits of its writes are the gate's one exception (FRAMEWORK §5.5
+    counted: the engine's own commits of its writes run no gate (FRAMEWORK §5.5
     rule 4).
 
     The scope's readers are not checked here. A green row on the scope is a whole-gate run,
