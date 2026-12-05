@@ -53,7 +53,8 @@ STATUS_KEY = "decision_status"
 # CE-187 (DEC-162): an owner's own decision is born ACCEPTED (their word awaits nothing); an
 # agent's call, its own actor or a ruling on the owner's delegation (`ruled_by`), is born
 # PROVISIONAL and stays so until `decision accept` marks it reviewed. BUILT: a task carried it out.
-ACCEPTED, PROVISIONAL = "ACCEPTED", "PROVISIONAL"
+ACCEPTED, PROVISIONAL, BUILT = "ACCEPTED", "PROVISIONAL", "BUILT"
+BUILT_REVIEW_FROM = "2026-12-06"  # CE-237 (DEC-388): an agent's call decided on or after this date is BUILT only with `accepted_by` (G-W4); earlier ones predate the rule
 ACCEPT_OP = "accept"  # the op log line `decision accept` writes, one for every decision it accepts
 ACCEPTED_BY, COVERED_BY, GAP = "accepted_by", "covered_by", "gap"  # CE-237 (DEC-342): who accepted, and the owner record it rests on (or `gap`)
 OWNERS_OWN_RE = re.compile(r"owner|human:\S+", re.IGNORECASE)  # guards.py::LONE_HUMAN_RE: one human's own words and call

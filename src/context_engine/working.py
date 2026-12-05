@@ -42,6 +42,7 @@ from .errors import Refusal
 from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
+SILENT_PHRASE = "accepted silently"  # the count `session close` wants in the summary when a reviewer accepted calls unflagged (CE-237, DEC-391)
 KILL_BAR = "Kill bar"  # the board-item section holding a bar written before a run (CE-108)
 VERDICTS = ("KILL", "PASS", "VOID")  # the bar fired; it did not; the run cannot judge it
 VERDICT_RE = re.compile(rf"(?:{'|'.join(VERDICTS)}):\s*\S.*")
@@ -490,6 +491,15 @@ class Engine:
         the question and its decision; the remedy gives the line `ASK-n decided by the agent as DEC-n
         (overturn: ask answer ASK-n)`.
 
+        A non-owner's acceptances this session (CE-237, DEC-391: the `accept` op lines of this session whose
+        actor is not the owner's, `--built` ones included, an id counted once) are carried as an `accepted:`
+        receipt, `<N> by <actors>; <F> flagged in the summary, <S> silent`. *Flagged* means a summary line names
+        the call's id (a line holding the phrase below does not count); the engine cannot see the
+        conversation, where the owner is told, so the receipt is no proof a call was raised in chat. When
+        S > 0 the close is refused unless some summary line holds `<S> accepted silently`; the remedy gives
+        `<S> accepted silently by the arbiter (<ids>)`. The phrase may share a line (the cap is 7).
+        An owner's own decision swept in by a non-owner's `--owners`, and an accept by the owner, do not count.
+
         The `asked` receipt, and the stub's `asked:` line, name the question ids they open with
         (`ledger.py::asked_ids`, CE-266): `ASK-5, ASK-6 raised in chat` names both; one that opens
         with any other word (`none raised: ASK-30 ...`) names none, so it satisfies no NOW/NEXT or
@@ -565,6 +575,19 @@ class Engine:
                     raise Refusal(f"the summary does not name {'a question' if len(lines) == 1 else f'{len(lines)} questions'} an agent decided this session with {'its decision' if len(lines) == 1 else 'their decisions'} (the owner can only overturn what the digest tells them)",
                                   f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or name the question and its decision in a line of your own; the engine writes no summary line itself")
 
+        def count_accepts() -> None:  # CE-237 (DEC-391): the digest counts what a reviewer accepted without raising it
+            ids, actors = self._accepts_this_session(key)
+            if not ids:
+                return
+            lines = [" ".join(line.split()) for line in summary]
+            flagged = [i for i in ids if any(i in ID_RE.findall(line) for line in lines if SILENT_PHRASE not in line)]
+            silent = [i for i in ids if i not in flagged]
+            receipts["accepted"] = f"{len(ids)} by {', '.join(actors)}; {len(flagged)} flagged in the summary, {len(silent)} silent"
+            if silent and not any(re.search(rf"(?<!\d){len(silent)} {SILENT_PHRASE}", line) for line in lines):
+                raise Refusal(f"the summary does not count the {len(silent)} agent call{'s' if len(silent) > 1 else ''} accepted silently this session ({D.compact_ids(silent)}; DEC-391)",
+                              f"add the line `{len(silent)} {SILENT_PHRASE} by the arbiter ({D.compact_ids(silent)})` to the summary (`--summary`), or name a call's id in a line of your own to flag it; the engine writes no summary line itself")
+
+        count_accepts()
         check(self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
         banner = banner.strip()
         if banner:
@@ -2767,6 +2790,9 @@ class Engine:
             ruled = f", `ruled_by: {fields.get(G.RULED_BY)}`" if fields.get(G.RULED_BY) is not None else ""
             raise Refusal(f"the decision is an agent's call (`actor: {fields.get('actor')}`{ruled}) but would be created {D.ACCEPTED}, which only a review gives it",
                           f"record it {D.PROVISIONAL} (or leave `{D.STATUS_KEY}` out); once it has been reviewed, `decision accept <id>` marks it {D.ACCEPTED} and logs who did")
+        if str(status) == D.BUILT and not own and fields.get("actor") and not fields.get("imported_from"):
+            raise Refusal(f"the decision is an agent's call (`actor: {fields.get('actor')}`) but would be created {D.BUILT}, which only a review and a closed task give it",
+                          f"record it {D.PROVISIONAL}; once its task is closed and verified, `decision accept <id> --built` marks it {D.BUILT} and logs who reviewed it (DEC-388)")
 
     def _cites_known(self, text: str, what: str, session: str, own: str = "") -> None:
         """The write-time twin of G-D3's record citations (CE-183, DEC-205): refuse, before
@@ -3163,6 +3189,9 @@ class Engine:
         if str(changes.get(D.STATUS_KEY)) == D.ACCEPTED:
             raise Refusal(f"`decision set` does not mark {rid} {D.ACCEPTED}", f"use `decision accept {rid}`: it checks the decision is PROVISIONAL and logs the review (CE-187), and takes many ids and ranges in one call")
 
+        if str(changes.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(self.store.get(rid).doc):
+            raise Refusal(f"`decision set` does not mark {rid}, an agent's call, {D.BUILT}", f"use `decision accept {rid} --built` once its task is closed and verified: it records the reviewer and checks the task (DEC-388)")
+
         def check(rec: Record) -> None:
             was = str(rec.doc.get(D.STATUS_KEY))
             if was == "SUPERSEDED" and (D.STATUS_KEY in changes or D.STATUS_KEY in unset):
@@ -3179,7 +3208,7 @@ class Engine:
         self.store.set(rid, changes, session=session, actor=actor, unset=unset, check=check)
         return f"{rid}: set {_one([*raw, *unset])}"
 
-    def decision_accept(self, ids: list[str], *, owners: bool = False, covered_by: str = "", gap: bool = False, session: str, actor: str) -> str:
+    def decision_accept(self, ids: list[str], *, owners: bool = False, covered_by: str = "", gap: bool = False, built: bool = False, session: str, actor: str) -> str:
         """Mark PROVISIONAL decisions reviewed: each becomes ACCEPTED (`decision.accept`, CE-187,
         DEC-162). ``ids`` are ids, aliases or ranges (`DEC-86..90`); ``owners`` adds every
         PROVISIONAL decision that is the owner's own (``decisions.owners_own``): the born-ACCEPTED
@@ -3199,6 +3228,21 @@ class Engine:
         that stands, the test `ask decide` applies to its sources) or ``gap`` (no record covers
         the call and it is cheap to undo).
 
+        ``built`` (CE-237, DEC-388) is the one path to BUILT for an agent's call: the decisions go to
+        BUILT instead of ACCEPTED, from PROVISIONAL (reviewed and built in one write) or ACCEPTED
+        (reviewed earlier). Ids only (not ``owners``), and never an owner's own decision (it moves on the
+        owner's words: `record amend`, then `decision set`). Every decision must list at least one task in
+        its `tasks`, and every task it lists must be closed by a close that is not housekeeping's
+        (``mechanical``). A non-owner caller needs ``covered_by`` or ``gap`` for a call PROVISIONAL or
+        ACCEPTED with no `accepted_by` (its basis was never checked), not for one ACCEPTED with it; an
+        existing `covered_by` is never overwritten (a different one is refused); the open-question refusal
+        applies to every call. `accepted_by` is the reviewer: the caller's actor from PROVISIONAL, kept
+        as is on an ACCEPTED call, and for a pre-key ACCEPTED call the actor of the latest logged
+        `accept` line naming it (none: refused). Who marked it BUILT is the op line's actor.
+        Not checked under ``built``: that the task's work was verified (the caller's word, as
+        *reviewed* is), and a task closed as dropped (indistinguishable from one finished): the caller
+        answers for both.
+
         Refused, writing nothing: no id and no ``owners``; an id that names no decision; a
         decision that is not PROVISIONAL (named with its status: SUPERSEDED is history, BUILT a
         task carried out, ACCEPTED already reviewed); a decision kind whose enum lacks ACCEPTED;
@@ -3212,6 +3256,8 @@ class Engine:
         self._check(session, actor)
         if not ids and not owners:
             raise Refusal("no decisions to accept", "name the PROVISIONAL decisions reviewed, as ids or ranges (`DEC-86..90`), or pass `--owners` for every owner's decision still PROVISIONAL")
+        if built and owners:
+            raise Refusal("`--built` takes ids: the owner's decisions are not reviewed calls", "name the reviewed calls by id (`decision accept DEC-9 --built`); an owner's decision moves to BUILT on the owner's words (`record amend`, then `decision set`)")
         kind = self._decision_kind()
         if not self._accepts():
             raise Refusal(f"the {kind} kind's `{D.STATUS_KEY}` enum in context.toml has no {D.ACCEPTED}",
@@ -3253,9 +3299,23 @@ class Engine:
                               "an agent's call covers nothing: cite the owner's record the calls follow from, or `--gap` when there is none and they are cheap to undo; otherwise ask the owner (FRAMEWORK §6.5)")
             basis = sid
         calls = [i for i in todo if not D.owners_own(docs[i])]
+        reviewers: dict[str, str] = {}
+        if built:
+            owned = [i for i in todo if D.owners_own(docs[i])]
+            if owned:
+                raise Refusal(f"`--built` does not take the owner's own decision{'s' if len(owned) > 1 else ''} {D.compact_ids(owned)}",
+                              "an owner's decision moves to BUILT on the owner's words: `record amend` them, then `decision set <id> --set decision_status=BUILT`")
+            self._built_tasks_closed(todo, docs)
+            reviewers = self._built_reviewers(todo, docs, actor)
+            for i in todo:
+                had = docs[i].get(D.COVERED_BY)
+                if basis and had and str(had) != basis:
+                    raise Refusal(f"{i} is already covered by {had}, not {basis}", "drop `--covered-by`/`--gap`: an acceptance's basis is not overwritten when the call is marked BUILT")
+        # the calls whose basis was never checked: PROVISIONAL, or (under --built) ACCEPTED with no `accepted_by`
+        unbased = [i for i in calls if not built or not (str(docs[i].get(D.STATUS_KEY)) == D.ACCEPTED and docs[i].get(D.ACCEPTED_BY))]
         if calls and not D.owners_own({"actor": actor}):
-            if not basis:
-                raise Refusal(f"accepting the agent's call{'s' if len(calls) > 1 else ''} {D.compact_ids(calls)} as {actor}, who is not the owner, needs `--covered-by` or `--gap`",
+            if unbased and not basis:
+                raise Refusal(f"accepting the agent's call{'s' if len(unbased) > 1 else ''} {D.compact_ids(unbased)} as {actor}, who is not the owner, needs `--covered-by` or `--gap`",
                               "name the owner record that covers them with `--covered-by <id>` (an acceptance the owner gave in chat: record their words first, then cite that decision), or `--gap` for a cheap-to-undo call no record covers (FRAMEWORK §6.5)")
             waiting = [(i, q) for i in calls for q in self._open_questions(D.as_list(docs[i].get("refs")))]
             if waiting:
@@ -3263,22 +3323,99 @@ class Engine:
                               f"answer it first (`ask answer {waiting[0][1]}`); `decision accept` takes the call once the question is closed")
 
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
-            wrong = [(i, str(recs[i].doc.get(D.STATUS_KEY))) for i in todo if str(recs[i].doc.get(D.STATUS_KEY)) != D.PROVISIONAL]
+            ok = {D.PROVISIONAL, D.ACCEPTED} if built else {D.PROVISIONAL}
+            wrong = [(i, str(recs[i].doc.get(D.STATUS_KEY))) for i in todo if str(recs[i].doc.get(D.STATUS_KEY)) not in ok]
             if wrong:
                 said = "; ".join(f"{i} is {st}" + (f" (by {', '.join(D.superseded_ids(recs[i].doc.get('superseded_by')))})" if st == "SUPERSEDED" else "") for i, st in wrong)
-                raise Refusal(f"only a PROVISIONAL decision is accepted: {said}",
-                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, an ACCEPTED one already reviewed")
-            keys = [D.STATUS_KEY, D.ACCEPTED_BY, *([D.COVERED_BY] if basis else [])]
+                raise Refusal(f"only a {'PROVISIONAL or ACCEPTED' if built else 'PROVISIONAL'} decision is {'marked BUILT' if built else 'accepted'}: {said}",
+                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, " + ("a DEFERRED or REJECTED one was not carried out" if built else "an ACCEPTED one already reviewed (`--built` marks it BUILT once its task is closed)"))
+            out: dict[str, list[str]] = {}
             for i in todo:
-                recs[i].doc.set(D.STATUS_KEY, D.ACCEPTED)
-                recs[i].doc.set(D.ACCEPTED_BY, actor)
-                if basis:
-                    recs[i].doc.set(D.COVERED_BY, basis)
-            return {i: list(keys) for i in todo}
+                doc = recs[i].doc
+                doc.set(D.STATUS_KEY, D.BUILT if built else D.ACCEPTED)
+                doc.set(D.ACCEPTED_BY, reviewers[i] if built else actor)
+                if basis and not doc.get(D.COVERED_BY):
+                    doc.set(D.COVERED_BY, basis)
+                out[i] = [D.STATUS_KEY, D.ACCEPTED_BY, *([D.COVERED_BY] if basis and (not built or not docs[i].get(D.COVERED_BY)) else [])]
+            return out
 
         self.store.update(todo, mutate, session=session, actor=actor, op=D.ACCEPT_OP, one_line=D.compact_ids(todo))
-        said = f"accepted {len(todo)}: {D.compact_ids(todo)} (one `{D.ACCEPT_OP}` op line)"
+        said = f"{'built' if built else 'accepted'} {len(todo)}: {D.compact_ids(todo)} (one `{D.ACCEPT_OP}` op line)"
         return said + (f"; {self._held_said(held)}; accept each by id once read" if held else "")
+
+    def _built_tasks_closed(self, todo: list[str], docs: dict[str, Any]) -> None:
+        """`decision accept --built`'s task check (CE-237, DEC-388): each decision lists at least one task
+        in `tasks`, and each task it lists is `state: closed` with a latest `close` op line that is not
+        housekeeping's (``mechanical``: it checked a commit's trailer, not the work). Refused naming the
+        decision and the task; nothing is written."""
+        last: dict[str, bool] = {}
+        for _, op in G._ops(self):
+            if isinstance(op, dict) and op.get("op") == "close" and op.get("id"):
+                last[str(op["id"])] = op.get("mechanical") is True
+        bad: list[str] = []
+        for i in todo:
+            tasks = [str(t) for t in D.as_list(docs[i].get("tasks"))]
+            if not tasks:
+                bad.append(f"{i} lists no task in `tasks`")
+            for t in tasks:
+                try:
+                    tid, _ = self.store.resolve(t)
+                    state = str(self.store.get(tid).doc.get("state"))
+                except Refusal:
+                    bad.append(f"{i} lists {t}, which is no task")
+                    continue
+                if state != "closed":
+                    bad.append(f"{i}'s task {tid} is {state}, not closed")
+                elif last.get(tid):
+                    bad.append(f"{i}'s task {tid} was closed by housekeeping (`mechanical`), which verifies nothing")
+        if bad:
+            raise Refusal("only a call whose task is closed and verified is marked BUILT: " + "; ".join(bad),
+                          "close and verify the task first (`task close`, with a verifier's pass), and link it (`decision link <id> <task>`); housekeeping's close does not count; a call no task carried out stays ACCEPTED")
+
+    def _built_reviewers(self, todo: list[str], docs: dict[str, Any], actor: str) -> dict[str, str]:
+        """Who reviewed each call being marked BUILT (``accepted_by``, CE-237, DEC-388): the caller from
+        PROVISIONAL; the existing `accepted_by` of an ACCEPTED call (kept: the reviewer is not whoever
+        marks it built); for one ACCEPTED with none (accepted before the key), the actor of the latest
+        `accept` op line naming it. None found: refused, since G-W4 is already red on it."""
+        out: dict[str, str] = {}
+        by_line: dict[str, str] = {}
+        for _, op in G._ops(self):
+            if isinstance(op, dict) and op.get("op") == D.ACCEPT_OP and op.get("actor"):
+                for n in (op.get("ids") if isinstance(op.get("ids"), list) else [op.get("id")]):
+                    by_line[str(n)] = str(op["actor"])
+        for i in todo:
+            st, had = str(docs[i].get(D.STATUS_KEY)), docs[i].get(D.ACCEPTED_BY)
+            if st == D.ACCEPTED and had:
+                out[i] = str(had)
+            elif st == D.ACCEPTED:
+                if i not in by_line:
+                    raise Refusal(f"no logged `accept` names {i}, so there is no reviewer to keep as `accepted_by`", f"G-W4 is already red on {i}: set it back to {D.PROVISIONAL} (`decision set`) and run `decision accept {i} --built`")
+                out[i] = by_line[i]
+            else:
+                out[i] = actor
+        return out
+
+    def _accepts_this_session(self, key: str) -> tuple[list[str], list[str]]:
+        """(the agent calls this session's non-owner `accept` op lines took, their actors), in first-seen
+        order (CE-237, DEC-391). A line is this session's by its `session`, an owner's by ``decisions.owners_own``
+        on its `actor`; an owner's own decision, or a record gone, is not an agent's call and is left out."""
+        if not self.w.decision:
+            return [], []
+        ids: list[str] = []
+        actors: list[str] = []
+        for _, op in G._ops(self):
+            if not isinstance(op, dict) or op.get("op") != D.ACCEPT_OP or op.get("session") != key or D.owners_own({"actor": op.get("actor")}):
+                continue
+            for n in (op.get("ids") if isinstance(op.get("ids"), list) else [op.get("id")]):
+                try:
+                    doc = self.store.get(str(n)).doc
+                except Refusal:
+                    continue
+                if not D.owners_own(doc) and str(n) not in ids:
+                    ids.append(str(n))
+                    if str(op.get("actor")) not in actors:
+                        actors.append(str(op.get("actor")))
+        return ids, actors
 
     def _held_said(self, held: list[str]) -> str:
         """`held M with amendments to review: <id> (<k> by <actors>), ...`: every held id, never a count alone (CE-251)."""
@@ -4841,6 +4978,8 @@ class Engine:
         refuses the key, so one without it is a hand edit. Exempt: a decision named by an `accept`
         line whose `fields` lack `accepted_by`, written by an engine before the key existed.
 
+        An agent's call BUILT (decided on or after ``decisions.BUILT_REVIEW_FROM``, not imported) carries `accepted_by` too (DEC-388): `decision accept --built` writes it, and `decision set` and `record new` refuse BUILT on an agent's call.
+
         Not checked: an unreadable record (the schema check reports it); that whoever ran
         `decision accept` reviewed the calls; `covered_by` (checked at the write, because an owner
         record may later be retired); an accept line hand-edited to drop `accepted_by` from its
@@ -4874,6 +5013,9 @@ class Engine:
                 elif not doc.get(D.ACCEPTED_BY) and rid not in legacy:
                     out.append(Failure("G-W4", rel, f"{rid} is an agent's call (`actor: {doc.get('actor')}`) and {D.ACCEPTED}, but carries no `{D.ACCEPTED_BY}`, so nothing on it says who accepted it: the owner, or a reviewer",
                                        f"restore `{D.ACCEPTED_BY}` from git (`git checkout` the file): `decision accept` writes it from the caller's actor, and `decision set` refuses it"))
+            if ds == D.BUILT and not D.owners_own(doc) and not doc.get(D.ACCEPTED_BY) and not doc.get("imported_from") and str(doc.get("decided")) >= D.BUILT_REVIEW_FROM:
+                out.append(Failure("G-W4", rel, f"{rid} is an agent's call (`actor: {doc.get('actor')}`) and {D.BUILT}, but carries no `{D.ACCEPTED_BY}`, so nothing says who reviewed it before a task carried it out (DEC-388)",
+                                   f"restore it from git (`git checkout` the file), or set it back to {D.PROVISIONAL} (`decision set {rid} --set {D.STATUS_KEY}={D.PROVISIONAL}`) and run `decision accept {rid} --built` once its task is closed"))
             if ds != "SUPERSEDED" and status == "deprecated":
                 out.append(Failure("G-W4", rel, f"{rid} is `status: deprecated` but `{D.STATUS_KEY}: {ds}`, so a decision not superseded reads as history and the doc guards and G-I3 skip it",
                                    f"drop the `status` key (`git checkout` the file if a hand edit added it; a decision not superseded has none); a decision becomes history only through `decision supersede {rid} <new>`, which sets both keys"))

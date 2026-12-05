@@ -247,9 +247,11 @@ back ([why](principles-why.md#p8-owner-attention)).
     reasoning; goals, priorities and genuine preferences that are not cheap to undo go to the
     owner;
   - an agent's call where the owner would otherwise decide is recorded PROVISIONAL and flagged
-    in the close digest, so the owner can push back (§5.3, §5.6); it stays PROVISIONAL until the
-    owner has reviewed it and `decision.accept` marks it ACCEPTED, while a decision in the owner's
-    own words is born ACCEPTED (§6.5);
+    in the close digest, so the owner can push back (§5.3, §5.6); it stays PROVISIONAL until it is
+    reviewed: the arbiter reviews most calls under §6.5's list and the owner is asked only when the
+    arbiter is unsure or context is missing; `decision.accept` then marks it ACCEPTED and records who
+    accepted it, so an arbiter's acceptance never reads as the owner's agreement, while a decision in
+    the owner's own words is born ACCEPTED (§6.5);
   - a consultation with another model is a recommendation, not an order.
 - **Ration what is raised:** a question is triaged before it is raised, so what follows from the
   owner's recorded intent or is cheap to undo never reaches them (§5.3), and standing owner
@@ -1172,7 +1174,8 @@ behalf. Each session's chat close-out includes a digest of **at most 7 lines**:
 - criteria created, rewritten or retired, as counts plus anything surprising;
 - owner questions raised (§5.3), and every question closed by `ask.decide`, with its decision;
 - anything the owner might want to push back on, flagged explicitly, including every PROVISIONAL
-  call an agent made where the owner would otherwise have decided (§5.3).
+  call an agent made where the owner would otherwise have decided (§5.3);
+- the count of agent calls a reviewer accepted silently (§6.5).
 
 **The digest is also written into the session's ledger entry** as its `summary:` block, so it
 is tracked. Anyone using plain git sees what each agent session did and decided, without access
@@ -1593,7 +1596,11 @@ awaiting review: the owner's, or the arbiter's under the list below. A decision 
 owner's word awaits nothing, and `record.new` refuses it PROVISIONAL. An agent's call becomes
 ACCEPTED only through `decision.accept`, once reviewed; `record.new` refuses it ACCEPTED,
 `decision.set` refuses ACCEPTED, and lint (G-W4) fails an agent's call that is ACCEPTED with no
-logged `accept` line naming it. **BUILT** is for a decision a task carried out. A repo whose
+logged `accept` line naming it. **BUILT** is for a decision a task carried out. An agent's call becomes BUILT only through
+`decision.accept(built=True)`, once reviewed and its task closed and verified: from PROVISIONAL (reviewed
+and built in one write) or ACCEPTED, keeping `accepted_by`, its reviewer; `decision.set` and `record.new`
+refuse BUILT on an agent's call, and lint (G-W4) fails one that carries no `accepted_by`, except one
+imported or decided before the cutover. A repo whose
 `context.toml` enum lacks ACCEPTED (from before it) records the owner's decisions PROVISIONAL, as
 before, and G-D0 names the missing value; once it is added, `decision.accept(owners=True)`
 applies the born-ACCEPTED rule to those recorded before, in one line, and lists, leaving them
@@ -1629,7 +1636,7 @@ top wins.
   - F5. Drops, splits or defers part of a task whose body holds owner words.
   - F6. The arbiter accepted after a change the maker made on request.
   - F7. `refs` names a decision the arbiter accepted in the same session.
-- **Accept** (silent; `accepted_by` set, a random sample surfaces in the digest).
+- **Accept** (silent; `accepted_by` set; the close digest counts them, and any significant one is flagged in chat).
   - C1. Implementation detail in `src/` or `tests/` with a criterion in `refs`/`tasks`, gate green, no new
     surface.
   - C2. Refusal wording, remedy text, error placement, fixtures, internal symbol names.

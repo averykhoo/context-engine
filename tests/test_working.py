@@ -3459,6 +3459,64 @@ def test_the_close_names_every_decided_question_with_its_decision(eng):
     assert eng.read_ledger().get(key).receipt("decided") == f"{q1.id}, {q2.id}"
 
 
+def _call(eng, key, title):
+    return eng.record_new("decision", title, "The agent chose this.", {"actor": ACTOR}, **kw(key)).id
+
+
+def _accept(eng, key, ids, actor="claude-code/fable", **flags):
+    return eng.decision_accept(ids, session=key, actor=actor, **({"gap": True} if not flags else flags))
+
+
+def test_the_silent_count_must_equal_the_number_not_end_in_it(eng):
+    """CE-237 (DEC-391): `11 accepted silently` does not count one silent accept."""
+    key = started(eng)
+    a = _call(eng, key, "A")
+    _accept(eng, key, [a])
+    for bad in ("11 accepted silently", "2 accepted silently"):
+        with pytest.raises(Refusal, match="does not count the 1 agent call accepted silently"):
+            eng.session_close(key, actor=ACTOR, rows="x", summary=[bad], receipts=receipts())
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["1 accepted silently by the arbiter"], receipts=receipts())
+
+
+def test_the_close_counts_what_a_reviewer_accepted_silently_and_names_the_flagged_ones(eng):
+    """CE-237 (DEC-391): the `accepted:` receipt counts a non-owner's acceptances this session, flagged (an id in a
+    summary line) or silent; the owner's own accepts do not count."""
+    key = started(eng)
+    a, b, c, mine = (_call(eng, key, t) for t in ("A", "B", "C", "Mine"))
+    _accept(eng, key, [a, b, c])  # the arbiter, three calls
+    eng.decision_accept([mine], session=key, actor="human:owner")  # the owner's own accept: not counted
+    with pytest.raises(Refusal, match=r"does not count the 2 agent calls accepted silently this session \(") as exc:
+        eng.session_close(key, actor=ACTOR, rows="x", summary=[f"{a} is a new surface, flagged"], receipts=receipts())
+    assert f"`2 accepted silently by the arbiter ({b}..{c.split('-')[1]})`" in exc.value.remedy
+    eng.session_close(key, actor=ACTOR, rows="x", summary=[f"{a} is a new surface, flagged", f"2 accepted silently by the arbiter ({b}, {c})"], receipts=receipts())
+    assert eng.read_ledger().get(key).receipt("accepted") == "3 by claude-code/fable; 1 flagged in the summary, 2 silent"
+
+
+def test_the_close_needs_no_count_when_every_accept_is_flagged_or_there_is_none(eng):
+    key = started(eng)
+    a = _call(eng, key, "A")
+    _accept(eng, key, [a])
+    eng.session_close(key, actor=ACTOR, rows="x", summary=[f"{a} accepted and flagged: it adds a name"], receipts=receipts())
+    assert eng.read_ledger().get(key).receipt("accepted") == "1 by claude-code/fable; 1 flagged in the summary, 0 silent"
+    key2 = started(eng)
+    eng.session_close(key2, actor=ACTOR, rows="x", summary=["nothing accepted"], receipts=receipts())
+    assert eng.read_ledger().get(key2).receipt("accepted") is None
+
+
+def test_the_silent_count_line_does_not_flag_the_ids_it_names_and_only_this_sessions_accepts_count(eng):
+    key = started(eng)
+    old = _call(eng, key, "Old")
+    _accept(eng, key, [old])
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["1 accepted silently by the arbiter"], receipts=receipts())  # last session's accept
+    key2 = started(eng)
+    a = _call(eng, key2, "A")
+    _accept(eng, key2, [a])
+    with pytest.raises(Refusal, match="does not count the 1 agent call accepted silently"):  # last session's phrase and accept do not count here
+        eng.session_close(key2, actor=ACTOR, rows="x", summary=["done"], receipts=receipts())
+    eng.session_close(key2, actor=ACTOR, rows="x", summary=[f"1 accepted silently by the arbiter ({a})"], receipts=receipts())
+    assert eng.read_ledger().get(key2).receipt("accepted") == "1 by claude-code/fable; 0 flagged in the summary, 1 silent"
+
+
 @pytest.mark.criterion("AC-206")
 def test_ask_answer_overturns_an_agent_decision_and_task_reopen_refuses_it(eng):
     key = started(eng)

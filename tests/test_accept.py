@@ -488,3 +488,202 @@ def test_the_cli_and_the_tool_name_every_held_decision(tmp_path, capsys):
     assert main([*base, "decision", "accept", "--owners"]) == 2  # nothing left but held ones: refused, naming each
     err = capsys.readouterr()
     assert all(f"{i} (1 by {ACTOR})" in err.out + err.err for i in ids)
+
+
+# -- CE-237 (DEC-388): `decision accept --built`, the one path to BUILT for an agent's call -----------------
+
+
+def _task(e, close=True, mechanical=False):
+    (e.root / "tasks").mkdir(exist_ok=True)
+    tid = e.new("task", "A task", **W).id
+    if close:
+        e.close(tid, "done", residuals=["none"], mechanical=mechanical, **W)
+    return tid
+
+
+def _call(e, task="", **kw):
+    """An agent's PROVISIONAL call that lists ``task`` (made and closed here when ``task`` is empty)."""
+    return new(e, actor=ACTOR, tasks=task or _task(e), **kw)
+
+
+def test_built_marks_a_reviewed_call_of_a_closed_task_built_with_its_reviewer(eng):
+    owner_rec = new(eng, title="Owner words")
+    a = _call(eng, title="Call a")
+    before = len(lines(eng))
+    out = eng.decision_accept([a], covered_by=owner_rec, built=True, **W)
+    assert out == f"built 1: {a} (one `accept` op line)"
+    doc = _accepted(eng, a)
+    assert (doc.get("decision_status"), doc.get("accepted_by"), doc.get("covered_by")) == ("BUILT", ACTOR, owner_rec)
+    (line,) = lines(eng)[before:]
+    assert (line["op"], line["actor"], line["fields"]) == ("accept", ACTOR, ["decision_status", "accepted_by", "covered_by"])
+    assert [f.message for f in eng.lint() if f.guard == "G-W4"] == []
+
+
+def test_built_keeps_the_reviewer_of_an_accepted_call(eng):
+    a = _call(eng)
+    eng.decision_accept([a], gap=True, session=S, actor="claude-code/fable")  # the arbiter accepted it
+    before = len(lines(eng))
+    eng.decision_accept([a], built=True, **W)  # no flag: its basis was checked when it was accepted
+    doc = _accepted(eng, a)
+    assert (doc.get("decision_status"), doc.get("accepted_by"), doc.get("covered_by")) == ("BUILT", "claude-code/fable", "gap")
+    (line,) = lines(eng)[before:]
+    assert (line["actor"], line["fields"]) == (ACTOR, ["decision_status", "accepted_by"])  # who marked it built; accepted_by listed, so never legacy
+    assert [f.message for f in eng.lint() if f.guard == "G-W4"] == []
+
+
+def _pre_key(e, rid, by):
+    """``rid`` ACCEPTED by hand and named by an `accept` line an engine before CE-237 wrote (no `accepted_by` in its fields)."""
+    p = e.store.get(rid).path
+    p.write_bytes(p.read_bytes().replace(b"decision_status: PROVISIONAL\n", b"decision_status: ACCEPTED\n"))
+    rel = e.store._rel(p)
+    with (e.root / "ops.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"session": S, "actor": by, "op": "accept", "id": rid, "path": rel, "ids": [rid], "paths": [rel], "fields": ["decision_status"]}) + "\n")
+
+
+def test_built_takes_a_pre_key_reviewer_from_its_accept_line(eng):
+    a, b = _call(eng, title="Has a line"), _call(eng, title="No line")
+    _pre_key(eng, a, "claude-code/opus-old")
+    eng.decision_accept([a], gap=True, built=True, **W)
+    assert _accepted(eng, a).get("accepted_by") == "claude-code/opus-old"  # not the caller's actor
+    p = eng.store.get(b).path  # ACCEPTED by hand, no line names it
+    p.write_bytes(p.read_bytes().replace(b"decision_status: PROVISIONAL\n", b"decision_status: ACCEPTED\n"))
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=rf"no logged `accept` names {b}"):
+        eng.decision_accept([b], gap=True, built=True, **W)
+    assert snapshot(eng)[0][eng.store.get(b).path.name] == keep[0][eng.store.get(b).path.name] and _accepted(eng, b).get("accepted_by") is None
+
+
+def test_built_needs_covered_by_or_gap_from_a_non_owner_like_accept(eng):
+    prov, legacy, keyed = _call(eng, title="Provisional"), _call(eng, title="Pre-key"), _call(eng, title="Keyed")
+    _pre_key(eng, legacy, ACTOR)
+    eng.decision_accept([keyed], gap=True, **W)
+    keep = snapshot(eng)
+    for rid in (prov, legacy):
+        with pytest.raises(Refusal, match=rf"accepting the agent's call {rid} as {ACTOR}, who is not the owner, needs `--covered-by` or `--gap`"):
+            eng.decision_accept([rid], built=True, **W)
+    assert snapshot(eng) == keep
+    eng.decision_accept([keyed], built=True, **W)  # the keyed one needs none
+    eng.decision_accept([prov, legacy], built=True, **WO)  # the owner needs none
+    assert [status(eng, i) for i in (prov, legacy, keyed)] == ["BUILT"] * 3
+
+
+@pytest.mark.parametrize("built", [False, True])
+def test_covered_by_must_name_an_owner_record_with_or_without_built(eng, built):
+    agent_rec, a = new(eng, actor=ACTOR, title="An agent's call"), _call(eng, title="The call")
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=rf"`--covered-by {agent_rec}` is not an owner record"):
+        eng.decision_accept([a], covered_by=agent_rec, built=built, **W)
+    assert snapshot(eng) == keep
+
+
+def test_built_applies_the_open_question_refusal_to_an_accepted_call_too(eng):
+    ask = _ask(eng)
+    a = _call(eng, title="Waiting", refs=ask)
+    eng.decision_accept([a], **WO)  # the owner accepted it with the question open
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=rf"{a} refs the open question {ask}"):
+        eng.decision_accept([a], built=True, **W)
+    assert snapshot(eng) == keep and status(eng, a) == "ACCEPTED"
+    eng.decision_accept([a], built=True, **WO)  # the owner is not held
+    assert status(eng, a) == "BUILT"
+
+
+@pytest.mark.parametrize("why", ["open", "none", "mechanical", "unknown"])
+def test_built_refuses_a_call_whose_task_is_open_missing_or_closed_by_housekeeping(eng, why):
+    if why == "none":
+        a = new(eng, actor=ACTOR)
+        says = rf"{a} lists no task"
+    else:
+        tid = {"open": lambda: _task(eng, close=False), "mechanical": lambda: _task(eng, mechanical=True), "unknown": lambda: "CE-99"}[why]()
+        a = new(eng, actor=ACTOR, tasks=tid)
+        says = {"open": rf"{a}'s task {tid} is open, not closed", "mechanical": rf"{a}'s task {tid} was closed by housekeeping", "unknown": rf"{a} lists CE-99, which is no task"}[why]
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=says):
+        eng.decision_accept([a], gap=True, built=True, **W)
+    assert snapshot(eng) == keep and status(eng, a) == "PROVISIONAL"
+
+
+def test_built_refuses_other_source_states_and_accept_still_refuses_accepted(eng):
+    a = _call(eng, title="Accepted")
+    eng.decision_accept([a], gap=True, **W)
+    built = _call(eng, title="Built")
+    eng.decision_accept([built], gap=True, built=True, **W)
+    rej = _call(eng, title="Rejected")
+    eng.decision_set(rej, {"decision_status": "REJECTED"}, **W)
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=rf"only a PROVISIONAL decision is accepted: {a} is ACCEPTED"):
+        eng.decision_accept([a], gap=True, **W)  # plain accept still takes PROVISIONAL only
+    with pytest.raises(Refusal, match=rf"only a PROVISIONAL or ACCEPTED decision is marked BUILT: {built} is BUILT; {rej} is REJECTED"):
+        eng.decision_accept([built, rej], gap=True, built=True, **W)
+    assert snapshot(eng) == keep
+
+
+def test_built_refuses_the_owners_own_decision_and_the_owners_flag(eng):
+    owner = new(eng, title="Owner words")
+    t = _task(eng)
+    eng.link(owner, t, "tasks", **W)
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=rf"does not take the owner's own decision {owner}") as r:
+        eng.decision_accept([owner], built=True, **WO)
+    assert "decision set" in r.value.remedy
+    with pytest.raises(Refusal, match="`--built` takes ids"):
+        eng.decision_accept([], owners=True, built=True, **WO)
+    assert snapshot(eng) == keep
+
+
+def test_built_never_overwrites_an_existing_covered_by(eng):
+    owner_rec = new(eng, title="Owner words")
+    a = _call(eng)
+    eng.decision_accept([a], covered_by=owner_rec, **W)
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=rf"{a} is already covered by {owner_rec}, not gap"):
+        eng.decision_accept([a], gap=True, built=True, **W)
+    assert snapshot(eng) == keep
+    eng.decision_accept([a], covered_by=owner_rec, built=True, **W)  # the same basis is no change
+    assert _accepted(eng, a).get("covered_by") == owner_rec
+
+
+def test_decision_set_refuses_built_on_an_agents_call_but_not_the_owners(eng):
+    a, owner = new(eng, actor=ACTOR), new(eng, title="Owner words")
+    with pytest.raises(Refusal, match=rf"`decision set` does not mark {a}, an agent's call, BUILT") as r:
+        eng.decision_set(a, {"decision_status": "BUILT"}, **W)
+    assert f"decision accept {a} --built" in r.value.remedy and status(eng, a) == "PROVISIONAL"
+    eng.decision_set(owner, {"decision_status": "BUILT"}, **W)  # the owner's decision moves on the owner's words
+    assert status(eng, owner) == "BUILT"
+
+
+def test_record_new_refuses_an_agents_call_born_built_but_not_the_owners(eng):
+    with pytest.raises(Refusal, match="an agent's call .* would be created BUILT") as r:
+        new(eng, actor=ACTOR, status="BUILT")
+    assert "decision accept <id> --built" in r.value.remedy
+    assert status(eng, new(eng, status="BUILT")) == "BUILT"  # the owner's, as given
+    assert not [r for r in eng.store.heads("decision") if r.doc.get("actor") == ACTOR]
+
+
+def test_g_w4_fails_a_built_agents_call_without_accepted_by_after_the_cutover_and_the_remedy_runs(eng):
+    def built_by_hand(title, decided, **extra):
+        rid = _call(eng, title=title, **extra)
+        p = eng.store.get(rid).path
+        text = p.read_bytes().replace(b"decision_status: PROVISIONAL\n", b"decision_status: BUILT\n")
+        p.write_bytes(text.replace(f"decided: {dt.date(2026, 11, 7).isoformat()}\n".encode(), f"decided: {decided}\n".encode()))
+        return rid
+    after, before = built_by_hand("After", D.BUILT_REVIEW_FROM), built_by_hand("Before", "2026-10-08")
+    imported = built_by_hand("Imported", D.BUILT_REVIEW_FROM, imported_from="docs/old.md")
+    marked = _call(eng, title="Marked")
+    eng.decision_accept([marked], gap=True, built=True, **W)
+    got = [f for f in eng.lint() if f.guard == "G-W4"]
+    assert [f.path for f in got] == [eng.store._rel(eng.store.get(after).path)], got
+    assert f"{after} is an agent's call" in got[0].message and "carries no `accepted_by`" in got[0].message
+    eng.decision_set(after, {"decision_status": "PROVISIONAL"}, **W)  # the remedy: back to PROVISIONAL, then --built, through the engine
+    eng.decision_accept([after], gap=True, built=True, **W)
+    assert status(eng, after) == "BUILT" and [f for f in eng.lint() if f.guard == "G-W4"] == []
+    assert D.BUILT_REVIEW_FROM > "2026-10-08" and before and imported
+
+
+def test_the_cli_and_the_tool_take_built(eng):
+    a, b = _call(eng, title="By the CLI"), _call(eng, title="By the tool")
+    base = ["--root", str(eng.root), "--session", S, "--actor", ACTOR]
+    assert main([*base, "decision", "accept", a, "--gap", "--built"]) == 0
+    code, out = engine_ops.OPS["decision_accept"].call(Engine(eng.root), engine_ops.Caller(S, ACTOR), ids=[b], gap=True, built=True)
+    assert (code, out) == (0, f"built 1: {b} (one `accept` op line)")
+    assert [status(eng, i) for i in (a, b)] == ["BUILT", "BUILT"]

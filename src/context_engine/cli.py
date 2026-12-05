@@ -299,6 +299,7 @@ def build() -> argparse.ArgumentParser:
     dac.add_argument("--owners", action="store_true", help="also every owner's own decision still PROVISIONAL (recorded before owner decisions were born ACCEPTED), except one with hand-written amendments, which it lists (CE-251)")
     dac.add_argument("--covered-by", default="", metavar="ID", help="the owner record the acceptance rests on: a live story, a charter goal, or an owner's decision that stands (needed, or --gap, when a caller that is not the owner accepts an agent's call)")
     dac.add_argument("--gap", action="store_true", help="no owner record covers the calls, and they are cheap to undo (FRAMEWORK §6.5)")
+    dac.add_argument("--built", action="store_true", help="mark the reviewed calls BUILT instead (DEC-388): ids only, from PROVISIONAL or ACCEPTED, every task they list closed (not by housekeeping); the one path to BUILT for an agent's call")
     dl = _sub(dc, "link", "link a decision to a task, story, criterion, decision or file::symbol")
     dl.add_argument("id", help="the decision's id")
     dl.add_argument("target", help="a task, story, criterion or decision id, or file::symbol")

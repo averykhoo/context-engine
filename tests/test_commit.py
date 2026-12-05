@@ -674,7 +674,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     decided = w("ask_decide", id="ASK-2", why="It follows from DEC-2.", title="Follow it", sources=["DEC-2"], opinion="Agreed.", opinion_by="claude-code/fable")  # CE-218: it records a decision and closes the question
     agent_dec = re.search(r"decided by the agent as (DEC-\d+)", decided).group(1)
     w("ask_new", title="And this?", body=ASK_BODY, pri="LATER")
-    w("session_close", rows="CE-1, CE-2", summary=["built it", f"ASK-2 decided by the agent as {agent_dec} (overturn: ask answer ASK-2)"], guards="gate 3 passed", read="board", asked="ASK-3")  # no `ask raised`
+    w("session_close", rows="CE-1, CE-2", summary=["built it", f"ASK-2 decided by the agent as {agent_dec} (overturn: ask answer ASK-2)", "1 accepted silently by the arbiter (DEC-3)"], guards="gate 3 passed", read="board", asked="ASK-3")  # no `ask raised`
     w("session_start")
     w("hk_stamp_asked")  # last_asked from that receipt (CE-6): not a milestone
     w("session_pause", rows="none", deferred="everything")

@@ -403,7 +403,10 @@ commit messages and code comments keep the old ids.
    <ids>` those whose amendments are owner words or reviewed calls, leave the rest PROVISIONAL and
    raise them with the owner; a refusal saying `no owner's decision is PROVISIONAL` means none was
    left: a pass. An agent's calls stay PROVISIONAL until
-   the owner reviews them and `decision accept <ids>` takes them. G-D0 names the missing
+   they are reviewed, by the arbiter under FRAMEWORK §6.5's list or, when it is unsure or context
+   is missing, by the owner; then `decision accept <ids>` takes them, recording who accepted them (a
+   caller that is not the owner adds `--covered-by <owner record>` or `--gap`; the owner's own accept
+   takes no flag). G-D0 names the missing
    `ACCEPTED` only once the kit block is the new one, so a lint run before this step understates
    what it finds.
    Optionally, add `HOLD` to the task kind's `pri` enum, after SOMEDAY, as the new template has

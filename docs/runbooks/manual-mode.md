@@ -283,6 +283,16 @@ The engine makes them one commit; by hand, commit them together at the end.
    restore it from git), and your summary must have, for each, some one line that names both ids
    (a line may name several pairs): stop otherwise, and add a line like `ASK-n decided by the
    agent as DEC-n (overturn: ask answer ASK-n)` yourself, one per question.
+   Then the agent calls a reviewer accepted this session: read the `accept` lines of the op log whose
+   `session` is yours and whose `actor` is not the owner's (`human:<id>`), take each id they name that is
+   an agent's call (not the owner's own decision), once each (an id accepted and then marked BUILT counts
+   once), and write their count as the `accepted:` receipt, `<N> by <their actors>; <F> flagged in the
+   summary, <S> silent`. A call is *flagged* when some summary line names its id, apart from the line
+   that gives the silent count; the rest are *silent*. The engine cannot see the conversation, where a
+   flagged call is raised with the owner, so the receipt does not prove it was. When S is above 0, stop
+   unless some summary line holds `<S> accepted silently` (it may share a line with other text): add a line
+   like `<S> accepted silently by the arbiter (DEC-n..m)`; or name a call's id in a line of your own, which
+   flags it. Leave the receipt out when N is 0.
    Then check the stub's `- **tasks:**` line (written by `session tasks`): your `rows` must
    name every id on it, closed or not, with how it ended.
    Then `pushed`, if given (a push orient flagged as made while no session was open): before its
@@ -316,6 +326,7 @@ The engine makes them one commit; by hand, commit them together at the end.
      - asked: none open
      - granted: ASK-9
      - decided: ASK-10
+     - accepted: 3 by claude-code/fable; 1 flagged in the summary, 2 silent
      - housekeeping: hk run close: 0 writes, 0 op log lines
      - banner: kept 2026-10-08d
      - pushed: 5c61449: main to origin, gate green first
@@ -325,7 +336,7 @@ The engine makes them one commit; by hand, commit them together at the end.
      - nothing
    - **start head:** <the stub's start head, unchanged>
    ```
-   Leave out the `asked:` line if it is empty, the `granted:` and `decided:` lines unless the stub has one, the `pushed:` line unless a push is recorded, the
+   Leave out the `asked:` line if it is empty, the `granted:` and `decided:` lines unless the stub has one, the `accepted:` line when no non-owner accepted an agent's call this session, the `pushed:` line unless a push is recorded, the
    `housekeeping:` line if step 4 was skipped
    on request, and the `start head` line if the stub has none.
    A follow-up session's stub carries `- **follows:** <key>` (a continuation's, `- **continues:**
@@ -2085,7 +2096,9 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    own `PROVISIONAL` too. Stop if the owner's own is given `PROVISIONAL` (that means a call
    awaiting review, and the owner's word awaits nothing) while the enum has `ACCEPTED`, or if an
    agent's call is given `ACCEPTED` (only § context-engine decision accept marks a call reviewed,
-   and logs it); `BUILT`, `DEFERRED` and `REJECTED` are taken as given. For every
+   and logs it) or `BUILT` (only `decision accept <id> --built` does, once its task is closed; an imported one,
+   with `imported_from`, is exempt); `BUILT`, `DEFERRED` and `REJECTED` are taken as given on the owner's own
+   decision, `DEFERRED` and `REJECTED` on an agent's call too. For every
    kind, whatever `[guards] off` names, stop if the text holds a `## Amendments` line: the text
    below it would fall outside `body_sha` and read as a later amendment (a later note goes in with
    § context-engine record amend, once the record exists). Stop too, unless `[guards] off` names
@@ -2346,6 +2359,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 - the new `decision_status` is `SUPERSEDED`: use `decision supersede <id> <new>`;
 - the new `decision_status` is `ACCEPTED`: use `decision accept <id>`, which checks the decision
   is PROVISIONAL and logs the review;
+- the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
+  `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
   passed, as in § context-engine task set (G-D4; off with it): unsetting it is taken;
 - the decision is already SUPERSEDED and the change touches `decision_status`: a superseded
@@ -2378,7 +2393,20 @@ read its amendments (`decision show <id> --section Amendments`) and accept it by
 live story, a charter goal, or an owner's own decision that stands, as § context-engine ask decide reads
 its sources. An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
 record new, or § context-engine ask answer), then accepted `--covered-by` that decision. `--gap` says no
-record covers the calls, for calls cheap to undo. Spell out the ranges, then refuse, and write nothing, when:
+record covers the calls, for calls cheap to undo.
+
+`--built` marks the calls `BUILT` instead of `ACCEPTED`: the one path to BUILT for an agent's call. Give it
+ids (never `--owners`), once each call's task is closed and the work verified. It takes a call that is
+PROVISIONAL (reviewed and built in one write) or ACCEPTED (reviewed earlier, the usual case:
+accept before `task close`, mark BUILT after it). The same checks as a plain accept apply to a caller that is
+not the owner: `--covered-by` or `--gap` for a call whose basis was never checked (PROVISIONAL, or ACCEPTED with
+no `accepted_by`), none for an ACCEPTED call that has `accepted_by`; the open-question refusal applies to every
+call; an existing `covered_by` is never overwritten (a different `--covered-by`/`--gap` is refused). `accepted_by`
+is the reviewer: your actor on a PROVISIONAL call, the existing value kept on an ACCEPTED one, and for an ACCEPTED
+call with none the actor of the latest `accept` line naming it. The line's own actor is who marked it BUILT.
+**Not checked:** that the task's work was verified (your word, as *reviewed* is), and that the task was
+not closed as dropped (indistinguishable from one finished): you answer for both. Spell out the ranges, then
+refuse, and write nothing, when:
 - no id is given and no `--owners`;
 - the decision kind's `decision_status` enum in `context.toml` has no `ACCEPTED`: add it, as the
   kit's `context.toml.template` has it;
@@ -2392,17 +2420,25 @@ record covers the calls, for calls cheap to undo. Spell out the ranges, then ref
   which; it waits for the owner's answer;
 - a decision named is not PROVISIONAL: say which, with its status (a SUPERSEDED one is history,
   with the decision that replaced it; a BUILT one a task carried out; an ACCEPTED one already
-  reviewed);
+  reviewed). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
+- `--built` and `--owners` are both given, or a decision named is the owner's own (it moves to BUILT on
+  the owner's words: `record amend`, then `decision set`);
+- `--built`, and a decision lists no task in `tasks`, lists one that is no task or is not `state: closed`, or
+  lists one whose latest `close` op line is `mechanical` (housekeeping's close checked a commit's trailer, not
+  the work): say which;
+- `--built`, and a decision has a `covered_by` different from the `--covered-by` or `--gap` given;
+- `--built`, and an ACCEPTED decision has no `accepted_by` and no `accept` op line names it (G-W4 is already
+  red on it: set it back to PROVISIONAL with `decision set`, then run `decision accept <id> --built`);
 - `--owners` alone finds no owner's decision still PROVISIONAL, or only ones held back for their
   amendments (the refusal names every one, with the remedy above).
 
 Check every decision first, and skip (list, never count only) each owner's decision the sweep adds
 whose amendments are as described; then, on each, replace `decision_status: PROVISIONAL` with
-`decision_status: ACCEPTED` in place, set `accepted_by: <your actor>` (replacing one already there,
-else as a new key, last), and, when given, `covered_by: <the record's id>` or `covered_by: gap`. The
+`decision_status: ACCEPTED` in place (`BUILT` under `--built`, also from ACCEPTED), set `accepted_by: <your actor>` (replacing one already there,
+else as a new key, last; under `--built` the reviewer as above, and an existing one is kept), and, when given, `covered_by: <the record's id>` or `covered_by: gap` (an existing one is kept). The
 body and `body_sha` do not change. Log ONE `accept` line for all of them, not one per decision: `id`
 the ids folded into ranges, `path` the first file, `ids` and `paths` every id and file in order,
-`fields` `["decision_status", "accepted_by"]`, then `"covered_by"` when it was written. It is not a
+`fields` `["decision_status", "accepted_by"]` (under `--built` always both), then `"covered_by"` when it was written. It is not a
 milestone: the line rides along to the next commit, which carries every file in `paths`.
 
 **Why:** PROVISIONAL means one thing, an agent's call awaiting review: an owner's own word is born
@@ -2414,6 +2450,9 @@ refuses `ACCEPTED`, `accepted_by` and `covered_by` so that every acceptance is i
 `accepted_by` keeps an agent's acceptance from reading as the owner's agreement; `covered_by` says
 what it rests on; a call whose question is still open waits for the owner's answer. Whether the calls
 were really reviewed is the caller's word: the line and `accepted_by` record who said so.
+`--built` keeps BUILT from being set by hand on an agent's call: `decision set` and `record new` refuse it, and
+lint (G-W4) fails a BUILT agent's call with no `accepted_by` (decided on or after the engine's cutover date,
+and not imported), so a BUILT call always names who reviewed it before its task carried it out.
 
 ### context-engine decision link
 
