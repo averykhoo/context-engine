@@ -137,6 +137,8 @@ def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") 
         known = ", ".join(f"`{a}` ({n} op line{'s' if n != 1 else ''})" for a, n in other[:3])
         out += (f"\nwarning: the op log already signs this agent as {known}, not `{c.actor}`; unless this is another model, "
                 f"set CE_ACTOR={other[0][0]} (or pass --actor) for this session's writes")
+    if warn := getattr(e, "publish_warning", ""):  # CE-28: the question index is best effort
+        out += f"\n{warn}"
     return 0, out
 
 

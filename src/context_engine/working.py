@@ -34,6 +34,7 @@ from . import okf
 from . import review as R
 from . import bootstrap as K  # the kit: its block markers, kit block and contract (G-D0)
 from . import commit as C
+from . import xrepo
 from . import gate as GATE
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config
@@ -282,6 +283,7 @@ class Engine:
         self.store = Store(root, config)
         self.root = self.store.root
         self.w = self.store.config.working
+        self.publish_warning = ""  # what the last `session_start` could not write of the question index (xrepo.py, CE-28)
         self.today = today or dt.date.today
         self.now = now or (lambda: dt.datetime.now(dt.timezone.utc))  # an aware instant: what `stale_after` is compared with (G-D4, §9.3)
 
@@ -375,6 +377,7 @@ class Engine:
             path.parent.mkdir(parents=True, exist_ok=True)
             self.store.write_text(path, led.render())
             self.store.log("session.start", key, path, key, actor, ["kind"])
+        self.publish_warning = xrepo.publish(self, key)  # CE-28: best effort, outside the lock and the repo
         return key
 
     def _followable(self, led: L.Ledger, key: str, verb: str = "follow") -> None:
@@ -607,6 +610,8 @@ class Engine:
         out += f"; the owner's named tasks still open: {_one(still)} (the rows say how each ended; the digest should too)" if still else ""
         if left := self._now_refill():  # the board as the close leaves it, after housekeeping (CE-191, DEC-162)
             out += f"; WARNING: {left}; say so in the owner digest"
+        if warn := xrepo.publish(self, key):  # CE-28, FRAMEWORK §5.6: a question raised this session stops reading overdue to other repos
+            out += f"\n{warn}"
         return out + (f"\n{done}" if done else "")
 
     def _pushed_receipt(self, value: str) -> str:
@@ -4192,6 +4197,9 @@ class Engine:
         raise_ = [f"- {i}: {qs[i].doc.get('title')} (last asked {qs[i].doc.get('last_asked') or 'never'}{', overdue' if i in overdue else ''})" for i in dict.fromkeys(pending + overdue)]
         asks = f"the {self.store.config.kind(self.w.question).prefix}- items in `context-engine task list`" if self.w.question else "`context-engine task list`"
         sections.append(Part("Raise in chat now, one line each", "\n".join(raise_) or "none", asks, rank=0))
+
+        if line := xrepo.overdue_line(self):  # CE-28, FRAMEWORK §5.6
+            sections.append(Part("Other repos' overdue questions: one line to the owner", line, f"`{self.w.question_index}`", rank=2))
 
         now = [r for r in self._open_board() if r.doc.get("pri") == "NOW"]
         if now:

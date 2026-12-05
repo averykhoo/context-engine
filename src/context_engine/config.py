@@ -7,6 +7,7 @@ The engine ships no record kinds of its own: a repo that has not declared a kind
 from __future__ import annotations
 
 import json
+import os
 import re
 import tomllib
 from dataclasses import dataclass, field, replace
@@ -33,6 +34,7 @@ PREFIX_FORM = re.compile(r"[A-Z]+")
 LINT_IDS = (
     "schema", "G-D0", "G-D1", "G-D2", "G-D3", "G-D4", "G-D5", "G-D6", "G-D7", "G-D8", "G-D9", "G-D10", "G-D11", "G-D12", "G-D13", "G-D14", "G-R1",
     "G-I1", "G-I2", "G-I3", "G-I4", "G-T1", "G-T2", "G-T3", "G-T6",
+    "G-V5",
     "G-W1", "G-W2", "G-W3", "G-W4", "G-W5", "G-W6", "G-W7", "G-W9", "G-W11", "G-W12", "G-W13",
 )
 
@@ -85,6 +87,7 @@ class Working:
     review_triggers: tuple[str, ...] = ()  # the values a board item's `review:` may take (§5.2)
     criteria: str = ""  # the criteria file, one `| AC-n | ... |` table row per criterion; `decision link` checks criterion ids against it
     archive: str = ""  # the archive directory `doc archive` moves a doc into when given none (FRAMEWORK §7.3, CE-27); its README.md is the redirect table
+    question_index: str = ""  # the cross-repo owner-question index, an absolute path or one starting `~` (FRAMEWORK §5.6, CE-28); '' is off: nothing is written or read outside the repo
     gate_receipt: str = GATE_RECEIPT  # a regex the close's `guards:` receipt must match: a gate pass count, or a statement that the gate was not run (CE-123); on by default (DEC-162), '' is off (DEC-223, supersedes DEC-107)
 
 
@@ -143,7 +146,7 @@ class Guards:
     charter: str = ""  # G-I1: the charter, whose table rows led by a goal id (`GOAL-n`, or `G-n`) are the goals a story's `goals` may name; unset is off
     stories: str = ""  # G-I1, G-I2, G-T1, G-T6: the record kind holding the stories; unset turns all four off
     task_goals: str = ""  # G-I1: the board kind whose open items must name the charter goals they serve in `goals` (CE-99, DEC-64); unset is off
-    tests: tuple[str, ...] = ()  # G-T2: files and directories whose claims trace tests and drivers to criteria; empty is off
+    tests: tuple[str, ...] = ()  # G-T2: files and directories whose claims trace tests and drivers to criteria; empty is off. G-V5 reads it too: a required gate scope must keep these
     claim: str = CLAIM  # G-T2: a regex whose one group is the criterion id a test or driver claims
     liveness: tuple[str, ...] = ()  # G-D4: files and directories whose docs declare their liveness near the top; empty is off
     history: tuple[str, ...] = ()  # G-D4: directories of provenance, whose docs must be FROZEN, or ACTIVE-PLAN while their item is open
@@ -287,6 +290,9 @@ def from_dict(raw: dict) -> Config:
             re.compile(w["gate_receipt"])
         except re.error as err:
             raise Refusal(f"[working] `gate_receipt` is not a regular expression ({err})", "fix the pattern: a close's `guards:` receipt must match it (the kit's names a pass count or `not run`)") from None
+    qi = w.get("question_index", "")
+    if qi and not (os.path.isabs(os.path.expanduser(qi)) and (os.path.isabs(qi) or qi.startswith("~"))):
+        raise Refusal(f"[working] `question_index` is {qi!r}, a path inside the repo, where it would be committed", "give an absolute path or one starting `~`, e.g. `~/.claude/owner-questions.md`, or '' to turn the index off (FRAMEWORK §5.6)")
     caps = w.get("caps", {})
     tiers = sorted({p for n in w.get("board", ()) for p in kinds[n].enums.get("pri", ())})
     if tiers:  # a cap names a board tier, so a typo (`NEXTT`) fails rather than leaving a tier uncapped

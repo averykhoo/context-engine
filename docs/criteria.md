@@ -332,3 +332,11 @@ back through the digest (FRAMEWORK §3.3).
 | AC-221 | When a push is asked for, the clean close runs before it and the push carries the close commit; the close records no push, the push is read from git and attributed to the close commit's Session trailer | US-25 | planned |
 | AC-222 | Orient lists a CI verdict owed for the last pushed sha until a session close records it with a --ci receipt naming that sha | US-25 | planned |
 | AC-223 | An engine-written record line after a green gate does not leave a push waiting on a re-run the agent must start: the check runs without the agent asking | US-25 | planned |
+
+## Cross-repo owner-question index (CE-28)
+
+| id | criterion | from | status |
+|---|---|---|---|
+| AC-236 | With [working] question_index set, session start and session close write this repo's shard of open owner questions (last_asked, overdue) and re-render the index from every shard; a write failure never refuses the op and its reply warns; with it unset nothing outside the repo is written or read (FRAMEWORK §5.6, CE-28) | US-9 | tested |
+| AC-237 | The config refuses a [working] question_index that is not an absolute path or one starting with ~, since a path inside the repo would be committed (FRAMEWORK §5.6, CE-28) | US-9 | tested |
+| AC-238 | Orient shows one line naming other repos' overdue owner questions (the days rule re-applied at read time), never this repo's own, skipping vanished and malformed shards, cut at a bound with a pointer to the index, and no part when none is overdue (FRAMEWORK §5.6, CE-28) | US-9 | tested |

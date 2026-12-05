@@ -211,6 +211,20 @@ different case or one extra BOM gives a hash that never matches the engine's.*
 4. Leave it uncommitted: a session start is not a milestone, so it stays uncommitted and goes
    into the next commit, yours or another session's (§ What every write does, **Commit the
    write**).
+5. Only when `[working] question_index` is set (an absolute path or one starting `~`; unset, skip
+   this step and write nothing outside the repo): publish this repo's open owner questions to the
+   cross-repo index (FRAMEWORK §5.6), best effort. Write `<index stem>.d/<folder>-<first 8 hex of
+   the sha256 of the resolved root, as a `/` path>.json` beside the index, through a temp file in the
+   same directory and a rename: `{"repo": <folder name>, "root": <root>, "generated": <time>,
+   "session": <key>, "engine": <version>, "overdue_days": <`ask_overdue_days`>, "questions":
+   [{"id", "title", "pri", "last_asked", "overdue"}]}`, one entry per open question (§ context-engine
+   session close step 3 says when one is overdue). Then rewrite the index file the same way: a header
+   saying it is generated, disposable and for agents, that each repo's board is the source of truth,
+   then per repo, sorted by name, one `## <repo> (<root>; as of session <key>)` heading and one line
+   `- <id> (<pri>): <title>; last asked <key or never>[; overdue]` per question (`none open` for
+   none), from every shard in the directory whose root still exists and which parses. If any write
+   fails, skip it and carry on: it refuses nothing, takes no lock and logs nothing. The engine
+   adds `warning: question index not written (<reason>)` to its reply.
 
 `HANDOFF.md` may be missing, or have no `## Banner (<key>)` heading yet (before the first clean
 close): then no banner key counts in step 2, and nothing refuses (`orient` says `no banner`,
@@ -231,7 +245,11 @@ never reopened: a follow-up links back to it with `follows`, and reads what it l
 digest and still-owed lines, which orient shows) before starting. A continuation links back with
 `continues`, so a design conversation is a thread of short sessions, each closed eagerly, rather
 than one session left open that looks live after it dies (G-W11); follow the `continues:` links
-back to read the thread.
+back to read the thread. The index (step 5) is a snapshot each repo publishes of its own board, and
+every reader reads snapshots only, never another repo's board or config (which may be another
+engine version's); one file per repo means two sessions in different repos never overwrite each
+other's section, and the write is best effort and off by default because it lands outside the
+repo, which is the owner's to allow (FRAMEWORK §5.6).
 
 ### context-engine session close
 
@@ -325,6 +343,9 @@ The engine makes them one commit; by hand, commit them together at the end.
    the same at the end of its reply's first line, after `WARNING:`, whoever emptied NOW; it says
    nothing when NOW is at or over its cap, when nothing but held (HOLD) items is open, or when
    `[guards] off` names G-W5.
+8. Only when `[working] question_index` is set: publish the index again, as § context-engine
+   session start step 5 does, so a question raised this session stops reading as overdue to the
+   other repos. A failure here never undoes or refuses the close; the reply adds the same warning.
 
 **Why:** the close is what the next session trusts. The receipts prove the gate ran and say
 what was read. The asked check stops owner questions going unraised for days (G-W6, G-W8). The 7-line cap keeps the digest something the owner will actually read (FRAMEWORK §5.6).
@@ -516,6 +537,17 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    - the `Upstream` part (described below);
 5. owner questions to raise now, headed `Raise in chat now, one line each`: open at NOW or NEXT,
    or overdue (see session close step 3); say `none` when there are none;
+   then, only when `[working] question_index` is set and another repo's shard in the index's
+   `.d` directory holds an overdue question (its bytes come with parts 6 and 7's), headed `Other repos'
+   overdue questions: one line to the owner`, with one line and no question text: `also N overdue
+   questions in other repos: <repo> <id>, <id>; <repo> <id>` (`question` when N is 1), cut after 8
+   ids with `(+k more: <index path>)`, and `; k shards unreadable` when any shard did not parse or lacked
+   its keys. Read each `*.json` there by hand; leave out this repo's own shard (its `root` is this
+   root) and a shard whose `root` no longer exists. A question counts as overdue when its `overdue`
+   is true, its `last_asked` is empty, or its `last_asked` day is at least the shard's `overdue_days`
+   before today (a shard ages between its repo's sessions, so the days rule is applied again here).
+   Tell the owner that line in chat (procedures.md § Session start, step 3). It names counts and ids
+   only: those questions are answered in their own repos.
 6. the NOW item's brief, `## Traps` and `## Read first`, headed `Top item: <id> <title>` (with no
    NOW item, headed `Top item` with the body `no NOW item`, and `: rerank due (above)` after it
    when a re-rank is due);

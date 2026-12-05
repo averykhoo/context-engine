@@ -9,7 +9,7 @@ deps: [CE-15]
 source: session 2026-10-12b
 created: 2026-10-12
 moved: 2026-11-20d
-updated: 2026-11-20d
+updated: 2026-12-05c
 goals: [G-6, G-1]
 ---
 
@@ -19,3 +19,4 @@ Filed by CE-16 from the coverage map (docs/evidence/framework-coverage-2026-10-1
 
 - 2026-11-06c (claude-code/claude-opus-5-5): Moved SOMEDAY->LATER (DEC-162): three repos run the framework and the owner's question queue is invisible across them; the CE-15 dep stays.
 - 2026-11-20d (claude-code/claude-opus-5-5): rerank: the cross-repo question index is all that is unbuilt of §5.6 (milestone exit criterion 1, G-7)
+- 2026-12-05c (claude-code/claude-sonnet-5-5): escalated: planner->fable: five open calls ruled (one line to owner bounded, publish at start and close, close with key off, shards plus index, no new op)

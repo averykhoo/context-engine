@@ -1177,12 +1177,22 @@ behalf. Each session's chat close-out includes a digest of **at most 7 lines**:
 is tracked. Anyone using plain git sees what each agent session did and decided, without access
 to the chat.
 
-**Cross-repo question index, for agents, not for the human:**
-- at session start, a generated file outside the repos, e.g. `~/.claude/owner-questions.md`
-  (T3, generated and disposable), lists every open question across all repos, with
-  `last_asked`;
-- any session may add **one line** to its start-of-session reminder: "also N overdue questions in
-  other repos: …";
+**Cross-repo question index, for agents, not for the human** (built; **off until a repo
+sets `[working] question_index`**, since it writes outside the repo, which is the owner's call):
+- `question_index` is an absolute path or one starting `~` (a path inside the repo is refused: it
+  would be committed), e.g. `~/.claude/owner-questions.md`; empty, the default, writes and reads
+  nothing outside the repo;
+- at session start and again at close (so a question raised this session stops reading overdue to
+  the others), each repo writes a **shard**, a JSON snapshot of its own open questions with
+  `last_asked` and whether each is overdue, to the `.d` directory beside the index, and re-renders
+  the index, a generated, disposable markdown file, from every shard whose repo still exists. A
+  repo never reads another's board or config, only its snapshot, and one file per repo means two
+  sessions never overwrite each other. The write is best effort: it takes no lock, logs nothing,
+  commits nothing, and a failure only adds a warning to the op's reply;
+- orient adds **one line** to the start-of-session reminder, only when another repo has an overdue
+  question: "also N overdue questions in other repos: …", repo names and ids and no question
+  text, which the session says to the owner (procedures § Session start step 3). The days rule
+  is applied again at read time, since a shard ages between its repo's sessions;
 - the source of truth stays each repo's own board.
 
 **Deferred: an answer-in-place question file** for the owner: the engine generates a file of
