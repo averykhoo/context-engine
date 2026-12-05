@@ -90,6 +90,44 @@ def owners_own(data: Any) -> bool:
     return bool(OWNERS_OWN_RE.fullmatch(str(data.get("actor") or "").strip())) and data.get("ruled_by") is None
 
 
+ENTRY_LEAD_RE = re.compile(r"^- \*\*(\S+) \(([^\n]*?)\):\*\* ")  # an amendment entry's lead, as store.py::amended writes it
+OP_OWNED_LEADS = ("corrected:", "waived:", "imported heading note:")  # entries an op writes (okf.py::CORRECTED_RE, WAIVED_RE; working.py decision_import)
+
+
+def hand_amendments(body: str) -> list[str]:
+    """The hand-written amendments in a decision body (CE-251), oldest first, one label each:
+    `<session> (<actor>)`, or `unattributed text` for text under `## Amendments` that is not in
+    the engine's entry form (one label for each run of such lines). Not counted: an entry an op
+    writes (`corrected:`, `waived:`, `imported heading note:`) and an entry whose header actor is
+    the owner's own (``OWNERS_OWN_RE``, a full match). An entry's actor is whoever recorded it,
+    not whoever spoke, so the engine cannot tell an agent's call from owner words recorded there."""
+    norm = body.replace("\r\n", "\n")
+    m = AMENDMENTS_HEADING.search(norm)
+    if not m:
+        return []
+    out: list[str] = []
+    in_entry = in_free = False
+    for line in norm[m.end() :].split("\n"):
+        lead = ENTRY_LEAD_RE.match(line)
+        if lead:
+            in_entry, in_free = True, False
+            if not line[lead.end() :].startswith(OP_OWNED_LEADS) and not OWNERS_OWN_RE.fullmatch(lead.group(2).strip()):
+                out.append(f"{lead.group(1)} ({lead.group(2)})")
+        elif not line.strip():
+            in_free = False
+        elif line[0] in " \t" and in_entry:
+            continue  # a continuation line of the entry above
+        elif not in_free:
+            in_entry, in_free = False, True
+            out.append("unattributed text")
+    return out
+
+
+def amendment_actors(labels: list[str]) -> list[str]:
+    """The distinct actors in ``hand_amendments`` labels, in order (`unattributed text` stands for itself)."""
+    return list(dict.fromkeys(x.split(" (", 1)[1][:-1] if x.endswith(")") and " (" in x else x for x in labels))
+
+
 def expand_ids(tokens: list[str]) -> list[str]:
     """Ids as given, each range (`DEC-86..90`, or `DEC-86..DEC-90`) spelled out in order, every id
     once. A range must run upward within one prefix and hold at most 500 ids; a token that is not

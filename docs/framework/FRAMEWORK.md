@@ -1525,7 +1525,11 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
 - `decision.accept(ids, owners, covered_by, gap)` marks PROVISIONAL decisions reviewed, ACCEPTED, all in
   one write logged as ONE op line (`ids` and `paths` list every record): ids, aliases and ranges
   (`D-86..90`) in one call, and with `owners` every owner's own decision still PROVISIONAL (recorded
-  before owner decisions were born ACCEPTED). It writes `accepted_by:`, the caller's actor, on each, so
+  before owner decisions were born ACCEPTED), except one whose `## Amendments` hold hand-written text (not
+  `corrected:`, `waived:` or an imported heading note), which it lists for review by id: an amendment's
+  actor is whoever recorded it, so the engine cannot tell an agent's call from owner words recorded there,
+  and an owner decision's ACCEPTED covers its own words, not agent text under `## Amendments`
+  (`decision.show` marks such a decision). It writes `accepted_by:`, the caller's actor, on each, so
   an acceptance names who made it and a reviewer's never reads as the owner's agreement, and
   `covered_by:`, the owner record it rests on, or `gap`. A caller that is not the owner (its actor is
   not `human:<id>`) accepting an agent's call gives `covered_by` (a live story, a charter goal, or an
@@ -1580,7 +1584,8 @@ ACCEPTED only through `decision.accept`, once reviewed; `record.new` refuses it 
 logged `accept` line naming it. **BUILT** is for a decision a task carried out. A repo whose
 `context.toml` enum lacks ACCEPTED (from before it) records the owner's decisions PROVISIONAL, as
 before, and G-D0 names the missing value; once it is added, `decision.accept(owners=True)`
-applies the born-ACCEPTED rule to those recorded before, in one line.
+applies the born-ACCEPTED rule to those recorded before, in one line, and lists, leaving them
+PROVISIONAL, those whose amendments hold hand-written text, to be accepted by id once read.
 
 **Reviewing an agent's calls.** The arbiter (§6.6) reviews most agent calls, and the owner is asked
 only when it is unsure or context is missing. At each task's close (§6.3 item 4a), the task's calls still
@@ -2838,8 +2843,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   for one command is split into **parts** (`[gate.parts]`), each its own command keyed on the
   scope it reads, in place of the readers, and the guard checks each part's tests against that
   part's own scope; each part's run records every scope's id. Parts are separate commands, so separate
-  processes may run them at once, but the run ledger's append is not locked until G-V3, so
-  concurrent runs are not safe yet. A scope is covered when every part
+  processes may run them at once, but one `gate run` holds the working tree's gate lock (G-V3), so a second run
+  there is refused while it goes. A scope is covered when every part
   passed on its files; a part is stale when it has not passed on its own
   scope's files or on the required scope's. Re-running only the stale parts (`gate run --stale`)
   means a close's record writes re-run only the parts that read records; `gate status` reports
@@ -2853,6 +2858,12 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   what a guard's extractor finds keep declared headroom (P7); one dated baseline per suite. The
   raw-total floors come when a suite is large (§11.2).
 - **G-V3:** a lock on gate runs and background-agent runs for the same tree.
+  One `gate run` at a time per working tree: it holds an OS lock in the run ledger's directory for
+  the whole run, every part under the one hold; a second run there is refused at once, naming the
+  holder, and never waits (a run lasts minutes); a holder that dies frees the lock. Whether rule 5's
+  lock key is the tree hash or the working tree is the owner's open question. A background agent
+  writes only through the engine's locked operations, and housekeeping (`hk run`) runs every step
+  under one hold of the engine lock.
 - **G-V4:** exit-code hygiene: no piping through `tail`/`tee`, one phase per command, logs from
   `mktemp`.
 - **G-V5 (tests are code):** the scope `[gate] require` names keeps every file under

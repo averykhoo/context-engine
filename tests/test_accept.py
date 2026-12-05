@@ -406,3 +406,85 @@ def test_decision_set_refuses_accepted_by_and_covered_by(eng):
             eng.decision_set(rid, {key: "DEC-1"}, **W)
         assert "decision accept" in r.value.remedy
     assert eng.store.get(rid).doc.get("accepted_by") is None
+
+
+# -- CE-251: --owners holds back an owner's decision whose amendments hold hand-written text ---------------
+
+
+def _upgraded(tmp_path):
+    return engine(tmp_path, [s for s in STATUSES if s != "ACCEPTED"])  # before the upgrade
+
+
+def test_owners_holds_back_an_owners_decision_with_a_hand_amendment_and_lists_it(tmp_path):
+    old = _upgraded(tmp_path)
+    a, b, c, d = (new(old, status="PROVISIONAL", title=t) for t in "ABCD")
+    old.amend(b, "Agent decision: also do the other thing.", **W)
+    old.correct(c, "The owner said", "sic: the owner", **W)
+    old.amend(d, "imported heading note: SUPERSEDED by D-9", **W)
+    e = engine(tmp_path)
+    before = len(lines(e))
+    said = e.decision_accept([], owners=True, **W)
+    assert said == f"accepted 3: {a}, {c}..{d[-1]} (one `accept` op line); held 1 with amendments to review: {b} (1 by {ACTOR}); accept each by id once read"
+    assert [status(e, i) for i in (a, b, c, d)] == ["ACCEPTED", "PROVISIONAL", "ACCEPTED", "ACCEPTED"]
+    assert len(lines(e)) == before + 1 and b not in lines(e)[-1]["ids"]
+    assert e.decision_accept([b], **W) == f"accepted 1: {b} (one `accept` op line)"  # by id, the caller's word that it was read
+    assert status(e, b) == "ACCEPTED"
+
+
+def test_owners_refuses_when_every_candidate_is_held_naming_them(tmp_path):
+    old = _upgraded(tmp_path)
+    ids = [new(old, status="PROVISIONAL", title=t) for t in "AB"]
+    old.amend(ids[0], "one call", **W)
+    old.amend(ids[1], "another", **W)
+    old.amend(ids[1], "and a third", **W)
+    e = engine(tmp_path)
+    keep = snapshot(e)
+    with pytest.raises(Refusal) as r:
+        e.decision_accept([], owners=True, **W)
+    assert f"held 2 with amendments to review: {ids[0]} (1 by {ACTOR}), {ids[1]} (2 by {ACTOR})" in str(r.value)  # every id named, never a count alone
+    assert "decision show <id> --section Amendments" in r.value.remedy
+    assert snapshot(e) == keep  # nothing written
+    assert [status(e, i) for i in ids] == ["PROVISIONAL"] * 2
+
+
+def test_hand_amendments_reads_entries_and_skips_op_owned_ones():
+    body = (
+        "Words.\n\n## Amendments\n\n"
+        '- **2026-11-01a (claude-code/x):** corrected: at 3 (+5) inserted "[sic]" after "Wor"\n\n'
+        '- **2026-11-01b (claude-code/x):** waived: G-D3 x1 (+4) "text" because: a formula\n\n'
+        "- **2026-11-01c (claude-code/x):** imported heading note: SUPERSEDED by D-9\n\n"
+        "- **2026-11-02a (claude-code/opus):** Agent decision under D-4.\n  A second line, indented.\n\n"
+        "- **2026-11-02b (human:avery):** Owner: do it.\n\n"
+        "- **2026-11-02c (Owner):** the same.\n\n"
+        "Loose text, not in entry form.\nA second loose line.\n\n"
+        "- **2026-11-03a (claude-code/sonnet):** another call\n"
+    )
+    assert D.hand_amendments(body) == ["2026-11-02a (claude-code/opus)", "unattributed text", "2026-11-03a (claude-code/sonnet)"]
+    assert D.amendment_actors(D.hand_amendments(body)) == ["claude-code/opus", "unattributed text", "claude-code/sonnet"]
+    assert D.hand_amendments("Words.\n") == [] and D.hand_amendments("Words.\n\n## Amendments\n") == []
+    assert D.hand_amendments(body.replace("\n", "\r\n")) == D.hand_amendments(body)
+
+
+def test_decision_show_marks_hand_amendments_on_an_owners_decision(eng):
+    a, b, call = new(eng, title="A"), new(eng, title="B"), new(eng, actor=ACTOR, title="Call")
+    eng.amend(b, "an agent's note", **W)
+    eng.amend(call, "an agent's note", **W)
+    assert "amendments:" not in eng.decision_show(a)
+    assert f"amendments: 1 by {ACTOR} (not covered by an owner's acceptance)\n" in eng.decision_show(b)
+    assert "amendments:" not in eng.decision_show(call)  # an agent's call is its own to review
+
+
+def test_the_cli_and_the_tool_name_every_held_decision(tmp_path, capsys):
+    old = _upgraded(tmp_path)
+    clean = new(old, status="PROVISIONAL", title="Clean")
+    ids = [new(old, status="PROVISIONAL", title=f"T{n}") for n in range(1, 9)]
+    for i in ids:
+        old.amend(i, "a call", **W)
+    e = engine(tmp_path)
+    base = ["--root", str(e.root), "--session", S, "--actor", ACTOR]
+    code, out = engine_ops.OPS["decision_accept"].call(Engine(e.root), engine_ops.Caller(S, ACTOR), owners=True)
+    assert code == 0 and out.startswith(f"accepted 1: {clean} ")
+    assert all(f"{i} (1 by {ACTOR})" in out for i in ids), out  # all eight named, not a count or a truncated list
+    assert main([*base, "decision", "accept", "--owners"]) == 2  # nothing left but held ones: refused, naming each
+    err = capsys.readouterr()
+    assert all(f"{i} (1 by {ACTOR})" in err.out + err.err for i in ids)

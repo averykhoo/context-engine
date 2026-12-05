@@ -890,6 +890,12 @@ first bullet's check that every record parses.
   mapping for a list key is fine). A list-valued `superseded_by` (a record, or `types` saying `list`)
   is not red until framework 0.7: orient names it. *Why: a key OKF defines, written in another shape,
   is misread by every other OKF consumer.*
+- **G-V5**: where `[gate] require` names a scope and `[guards] tests` names roots, list the repo's files
+  (`git ls-files --cached --others --exclude-standard`) under those roots: each must match the required
+  scope (its `include` and not its `exclude`). One it leaves out is red, naming the scope and the file. Off
+  while `require` or `tests` is empty, and outside a git work tree. *Why: a test is code, so a commit adding
+  or changing one must need a green gate run; a scope that excludes tests would let it through. A test that
+  reads prose or records goes in the scope's `readers`, never out of the scope.*
 - **G-D7**: in each file `[guards] signals` lists, outside fenced code: at most `warn_max` ⚠, at
   most `bold_caps_max` bold spans with a run of four capitals and no lower case (`**NEVER**`),
   and none of `retired_glyphs`. *Why: a signal stands out only while it is rare.*
@@ -2332,7 +2338,11 @@ arbiter's verdict under FRAMEWORK §6.5's review list.
 comma- or space-separated, in any number. `--owners` adds every decision still PROVISIONAL that is
 the owner's own (`actor` is `owner` or `human:<id>`, in any case, and no `ruled_by`): the born-ACCEPTED
 rule of § context-engine record new applied to decisions recorded before it, once, after the
-upgrade that added `ACCEPTED`. `--covered-by <id>` names the owner record the acceptance rests on: a
+upgrade that added `ACCEPTED`, except one whose `## Amendments` hold hand-written text (an entry
+other than `corrected:`, `waived:` or `imported heading note:`, or text not in entry form): an
+amendment's actor is whoever recorded it, so the engine cannot tell an agent's call from owner words
+there. Such a decision stays PROVISIONAL and the reply lists it (id, how many amendments, by whom);
+read its amendments (`decision show <id> --section Amendments`) and accept it by id. `--covered-by <id>` names the owner record the acceptance rests on: a
 live story, a charter goal, or an owner's own decision that stands, as § context-engine ask decide reads
 its sources. An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
 record new, or § context-engine ask answer), then accepted `--covered-by` that decision. `--gap` says no
@@ -2351,9 +2361,11 @@ record covers the calls, for calls cheap to undo. Spell out the ranges, then ref
 - a decision named is not PROVISIONAL: say which, with its status (a SUPERSEDED one is history,
   with the decision that replaced it; a BUILT one a task carried out; an ACCEPTED one already
   reviewed);
-- `--owners` alone finds no owner's decision still PROVISIONAL.
+- `--owners` alone finds no owner's decision still PROVISIONAL, or only ones held back for their
+  amendments (the refusal names every one, with the remedy above).
 
-Check every decision first; then, on each, replace `decision_status: PROVISIONAL` with
+Check every decision first, and skip (list, never count only) each owner's decision the sweep adds
+whose amendments are as described; then, on each, replace `decision_status: PROVISIONAL` with
 `decision_status: ACCEPTED` in place, set `accepted_by: <your actor>` (replacing one already there,
 else as a new key, last), and, when given, `covered_by: <the record's id>` or `covered_by: gap`. The
 body and `body_sha` do not change. Log ONE `accept` line for all of them, not one per decision: `id`
@@ -2425,7 +2437,9 @@ title, description or body, case-insensitive). One line each by id:
 ### context-engine decision show
 
 A read. Print `<id> · <decision_status> · <title>`, then `actor`, `decided`, `session` and
-every non-empty link field and `tags`, one per line, then the body, or only the
+every non-empty link field and `tags`, one per line, then, for an owner's decision whose
+`## Amendments` hold entries the engine did not write (a hand amendment by an agent), the line
+`amendments: N by <actors> (not covered by an owner's acceptance)`, then the body, or only the
 `## <section>` asked for (e.g. `Amendments`).
 
 **Why:** one decision's status and links come first, so a reader rarely needs the whole file.
@@ -2671,7 +2685,10 @@ again. Append one JSON line to `[gate] ledger` (default `.context/gate/runs.json
 every id moved during the run), `exit`, `part` (`all` or `readers`), `command`, `args` (the
 readers appended), `scopes` (id name -> id, only the ids that did not move), `moved` (the names
 of those that did, when any did), `log`, `head`, `session`, `actor`. The ledger must be
-gitignored and untracked (a fresh directory gets a `.gitignore` of `*`).
+gitignored and untracked (a fresh directory gets a `.gitignore` of `*`). Before starting, check no
+other gate run is going in this working tree (the engine holds an OS lock on `run.lock` in the
+ledger's directory; by hand, ask the other sessions and look for a running gate process); do not
+start a second one, and do not wait on it: run `gate status` when it ends.
 
 With `[gate.parts]` (`gate run [--part NAME]... [--stale]`): do the above once per part, in
 declared order, with the part's `command` (run with `CE_GATE_PART` set to the part's name, so
@@ -2685,7 +2702,9 @@ whole, so another session's write during a long run costs only the ids it touche
 so every row would be born stale. `--readers`: a change outside a scope cannot change what its
 other tests read, so only the tests that read it need to run again. A part records every id, so
 a part keyed on every file still counts toward the code scope; and a long gate wants every
-part's verdict from one pass. A gate run is out of the MCP's scope (FRAMEWORK §8.0.2).
+part's verdict from one pass. A gate run is out of the MCP's scope (FRAMEWORK §8.0.2). One run per working tree: two runs at
+once share the CPU and a concurrent run's file writes move the ids (INCONSISTENT rows); a git
+worktree is its own tree (G-V3).
 
 ### context-engine gate status
 

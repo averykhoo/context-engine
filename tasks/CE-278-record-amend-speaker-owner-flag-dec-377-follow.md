@@ -1,0 +1,27 @@
+---
+type: Task
+id: CE-278
+title: record amend --speaker owner flag (DEC-377 follow-up)
+brief: owner-spoken amendments covered by acceptance; DEC-377 follow-up to CE-251
+pri: LATER
+state: open
+deps: [CE-251]
+goals: [G-7]
+source: session 2026-12-05c
+created: 2026-12-05
+moved: 2026-12-05c
+updated: 2026-12-05c
+---
+
+Add `--speaker owner` to `record amend`, so an amendment that carries the owner's own words is entered with the owner as speaker and the engine counts it as covered by an owner's acceptance.
+
+DEC-377 (CE-251) says this flag is "filed as a follow-up"; this is that task. Until it exists, `decision accept --owners` holds back every owner decision whose `## Amendments` hold an entry the engine did not write (`decisions.py::hand_amendments`).
+
+## Traps
+- The owner's words are recorded verbatim by the coordinator only (contract, §6.2); the flag must not let an agent claim the owner as speaker unchecked.
+- A new guard needs a sabotage line.
+
+## Read first
+- DEC-377; `src/context_engine/decisions.py::hand_amendments`, `amendment_actors`, `OP_OWNED_LEADS`.
+
+## Log

@@ -397,8 +397,12 @@ commit messages and code comments keep the old ids.
    Add `ACCEPTED` to the decision kind's `decision_status` enum, after `BUILT`, as the new
    `context.toml.template` has it (framework 0.6: an owner's decision is born ACCEPTED; G-D0 names
    it while it is missing), then run `context-engine decision accept --owners` once: it marks
-   every owner's decision still PROVISIONAL ACCEPTED, in one op line; a refusal saying `no owner's
-   decision is PROVISIONAL` means none was left: a pass. An agent's calls stay PROVISIONAL until
+   every owner's decision still PROVISIONAL ACCEPTED, in one op line, and lists the ones it held
+   back because their amendments hold hand-written text (an amendment's actor is who recorded it,
+   so an agent's call there reads as owner words): read each one's amendments and `decision accept
+   <ids>` those whose amendments are owner words or reviewed calls, leave the rest PROVISIONAL and
+   raise them with the owner; a refusal saying `no owner's decision is PROVISIONAL` means none was
+   left: a pass. An agent's calls stay PROVISIONAL until
    the owner reviews them and `decision accept <ids>` takes them. G-D0 names the missing
    `ACCEPTED` only once the kit block is the new one, so a lint run before this step understates
    what it finds.
@@ -444,7 +448,9 @@ listed here. A lint failure not listed names its own remedy (step 3).
   close refuses otherwise, and G-D8's "a stacked banner" in the orientation note clears with it.
   Every machine on the repo needs this engine or later.
 - From `a54e7e4` (2026-11-07), `ACCEPTED` in the decision kind's enum, then `decision accept
-  --owners` once (step 2; its "none left" refusal is a pass; G-D0 shows the enum only after the kit
+  --owners` once (step 2; its "none left" refusal is a pass, but the refusal that every candidate is
+  held back for hand amendments ("no owner's decision without amendments is PROVISIONAL; held ...") is
+  not: raise the held ones to the owner; G-D0 shows the enum only after the kit
   block is replaced).
 - From `60c0434` (2026-11-07), framework 0.6: the new contract and kit block (step 2).
 - From `bd25ca2` (2026-11-08), G-I4 fails two current decisions with one title: `decision
@@ -466,9 +472,11 @@ listed here. A lint failure not listed names its own remedy (step 3).
 ## 5. The gate
 
 `<this repo's own test command> && context-engine lint`, from the repo root, before every
-commit that touches code, tests or records (the engine's own commits of its writes excepted;
+commit that touches code or tests (the engine's own commits of its writes excepted;
 your own `context-engine commit` does not run the gate, so run the gate before it),
-and before every push. Guards the engine does not
+and before every push. A commit of only records and prose needs `context-engine lint` and, where
+the scope names readers, the readers: not the test command. A slow part (a fuzz or
+property sweep) is keyed on a scope holding only the logic it exercises, so prose never stales it. Guards the engine does not
 run yet are checked by hand (FRAMEWORK §11.1).
 
 **The scoped gate.** `[gate] command` in `context.toml` is a list of words naming the repo's own

@@ -3178,7 +3178,12 @@ class Engine:
         """Mark PROVISIONAL decisions reviewed: each becomes ACCEPTED (`decision.accept`, CE-187,
         DEC-162). ``ids`` are ids, aliases or ranges (`DEC-86..90`); ``owners`` adds every
         PROVISIONAL decision that is the owner's own (``decisions.owners_own``): the born-ACCEPTED
-        rule applied to decisions recorded before it. All are checked before any is written, and
+        rule applied to decisions recorded before it, except one whose `## Amendments` hold
+        hand-written text (``decisions.hand_amendments``: not `corrected:`, `waived:` or an imported
+        heading note): an amendment's actor is whoever recorded it, so the engine cannot tell an
+        agent's call from owner words there. Such a decision stays PROVISIONAL and the reply names
+        each one (id, how many amendments, by whom); an id given by name is accepted as ever, the
+        caller's word that it was read (CE-251). All are checked before any is written, and
         the write logs ONE op line (`accept`, every id in ``ids`` and every file in ``paths``).
 
         It writes `accepted_by` (the caller's ``actor``) on each decision, so an acceptance names
@@ -3192,7 +3197,7 @@ class Engine:
         Refused, writing nothing: no id and no ``owners``; an id that names no decision; a
         decision that is not PROVISIONAL (named with its status: SUPERSEDED is history, BUILT a
         task carried out, ACCEPTED already reviewed); a decision kind whose enum lacks ACCEPTED;
-        ``owners`` alone finding nothing; both ``covered_by`` and ``gap``; a ``covered_by`` that
+        ``owners`` alone finding nothing, or finding only owner decisions held back (below); both ``covered_by`` and ``gap``; a ``covered_by`` that
         names no record or is not the owner's; a caller that is not the owner accepting an
         agent's call with neither; such a caller when the call's `refs` name an open question.
         Not checked: that a human reviewed the calls (only the caller knows; the op line and
@@ -3217,11 +3222,15 @@ class Engine:
             raise Refusal(f"no decision {D.compact_ids(missing)}", "check the ids (`decision find`); a range must not span a number no decision has")
         named = list(dict.fromkeys(named))
         swept: list[str] = []
+        held: list[str] = []  # CE-251: owner decisions whose amendments hold hand-written text, listed and left PROVISIONAL
         if owners:
             for r in heads:
                 if str(r.doc.get(D.STATUS_KEY)) == D.PROVISIONAL and D.owners_own(r.doc) and r.id not in named:
-                    swept.append(r.id)
+                    (held if D.hand_amendments(self.store.get(r.id).doc.body) else swept).append(r.id)
             if not swept and not named:
+                if held:
+                    raise Refusal(f"no owner's decision without amendments is PROVISIONAL; {self._held_said(held)}",
+                                  "read each one's amendments (`decision show <id> --section Amendments`), then `decision accept <ids>` those whose amendments are the owner's words or reviewed calls")
                 raise Refusal("no owner's decision is PROVISIONAL", "nothing to accept: an owner's decision recorded since CE-187 is born ACCEPTED")
         todo = named + swept
         docs = {r.id: r.doc for r in heads}
@@ -3263,7 +3272,16 @@ class Engine:
             return {i: list(keys) for i in todo}
 
         self.store.update(todo, mutate, session=session, actor=actor, op=D.ACCEPT_OP, one_line=D.compact_ids(todo))
-        return f"accepted {len(todo)}: {D.compact_ids(todo)} (one `{D.ACCEPT_OP}` op line)"
+        said = f"accepted {len(todo)}: {D.compact_ids(todo)} (one `{D.ACCEPT_OP}` op line)"
+        return said + (f"; {self._held_said(held)}; accept each by id once read" if held else "")
+
+    def _held_said(self, held: list[str]) -> str:
+        """`held M with amendments to review: <id> (<k> by <actors>), ...`: every held id, never a count alone (CE-251)."""
+        parts = []
+        for i in held:
+            labels = D.hand_amendments(self.store.get(i).doc.body)
+            parts.append(f"{i} ({len(labels)} by {', '.join(D.amendment_actors(labels))})")
+        return f"held {len(held)} with amendments to review: {', '.join(parts)}"
 
     def _link_rel(self, target: str) -> str:
         if "::" in target or "/" in target:
@@ -3662,6 +3680,9 @@ class Engine:
         top = _resolved(alias, rid) + f"{rid} · {d.get(D.STATUS_KEY)} · {d.get('title')}\n"
         top += "".join(f"{k}: {d.get(k)}\n" for k in ("actor", "decided", "session") if d.get(k))
         top += "".join(f"{k}: {', '.join(D.link_ids(d, k))}\n" for k in (ALIASES, *D.LINK_FIELDS, "tags", "answers") if D.link_ids(d, k))
+        hand = D.hand_amendments(d.body) if D.owners_own(d) else []
+        if hand:  # CE-251: an owner's acceptance covers its own words, not agent text under `## Amendments`
+            top += f"amendments: {len(hand)} by {', '.join(D.amendment_actors(hand))} (not covered by an owner's acceptance)\n"
         body = d.body.replace("\r\n", "\n")
         if section:
             got = okf.get_section(body, section)

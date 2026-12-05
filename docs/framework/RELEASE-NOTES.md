@@ -15,6 +15,13 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **`gate run` is refused while another gate run holds the same working tree.** An OS lock on `run.lock` in the run
+  ledger's directory, held for the whole run and let go by the OS if its holder dies; the refusal names the holder and
+  nothing is written. No config change. FRAMEWORK §8.5 G-V3; CE-135.
+- **`decision accept --owners` holds back an owner's decision whose amendments hold hand-written text, and lists it.**
+  Corrections, waivers and imported heading notes do not count; the held decision stays PROVISIONAL until accepted by
+  id, and `decision show` marks an owner decision whose amendments are not the owner's acceptance. Not an upgrade step
+  for a new adopter; repos that already ran `--owners` are an owner call. FRAMEWORK §6.5; CE-251.
 - **The engine follows OKF v0.3.** `superseded_by` is one path, the replacement's file name in the same
   directory (`supersedes` stays our list of ids); a list-valued one is still read, and orient names it, until
   framework 0.7. G-D14 holds every key OKF defines to its shape and ties a bundle's `okf_version` to the engine's
