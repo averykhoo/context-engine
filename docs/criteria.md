@@ -301,8 +301,8 @@ back through the digest (FRAMEWORK §3.3).
 
 | id | criterion | from | status |
 |---|---|---|---|
-| AC-60 | A long gate phase can be split into parts run separately (in parallel where they allow it), and each part's result is recorded against a hash of the code it tests | US-10 | planned |
-| AC-61 | A new session can tell which parts are already tested for the current code and which are not, without re-running them | US-10 | planned |
+| AC-60 | A long gate phase can be split into parts, each its own command keyed on the scope it reads, so parts can run in separate processes; each part's result is recorded against that scope's content id and goes stale when a file in its scope changes (the ledger append is not locked until CE-135) | US-10 | tested |
+| AC-61 | A new session can tell which parts are already tested for the current code and which are not, without re-running them | US-10 | tested |
 | AC-62 | A session can leave a short after-action review (what worked well, what could be improved), kept where a later stocktake of the framework finds every one | US-12 | planned |
 | AC-63 | Besides a clean close, a session can be rolled back and closed: what it changed is undone and the session ends | US-13 | planned |
 | AC-64 | Rolling a session back leaves the work of other humans and agents in the same checkout (a shared directory, not a worktree) untouched | US-13 | planned |
@@ -312,11 +312,12 @@ back through the digest (FRAMEWORK §3.3).
 | AC-201 | The fan-out runbook's guidance on how to split work across agents and when to compact gives measured, dated cost per completed task from this repo's transcripts, and names what was not measured | US-23 | planned |
 | AC-205 | Before a question reaches the owner, the procedure decides it as a PROVISIONAL agent decision citing its source (one fable opinion, never a fan-out) when it follows from the goals or earlier decisions, or goes ahead when it is cheap to reverse and leaves the direction unchanged; what reaches the owner carries context and a recommendation, with fable's opinion where the recommendation is not clear | US-24, DEC-325 | tested |
 | AC-206 | `ask decide` closes a question with a PROVISIONAL agent decision that never has actor owner, and the next close digest lists every question closed that way | US-24, DEC-325 | tested |
-| AC-230 | A commit that changes only prose, task or record files needs no code or fuzz gate run, in every adopted repo | US-27 | planned |
-| AC-231 | A story edit checks that its criteria have claiming tests, or that the story is pending, without running the full gate | US-27 | planned |
-| AC-232 | A commit adding or changing a test requires the full gate | US-27 | planned |
+| AC-230 | A commit that changes only prose, task or record files needs no code or fuzz gate run, in every adopted repo | US-27 | tested |
+| AC-231 | A story edit checks that its criteria have claiming tests, or that the story is pending, without running the full gate | US-27 | tested |
+| AC-232 | A commit adding or changing a test requires the full gate | US-27 | tested |
 | AC-233 | init writes docs/context-engine-feedback.md with its header and the CLAUDE.md feedback rule outside the kit markers | US-28 | planned |
 | AC-234 | lint names an adopted repo that has no feedback file or no feedback rule in CLAUDE.md | US-28 | planned |
+| AC-235 | A test that opens a file outside the running part's scope fails unless the scope names it as a reader | US-10, DEC-301 | tested |
 
 ## Criterion write op (CE-42)
 

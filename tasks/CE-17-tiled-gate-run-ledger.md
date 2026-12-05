@@ -9,7 +9,7 @@ deps: [CE-1]
 source: session 2026-10-08b
 created: 2026-10-08
 moved: 2026-12-02a
-updated: 2026-12-02a
+updated: 2026-12-05c
 closed:
 goals: [G-7, G-1]
 ---
@@ -45,3 +45,4 @@ US-10; serves FRAMEWORK P15 (an agent that starts with no context knows what is 
 
 - 2026-10-11c (claude-code/claude-opus-5-5): §13 is retired (DEC-26): make the G-V1 spec change in FRAMEWORK.md in place; the why goes in a decision or story, not a change row.
 - 2026-11-20d (claude-code/claude-opus-5-5): rerank: G-V1 is built (CE-78, CE-181) and FRAMEWORK §8.5 drops the orient clause; verifying and closing it turns 3 coverage rows done (milestone exit criterion 1, G-7)
+- 2026-12-05c (claude-code/claude-sonnet-5-5): escalated: planner->fable: four open calls ruled A (reword AC-60 + LATER item deps CE-135; G-V1 stays in 11.2; keep JSONL ledger; new criterion for scope-guard trap)
