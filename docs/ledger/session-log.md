@@ -7,10 +7,22 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-05a · kind: open
+## 2026-12-05a · kind: close
 
-- **opened:** 2026-12-05T09:01:50+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-03b
+- **rows:** US-25 (amended, owner); CE-267 (comment, still LATER)
+- **receipts:**
+  - guards: not run: records only; lint clean; gate status --require code green
+  - read: orient; US-25; CE-267; adhoc procedures.md § Push and CI and § Clean close
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner re-stated close-before-push (US-25 amendment): the kit runbook still says push then close,
+    so adopting repos keep leaving a close commit unpushed; CE-267 carries the fix, still at LATER
+- **Still owed:**
+  - Owner: where CE-267 goes on the board (NEXT is full: CE-28, CE-135, CE-237, CE-251, CE-273)
+  - Owner: push context-engine, zanzibar, intervals, audio-workspace when you want (declined
+    2026-12-05)
 - **start head:** 7c0e308a8bec5d5f87abc60308ad366d8fa69981
 
 ---
