@@ -7,10 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-03b · kind: open
+## 2026-12-03b · kind: close
 
-- **opened:** 2026-12-03T21:59:28+08:00 by claude-code/claude-opus-5-5
 - **follows:** 2026-12-03a
+- **rows:** US-28 (new, owner); CE-274 (new, LATER; by-hand part done); AC-233..AC-234 (planned)
+- **receipts:**
+  - guards: not run: records and docs only; lint clean; gate status --require code green
+  - read: orient; audio-workspace CLAUDE.md and docs/context-engine-feedback.md; .scratch/ce-274
+    reports
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner: every adopting repo should have context-engine feedback set up; recorded as US-28,
+    kit/init work is CE-274
+  - Set up by hand: zanzibar fb4d2e6, intervals 6b878cb (local); adhoc's files shipped in its own
+    session's pushed d7c782c; opus verifier PASS
+  - Deleted the debris folder intervals-ce-cutover on the owner's word (permanent: the Recycle Bin
+    call failed)
+- **Still owed:**
+  - Owner: push context-engine (6 ahead), zanzibar (4), intervals (9), audio-workspace (47); adhoc
+    has 1 close commit ahead
+  - adhoc HANDOFF.md still says engine pinned at c62dadc; old .context-engine/env-5e38301 there,
+    delete on owner's word
 - **start head:** 1b3829067d38f16efad6b8a8f9b797fc02927e96
 
 ---
