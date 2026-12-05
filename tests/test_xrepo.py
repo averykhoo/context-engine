@@ -82,7 +82,7 @@ def test_with_question_index_unset_nothing_is_written_or_read_outside_the_repo(t
     a.ask_raised([q.id], **kw(key))
     a.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(asked=f"{q.id} raised in chat"))
     assert list(home.iterdir()) == []
-    assert [p.name for p in tmp_path.iterdir()] == ["alpha", "fakehome"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["alpha", "fakehome"]
 
 
 @pytest.mark.criterion("AC-238")
