@@ -315,6 +315,8 @@ back through the digest (FRAMEWORK §3.3).
 | AC-230 | A commit that changes only prose, task or record files needs no code or fuzz gate run, in every adopted repo | US-27 | planned |
 | AC-231 | A story edit checks that its criteria have claiming tests, or that the story is pending, without running the full gate | US-27 | planned |
 | AC-232 | A commit adding or changing a test requires the full gate | US-27 | planned |
+| AC-233 | init writes docs/context-engine-feedback.md with its header and the CLAUDE.md feedback rule outside the kit markers | US-28 | planned |
+| AC-234 | lint names an adopted repo that has no feedback file or no feedback rule in CLAUDE.md | US-28 | planned |
 
 ## Criterion write op (CE-42)
 
