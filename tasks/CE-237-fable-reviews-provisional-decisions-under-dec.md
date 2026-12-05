@@ -9,8 +9,8 @@ goals: [G-7, G-3]
 source: session 2026-11-13d
 created: 2026-11-13
 moved: 2026-11-17b
-updated: 2026-12-05c
-brief: 'Left: step 3 backlog pass (needs owner ASK-48, ASK-49); P8/contract wording (ASK-50/51/52)'
+updated: 2026-12-06a
+brief: 'Asks answered (DEC-384, 388-391): build a guarded BUILT path recording the reviewer, reword P8/README, then step 3'
 ---
 
 Build DEC-342: fable reviews and accepts agents' provisional decisions under the three-tier list, with a fourth outcome, NEEDS CONTEXT
@@ -47,3 +47,4 @@ Each one goes to the owner as an ASK whose part one is the dilemma, the options 
 - 2026-12-05c (claude-code/claude-sonnet-5-5): escalated: planner->fable: five open calls ruled (no CLAUDE.md edit; Q5 via existing ask answer; N3 own commit; Q4/Q5 cheap-to-undo; build backlog-batch file stamped with HEAD and census)
 - 2026-12-05c (claude-code/claude-sonnet-5-5): built: DEC-378/379/380 (Q3-Q5, PROVISIONAL), N3 regex anchored + test, procedures 4a closing clause; owner asks ASK-48 (Q8 BUILT vs ACCEPTED, blocks step 3), ASK-49 (Q6 arbiter runs accepts, blocks step 3), ASK-50 (Q1 P8/contract/README wording), ASK-51 (Q2 transcription fidelity), ASK-52 (Q7 C-tier sample); step 3 batch file built, pass waits on ASK-48/49
 - 2026-12-05c (claude-code/claude-sonnet-5-5): committed 2a0bd2e (N3 anchor + test) and the runbook row 4a, release note, backlog evidence; verifier-r1 PASS. Left: step 3 pass, blocked on ASK-48 and ASK-49 (owner); FRAMEWORK 6.5/P8/contract wording waits on ASK-50/51/52.
+- 2026-12-06a (claude-code/claude-opus-5-5): Owner answers: DEC-388 (ASK-48: closed and verified task -> BUILT, reviewer recorded; needs a guarded BUILT path that records the reviewer before step 3), DEC-384 (ASK-49: fable runs accept itself), DEC-389/390 (list stands; P8 and README reworded now, contract at bump), DEC-391 (ASK-52: count in the digest, significant ones flagged in chat)

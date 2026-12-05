@@ -7,10 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06a · kind: open
+## 2026-12-06a · kind: close
 
-- **opened:** 2026-12-06T00:22:33+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-05c
+- **rows:** DEC-388..391 (new, owner: ASK-48, 50, 51, 52); US-29 (new, owner); AC-239 (planned);
+  CE-279 (new, LATER); CE-237 (comment, brief)
+- **receipts:**
+  - guards: not run: records only; lint: G-W5 red (NOW holds 0), else clean
+  - read: owner reply; CE-237
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - ASK-48 BUILT for reviewed decisions of closed, verified tasks (DEC-388); ASK-50/51 the list
+    stands (DEC-389, 390); ASK-52 a count plus flags in chat (DEC-391)
+  - US-29: a gate longer than an agent can wait must still finish, in every repo; filed CE-279 at
+    LATER with AC-239
+  - CE-237 is unblocked: next is a guarded BUILT path that records the reviewer, the P8/README
+    rewording, then the backlog pass
+  - Lint G-W5 red: NOW is empty; owner picks NOW (NEXT: CE-237, CE-251)
+- **Still owed:**
+  - Owner: pick NOW (CE-237 or CE-251); OK to write the ASK-47 question into adhoc; push of the
+    local commits on the owner's word
 - **start head:** bde56582cf251328c92b3dfcff2b2b47a0a4c49c
 
 ---

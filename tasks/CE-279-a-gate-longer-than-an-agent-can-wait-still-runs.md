@@ -1,0 +1,32 @@
+---
+type: Task
+id: CE-279
+title: A gate longer than an agent can wait still runs to completion (US-29)
+brief: Workflow agents are forced to return while waiting on a background gate; find a way that works in every repo
+pri: LATER
+state: open
+deps: []
+goals: [G-7]
+source: session 2026-12-06a
+created: 2026-12-06
+moved: 2026-12-06a
+updated: 2026-12-06a
+---
+
+A gate longer than an agent can wait still runs to completion (US-29)
+
+US-29, the owner's words of 2026-12-06a. Seen in session 2026-12-05c: workflow subagents that started `context-engine gate run` in the background and waited on it (Monitor) were made to return at once, so every 15-17 minute gate they started was abandoned unfinished, four times across CE-273 and CE-135. The coordinator then ran the gate itself with `run_in_background`, which re-invokes the top-level session on exit, and that worked. Every adopting repo has a gate (zanzibar's tiles take about an hour), so this is the framework's problem, not this repo's.
+
+Directions to weigh (none chosen): the gate runs detached and records its result in the run ledger, and the agent's job ends at "started, run id X", with the verifier or coordinator reading `gate status` later; the coordinator owns every full gate run and agents run only targeted tests and `gate status`; parts small enough to finish within an agent's turn; a fan-out runbook rule saying which of these applies.
+
+## Traps
+
+- An abandoned run must never read as green: the run ledger records only finished runs; check that a killed run leaves no row.
+- One gate run per working tree (CE-135's RunLock): a detached run holds the lock until it exits.
+
+## Read first
+
+- docs/runbooks/fan-out.md, docs/runbooks/gate.md
+- .scratch/ce-273-135/build.md (the forced-return reports)
+
+## Log
