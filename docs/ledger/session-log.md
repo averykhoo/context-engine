@@ -7,10 +7,23 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-05b · kind: open
+## 2026-12-05b · kind: close
 
-- **opened:** 2026-12-05T09:22:31+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-05a
+- **rows:** DEC-374 (new, owner); US-27 (amended, owner); CE-275 (new, LATER); CE-273 (comment)
+- **receipts:**
+  - guards: not run: records only; lint clean; gate status --require code green
+  - read: orient; task list; CE-15; CE-1
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner rule DEC-374: a blocked task stays out of NEXT unless its blocker is in NOW or NEXT; epics
+    excepted. CE-28's dep CE-15 is closed, so nothing in NEXT is blocked; task list prints closed
+    deps as if blocking (CE-275)
+  - US-27 amended: a story change usually changes its tests, but narrowing a story or adding pending
+    items needs no full gate (logged on CE-273)
+- **Still owed:**
+  - Owner: where CE-267 (close before push) goes; NEXT is full
 - **start head:** d04813e04232c7f1a6890d9d95035af12d63fa26
 
 ---
