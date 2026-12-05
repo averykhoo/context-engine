@@ -81,8 +81,8 @@ close or pause checks its ledger entry the same way (CE-63).
 ## The engine lock (FRAMEWORK §5.5 rule 5)
 
 One file lock per working tree (`lock.py::FileLock`, at `[engine] lockfile`, under the untracked
-`.context/`, so a `git worktree` has its own); rule 5 and §6.1 say "keyed on the tree hash", which
-the code does not do and which awaits the owner's ruling (ASK-46, CE-135).
+`.context/`, so a `git worktree` has its own); rule 5 and §6.1 key locks on the working tree and
+results on the tree hash (DEC-382, CE-135).
 `[engine] lock_timeout` is how long the lock may stay with one holder before a
 waiting write is refused, not how long a caller may wait: each holder writes a fresh token, and a
 waiter that sees it change restarts its deadline (CE-87).
@@ -95,8 +95,8 @@ lasts minutes, far past `lock_timeout`, and a waiting command can be killed by t
 row. A second run in the same working tree is refused at once with the holder's line (session,
 actor, pid, start, what runs), and writes no row and no log; `gate status`, `commit`'s check and
 orient read and take no lock. It is the OS's byte lock, so a holder that dies frees it with no
-staleness rule. The key is the working tree (each checkout has its own ledger directory); whether
-FRAMEWORK §5.5 rule 5's tree-hash key should replace it is the owner's open question (ASK-46). A gate run started outside the engine takes no lock. Background agents:
+staleness rule. The key is the working tree (each checkout has its own ledger directory), as FRAMEWORK §5.5 rule 5
+says (DEC-382); the content id keys results. A gate run started outside the engine takes no lock. Background agents:
 the engine runs none. `hk run` is one batch under the engine lock (pinned by
 `test_housekeeping.py::test_hk_run_holds_the_engine_lock_across_every_step`), and tier-1 agents
 write only through locked operations. The §6.1 sync pass is not built; locking its agents is a board item.

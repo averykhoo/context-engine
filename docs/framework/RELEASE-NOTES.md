@@ -25,6 +25,9 @@ component, procedure, guard and operation.
 - **`gate run` is refused while another gate run holds the same working tree.** An OS lock on `run.lock` in the run
   ledger's directory, held for the whole run and let go by the OS if its holder dies; the refusal names the holder and
   nothing is written. No config change. FRAMEWORK §8.5 G-V3; CE-135.
+- **Rule 5's locks are keyed on the working tree; the tree hash keys results.** FRAMEWORK §5.5 rule 5, §6.1 and §8.5 G-V3
+  no longer say a lock is "keyed on the tree hash" (a content hash moves with every write); the run ledger and the sync
+  reports stay keyed on it. Wording only, no config change. DEC-382 (supersedes DEC-83); CE-135.
 - **`decision accept --owners` holds back an owner's decision whose amendments hold hand-written text, and lists it.**
   Corrections, waivers and imported heading notes do not count; the held decision stays PROVISIONAL until accepted by
   id, and `decision show` marks an owner decision whose amendments are not the owner's acceptance. Not an upgrade step

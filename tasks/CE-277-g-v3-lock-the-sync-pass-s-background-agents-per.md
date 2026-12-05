@@ -26,3 +26,5 @@ Un-defers when: the sync pass is built (or the owner drops it). Then: a lock per
 - FRAMEWORK §6.1 (background agents), §8.5 G-V3; `src/context_engine/lock.py::RunLock`; CE-135's log.
 
 ## Log
+
+- 2026-12-05c (claude-code/claude-opus-5-5): DEC-382: locks are keyed on the working tree, the tree hash keys results; the quoted 6.1 'keyed on the tree hash' wording above is superseded (FRAMEWORK reworded in CE-135 part 2)

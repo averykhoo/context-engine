@@ -1151,7 +1151,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
 
    How the engine builds a commit that leaves some lines out, and what an operation that fails
    part-way leaves behind: `docs/engine.md` in the engine repo.
-5. **Background agents, gates and engine writes use locks** (G-V3) keyed on the tree hash. Each
+5. **Background agents, gates and engine writes use locks** (G-V3) keyed on the working tree (the checkout root); the tree hash keys results (the run ledger, sync reports), not locks. Each
    concurrent session runs its own MCP server process (§8.0.2), so the engine's lock is a file
    lock.
 
@@ -1279,7 +1279,7 @@ A tier-1 agent never escalates straight to the owner. The main session does that
 check whether the question is truly owner-only.
 
 Rules for all background agents:
-- **Keyed on the tree hash, with a lock file** (G-V3).
+- **Locked per working tree with a lock file** (G-V3); **reports are keyed on the tree hash**.
 - **Skip** if a report for an ancestor hash is under a day old and no intent file changed.
 - **Discard** any report whose hash is not an ancestor of `HEAD`.
 - **Budget:** the tier-1 pass is one cheap agent, or a few; tier 2 runs only on flags, at most
@@ -2872,8 +2872,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 - **G-V3:** a lock on gate runs and background-agent runs for the same tree.
   One `gate run` at a time per working tree: it holds an OS lock in the run ledger's directory for
   the whole run, every part under the one hold; a second run there is refused at once, naming the
-  holder, and never waits (a run lasts minutes); a holder that dies frees the lock. Whether rule 5's
-  lock key is the tree hash or the working tree is the owner's open question. A background agent
+  holder, and never waits (a run lasts minutes); a holder that dies frees the lock. The lock is keyed on
+  the working tree; the tree hash keys results. A background agent
   writes only through the engine's locked operations, and housekeeping (`hk run`) runs every step
   under one hold of the engine lock.
 - **G-V4:** exit-code hygiene: no piping through `tail`/`tee`, one phase per command, logs from

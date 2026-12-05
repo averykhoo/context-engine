@@ -62,8 +62,7 @@ the run ledger's directory (``lock.py::RunLock``) from its first command to its 
 part of ``[gate.parts]`` under the one hold, ``--stale``'s plan included. A second run in the same
 checkout is refused at once, naming the holder, and writes no row and no log: it never waits (a run
 lasts minutes), and the lock is the OS's, so a dead holder frees it. It keys the working tree (each
-checkout has its own ledger directory); whether FRAMEWORK §5.5 rule 5's tree-hash key should
-replace that is the owner's open question (ASK-46). The content id keys the result, not the lock.
+checkout has its own ledger directory), as FRAMEWORK §5.5 rule 5 says (DEC-382). The content id keys the result, not the lock.
 The lock sits in the ledger's gitignored directory, which ``listing`` skips, so it is in no scope id.
 A `git worktree` has its own ``.context/``, so its own lock. ``gate status`` and ``check_commit``
 read and take no lock.
