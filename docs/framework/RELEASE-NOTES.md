@@ -15,6 +15,7 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **`ask new` takes the open-ended NEEDS CONTEXT form only as `none (needs context)`.** A `none (too costly)` or `none (needs human judgement)` recommendation that merely mentions "needs context" still has to list two options; the review step closes a NEEDS CONTEXT question with `ask answer` after the story amendment. No config change. FRAMEWORK §6.5, procedures § Clean close step 4a; CE-237.
 - **`gate run` is refused while another gate run holds the same working tree.** An OS lock on `run.lock` in the run
   ledger's directory, held for the whole run and let go by the OS if its holder dies; the refusal names the holder and
   nothing is written. No config change. FRAMEWORK §8.5 G-V3; CE-135.
