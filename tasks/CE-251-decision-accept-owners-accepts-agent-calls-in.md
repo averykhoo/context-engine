@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-19b
 created: 2026-11-19
 moved: 2026-11-19b
-updated: 2026-11-20d
+updated: 2026-12-05c
 ---
 
 `decision accept --owners` accepts agent calls held in an owner decision's amendments
@@ -27,3 +27,4 @@ Decide: should `--owners` skip (or list) records whose amendments carry a non-ow
 ## Log
 
 - 2026-11-20d (claude-code/claude-opus-5-5): adhoc checked (2026-11-20d, read-only, .scratch/ce251-adhoc/report.md): 27 accepted by one --owners op (adhoc 06ca306, AD-113); 23 have no amendments; agent calls in amendments: DEC-76 (seed re-allocation, fable 2026-10-16a), DEC-80 (KILL and seeds SPENT, opus 2026-10-19a); mixed DEC-74 (owner 'Okay to all' plus an agent condition on a deletion in step 4); borderline DEC-69 (implementation note after owner 'lgtm'). accepted_by on all 27 is the agent, not the owner.
+- 2026-12-05c (claude-code/claude-sonnet-5-5): escalated: planner->fable: three open calls ruled (A now / display only / list in reply); owner call on repo repair stays open
