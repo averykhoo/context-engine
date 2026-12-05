@@ -3,14 +3,14 @@ type: Task
 id: CE-277
 title: "G-V3: lock the sync pass's background agents per tree, when the sync pass is built"
 brief: deferred with the unbuilt §6.1 sync pass (CE-135 ruling 1a); follow ASK-46 on the key
-pri: LATER
+pri: SOMEDAY
 state: open
 deps: [CE-135]
 goals: [G-7]
 source: session 2026-12-05c
 created: 2026-12-05
-moved: 2026-12-05c
-updated: 2026-12-05c
+moved: 2026-12-06b
+updated: 2026-12-06b
 ---
 
 G-V3: lock the §6.1 sync pass's background agents per tree, when the sync pass is built
@@ -28,3 +28,4 @@ Un-defers when: the sync pass is built (or the owner drops it). Then: a lock per
 ## Log
 
 - 2026-12-05c (claude-code/claude-opus-5-5): DEC-382: locks are keyed on the working tree, the tree hash keys results; the quoted 6.1 'keyed on the tree hash' wording above is superseded (FRAMEWORK reworded in CE-135 part 2)
+- 2026-12-06b (claude-code/claude-opus-5-5): rerank: G-V3: its brief defers it until the §6.1 sync pass exists, which is not built

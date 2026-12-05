@@ -3,14 +3,14 @@ type: Task
 id: CE-279
 title: A gate longer than an agent can wait still runs to completion (US-29)
 brief: Workflow agents are forced to return while waiting on a background gate; find a way that works in every repo
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-7]
 source: session 2026-12-06a
 created: 2026-12-06
-moved: 2026-12-06a
-updated: 2026-12-06a
+moved: 2026-12-06b
+updated: 2026-12-06b
 ---
 
 A gate longer than an agent can wait still runs to completion (US-29)
@@ -30,3 +30,5 @@ Directions to weigh (none chosen): the gate runs detached and records its result
 - .scratch/ce-273-135/build.md (the forced-return reports)
 
 ## Log
+
+- 2026-12-06b (claude-code/claude-opus-5-5): rerank: G-6: US-29, owner 2026-12-06a; every adopting repo has a gate and abandoned gate runs hit every build round

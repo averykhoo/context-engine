@@ -3,14 +3,14 @@ type: Task
 id: CE-252
 title: 'Framework coverage map: class the deferred rows and settle how exit criterion 1 is read'
 brief: 'Supersede the 2026-11-07e map: class §6.13, G-T5, §6.11 DEFERRED; rule if a refinement keeps a built row open'
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-7]
 source: session 2026-11-20d
 created: 2026-11-20
-moved: 2026-12-02a
-updated: 2026-12-02a
+moved: 2026-12-06b
+updated: 2026-12-06b
 ---
 
 Framework coverage map: class the deferred rows and settle how exit criterion 1 is read
@@ -28,3 +28,7 @@ From the 2026-11-20d rerank (`.scratch/rerank-2026-11-20d/proposal.md`, verified
 
 ## Read first
 - `docs/charter.md` § Next milestone; DEC-287; the 2026-11-07e coverage map; `context-engine coverage`
+
+## Log
+
+- 2026-12-06b (claude-code/claude-opus-5-5): rerank: exit criterion 1: owns six open coverage rows; coverage cannot show what is left of the milestone until rows are classed
