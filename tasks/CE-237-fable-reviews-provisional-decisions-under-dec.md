@@ -10,7 +10,7 @@ source: session 2026-11-13d
 created: 2026-11-13
 moved: 2026-11-17b
 updated: 2026-12-05c
-brief: Steps 1-2 done (e9eab4b); raise verifier-r3's 8 owed questions (Log 2026-11-16a) as asks or §5.3 calls, then step 3
+brief: 'Left: step 3 backlog pass (needs owner ASK-48, ASK-49); P8/contract wording (ASK-50/51/52)'
 ---
 
 Build DEC-342: fable reviews and accepts agents' provisional decisions under the three-tier list, with a fourth outcome, NEEDS CONTEXT
