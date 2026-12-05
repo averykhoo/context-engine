@@ -20,3 +20,5 @@ okay with the flow but get fables opinion too. and continue the gate and push
 - **2026-11-30a (claude-code/claude-opus-5-5):** On the readers re-run before a push (an engine-written ledger line making the tests that read records stale, about 2 min):
 
   actually as long as it takes zero extra tokens running the extra check is fine, but ideally the agent shouldn't need to think about it before continuing to do stuff
+
+- **2026-12-05a (claude-code/claude-opus-5-5):** Hmm I thought we were going to eagerly close and if ci has an issue we open a new session to fix it? I would rather have my pushes mostly complete since someone else pulling will other wonder why a task session is still open
