@@ -1904,3 +1904,17 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the dual read is one release by ruling, and a red lint names its own remedy
 - **control:** reduce: orient notice, kit README Steps by pin, G-D14
 - **from:** CE-269, session 2026-12-02a
+
+## INV-271: ledger append is unlocked, so concurrent part runs can interleave rows
+
+- **affects:** sessions sharing the gate ledger
+- **why not eliminated:** the lock is G-V3 (CE-135), a separate task
+- **control:** reduce: FRAMEWORK 8.5 says do not run parts concurrently; CE-276
+- **from:** CE-17, session 2026-12-05c
+
+## INV-272: scope id excludes interpreter and env, so an env change leaves a part covered
+
+- **affects:** whoever trusts a covered part after an upgrade
+- **why not eliminated:** hashing the env is costly and not yet needed
+- **control:** individual: gate run re-runs after env changes by hand
+- **from:** CE-17, session 2026-12-05c
