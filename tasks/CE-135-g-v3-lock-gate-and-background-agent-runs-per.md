@@ -2,7 +2,7 @@
 type: Task
 id: CE-135
 title: 'G-V3: lock gate and background-agent runs per tree, and key the engine write lock on the tree hash or rule it per repo'
-brief: 'G-V3, the one §8 guard neither built nor deferred: lock gate and agent runs per tree; owner rules the write-lock key'
+brief: part 1 built (commit); part 2 waits on ASK-46
 pri: NOW
 state: open
 deps: [ASK-46]
