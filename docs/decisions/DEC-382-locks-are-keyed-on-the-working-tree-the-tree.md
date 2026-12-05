@@ -8,6 +8,7 @@ session: 2026-12-05c
 decision_status: ACCEPTED
 answers: ASK-46
 body_sha: sha256:1782590488a0d241052f78a09763e566d94e4dab66bfeff26da5ad67dece165b
+supersedes: [DEC-83]
 ---
 
 Owner, answering ASK-46: *"Why did fable recommend built for 48?
