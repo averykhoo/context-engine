@@ -9,7 +9,7 @@ source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
-last_asked:
+last_asked: 2026-12-05c
 ---
 
 **Context:** DEC-342's title is "Fable reviews and accepts", and the reviewer-accepts evidence expects `accepted_by` to name the arbiter. Procedures § Clean close step 4a and FRAMEWORK §6.6 leave open who runs `decision accept`: the arbiter's Writes are "nothing". Today the coordinator runs the accepts under its own actor (DEC-349..355), so `accepted_by` names the coordinator and the reviewer exists only in scratch.

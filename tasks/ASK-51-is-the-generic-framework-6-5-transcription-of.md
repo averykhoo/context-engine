@@ -9,7 +9,7 @@ source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
-last_asked:
+last_asked: 2026-12-05c
 ---
 
 **Context:** FRAMEWORK §6.5 "Reviewing an agent's calls" was transcribed generically from the adopted evidence (reviewer-accepts-fable-2026-11-13 §2-3): the why-tails and ids dropped for AC-33, "fable" written as "the arbiter", and the arbiter-input sentence ("each decision's text, the records it cites and the task's diff") taken from evidence §1 rather than the adopted §2-3. The verifier flagged it as unchecked against your intent.

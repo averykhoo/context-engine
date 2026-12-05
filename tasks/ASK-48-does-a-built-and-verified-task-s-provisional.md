@@ -9,7 +9,7 @@ source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
-last_asked:
+last_asked: 2026-12-05c
 ---
 
 **Context:** CE-237 step 3 reviews the 193 PROVISIONAL decisions (census 2026-12-05). Many belong to closed, verified tasks. DEC-342 says reviewed calls are accepted with `accepted_by`; BUILT is today for a decision a task was filed to carry out. `decision set decision_status=BUILT` bypasses every accept guard (covered-by, open-ASK, G-W4) and writes no `accepted_by`. The status the pass writes decides how step 3 runs.

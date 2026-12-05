@@ -9,7 +9,7 @@ source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
-last_asked:
+last_asked: 2026-12-05c
 ---
 
 **Context:** FRAMEWORK P8, the Decision status bullet of kit/contract.md and the kit README still say an agent's call stays PROVISIONAL until the owner has reviewed it, and prescribe a bare `context-engine decision accept <ids>`. Since DEC-342 the engine refuses that for an agent caller (with a remedy: `--covered-by` or `--gap`). The texts and the engine now disagree. The contract is replaced whole on upgrade and changes only at a contract version bump (with CE-207, CE-228, CE-229).

@@ -9,7 +9,7 @@ source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
-last_asked:
+last_asked: 2026-12-05c
 ---
 
 **Context:** FRAMEWORK §6.5's C tier (Accept) says "a random sample surfaces in the digest", and no procedure step or engine op does it (evidence §5 item 4 was outside the cut-2 build). The text promises a check nobody runs.

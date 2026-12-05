@@ -10,7 +10,7 @@ source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
-last_asked:
+last_asked: 2026-12-05c
 ---
 
 **Question:** May the engine write the cross-repo owner-question index outside the repo (`~/.claude/owner-questions.md` and `~/.claude/owner-questions.d/`) at every session start and close, and in which repos?
