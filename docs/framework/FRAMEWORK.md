@@ -2837,12 +2837,16 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   the scope they alone re-run. A concurrent write voids only the ids it touched. A gate too long
   for one command is split into **parts** (`[gate.parts]`), each its own command keyed on the
   scope it reads, in place of the readers, and the guard checks each part's tests against that
-  part's own scope; each part's run records every scope's id. A scope is covered when every part
+  part's own scope; each part's run records every scope's id. Parts are separate commands, so separate
+  processes may run them at once, but the run ledger's append is not locked until G-V3, so
+  concurrent runs are not safe yet. A scope is covered when every part
   passed on its files; a part is stale when it has not passed on its own
   scope's files or on the required scope's. Re-running only the stale parts (`gate run --stale`)
   means a close's record writes re-run only the parts that read records; `gate status` reports
   the stale parts (not `orient()`, which runs at every session start and would hash the tree each
-  time), and the commit refusal checks coverage, never freshness. A green run means "passed
+  time), and the commit refusal checks coverage, never freshness. A slow part (a fuzz or property
+  sweep) is keyed on a scope that holds only the logic it exercises, so a prose or record edit
+  never stales it. A green run means "passed
   against these sources", not the environment, so every push runs the whole gate (with parts,
   every part fresh). How the ids are computed and when a run counts: `docs/engine.md`.
 - **G-V2 (floors):** raw totals with zero headroom, raised by an automatic ratchet; floors on
@@ -2851,6 +2855,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 - **G-V3:** a lock on gate runs and background-agent runs for the same tree.
 - **G-V4:** exit-code hygiene: no piping through `tail`/`tee`, one phase per command, logs from
   `mktemp`.
+- **G-V5 (tests are code):** the scope `[gate] require` names keeps every file under
+  `[guards] tests`; a test that reads prose or records goes in the scope's `readers`, never out of
+  it, so a commit adding or changing a test always needs a green gate run.
 - **G-M1:** the doc and lint tools are pinned by their own tests inside the gate.
 
 ---
@@ -2982,13 +2989,14 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 is not in the minimum set until the §8.0.3 trial reports.
 
 **The gate** of an adopting repo is its own test command followed by `context-engine lint`, run
-from the repo root before every commit that touches code, tests or records, and before every
-push; the engine's own commits of its writes are the one exception (§5.5 rule 4). The kit's contract
+from the repo root before every commit that touches code or tests, and before every push; a
+commit of only records and prose needs `context-engine lint` (and the readers), not the test
+command; the engine's own commits of its writes are the one exception (§5.5 rule 4). The kit's contract
 (§6.9) states it; the test command itself is in `CLAUDE.md` § Gate. **The code gate runs only
 when its code changed** (G-V1): where `[gate]` names the test command and a code scope,
 `context-engine gate run` records each run against the scope's content id, a commit whose code
 scope already has a green run needs only lint (and the scope's readers, after a hand edit to a
-file the scope leaves out), and the push runs the whole gate. A repo without `[gate]` runs the whole gate before every such commit.
+file the scope leaves out), and the push runs the whole gate. A repo without `[gate]` runs the whole gate before every commit that touches code or tests; a commit of only records and prose needs only lint there too.
 
 **Guards:** G-D0, G-D1, G-D2, G-D3, G-D8, G-D10, G-I2, G-T1, G-T2, G-W1, G-W2, G-W4, G-W6.
 `context-engine lint` runs every one (plus the record schemas, G-D11, G-R1 and the other built

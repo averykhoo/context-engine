@@ -473,6 +473,7 @@ def _parts(root) -> list[str]:
     return [r["part"] for r in G.read_rows(root / ".context/gate/runs.jsonl")]
 
 
+@pytest.mark.criterion("AC-61")
 def test_a_scope_is_covered_only_when_every_part_passed_on_its_files(repo):
     g = gate_of(repo, parts=PARTS)
     assert G.status(repo, g, require="code")[0] == 1
@@ -488,6 +489,7 @@ def test_a_scope_is_covered_only_when_every_part_passed_on_its_files(repo):
     assert [r["part"] for r in rows] == ["unit", "docs"] and all(set(r["scopes"]) == {"all", "code"} for r in rows), rows
 
 
+@pytest.mark.criterion("AC-60")
 def test_a_close_stales_only_the_parts_that_read_its_writes_and_stale_re_runs_just_them(repo):
     """CE-181 (b): the close's writes (the ledger entry, the banner, HANDOFF.md) are outside the
     code scope, so a part keyed on it stays fresh; a part keyed on every file goes stale, and
@@ -513,6 +515,7 @@ def test_a_close_stales_only_the_parts_that_read_its_writes_and_stale_re_runs_ju
     assert len(_parts(repo)) == n + 1, "a --stale run with nothing stale wrote a row"
 
 
+@pytest.mark.criterion("AC-60")
 def test_a_code_change_stales_every_part(repo):
     g = gate_of(repo, parts=PARTS)
     assert G.run(repo, g)[0] == 0
@@ -598,6 +601,7 @@ def test_commit_refuses_a_code_path_until_every_part_passed_on_it_and_never_chec
     assert e.commit(["src/a.py"], "CE-1: code", session=key, actor=ACTOR).startswith("committed ")
 
 
+@pytest.mark.criterion("AC-61")
 def test_the_cli_runs_parts_and_requires_them(repo, capsys, monkeypatch):
     monkeypatch.chdir(repo)
     assert main(["gate", "run", "--stale"]) == 2 and "declares no parts" in capsys.readouterr().err  # one command: no parts
@@ -613,6 +617,20 @@ def test_the_cli_runs_parts_and_requires_them(repo, capsys, monkeypatch):
     assert capsys.readouterr().out.startswith("gate part docs PASSED")
     assert main(["gate", "status", "--require", "code+parts"]) == 0
     assert "require code+parts: green" in capsys.readouterr().out
+    (repo / "HANDOFF.md").write_text("moved\n", encoding="utf-8")  # outside the code scope: code stays covered, but the docs part (scope all) is STALE
+    assert main(["gate", "status", "--require", "code"]) == 0
+    capsys.readouterr()
+    assert main(["gate", "status", "--require", "code+parts"]) == 1
+    out = capsys.readouterr().out
+    assert "part docs (scope all): STALE" in out and "part unit (scope code): fresh" in out and "require code+parts: red" in out, out
+    assert main(["gate", "run", "--stale"]) == 0
+    capsys.readouterr()
+    (repo / "src" / "a.py").write_text("a = 3\n", encoding="utf-8")  # a code change: every part is STALE again, and status says so
+    assert main(["gate", "status", "--require", "code+parts"]) == 1
+    out = capsys.readouterr().out
+    assert "part unit (scope code): STALE" in out and "part docs (scope all): STALE" in out and "require code+parts: red" in out, out
+    assert main(["gate", "run", "--stale"]) == 0
+    capsys.readouterr()
     assert main(["gate", "run", "--part", "unit", "--part", "docs"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] == "gate: 2 parts run: 2 PASSED"
     assert main(["gate", "run", "--readers"]) == 2 and "take no `--readers`" in capsys.readouterr().err
@@ -636,6 +654,7 @@ def test_starts_a_process_in_the_repo():
 '''
 
 
+@pytest.mark.criterion("AC-235")
 def test_the_scope_guard_keys_on_the_running_part_s_scope_not_require_s(repo):
     """A part is fresh on its own scope's id, so the guard checks its tests against that scope:
     a part keyed on every file may read the records (parts take no `readers`, so require's scope
@@ -660,3 +679,87 @@ def test_the_scope_guard_keys_on_the_running_part_s_scope_not_require_s(repo):
     p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rfE", "test_lean.py"],
                        cwd=repo, capture_output=True, text=True, env=env, timeout=300)
     assert p.returncode == 1 and "run outside `context-engine gate run`" in p.stdout and "gate run --part <name>" in p.stdout, p.stdout
+
+
+# -- US-27: a commit of prose and records needs no test run; a test is always code (CE-273) -----
+
+
+def _with_tests_root(repo, **edits) -> Engine:
+    """The fixture repo with `[guards] tests` set (as this repo's is), so G-V5 reads it."""
+    cfg = _config(**edits)
+    cfg["guards"] = {**CONFIG["guards"], "tests": ["tests"]}
+    (repo / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    (repo / "tests").mkdir(exist_ok=True)
+    (repo / "tests" / "test_x.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
+    return Engine(repo, today=lambda: TODAY)
+
+
+@pytest.mark.criterion("AC-232")
+def test_g_v5_fails_a_required_scope_that_excludes_a_test_and_passes_one_that_keeps_them(repo):
+    def reds(e) -> list[str]:
+        return [f"{f.path}: {f.message}" for f in e.lint() if f.guard == "G-V5"]
+
+    assert reds(_with_tests_root(repo)) == []  # the code scope keeps tests/
+    e = _with_tests_root(repo, scopes={"code": {"exclude": EXCLUDE + ["tests/**"]}, "all": {}})
+    assert reds(e) == ["context.toml: `[gate.scopes.code]` leaves out tests/test_x.py, a test: a commit changing it would need no gate run"]
+    assert reds(_with_tests_root(repo, scopes={"code": {"exclude": EXCLUDE + ["tests/**"]}, "all": {}}, require="")) == []  # no refusal to protect
+    e = _with_tests_root(repo, scopes={"code": {"exclude": EXCLUDE + ["tests/**"]}, "all": {}})
+    assert [f.remedy for f in e.lint() if f.guard == "G-V5"][0].startswith("take it out of `exclude`")
+
+
+@pytest.mark.criterion("AC-232")
+def test_a_commit_adding_a_test_is_refused_until_the_gate_runs(repo):
+    g = gate_of(repo)
+    assert G.run(repo, g)[0] == 0
+    e, key = _engine(repo)
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_new.py").write_text("def test_new():\n    pass\n", encoding="utf-8")
+    with pytest.raises(Refusal, match=r"tests/test_new.py is in gate scope 'code', which no green gate run covers") as r:
+        e.commit(["tests/test_new.py"], "CE-1: a test", session=key, actor=ACTOR)
+    assert "context-engine gate run" in r.value.remedy
+    assert G.run(repo, g)[0] == 0
+    assert e.commit(["tests/test_new.py"], "CE-1: a test", session=key, actor=ACTOR).startswith("committed ")
+
+
+@pytest.mark.criterion("AC-230")
+def test_a_prose_and_records_only_commit_needs_no_gate_run(repo):
+    """With prose and records outside the required scope, a commit of only them is not refused and
+    runs nothing (no new row in the run ledger); a code path in the same tree still is."""
+    scopes = {"code": {"exclude": EXCLUDE + ["docs/**"]}, "all": {}}
+    g = gate_of(repo, scopes=scopes)
+    assert G.run(repo, g)[0] == 0
+    ledger = repo / ".context" / "gate" / "runs.jsonl"
+    before = ledger.read_text(encoding="utf-8")
+    e, key = _engine(repo)
+    (repo / "docs").mkdir()
+    (repo / "docs" / "guide.md").write_text("# Guide\n\nprose\n", encoding="utf-8")
+    (repo / "tasks").mkdir(exist_ok=True)
+    (repo / "tasks" / "T-1.md").write_text("---\ntype: Readme\n---\n\n# a task\n", encoding="utf-8")
+    code, text = G.status(repo, g, require="code")
+    assert code == 0 and "require code: green" in text, text  # the edits did not move the code id
+    assert e.commit(["docs/guide.md", "tasks/T-1.md"], "prose and a record", session=key, actor=ACTOR).startswith("committed ")
+    assert ledger.read_text(encoding="utf-8") == before, "a commit of prose and records ran or recorded a gate"
+    (repo / "src" / "x.py").write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(Refusal, match="src/x.py is in gate scope 'code'"):
+        e.commit(["src/x.py"], "CE-1: code", session=key, actor=ACTOR)
+
+
+def test_the_templates_commented_code_scope_parses_and_keeps_the_tests():
+    """The kit template's commented example, uncommented, is a scope an adopter can use as is: it
+    leaves the records out and keeps the tests in (G-V5, AC-232)."""
+    import tomllib
+
+    from context_engine import bootstrap as B
+
+    lines = (B.KIT / "context.toml.template").read_text(encoding="utf-8").splitlines()
+    start = lines.index("# [gate.scopes.code]")
+    block = []
+    for ln in lines[start:]:
+        if not ln.startswith("# "):
+            break
+        block.append(ln[2:])
+    raw = tomllib.loads("\n".join(block))
+    g = G.from_dict({"command": OK, "require": "code", "scopes": raw["gate"]["scopes"]})
+    code = g.scopes["code"]
+    assert code.matches("tests/x.py") and code.matches("src/x.py")
+    assert not code.matches("tasks/CE-1.md") and not code.matches("HANDOFF.md")
