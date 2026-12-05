@@ -780,3 +780,27 @@ def test_a_bad_housekeeping_table_fails_the_config(eng, table, match):
     (eng.root / "context.toml").write_text(_toml(cfg), encoding="utf-8")
     with pytest.raises(Refusal, match=match):
         Engine(eng.root)
+
+
+def test_hk_run_holds_the_engine_lock_across_every_step(eng, monkeypatch):
+    """The background half of G-V3 (CE-135): the tier-0 run is one batch, so no other writer can
+    land between its steps. Each step tries the lock from a second handle, as another process would."""
+    from context_engine.errors import Refusal
+    from context_engine.lock import FileLock
+
+    me = started(eng)
+    seen = []
+
+    def probe(name):
+        def step(session, actor, dry=False):
+            try:
+                with FileLock(eng.root / eng.store.config.lockfile, timeout=0.05, poll=0.01):
+                    seen.append((name, "free"))
+            except Refusal:
+                seen.append((name, "held"))
+            return [], []
+        return step
+
+    monkeypatch.setattr(eng, "_hk_steps", lambda phase: [("one", probe("one")), ("two", probe("two"))])
+    eng.hk_run("start", **kw(me))
+    assert seen == [("one", "held"), ("two", "held")]

@@ -11,6 +11,11 @@ try, so under many back-to-back writes one waiter's wait is the sum of every oth
 holder writes a fresh token after the locked byte, and a waiter that sees the token change
 starts its deadline again: the lock is changing hands, so nobody is stuck.
 
+The gate-run lock (``RunLock``, G-V3, CE-135) is the same OS lock on a different file, but it
+never waits: a gate run lasts minutes, so a second run is refused at once, naming the holder
+(a line the holder writes after the locked byte). The OS lets it go when the holder dies, so it
+needs no staleness rule.
+
 Deliberately not handled: re-entrancy. The store takes the lock once per operation.
 """
 
@@ -90,6 +95,47 @@ class FileLock:
                 )
             time.sleep(self.poll)
         _new_token(fd)
+        self._fd = fd
+        return self
+
+    def __exit__(self, *exc) -> None:
+        assert self._fd is not None
+        try:
+            _unlock(self._fd)
+        finally:
+            os.close(self._fd)
+            self._fd = None
+
+
+HOLDER_LEN = 400  # the most of the holder line a refusal reads
+
+
+class RunLock:
+    """The gate-run lock (G-V3, CE-135): one holder at a time, never waited for. ``holder`` is one
+    line saying who holds it (session, actor, pid, what runs); a run that finds the lock taken is
+    refused with that line, and nothing is written. Held by the OS, so released when the holder
+    dies (no stale lock, no age-based stealing)."""
+
+    def __init__(self, path: Path, holder: str):
+        self.path = Path(path)
+        self.holder = " ".join(holder.split())[:HOLDER_LEN]
+        self._fd: int | None = None
+
+    def __enter__(self) -> "RunLock":
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
+        if not _try_lock(fd):
+            os.lseek(fd, TOKEN_AT, os.SEEK_SET)  # byte 0 is the holder's; the line after it is readable
+            held = os.read(fd, HOLDER_LEN * 4).decode("utf-8", "replace").strip() or "holder not named yet"
+            os.close(fd)
+            raise Refusal(
+                f"a gate run holds this tree's gate lock ({held})",
+                "wait for it to end, then run `context-engine gate status`: its row may already cover your scope; "
+                f"a run whose process died lets the lock go by itself ({self.path.name})",
+            )
+        os.ftruncate(fd, TOKEN_AT)
+        os.lseek(fd, TOKEN_AT, os.SEEK_SET)
+        os.write(fd, self.holder.encode("utf-8"))
         self._fd = fd
         return self
 

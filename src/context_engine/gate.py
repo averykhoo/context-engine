@@ -56,6 +56,17 @@ covers its own scope, and **stale** when it is not fresh or does not cover ``req
 re-run only the parts that read records; ``--require <scope>+parts`` is the scope covered and
 every part fresh (the close's last check, and the push's). A part's command runs with ``CE_GATE_PART`` set
 to its name, so ``scope_guard`` checks its tests against that part's scope, not ``require``'s.
+
+**One gate run per working tree** (G-V3, CE-135). ``gate run`` holds an OS lock on ``run.lock`` in
+the run ledger's directory (``lock.py::RunLock``) from its first command to its last row, every
+part of ``[gate.parts]`` under the one hold, ``--stale``'s plan included. A second run in the same
+checkout is refused at once, naming the holder, and writes no row and no log: it never waits (a run
+lasts minutes), and the lock is the OS's, so a dead holder frees it. It keys the working tree (each
+checkout has its own ledger directory); whether FRAMEWORK §5.5 rule 5's tree-hash key should
+replace that is the owner's open question (ASK-46). The content id keys the result, not the lock.
+The lock sits in the ledger's gitignored directory, which ``listing`` skips, so it is in no scope id.
+A `git worktree` has its own ``.context/``, so its own lock. ``gate status`` and ``check_commit``
+read and take no lock.
 """
 
 from __future__ import annotations
@@ -73,10 +84,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .errors import Refusal
+from .lock import RunLock
 
 ALGO = "g1"
 PASSED, FAILED, INCONSISTENT = "PASSED", "FAILED", "INCONSISTENT"
 LEDGER = ".context/gate/runs.jsonl"
+RUN_LOCK = "run.lock"  # in the run ledger's directory: one gate run per working tree (G-V3)
 PYTHON = "{python}"  # in `command`: the interpreter the engine runs on
 PART_ENV = "CE_GATE_PART"  # set to the part's name for a part's command, so scope_guard keys on that part's scope
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -295,7 +308,7 @@ def _fingerprint(root: Path, rel: str) -> bytes | None:
 
 def listing(root: Path, gate: Gate) -> list[str]:
     """``files``, less the engine's own working files: its lock file and the run ledger's
-    directory, which change as the engine runs and say nothing about what the gate tested."""
+    directory (which holds the gate-run lock, G-V3), which change as the engine runs and say nothing about what the gate tested."""
     runs = Path(gate.ledger).parent.as_posix() + "/"
     return [f for f in files(root) if f not in gate.skip and not f.startswith(runs)]
 
@@ -428,6 +441,12 @@ def _ledger_path(root: Path, gate: Gate) -> Path:
     return path
 
 
+def _run_lock(ledger: Path, session: str | None, actor: str | None, what: str) -> RunLock:
+    """The tree's gate-run lock, in the ledger's directory (already ignored, so in no scope id)."""
+    holder = f"session {session or '?'}, actor {actor or '?'}, pid {os.getpid()}, started {_stamp(time.time())}, running {what}"
+    return RunLock(ledger.parent / RUN_LOCK, holder)
+
+
 def _stamp(t: float) -> str:
     return dt.datetime.fromtimestamp(t, dt.timezone.utc).astimezone().isoformat(timespec="seconds")
 
@@ -460,7 +479,8 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
     if gate.parts:
         if readers:
             raise Refusal("[gate] declares parts, which take no `--readers`", "run `context-engine gate run --stale`: it re-runs the parts whose files moved")
-        return _run_parts(root, gate, parts, stale, session, actor)
+        with _run_lock(_ledger_path(root, gate), session, actor, "the gate's parts" + (" (--stale)" if stale else f" ({', '.join(parts)})" if parts else "")):
+            return _run_parts(root, gate, parts, stale, session, actor)
     if parts or stale:
         raise Refusal(f"`--{'part' if parts else 'stale'}` but [gate] declares no parts", "run the whole gate: `context-engine gate run` (or `context-engine gate run --readers` for the readers)")
     names = list(dict.fromkeys(r for s in gate.scopes.values() for r in s.readers))
@@ -468,8 +488,9 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
         raise Refusal("no gate scope names `readers`", "run the whole gate: `context-engine gate run`")
     ledger = _ledger_path(root, gate)
     keep = (lambda k: k.endswith("+readers")) if readers else (lambda k: True)
-    row, moved, kept, log = _run_one(root, gate, ledger, gate.argv() + (names if readers else []), gate.command,
-                                     "readers" if readers else "all", keep, names if readers else [], session, actor, "")
+    with _run_lock(ledger, session, actor, "the gate readers" if readers else "the gate command"):
+        row, moved, kept, log = _run_one(root, gate, ledger, gate.argv() + (names if readers else []), gate.command,
+                                         "readers" if readers else "all", keep, names if readers else [], session, actor, "")
     status, seconds = row["status"], row["seconds"]
     what = "gate readers" if readers else "gate"
     if status == INCONSISTENT:

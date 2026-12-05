@@ -80,11 +80,26 @@ close or pause checks its ledger entry the same way (CE-63).
 
 ## The engine lock (FRAMEWORK §5.5 rule 5)
 
-One file lock per repo (`lock.py::FileLock`, at `[engine] lockfile`), not yet keyed on the tree
-hash as rule 5 and G-V3 ask, and gate and background-agent runs take no lock yet (CE-135).
+One file lock per working tree (`lock.py::FileLock`, at `[engine] lockfile`, under the untracked
+`.context/`, so a `git worktree` has its own); rule 5 and §6.1 say "keyed on the tree hash", which
+the code does not do and which awaits the owner's ruling (ASK-46, CE-135).
 `[engine] lock_timeout` is how long the lock may stay with one holder before a
 waiting write is refused, not how long a caller may wait: each holder writes a fresh token, and a
 waiter that sees it change restarts its deadline (CE-87).
+
+**The gate-run lock (G-V3, CE-135).** `gate.py::run` holds `lock.py::RunLock` on `run.lock` in the
+run ledger's directory (default `.context/gate/run.lock`: gitignored, and skipped by
+`gate.py::listing`, so in no scope id) from the first command to the last row; every part of
+`[gate.parts]` runs under the one hold, and `--stale` plans under it. It never waits: a gate run
+lasts minutes, far past `lock_timeout`, and a waiting command can be killed by the harness with no
+row. A second run in the same working tree is refused at once with the holder's line (session,
+actor, pid, start, what runs), and writes no row and no log; `gate status`, `commit`'s check and
+orient read and take no lock. It is the OS's byte lock, so a holder that dies frees it with no
+staleness rule. The key is the working tree (each checkout has its own ledger directory); whether
+FRAMEWORK §5.5 rule 5's tree-hash key should replace it is the owner's open question (ASK-46). A gate run started outside the engine takes no lock. Background agents:
+the engine runs none. `hk run` is one batch under the engine lock (pinned by
+`test_housekeeping.py::test_hk_run_holds_the_engine_lock_across_every_step`), and tier-1 agents
+write only through locked operations. The §6.1 sync pass is not built; locking its agents is a board item.
 
 ## Foreign-commit ranges (FRAMEWORK §6.10 item 2)
 
