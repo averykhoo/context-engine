@@ -4,13 +4,16 @@ id: ASK-44
 title: Should a prose-only push, with code green, skip the whole local gate (CI as the environment check)?
 brief: "Rec: keep the push rule; loosening it is the owner's call"
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
 last_asked: 2026-12-05c
+status: deprecated
+closed: 2026-12-05c
+answered: {on: 2026-12-05, session: 2026-12-05c, decision: DEC-386}
 ---
 
 ## Context
@@ -25,3 +28,7 @@ FRAMEWORK §6.8 and the gate.py docstring say every push runs the whole gate, be
 ## Recommendation
 
 Keep for now: CI re-runs everything on push anyway, and the cost falls only on a typo fix where code is already green; loosening changes §6.8 and the gate runbook's last row.
+
+## Log
+
+- 2026-12-05c (claude-code/claude-opus-5-5): answered by the owner: DEC-386
