@@ -7,12 +7,42 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-05c · kind: open
+## 2026-12-05c · kind: close
 
-- **opened:** 2026-12-05T13:19:38+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-05b
+- **rows:** CE-17 (closed); CE-28 (closed); CE-273 (closed); CE-135 (closed); CE-251 (code in, open
+  on ASK-47 follow-up); CE-237 (steps 1-2 in, open on ASK-48); DEC-381..387 (new, owner);
+  DEC-375..380 (new, agent, PROVISIONAL); DEC-83 (superseded); CE-276, CE-277, CE-278 (new, LATER,
+  agent-filed); ASK-44..53 (raised; 44-47, 49, 53 answered)
+- **receipts:**
+  - guards: gate PASSED (2446 passed in 871.38s) on g1/code:b254a28f3ae4a355; lint: G-W5 red (NOW
+    holds 0), else clean
+  - read: orient; task show CE-17, CE-28, CE-135, CE-237, CE-251, CE-273; planner, builder and
+    verifier reports under .scratch/
+  - asked: ASK-46, ASK-47, ASK-48, ASK-49, ASK-50, ASK-51, ASK-52, ASK-53, ASK-44, ASK-45
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Closed CE-17, CE-28, CE-273, CE-135; CE-251 and CE-237 built and committed, each open on owner
+    follow-up
+  - Owner answers DEC-382..387 (ASK-46, 47, 49, 53, 44, 45); DEC-381: reasons kept in each kind's
+    own form, no single check
+  - Workflow agents cannot wait on a 17-min background gate (they are forced to return); the
+    coordinator ran the gate itself
+  - Accidental cross-task hunks in f8106d8/2a0bd2e left HEAD red for a while; fixed by f8f5e4e and
+    83e8915
+  - Agent calls to review: DEC-375..380 PROVISIONAL; CE-276..278 agent-filed; CE-135 was promoted to
+    NOW by a builder
+  - Lint G-W5 red: NOW is empty; owner picks the next NOW (NEXT: CE-237, CE-251)
+- **Still owed:**
+  - Owner: ASK-48 (ACCEPTED or BUILT-with-reviewer), ASK-50/51 (fable on every call or only
+    unsure/scope/irreversible), ASK-52 (count+ledger list or full list)
+  - Owner: OK to write the ASK-47 question into adhoc; then audio-workspace and adhoc questions
+    (DEC-383)
+  - Follow-ups filed by owner yeses: question_index on here (DEC-385); zanzibar gate split task
+    there (DEC-387)
+  - Owner: pick NOW; push of about 40 local commits on the owner's word (gate + linux gate first)
 - **start head:** 88291009dfaa23739c191b02380681c0e6b23104
-- **asked:** ASK-46, ASK-47, ASK-48, ASK-49, ASK-50, ASK-51, ASK-52, ASK-53, ASK-44, ASK-45
 
 ---
 
