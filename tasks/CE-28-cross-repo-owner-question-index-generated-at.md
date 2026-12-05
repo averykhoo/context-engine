@@ -2,7 +2,7 @@
 type: Task
 id: CE-28
 title: Cross-repo owner-question index generated at session start (FRAMEWORK §5.6)
-brief: Generated and disposable, outside the repos; each repo's board stays the source of truth
+brief: "Built 4af6217, off by default. Left: ASK-53, owner's yes to set question_index here; then close."
 pri: NEXT
 state: open
 deps: [CE-15]
@@ -20,3 +20,4 @@ Filed by CE-16 from the coverage map (docs/evidence/framework-coverage-2026-10-1
 - 2026-11-06c (claude-code/claude-opus-5-5): Moved SOMEDAY->LATER (DEC-162): three repos run the framework and the owner's question queue is invisible across them; the CE-15 dep stays.
 - 2026-11-20d (claude-code/claude-opus-5-5): rerank: the cross-repo question index is all that is unbuilt of §5.6 (milestone exit criterion 1, G-7)
 - 2026-12-05c (claude-code/claude-sonnet-5-5): escalated: planner->fable: five open calls ruled (one line to owner bounded, publish at start and close, close with key off, shards plus index, no new op)
+- 2026-12-05c (claude-code/claude-sonnet-5-5): built and committed 4af6217 (verify r2 PASS); key off by default; left: owner yes on ASK-53 to set question_index in this repo's context.toml
