@@ -643,6 +643,7 @@ def test_ask_new_files_a_question_with_context_options_and_a_reasoned_recommenda
     (_ask(options=("**A:** Normalise on read.", "**B:** Normalise on write.", "- Note: both are rough.")), "lists 1 option under"),  # CE-201: a list item beside bold options makes the list the options
     (_ask(options=(), rec="none (too costly): telling them apart needs a week-long trial run"), "lists 0 options under"),  # CE-237: only NEEDS CONTEXT may list none
     (_ask(options=(), rec="A, since every reader then sees one form."), "lists 0 options under"),
+    (_ask(options=(), rec="none (too costly): the trial run needs context nobody has yet"), "lists 0 options under"),  # CE-237: "needs context" inside another exemption is no NEEDS CONTEXT
     (_ask(rec=""), "has no recommendation"),
     (_ask(rec="<the option, and why in a line>"), "has no recommendation"),
     (_ask(rec="A."), "without reasoning (1 word;"),

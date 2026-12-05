@@ -2931,7 +2931,7 @@ ASK_OPTION_RE = re.compile(
 ASK_PLACEHOLDER_RE = re.compile(r"<[^<>\n]*>")  # a template's `<the option, and why>`, which says nothing
 ASK_NONE_RE = re.compile(r"^\W*none\b", re.IGNORECASE)
 ASK_EXEMPT_RE = re.compile(r"cost|judge?ment|needs context", re.IGNORECASE)  # which exemption a `none` takes: too costly, human judgement, or (CE-237, DEC-343) needs context
-ASK_NEEDS_CONTEXT_RE = re.compile(r"needs context", re.IGNORECASE)  # the open-ended question: no options, and no recommendation (FRAMEWORK §6.5)
+ASK_NEEDS_CONTEXT_RE = re.compile(r"none\s*\(needs context\)", re.IGNORECASE)  # the open-ended question: no options, and no recommendation (FRAMEWORK §6.5)
 # Provenance: JUDGEMENT (CE-44, DEC-103; the check lives in G-W4, DEC-102): the fewest words that can hold an option and a reason ("B: it
 # needs no migration"); wrong if a real recommendation with its why is refused, or a bare option passes.
 RECOMMENDATION_MIN_WORDS = 5
