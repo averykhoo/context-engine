@@ -4,13 +4,16 @@ id: ASK-53
 title: May the engine write the cross-repo owner-question index outside the repo, and in which repos?
 brief: CE-28 is built with the key off by default; turning it on writes into the home directory
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
 updated: 2026-12-05c
 last_asked: 2026-12-05c
+status: deprecated
+closed: 2026-12-05c
+answered: {on: 2026-12-05, session: 2026-12-05c, decision: DEC-385}
 ---
 
 **Question:** May the engine write the cross-repo owner-question index outside the repo (`~/.claude/owner-questions.md` and `~/.claude/owner-questions.d/`) at every session start and close, and in which repos?
@@ -26,3 +29,5 @@ last_asked: 2026-12-05c
 **Recommendation:** A, with this repo's `context.toml` set to `~/.claude/owner-questions.md` on the owner's yes and each other repo's at its next upgrade, because it keeps every outside write an explicit opt-in and costs one config line per repo.
 
 ## Log
+
+- 2026-12-05c (claude-code/claude-opus-5-5): answered by the owner: DEC-385
