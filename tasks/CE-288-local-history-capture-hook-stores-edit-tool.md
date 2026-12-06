@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-06g
 created: 2026-12-06
 moved: 2026-12-06g
-updated: 2026-12-06g
+updated: 2026-12-06h
 ---
 
 Local history capture: a hook stores before and after bytes of every edit-tool write, per agent (DEC-407)
@@ -27,3 +27,5 @@ Pre/PostToolUse on Write|Edit|NotebookEdit, paired on tool_use_id; objects in .c
 - docs/evidence/rollback-local-history-fable-2026-12-06.md § 2; the probe task's evidence; src/context_engine/hook.py; plugin/hooks/hooks.json
 
 ## Log
+
+- 2026-12-06h (claude-code/claude-opus-5-5): DEC-408: a [history] switch in context.toml, off by default; record per-edit latency and storage per thousand edits so the owner can decide to default it on later.

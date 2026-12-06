@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-06g
 created: 2026-12-06
 moved: 2026-12-06g
-updated: 2026-12-06g
+updated: 2026-12-06h
 ---
 
 Probe what session and agent ids Claude Code hooks and shells see, before building local history (DEC-407)
@@ -26,3 +26,5 @@ A spike, no code kept: the findings go in an evidence doc and the history design
 - docs/evidence/rollback-local-history-fable-2026-12-06.md § 2 (Attribution, Probes still needed); docs/evidence/worker-hooks-spike-2026-11-26.md (q2a, q4c)
 
 ## Log
+
+- 2026-12-06h (claude-code/claude-opus-5-5): DEC-408: the timings here feed the later default-on call; measure hook latency per edit.

@@ -7,10 +7,23 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06h · kind: open
+## 2026-12-06h · kind: close
 
-- **opened:** 2026-12-06T20:41:55+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06g
+- **rows:** DEC-408 (history off by default)
+- **receipts:**
+  - guards: lint: clean (records only; gate not run)
+  - read: DEC-407
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner: local history off by default behind a [history] switch; default on later if measured
+    cheap (DEC-408); noted on CE-287 and CE-288
+  - Still open for the owner: may the agent delete session-created files on an approved rollback
+    plan
+  - Unpushed: a3e592a..this close
+- **Still owed:**
+  - nothing
 - **start head:** c06dee74f648f94e4c45797bfca6f619cd47e0be
 
 ---
