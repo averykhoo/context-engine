@@ -3,13 +3,15 @@ type: Task
 id: CE-205
 title: "Builders waiting on the gate lose their prompt cache: about 20% of a session's cost"
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
-updated: 2026-11-07e
+moved: 2026-12-06b
+updated: 2026-12-06b
+status: deprecated
+closed: 2026-12-06b
 ---
 
 Builders that wait on the gate lose their prompt cache (US-23 cost anatomy, 2026-11-08).
@@ -31,3 +33,8 @@ The method lesson, if one is adopted, goes in docs/runbooks/fan-out.md and its k
 
 - docs/evidence/us23-planner-and-cost-2026-11-08.md (§ Cache misses)
 - CE-17
+
+## Log
+
+- 2026-12-06b (claude-code/claude-opus-5-5): closed: folded into CE-279 by the owner (DEC-393); the evidence and options moved to CE-279's log
+  residual risk: none

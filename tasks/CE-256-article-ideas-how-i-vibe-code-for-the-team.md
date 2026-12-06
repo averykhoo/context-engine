@@ -2,15 +2,16 @@
 type: Task
 id: CE-256
 title: 'Article ideas: "how I vibe code", for the team (context engineering)'
-brief: Ideas doc only; every anecdote cites its source
-pri: LATER
+brief: 'Article ideas: a blogpost, story or talk on how I vibe code; SOMEDAY until the owner brings it back (DEC-392)'
+pri: SOMEDAY
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-11-25a
 created: 2026-11-26
-moved: 2026-11-25a
-updated: 2026-11-26a
+moved: 2026-12-06b
+updated: 2026-12-06b
+labels: [blogpost, story, talk, article, writing]
 ---
 
 Track ideas for the owner's article "how I vibe code", which teaches the team context engineering (not this repo or harness).

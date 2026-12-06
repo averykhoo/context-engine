@@ -32,3 +32,4 @@ Directions to weigh (none chosen): the gate runs detached and records its result
 ## Log
 
 - 2026-12-06b (claude-code/claude-opus-5-5): rerank: G-6: US-29, owner 2026-12-06a; every adopting repo has a gate and abandoned gate runs hit every build round
+- 2026-12-06b (claude-code/claude-opus-5-5): folded in CE-205 (DEC-393): builders waiting on the gate lose their prompt cache, about 20% of a session's cost (docs/evidence/us23-planner-and-cost-2026-11-08.md); a design that ends the agent's turn at 'started, run id X' must also say how no agent idles past the cache TTL
