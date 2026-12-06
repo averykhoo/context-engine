@@ -68,6 +68,7 @@ ledger = "docs/ledger/session-log.md"   # one file under the lock (Q-H, DEC-14)
 handoff = "HANDOFF.md"
 board = ["task", "question"]
 task = "task"
+question_index = "~/.claude/owner-questions.md"   # DEC-385, DEC-406: the cross-repo owner-question index
 question = "question"
 decision = "decision"
 baton = "baton"

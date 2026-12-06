@@ -15,6 +15,15 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **A gate longer than an agent can wait runs detached; push checks are keyed on the commit.** `gate run --detach`
+  returns `run <id>`, and `gate status` or `gate wait <id>` reads it; a killed run leaves no row and reads ABANDONED.
+  `[gate.push.<name>]` declares a check of the commit (`{rev}` in its command), and `gate run --push` runs the local gate
+  where no green run covers the current ids (`--fresh`: always), then each push check on HEAD; `gate status --require
+  <scope>+push`. `tools/README.md` lists every script as maintained or historical. FRAMEWORK §8.5; DEC-398..401,
+  DEC-405; CE-279.
+  **Upgrade (at d1d39a4):** the kit's `fan-out.md` grew a Long gates section and its cap rose to 150 lines and 12500
+  bytes: in `context.toml`, raise the Method runbooks route's caps for `fan-out.md` to match the kit template, or G-D1
+  fails on the upgraded copy; declare a CI-platform check as `[gate.push.<name>]` where the repo has one.
 - **BUILT is reached only through `decision accept --built`, and a close counts the silent accepts.** An agent's call
   is marked BUILT by `decision accept <ids> --built` (its task closed and verified, the reviewer kept in
   `accepted_by`); `decision set` and `record new` refuse BUILT, and G-W4 fails a BUILT agent's call without `accepted_by`

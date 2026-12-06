@@ -67,7 +67,7 @@ return at once and the run is abandoned, and one that idles past the five-minute
 pays for its whole context again.
 
 - **A builder runs targeted tests and lint only.** Where the task needs the whole gate, it runs
-  `context-engine gate run --detach` (before a push, `--push --fresh --detach`), and its job ends at
+  `context-engine gate run --detach` (before a push, `--push --detach`), and its job ends at
   `started, run <id>`. It never starts the run any other way, and never writes a wrapper script.
 - **The coordinator waits,** with `context-engine gate wait <id>` as its `run_in_background`
   command: it costs no tokens while it waits and re-invokes the session once, when the run ends.

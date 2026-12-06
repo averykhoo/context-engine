@@ -51,7 +51,7 @@ against each scope's content id, so the code gate runs only when the code change
 | Key a slow part (a fuzz or property sweep) on a scope that holds only the logic it exercises | a prose or record edit never stales it |
 | A gate longer than you can wait: `gate run --detach` returns `run <id>`; read it with `gate status` or `gate wait <id>` (in the background) | nobody idles on it; a killed run writes no row and never reads green: run it again |
 | After the close, `context-engine gate run --stale`, then `context-engine gate status --require <scope>+parts` | the commit refusal checks only that every part passed on the code; this checks that every part is fresh |
-| Push when `gate status --require <scope>+push` is green; `gate run --push --fresh` makes it so: the gate, then each push check on HEAD's commit. No push checks: a whole-gate run (parts: `+parts`) | the id covers neither gitignored files nor the environment; a push check tests the commit, not the tree |
+| Push when `gate status --require <scope>+push` is green; `gate run --push` makes it so: the gate unless covered, then each push check on HEAD. No push checks: a whole-gate run (parts: `+parts`) | the id covers neither gitignored files nor the environment; a push check tests the commit, not the tree |
 
 ## Test baselines
 
