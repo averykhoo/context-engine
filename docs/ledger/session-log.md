@@ -7,10 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06e · kind: open
+## 2026-12-06e · kind: close
 
-- **opened:** 2026-12-06T17:11:17+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06d
+- **rows:** ASK-59 (open; fable review filed)
+- **receipts:**
+  - guards: not run; lint: clean
+  - read: ASK-59, DEC-322, DEC-323, procedures.md Rollback and close
+  - asked: none raised
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner asked for fable's view on rollback (ASK-59): one capped fable reader reviewed FRAMEWORK
+    6.13, the runbook and DEC-322/323; report in docs/evidence/rollback-review-fable-2026-12-06.md
+    (a3e592a)
+  - Fable: DEC-323 accept and amend (files before records, a plan file and baton, uncommitted work
+    undone only where ownership is shown); DEC-322 amend its trigger to a drill first
+  - Fable's tasks, ranked: a rollback drill in a throwaway clone, runbook amendments, an
+    edit-manifest hook keyed on the harness session id; CE-215 after them
+- **Still owed:**
+  - owner: rule on DEC-322/323 and fable's proposed tasks (ASK-59)
+  - push a3e592a and this close when asked
 - **start head:** b75a05a38e73668e7f5490e6eed5bec5d54aa8c3
 
 ---
