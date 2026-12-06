@@ -1918,3 +1918,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** hashing the env is costly and not yet needed
 - **control:** individual: gate run re-runs after env changes by hand
 - **from:** CE-17, session 2026-12-05c
+
+## INV-273: agent-written wording beyond US-25 and fable is not yet reviewed by the owner
+
+- **affects:** every adopting repo
+- **why not eliminated:** only the owner can accept wording
+- **control:** individual: the list in CE-267's log and the close digest
+- **from:** CE-267, session 2026-12-06l
