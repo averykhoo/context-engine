@@ -101,7 +101,7 @@ This repo's values for those steps:
   here can mangle backslashes and quotes).
 - Clean close: `context-engine task list` is the board; HANDOFF keeps no copy. `session close`
   takes one `--summary` per line of the digest, at most 7. **Ask before every push, and push only
-  on a green gate** (DEC-22); every push gets a CI watcher (global `CLAUDE.md`).
+  on a green gate** (DEC-22); close, then push (US-25); every push gets a CI watcher (global `CLAUDE.md`).
 
 ## Rules
 

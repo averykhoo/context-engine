@@ -131,7 +131,7 @@ this role for every request, one task or several, and by default whenever the bo
   anywhere else leaves the commit foreign. `context-engine commit` adds `Session:` and
   `Co-Authored-By:` there, as every engine commit does; the template is in
   `docs/runbooks/manual-mode.md` § context-engine commit.
-- Push (§6.8): gate before every push; push only with permission; a background CI watcher for
+- Push (§6.8): gate before every push; push only with permission; a push the owner asks for comes after the clean close and carries its commit; a background CI watcher for
   every push, keyed on the commit hash; the push is not done until the watcher reports; the
   watcher only watches. A release also follows `docs/runbooks/release.md`.
 - How to delegate, persist, watch and build in rounds (§6.6): `docs/runbooks/fan-out.md`.

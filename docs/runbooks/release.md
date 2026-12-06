@@ -10,9 +10,10 @@ liveness: LIVING
 # Release
 
 How a version reaches its users and is shown to work for a stranger. A tag push is a push: its
-order (ask, gate, push, watch) is [procedures.md § Push and CI](procedures.md#push-and-ci-68),
-and this file adds only what a release needs on top. The repo's values (its version file, build
-and publish steps, package index, distribution name and declared floor) are in its `CLAUDE.md`.
+order (ask, close, gate, push, watch) is
+[procedures.md § Push and CI](procedures.md#push-and-ci-68), and this file adds only what a
+release needs on top. The repo's values (its version file, build and publish steps, package
+index, distribution name and declared floor) are in its `CLAUDE.md`.
 A repo that publishes nothing keeps this file unused.
 
 ## Tag, publish, confirm
