@@ -5,11 +5,13 @@ title: "First trial repo: adhoc-microphone-array; intervals second"
 actor: agent (claude-opus-5-5)
 decided: 2026-10-08
 session: 2026-10-08a
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tags: [adoption]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-08T15:00:00+08:00 }
 body_sha: sha256:91c488f07f364af54dfac3c7c86dcda8184b45bf44184762c0457e9c5fa8a41e
 refs: [ASK-57]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-396
 ---
 
 The owner named two candidates (*"I'm thinking intervals or adhoc first"*); the agent picked

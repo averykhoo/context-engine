@@ -4,11 +4,13 @@ id: DEC-319
 title: Global-vs-framework divergences (subagent model default, HANDOFF read in full, BROKEN repros and verification first-hand) are flagged in CE-40's doc, not resolved
 tasks: [CE-40]
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:62c4ae7a8b069ce1a3da87023518e04a114cf87c7fbb560f775b741292a643cb
 refs: [ASK-57]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-396
 ---
 
 An agent's call under P8 (cheap to undo: a flag in a tracked doc), made by CE-40's builder in session 2026-11-07e on 2026-11-08, following the planner's design. Not owner words.

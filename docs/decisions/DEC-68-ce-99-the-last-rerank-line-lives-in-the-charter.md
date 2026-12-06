@@ -3,11 +3,13 @@ type: Decision
 id: DEC-68
 title: 'CE-99: the last-rerank line lives in the charter; task goals are a G-I1 check on open tasks'
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-10-20
 session: 2026-10-20e
 body_sha: sha256:2068f0bfa19bc2a60fa23fbd8ba3592d9864357bd580bcf82e70fef3c32b6b1d
 refs: [ASK-57]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-396
 ---
 
 The agent's call (cheap to undo, FRAMEWORK P8), made while building CE-99 under DEC-64 and its 2026-10-20b amendment.

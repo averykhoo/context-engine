@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-06a
 created: 2026-12-06
 moved: 2026-12-06b
-updated: 2026-12-06b
+updated: 2026-12-06c
 ---
 
 A gate longer than an agent can wait still runs to completion (US-29)
@@ -33,3 +33,4 @@ Directions to weigh (none chosen): the gate runs detached and records its result
 
 - 2026-12-06b (claude-code/claude-opus-5-5): rerank: G-6: US-29, owner 2026-12-06a; every adopting repo has a gate and abandoned gate runs hit every build round
 - 2026-12-06b (claude-code/claude-opus-5-5): folded in CE-205 (DEC-393): builders waiting on the gate lose their prompt cache, about 20% of a session's cost (docs/evidence/us23-planner-and-cost-2026-11-08.md); a design that ends the agent's turn at 'started, run id X' must also say how no agent idles past the cache TTL
+- 2026-12-06c (claude-code/claude-opus-5-5): 2026-12-06b: the coordinator's gate wrapper was a scratchpad script that hard-coded CE_SESSION, and a stale copy from 2026-12-05c ran. A built-in detached gate run (e.g. gate run --detach, with the result in the run ledger and gate status) removes the need for per-session wrapper scripts; until then, wrappers inherit CE_SESSION from the caller's environment and never hard-code it

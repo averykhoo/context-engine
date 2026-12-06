@@ -4,11 +4,13 @@ id: DEC-321
 title: CE-40 closes once its doc is committed and verified (doc freeze, then task close), with the owner's paste of section 4 as a Still owed line
 tasks: [CE-40]
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:d6d5bce92a303a2d5a7e3bcb45f96de0225e697f56c217f07e1ff8ee674dc1e3
 refs: [ASK-57]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-396
 ---
 
 An agent's call under P8 (cheap to undo: a task can be reopened), made by CE-40's builder in session 2026-11-07e on 2026-11-08, following the planner's design. Not owner words.
