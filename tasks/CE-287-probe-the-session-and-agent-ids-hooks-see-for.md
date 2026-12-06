@@ -1,0 +1,28 @@
+---
+type: Task
+id: CE-287
+title: Probe the session and agent ids hooks see, for local history
+brief: Spike only; no code kept
+pri: LATER
+state: open
+deps: []
+goals: [G-7]
+source: session 2026-12-06g
+created: 2026-12-06
+moved: 2026-12-06g
+updated: 2026-12-06g
+---
+
+Probe what session and agent ids Claude Code hooks and shells see, before building local history (DEC-407)
+
+A spike, no code kept: the findings go in an evidence doc and the history design.
+
+## Traps
+- Answer each probe first-hand: the main conversation, an Agent-tool subagent, a Workflow agent, after resume and after compaction.
+- Questions: is a subagent's hook session_id the parent's; does it equal CLAUDE_CODE_SESSION_ID in that agent's Bash; does PostToolUse fire for subagent and Workflow edits; are agent_id and tool_use_id present; does the MCP server see CLAUDE_CODE_SESSION_ID.
+- Also time one hook doing both Pre and Post work against the 0.5 s per edit fable measured (owner call 3 waits on this).
+
+## Read first
+- docs/evidence/rollback-local-history-fable-2026-12-06.md § 2 (Attribution, Probes still needed); docs/evidence/worker-hooks-spike-2026-11-26.md (q2a, q4c)
+
+## Log

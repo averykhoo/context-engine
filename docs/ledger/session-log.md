@@ -7,10 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06g · kind: open
+## 2026-12-06g · kind: close
 
-- **opened:** 2026-12-06T20:29:12+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06f
+- **rows:** CE-287..291 filed at LATER
+- **receipts:**
+  - guards: lint: clean (records only; gate not run)
+  - read: docs/evidence/rollback-local-history-fable-2026-12-06.md
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner: build local history for rollback; fable decides at rollback time what to keep or remove
+    (DEC-407, ASK-59 closed)
+  - Filed at LATER: CE-287 id probe, CE-288 capture hook, CE-289 history show and retention, CE-290
+    drill, CE-291 runbook amendments; CE-215 now depends on 289-291
+  - Provisional, owner may overrule: retention 14 days, own object folder over git's; open: on by
+    default or a [history] switch; deleting session-created files
+  - DEC-322/323 stay PROVISIONAL until the owner rules on fable's amendments (CE-291 drafts them)
+  - Unpushed: a3e592a..this close (6 commits)
+- **Still owed:**
+  - nothing
 - **start head:** 7b3e88e5645040ccb449e4a3fef878fca703d3f6
 
 ---

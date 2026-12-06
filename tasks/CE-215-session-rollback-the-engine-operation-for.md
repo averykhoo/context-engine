@@ -5,12 +5,12 @@ title: 'session rollback: the engine operation for rollback and close (FRAMEWORK
 brief: Deferred; un-defer on the first by-hand rollback or the owner's ask; compensating ops, never file restore
 pri: SOMEDAY
 state: open
-deps: [CE-18]
+deps: [CE-18, CE-289, CE-290, CE-291]
 goals: [G-7]
 source: session 2026-11-07e
 created: 2026-11-08
 moved: 2026-11-07e
-updated: 2026-11-07e
+updated: 2026-12-06g
 ---
 
 Filed by CE-18's builder (session 2026-11-07e, 2026-11-08). The engine operation for FRAMEWORK §6.13 (Rollback and close), DEFERRED by CE-18's build-or-defer decision: the procedure is designed (FRAMEWORK §6.13) and done by hand (`docs/runbooks/procedures.md` § Rollback and close, plugin skill `rollback-and-close`, its git recipe pinned by `tests/test_rollback_recipe.py`). Un-defer: the first rollback done by hand, or the owner asks.

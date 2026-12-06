@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-288
+title: 'Local history capture: hook stores edit-tool writes per agent'
+brief: The hook never blocks or fails an edit
+pri: LATER
+state: open
+deps: [CE-287]
+goals: [G-7]
+source: session 2026-12-06g
+created: 2026-12-06
+moved: 2026-12-06g
+updated: 2026-12-06g
+---
+
+Local history capture: a hook stores before and after bytes of every edit-tool write, per agent (DEC-407)
+
+Pre/PostToolUse on Write|Edit|NotebookEdit, paired on tool_use_id; objects in .context/history/objects (zlib, sha256), one JSONL log per harness session and agent; session start records harness_session; a git status + hash sweep line at session start and close.
+
+## Traps
+- The hook decides nothing and never blocks a tool call; a hook failure must not fail the edit.
+- The log is a lower bound (Bash, MCP, other harnesses, humans are not captured): never infer ownership from a tree diff.
+- Provisional agent calls, flagged for the owner: own object folder, not git's object DB (fable: prune is not ours); a [history] switch in context.toml or on by default is still the owner's (call 4).
+- Sabotage every guard with a fresh PYTHONPYCACHEPREFIX.
+
+## Read first
+- docs/evidence/rollback-local-history-fable-2026-12-06.md § 2; the probe task's evidence; src/context_engine/hook.py; plugin/hooks/hooks.json
+
+## Log

@@ -1,0 +1,26 @@
+---
+type: Task
+id: CE-291
+title: "Rollback runbook and FRAMEWORK 6.13: fable's amendments a to d"
+pri: LATER
+state: open
+deps: []
+goals: [G-7]
+source: session 2026-12-06g
+created: 2026-12-06
+moved: 2026-12-06g
+updated: 2026-12-06g
+---
+
+Rollback runbook and FRAMEWORK 6.13: fable's amendments a to d
+
+Files, then the gate, then records; the plan written to a file and named in a baton before the first undo; uncommitted work undone only where history shows clean; pushed, tagged and released commits marked in the plan.
+
+## Traps
+- DEC-322 and DEC-323 stay PROVISIONAL until the owner rules on fable's amendments; this task drafts them.
+- Kit copies of the runbooks stay byte-equal.
+
+## Read first
+- docs/evidence/rollback-review-fable-2026-12-06.md; docs/evidence/rollback-local-history-fable-2026-12-06.md § 4
+
+## Log
