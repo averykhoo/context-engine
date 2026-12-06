@@ -7,12 +7,37 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06c · kind: open
+## 2026-12-06c · kind: close
 
-- **opened:** 2026-12-06T10:16:32+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06b
+- **rows:** CE-279 (built d1d39a4, open on ASK-62); DEC-395..401 (owner 395-397, agent 398-401);
+  ASK-57, ASK-58 (answered); ASK-60..62 (new); CE-280..284 (new, LATER); 68 decisions accepted under
+  DEC-396/397; DEC-205, DEC-258/259/263 back to PROVISIONAL
+- **receipts:**
+  - guards: 2530 passed; lint clean; push linux green on d1d39a4
+  - read: orient; CE-279 and US-29; .scratch/ce-279 plan, rulings, build, verify-r2;
+    .scratch/ce-237-check/sheet.md
+  - asked: ASK-56, ASK-60, ASK-61, ASK-62 raised in chat
+  - accepted: 68 by claude-code/claude-opus-5-5; 0 flagged in the summary, 68 silent
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - CE-279 built (d1d39a4): gate run --detach + gate wait, gate run --push with the Linux check as a
+    declared push check, runbooks, tools/README.md; verified r2 PASS; gate and Linux check green,
+    both run through the new commands
+  - Check list (ASK-57/58): the engine counts 68 accepted silently, but all 68 were accepted
+    --covered-by the owner's DEC-396/397 (engine bug filed, CE-284)
+  - Changes filed: CE-280 (plugin first, no MCP nag), CE-281 (housekeeper type in the plugin),
+    CE-282 (no op undoes an acceptance); DEC-205, DEC-258/259/263 back to PROVISIONAL
+  - Owner asks open: ASK-56 (19, recommend accept), ASK-59 rollback half, ASK-60 (four points,
+    recommend A), ASK-61 (MCP detach, recommend later), ASK-62 (--push skips a covered local gate,
+    recommend yes)
+  - Owed: release-notes upgrade step for fan-out.md's raised cap; adhoc (DEC-383) and zanzibar
+    (DEC-387) writes when those repos are quiet; DEC-385 yes/no
+- **Still owed:**
+  - push e74b8af..HEAD (owner's OK; gate and Linux check green on d1d39a4)
+  - owner answers ASK-56, ASK-59 (rollback), ASK-60, ASK-61, ASK-62, DEC-385
 - **start head:** e38f2d07f2e27ffb1ec5c7ce315e37660e3c4df9
-- **asked:** ASK-60, ASK-56
 
 ---
 
