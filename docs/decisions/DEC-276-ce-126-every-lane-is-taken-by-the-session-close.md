@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:53fbf12b7d50e980949b33f0806a64c3b6704587737a0832f2d71ef47fcd3d2d
+refs: [ASK-58]
 ---
 
 The agent's call on CE-126, building DEC-84's option B in session 2026-11-07e: which commits take every lane of the session.

@@ -8,6 +8,7 @@ tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:0ebe9bf303033c64c280279e0639cae452e5f5eeca60544180091843bc6ad905
+refs: [ASK-58]
 ---
 
 For CE-56: DEC-38 makes GOAL the standard goal prefix, but the guards read only `G-n` (and the legacy `Gn`), and this repo's charter and every open task use `G-n` (DEC-162 keeps them).

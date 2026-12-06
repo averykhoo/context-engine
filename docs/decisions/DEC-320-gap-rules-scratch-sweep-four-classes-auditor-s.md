@@ -8,6 +8,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:4cc85c3d2d3d96d7af5313861395bd18d18b30ee87053f175c9ba5e3f4b99491
+refs: [ASK-57]
 ---
 
 An agent's call under P8 (cheap to undo: a board row), made by CE-40's builder in session 2026-11-07e on 2026-11-08, following the planner's design. Not owner words.

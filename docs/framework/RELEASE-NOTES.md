@@ -15,6 +15,13 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **BUILT is reached only through `decision accept --built`, and a close counts the silent accepts.** An agent's call
+  is marked BUILT by `decision accept <ids> --built` (its task closed and verified, the reviewer kept in
+  `accepted_by`); `decision set` and `record new` refuse BUILT, and G-W4 fails a BUILT agent's call without `accepted_by`
+  decided from 2026-12-06 on. `session close` refuses a summary without `<S> accepted silently` when a reviewer accepted
+  calls unflagged. FRAMEWORK §6.5, P8; DEC-388, DEC-389, DEC-391; CE-237.
+  **Upgrade (at d401ff1):** a repo's old BUILT agent call fails G-W4: `decision set <id> --set decision_status=PROVISIONAL`,
+  then `decision accept <id> --built`; repo instructions that close sessions add the accepted-silently line.
 - **A cross-repo owner-question index, off by default.** New optional `[working] question_index` (an absolute path or
   one starting `~`; a relative one is refused). Set, session start and close write the repo's shard of open questions
   beside it and re-render the index, and orient adds one line, `also N overdue questions in other repos: ...`, only

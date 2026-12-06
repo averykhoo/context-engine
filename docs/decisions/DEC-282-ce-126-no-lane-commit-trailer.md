@@ -5,8 +5,10 @@ title: 'CE-126: no `Lane:` commit trailer'
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:13cf6b252df06ca7a1d6628255635b5b7f4ba20e4b8df34a3d30e39c82ed090d
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-126, building DEC-84's option B in session 2026-11-07e: no `Lane:` commit trailer.

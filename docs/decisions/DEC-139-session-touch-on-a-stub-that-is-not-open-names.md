@@ -3,10 +3,13 @@ type: Decision
 id: DEC-139
 title: session touch on a stub that is not open names a remedy per stub kind, not one --follows remedy
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: BUILT
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:b30b1f5dc5611deaf3b38549720541d4f37a0154f40d325a88bdf85fff84bf65
+tasks: [CE-6]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-6, made while building `session touch` in session 2026-11-01b: what `session touch` tells a caller whose stub is not `kind: open`.

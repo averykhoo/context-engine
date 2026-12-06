@@ -466,6 +466,13 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - From `baf3912` (2026-11-08), register the MCP server once per machine (§ 1).
 - From `e9eab4b` (2026-11-16), an agent's `decision accept` needs `--covered-by <owner record>` or
   `--gap`; repo instructions that accept as an agent add one.
+- From `d401ff1` (2026-12-06), an agent's call becomes BUILT only through `decision accept <ids>
+  --built`; `decision set` and `record new` refuse it, and G-W4 fails a BUILT agent's call without
+  `accepted_by` decided from 2026-12-06 on (not imported). A repo's old BUILT call it fails on:
+  `decision set <id> --set decision_status=PROVISIONAL`, then `decision accept <id> --built`. From the
+  same commit, `session close` refuses a summary without `<S> accepted silently` when a reviewer
+  accepted calls unflagged (manual-mode § session close); repo instructions that close sessions add
+  the line.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),

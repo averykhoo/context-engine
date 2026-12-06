@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:5ada733936a4fc031970f82f96764ffa2157c7a9cc58838f79b324fd7955a285
+refs: [ASK-58]
 ---
 
 Agent's call, on the owner's "Finish ce6 now" (2026-11-01b): what finishing CE-6 covers.

@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:019ccbe0d678251de4b071679ea813003b4d11d1012cbe6edb5e9af95fdc324e
+refs: [ASK-58]
 ---
 
 An engine commit (a milestone, or the session's own `context-engine commit`) that carries the

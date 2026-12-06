@@ -6,8 +6,10 @@ actor: claude-code/claude-opus-5-5
 tasks: [CE-196]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:d5ba9930370b48d023d80c0ddb8a1e4d92e77efc0818456d84b5bdce9a3bf827
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 A build-time call for CE-196, the agent's own, PROVISIONAL until the owner reviews it.

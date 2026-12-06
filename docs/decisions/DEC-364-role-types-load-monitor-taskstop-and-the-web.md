@@ -9,6 +9,7 @@ decided: 2026-11-27
 session: 2026-11-27c
 decision_status: PROVISIONAL
 body_sha: sha256:25adb7477a4cbe27490d2edca1786bee39d93e98cb8529ffd324be9feea1b4c7
+refs: [ASK-58]
 ---
 
 Owner, 2026-11-27 (session 2026-11-27c), delegating the dynamic tool loading calls (recorded as DEC-363), verbatim: *"Some of these seem like good ideas, I'll leave it to you or fable to decide"*

@@ -8,6 +8,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:5189abb739024748d06863435202a3b91f534cf9bede8b384336626ff37d65ef
+refs: [ASK-58]
 ---
 
 The agent's call on CE-192: what a refused close and a failing lint G-W6 tell a repo whose gate prints no pass count.

@@ -3,10 +3,13 @@ type: Decision
 id: DEC-142
 title: 'Single-item hk comment needs no Session: line; the scan lists untrailered id-led commits as foreign and skips closed ids silently'
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: BUILT
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:c843d7542e8821f359c6e9d2ee6391c9a29ef879e0020d986052d32526eb98d3
+tasks: [CE-6]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-6, made while building `hk comment` in session 2026-11-01b: which commits single-item `hk comment` and the scan accept, and what the scan says about the rest.

@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:55459943d8ac22ac3f869ec9f422681d33c3f9f2ba806f74227f39c7399bad5b
+refs: [ASK-56]
 ---
 
 **Decision:** a check only a human runs (a `manual` criterion's hand-run driver, a smoke script run by hand, a playtest) is verification, not a P17 control. P19 sends such a check to the board, as an item to automate it, and never to the residual-risk register (§7.4) as an accepted residual. A rule a reader must remember (P17's individual rung) is still a residual and still goes to the register.

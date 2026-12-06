@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:647f2507af829e19443d886bb44e67f535de9e9347cdba93105e28dc0c813c28
+refs: [ASK-58]
 ---
 
 CE-181 (b), a close's banner write staling a gate whose scope holds HANDOFF.md, is fixed by parts

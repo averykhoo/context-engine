@@ -3,11 +3,13 @@ type: Decision
 id: DEC-175
 title: Owner-question bodies are read by their part names and list nesting, and task section adds a section above the Log
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: BUILT
 tasks: [CE-158]
 decided: 2026-11-07
 session: 2026-11-07d
 body_sha: sha256:7a2dd3c033fbde65fa116aa63a7cb4db6f72a7624ca2758f1c24cd30447d0e08
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 An agent's call under P8 (cheap to undo), made by CE-158's builder in session 2026-11-07d. Not owner words.

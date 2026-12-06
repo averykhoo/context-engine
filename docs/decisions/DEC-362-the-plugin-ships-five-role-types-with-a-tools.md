@@ -4,7 +4,7 @@ id: DEC-362
 title: The plugin ships five role types with a tools allowlist beside the worker (CE-264's ship calls)
 actor: agent (claude-opus-5-5)
 decision_status: PROVISIONAL
-refs: [DEC-361, DEC-358, DEC-359, DEC-360]
+refs: [DEC-361, DEC-358, DEC-359, DEC-360, ASK-58]
 tasks: [CE-264]
 decided: 2026-11-27
 session: 2026-11-27c

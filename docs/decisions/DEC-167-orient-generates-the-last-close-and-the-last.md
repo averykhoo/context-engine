@@ -4,7 +4,7 @@ id: DEC-167
 title: orient generates the last close and the last push; no review queue until CE-187 (CE-195)
 actor: claude-code/claude-opus-5-5
 decision_status: PROVISIONAL
-refs: [DEC-163, US-21]
+refs: [DEC-163, US-21, ASK-57]
 decided: 2026-11-06
 session: 2026-11-06f
 body_sha: sha256:d5034b06384f93e6e3a60fa0e3f26fa1172a2c6cd8d6a60eb9c0dcaf7594753a

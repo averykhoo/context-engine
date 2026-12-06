@@ -4,7 +4,7 @@ id: DEC-165
 title: session close runs hk run close, the entry and an optional banner in one batch and one commit (CE-195)
 actor: claude-code/claude-opus-5-5
 decision_status: PROVISIONAL
-refs: [DEC-163, US-21]
+refs: [DEC-163, US-21, ASK-58]
 decided: 2026-11-06
 session: 2026-11-06f
 body_sha: sha256:5512aaa802a4532531a838b15dda01a0e8eacfd85aea52c5fcfee6f32cfde393

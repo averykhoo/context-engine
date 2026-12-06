@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:33e426154c604d558d0707cc7365e8b879ad63490ca180f08504c1646f30de96
+refs: [ASK-58]
 ---
 
 With parts declared, `context-engine gate run` runs every part in declared order and continues

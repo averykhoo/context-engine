@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:3885c17706cb0bf03056144657db8c05230ca1d826346a51e19fa51947f7a1ab
+refs: [ASK-58]
 ---
 
 **Decision:** A new `Unverified hazards` `[[routes]]` entry on `tasks`, after "Tasks and owner questions", in this repo's context.toml and in kit/context.toml.template, with no caps. No orient line lists hazard rows, and `task new` gets no `--labels` flag (a hazard row is filed with `task new`, then `task set <id> --set labels=[hazard]`).

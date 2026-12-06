@@ -8,6 +8,7 @@ tasks: [CE-189]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:d703017d342d99285847d6ca37b19b743235020a4dfa90b2946427c8f69019be
+refs: [ASK-58]
 ---
 
 G-I4 is a lint check only. No write refuses a decision whose title another current decision already has: not `record new`, not `ask answer`, not `decision set --set title=`.

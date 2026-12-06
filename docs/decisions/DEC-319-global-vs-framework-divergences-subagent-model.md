@@ -8,6 +8,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:62c4ae7a8b069ce1a3da87023518e04a114cf87c7fbb560f775b741292a643cb
+refs: [ASK-57]
 ---
 
 An agent's call under P8 (cheap to undo: a flag in a tracked doc), made by CE-40's builder in session 2026-11-07e on 2026-11-08, following the planner's design. Not owner words.

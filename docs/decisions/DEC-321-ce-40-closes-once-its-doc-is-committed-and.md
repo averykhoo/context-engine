@@ -8,6 +8,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:d6d5bce92a303a2d5a7e3bcb45f96de0225e697f56c217f07e1ff8ee674dc1e3
+refs: [ASK-57]
 ---
 
 An agent's call under P8 (cheap to undo: a task can be reopened), made by CE-40's builder in session 2026-11-07e on 2026-11-08, following the planner's design. Not owner words.

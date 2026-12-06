@@ -4,7 +4,7 @@ id: DEC-378
 title: "CE-237: this repo's thin-story list is evidence reviewer-accepts-fable section 3, via DEC-342"
 actor: claude-code/claude-sonnet-5-5
 decision_status: PROVISIONAL
-refs: [DEC-342]
+refs: [DEC-342, ASK-56]
 tasks: [CE-237]
 decided: 2026-12-05
 session: 2026-12-05c

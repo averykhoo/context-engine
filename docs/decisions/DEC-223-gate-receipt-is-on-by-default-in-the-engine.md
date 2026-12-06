@@ -4,7 +4,7 @@ id: DEC-223
 title: gate_receipt is on by default in the engine; '' turns it off
 actor: claude-code/claude-opus-5-5
 tasks: [CE-192]
-refs: [DEC-162]
+refs: [DEC-162, ASK-58]
 decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL

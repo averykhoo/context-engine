@@ -5,8 +5,11 @@ title: 'CE-126: the coordinator-only ops refuse a lane: session start, close, pa
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:2e4a8e9f56f161dec15bff431fb957c7488a040038f68f1d6c54f21e53e11df1
+tasks: [CE-126]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-126, building DEC-84's option B in session 2026-11-07e: which operations refuse a lane.

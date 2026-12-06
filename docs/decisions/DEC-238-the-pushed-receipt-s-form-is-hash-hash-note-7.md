@@ -6,8 +6,10 @@ actor: claude-code/claude-opus-5-5
 tasks: [CE-176]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:d505c085ed3a1ae906fbfcbb11480a7d07c8985db779225801b743c537446e78
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 For CE-176: the `pushed:` close receipt clears orient's flag on a push made while no session was open, so a malformed one would either clear nothing or clear the wrong push.

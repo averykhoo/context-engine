@@ -3,10 +3,13 @@ type: Decision
 id: DEC-176
 title: A record that does not parse is a lint failure naming it, never a crash (CE-161)
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: BUILT
 decided: 2026-11-07
 session: 2026-11-07d
 body_sha: sha256:2f3e7672b546a027af6111b250f91477584c916622124b7d0561abfe66c87355
+tasks: [CE-161]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 CE-161: a record that does not parse (not UTF-8, not valid YAML, no closing `---`) is a lint failure naming the file, never a crash, and stops only a commit that carries it.

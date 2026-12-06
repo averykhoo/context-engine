@@ -9,6 +9,7 @@ code: [src/context_engine/guards.py::stale, src/context_engine/guards.py::charte
 decided: 2026-10-31
 session: 2026-10-30a
 body_sha: sha256:802fef8d2a5d87ea1eecbd798ee46906301159ff2d1fafe7a8dd088630f3eee0
+refs: [ASK-58]
 ---
 
 Each of the four parts FRAMEWORK §9.3 claimed but nothing built is decided one way or the other (CE-136).

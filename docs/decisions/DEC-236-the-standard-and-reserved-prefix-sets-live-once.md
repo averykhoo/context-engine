@@ -3,11 +3,13 @@ type: Decision
 id: DEC-236
 title: The standard and reserved prefix sets live once, in config.py::STANDARD_PREFIXES and config.py::RESERVED_PREFIXES
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: BUILT
 tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:a7f4ad625c7216bd10284f5c36868915176c87129919375ea2eb6509b9c8193b
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 For CE-56: the standard prefixes (DEC-38) are read by init's refusals, lint G-D2, the kit's test and the register and criteria defaults.

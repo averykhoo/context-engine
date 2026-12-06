@@ -4,7 +4,7 @@ id: DEC-166
 title: session start --continues is a link of its own, beside --follows, and orient reads the thread (CE-195)
 actor: claude-code/claude-opus-5-5
 decision_status: PROVISIONAL
-refs: [DEC-163, US-21, DEC-105]
+refs: [DEC-163, US-21, DEC-105, ASK-57]
 decided: 2026-11-06
 session: 2026-11-06f
 body_sha: sha256:9a61dd8401dec41e36d1c0a5d12cdd37503978f566d4657f3bf6c0a351b58a42

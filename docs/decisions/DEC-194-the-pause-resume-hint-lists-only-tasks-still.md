@@ -5,8 +5,11 @@ title: The pause resume hint lists only tasks still open and not yet named by th
 actor: agent (claude-sonnet-5-5)
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:917739e07fe17ce92007b84ec3946f4a8487082c03d944573bc2f8d3236ef34d
+tasks: [CE-152]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-152, made while building it in session 2026-11-07e: which tasks the `pause resume` reply lists.

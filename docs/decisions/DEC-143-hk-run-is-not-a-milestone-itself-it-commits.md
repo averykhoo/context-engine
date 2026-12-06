@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:2186309f1234ad48aecc9a7d78f7df5aba3133ec8a1d40d36dd6bad50056d2ec
+refs: [ASK-58]
 ---
 
 The agent's call on CE-6, made while building `hk run` in session 2026-11-01b: whether `hk run` is a milestone (DEC-36).

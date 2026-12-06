@@ -6,8 +6,10 @@ tasks: [CE-154]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:bec1664a16f545795fe3ae594e91defde063576db428f729a1ab00441647e647
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 For CE-154: working.py::Engine.doc_archive reads the doc, the archive file and the redirect table, then runs G-D3 over the repo (guards.py::links, slow) before it writes. An edit made in between, by a hand or another session, was overwritten: a `--lines` range was not re-checked against the doc as it now stood, and a line added beyond it was lost.

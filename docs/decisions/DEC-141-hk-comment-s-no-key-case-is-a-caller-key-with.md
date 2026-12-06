@@ -3,10 +3,13 @@ type: Decision
 id: DEC-141
 title: hk comment's no-key case is a caller key with no ledger entry, refused with the remedy --since <rev>
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: BUILT
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:98e080129d9eddcd9b10f2e7c75f2d7fdbdd35d58b3ef4f41dd0ab36738e1fc1
+tasks: [CE-6]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-6, made while building `hk comment` in session 2026-11-01b: what the plan's "no key" case means for the scan.

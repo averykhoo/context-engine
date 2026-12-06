@@ -4,7 +4,7 @@ id: DEC-379
 title: 'CE-237: the NEEDS CONTEXT shape in ask_problems was in scope (DEC-343)'
 actor: claude-code/claude-sonnet-5-5
 decision_status: PROVISIONAL
-refs: [DEC-343]
+refs: [DEC-343, ASK-56]
 tasks: [CE-237]
 decided: 2026-12-05
 session: 2026-12-05c

@@ -5,8 +5,11 @@ title: decision link's refusal of a non-criterion id names the first criteria_ro
 actor: claude-code/claude-sonnet-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:61f23a312b4852a40665c258cdb37be9f55ce35419bd42ca42c07179c339d6eb
+tasks: [CE-150]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-150, made while building it in session 2026-11-07e: what `decision link` says when it refuses a criterion id.

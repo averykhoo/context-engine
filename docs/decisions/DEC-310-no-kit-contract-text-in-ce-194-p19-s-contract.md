@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:52d39f20907d5b5ec1a7491536e06c358190250d5ffd170dc04b723d481095b8
+refs: [ASK-56]
 ---
 
 **Decision:** CE-194 changes no kit contract text. P19's contract line waits for the next contract version bump, filed as CE-207, a LATER task shaped like CE-132. Suggested line for the contract's Gate section: "A green gate is the whole release decision (FRAMEWORK P19): a check only a human runs is a board item to automate, never an accepted residual."

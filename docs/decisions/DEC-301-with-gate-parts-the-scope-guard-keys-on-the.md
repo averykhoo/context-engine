@@ -7,6 +7,7 @@ actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:324c243348dd1d096006a79d7c2e0e2baaae7a6349e76289e1a6161b895df163
+refs: [ASK-58]
 ---
 
 **Decision:** with `[gate.parts]`, `gate run` runs each part's command with `CE_GATE_PART` set to the part's name (`gate.py::PART_ENV`; a single-command run clears an inherited one), and `scope_guard.py::_install` keys the guard on that part's `scope` instead of `[gate] require`. Run outside `gate run` (no `CE_GATE_PART`), the guard keys on `require` as before, and its verdict says so and names `gate run --part <name>`. With parts declared, the guard's remedy is a part keyed on a scope that holds the path, never `readers` (parts take none). A scope that excludes nothing has nothing for the guard to see, so it notes no process either.

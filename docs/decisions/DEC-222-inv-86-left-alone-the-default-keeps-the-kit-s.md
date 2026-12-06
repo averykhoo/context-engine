@@ -3,7 +3,7 @@ type: Decision
 id: DEC-222
 title: "INV-86 left alone: the default keeps the kit's loose 'not run' match; tightening it is CE-165's job"
 tasks: [CE-192]
-refs: [INV-86]
+refs: [INV-86, ASK-58]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e

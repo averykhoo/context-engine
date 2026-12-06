@@ -5,8 +5,11 @@ title: "CE-155: the write-time stale_after stop ignores liveness and mirrors lin
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:cd502694e38d2e72e306c98e5b59a5459e8238a3403aa0d5a23eb36c1f4f5703
+tasks: [CE-155]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The write-time `stale_after` stop (working.py::Engine._stale_after_check) reads only the key being written and ignores the record's liveness: it refuses on a closed task or a deprecated record too. A bad or already-passed value is never useful there, and it goes red under G-D4 the moment the item is reopened; mirroring lint's liveness filter would need the post-change state inside the locked write callback for no gain.

@@ -5,8 +5,11 @@ title: 'CE-126: a commit or milestone with no lane takes only unlabelled lines; 
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:af86cac7b784490fcf56fc55b93905a27c7ad987ede9056e462f0ad4462640af
+tasks: [CE-126]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-126, building DEC-84's option B in session 2026-11-07e: what a commit with no lane takes.

@@ -5,8 +5,11 @@ title: 'CE-126: the MCP `agent` parameter is per call only: never remembered in 
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:a69ad934d28e14d900f70388c9b4d91eef908ee17ffe7d517748d3d1e9b2fff7
+tasks: [CE-126]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-126, building DEC-84's option B in session 2026-11-07e: how the MCP server takes a lane.

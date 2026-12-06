@@ -2,11 +2,14 @@
 type: Decision
 id: DEC-172
 title: context-engine commit adds its trailers to a last paragraph only when it holds a closing trailer; Sabotage lines stay body
-decision_status: PROVISIONAL
+decision_status: BUILT
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-07
 session: 2026-11-07a
 body_sha: sha256:33da73a481673d058fedf75222df91ed020db81a89f3261d6f269cfa254cedc1
+tasks: [CE-64]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 `context-engine commit` (commit.py::session_message) adds `Session:` and `Co-Authored-By:` to a

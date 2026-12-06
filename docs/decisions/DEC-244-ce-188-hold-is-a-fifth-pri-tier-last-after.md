@@ -7,7 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:4bddbfcb355bf7e71798112ff45e800d108f0e617c57aec9a84414b6d37580e6
-refs: [DEC-162]
+refs: [DEC-162, ASK-57]
 tasks: [CE-188]
 code: [src/context_engine/working.py::HOLD]
 ---

@@ -4,7 +4,7 @@ id: DEC-373
 title: "CE-269's calls: dual read for one release, a narrow migrate command, offset-only stale_after, no key prefixing, index.md by hand, warning in orient, window ends at 0.7"
 actor: agent (claude-opus-5-5; calls 5-7 ruled by claude-fable-5-1)
 tasks: [CE-269]
-refs: [DEC-372]
+refs: [DEC-372, ASK-57]
 decided: 2026-12-02
 session: 2026-12-02a
 decision_status: PROVISIONAL

@@ -6,8 +6,10 @@ tasks: [CE-154]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:5c6c83f50dc0d21c88b88a2b83101cc80d97457e9d12278f59b07a61b3dca84a
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 For CE-154 (CE-96's verifier finding 2): working.py::Engine.doc_archive names in its reply each G-D3 failure the archive made. It took the failures before and after the write as a Counter of (doc, message) and subtracted. But every G-D3 message opens with `line N: ` (guards.py::links, guards.py::path_pointers), so a pointer that was already red below a pruned passage changed its N and read as new, with wrong advice. A whole move shifts every line of the archived copy by two (the ARCHIVED line and its blank), so a pointer already red in it was reported as one "whose own pointers the move broke".

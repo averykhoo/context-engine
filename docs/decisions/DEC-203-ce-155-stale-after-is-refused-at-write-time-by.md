@@ -5,8 +5,11 @@ title: "CE-155: stale_after is refused at write time by record new, task set and
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:bf792db9dd0bda50e1efd44e7ee1abe85f74504e2785fb645f1a5cfe42e8f822
+tasks: [CE-155]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The three engine writers that take caller-given frontmatter, `record new`, `task set` and `decision set` (working.py::Engine.record_new, Engine.set, Engine.decision_set, each with `--set`), refuse a `stale_after` that is empty (coerced to None, which would be written as `stale_after: null`), not an absolute instant by guards.py::instant, or already passed by Engine.now, before any byte is written. The check lives in working.py::Engine._stale_after_check, beside the other write-time twins (`_story_checks`, `_born_checks`), and is called after each writer's coerce line.

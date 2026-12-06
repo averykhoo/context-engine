@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:c49cef912887e82443176a22054770c81b15481a7fe69019f17a8eded463e738
+refs: [ASK-58]
 ---
 
 `gate status`, not orient, reports the stale parts. FRAMEWORK §8.5 G-V1 said a long suite's parts

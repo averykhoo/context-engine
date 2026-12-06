@@ -6,8 +6,10 @@ tasks: [CE-177]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:677c7ae07d9734563f636764a005775b649db22ce8822e244591fdc3ad92abe1
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 A build-time call for CE-177, the agent's own, PROVISIONAL until the owner reviews it.

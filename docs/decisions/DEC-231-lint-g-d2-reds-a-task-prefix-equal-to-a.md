@@ -8,6 +8,7 @@ tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:13f3838e43f35ead819f063ee84f5c0d327c424faf5a2e9f132b7f797ffdb0e4
+refs: [ASK-58]
 ---
 
 For CE-56: DEC-38 reserves EXP and HAZ and gives tasks a prefix of their own; nothing caught a task prefix that reads as another kind's ids.

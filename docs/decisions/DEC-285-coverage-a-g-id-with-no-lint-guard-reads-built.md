@@ -5,8 +5,11 @@ title: 'coverage: a G-id with no lint guard reads built when the guards.py::ENFO
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:d726c4d2477a01051d68bd8c8b946ae032f1202451f413b4c12dd85a850c1baf
+tasks: [CE-164]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-164 (session 2026-11-07e): a G-id no lint guard reports reads built in `context-engine coverage` when `guards.py::ENFORCED` names the operation that enforces it at write time and the tested criterion that pins it: G-W8 by `working.py::Engine.session_close` (AC-11), G-W10 by `working.py::Engine.hk_run` (AC-177). The note reads "<home> enforces it (<criterion>)".

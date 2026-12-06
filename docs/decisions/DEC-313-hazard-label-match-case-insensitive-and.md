@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:2e8232a264a99b6bc752a4674d13989763529b1cc069e9df8476644d97e3e2ea
+refs: [ASK-58]
 ---
 
 **Decision:** For the close refusal, the `hazard` label matches case-insensitively and stripped (`Hazard`, ` hazard ` count; `hazards` does not). `task list --label` stays an exact match, unchanged.

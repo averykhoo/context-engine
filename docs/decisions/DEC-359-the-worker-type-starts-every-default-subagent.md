@@ -7,6 +7,7 @@ decided: 2026-11-27
 session: 2026-11-26c
 decision_status: PROVISIONAL
 body_sha: sha256:bbb6f99aff7088c5f2237b31b4f9cef09cf70c589bde97ea58b6fd09cf3efc00
+refs: [ASK-57]
 ---
 
 **Context:** the owner asked that the worker type ship with the engine and start every subagent at every depth, "by a rule or tool call ... whichever is easier or costs fewer tokens in the long run" (DEC-358). A spike (`docs/evidence/worker-hooks-spike-2026-11-26.md`) found that a PreToolUse hook can rewrite the Agent tool's `subagent_type`, fires for subagents' and workflow agents' own calls, sees a Workflow call's script, and costs the model no tokens. CE-261's planner made these calls (`.scratch/ce-261/plan.md` § 9); the session (2026-11-26c) adopts them as its own, PROVISIONAL until the owner reviews them. Related: DEC-358, DEC-97, DEC-306, DEC-310.

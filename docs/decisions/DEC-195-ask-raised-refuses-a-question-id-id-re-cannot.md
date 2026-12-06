@@ -5,8 +5,11 @@ title: ask raised refuses a question id ID_RE cannot read back, before any last_
 actor: agent (claude-sonnet-5-5)
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:73ddd705a61a5dcbddc7e96dd7012f328fe3b0ed185bbd9240645b165ae17023
+tasks: [CE-152]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-152, made while building it in session 2026-11-07e: `ask raised` refuses a question id that `ID_RE` cannot read back.

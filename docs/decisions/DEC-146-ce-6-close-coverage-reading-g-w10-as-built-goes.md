@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:d82f7c5af16ea930d5a807d159d405ecccaaf5799c5223dd565449a5f3896e45
+refs: [ASK-58]
 ---
 
 Agent's call (2026-11-01b), on the final verifier's HOLD for CE-6. The planner's close definition required `coverage` to read G-W9, G-W10 and G-W11 as built. On main at ee44e68, G-W9 and G-W11 read built. G-W10 reads deferred. The reason is that the frozen coverage map `docs/evidence/framework-coverage-2026-10-12.md` marks it DEFERRED ("Un-defer: CE-6 or CE-12 runs real housekeeping"), and guards.py::_item_status calls a G-id built only when it is in config.LINT_IDS. G-W10 is a count in `hk run`'s reply, not a lint guard, so it can never pass that test as worded.

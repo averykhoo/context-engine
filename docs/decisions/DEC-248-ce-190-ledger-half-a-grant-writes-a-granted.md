@@ -3,7 +3,7 @@ type: Decision
 id: DEC-248
 title: "CE-190 ledger half: a grant writes a `granted:` stub bullet, carried as a close receipt; `session close` refuses a summary that does not quote each grant's words (whitespace-collapsed); the engine writes no summary line (DEC-178's reasons); a grant then a pause or abandon is Not checked"
 actor: claude-code/claude-opus-5-5
-refs: [DEC-162, DEC-178]
+refs: [DEC-162, DEC-178, ASK-56]
 tasks: [CE-190]
 decided: 2026-11-08
 session: 2026-11-07e

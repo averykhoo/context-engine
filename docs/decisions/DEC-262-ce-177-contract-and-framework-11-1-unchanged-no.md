@@ -8,6 +8,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:46af7e6880c6861a5279049d20cbe42a33b2a1f541ea05e0afb7776b9bdc1ccb
+refs: [ASK-59]
 ---
 
 A build-time call for CE-177, the agent's own, PROVISIONAL until the owner reviews it.

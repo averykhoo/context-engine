@@ -6,8 +6,10 @@ tasks: [CE-154]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:2cbb614e2de1457c162e9eea3b688756b4bf909dd62a8988d7d5d8920379b2e6
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 For CE-154: archive.py::archived puts the ARCHIVED line first after a doc's frontmatter. When the frontmatter runs long (with the default `[guards] liveness_lines = 10`, a `---`, 8 keys and a `---`) the ARCHIVED line falls past G-D4's window, and with no `liveness:` key in the frontmatter the archived copy read as no liveness: G-D4 red.

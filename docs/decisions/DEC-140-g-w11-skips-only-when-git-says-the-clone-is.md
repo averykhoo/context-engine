@@ -3,10 +3,13 @@ type: Decision
 id: DEC-140
 title: G-W11 skips only when git says the clone is shallow; a repo without git is still checked
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: BUILT
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:500aef2b2ae42fcd6fbb5d2153a8b00ce721136edf48362fb66678c30878a4da
+tasks: [CE-6]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-6, made while building G-W11 in session 2026-11-01b: when G-W11 skips its check because git history may be missing.

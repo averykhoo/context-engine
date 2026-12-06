@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-10-31
 session: 2026-10-30a
 body_sha: sha256:1c37289f989db0a1f2deb61d84e47011ada0affcc9e2e283eac84cef6d074c6f
+refs: [ASK-58]
 ---
 
 The agent's call on CE-39, made while building it in session 2026-10-30a: how the kit ships the agent roster.

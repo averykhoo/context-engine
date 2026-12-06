@@ -8,6 +8,7 @@ tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:d0ddc7325be2c28e31e926490aea7ae83b51f2aa324472ce027ddb67bb607d22
+refs: [ASK-58]
 ---
 
 For CE-56: DEC-38 makes RISK the standard prefix of residual-risk register entries, but review.py and working.py hard-code INV, and this repo's register keeps INV (DEC-162).

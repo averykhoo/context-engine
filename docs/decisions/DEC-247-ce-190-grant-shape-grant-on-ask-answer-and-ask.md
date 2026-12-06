@@ -3,7 +3,7 @@ type: Decision
 id: DEC-247
 title: "CE-190 grant shape: --grant on `ask answer` and `ask new --answered`; the words verbatim in the question's `## Grant` section, hashed into `answered: {on, session, grant}` with no `decision` key; G-W4 checks the hash, `task section` refuses Grant (refs DEC-162)"
 actor: claude-code/claude-opus-5-5
-refs: [DEC-162]
+refs: [DEC-162, ASK-56]
 tasks: [CE-190]
 decided: 2026-11-08
 session: 2026-11-07e

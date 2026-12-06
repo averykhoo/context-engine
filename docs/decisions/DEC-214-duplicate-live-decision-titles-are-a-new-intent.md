@@ -8,6 +8,7 @@ tasks: [CE-189]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:9209d3bbd877253babbe3651739ddab8fe76e8301691327bdfecd8fdf188a760
+refs: [ASK-58]
 ---
 
 Two current decisions sharing a title (DEC-162, CE-189) are failed by a new intent guard, G-I4 (`guards.py::decision_titles`), run from `guards.py::intent` after G-I3, and named in `config.py::LINT_IDS`.

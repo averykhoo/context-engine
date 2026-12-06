@@ -5,8 +5,11 @@ title: "coverage: section 8.0.2's operations become G-D12's fourth class: backti
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:57b127421f15eff1f718dd6343d53daf43592f7ac6a0b038cb78ede8b8afc8ef
+tasks: [CE-164]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-164 (session 2026-11-07e): FRAMEWORK §8.0.2's operations become G-D12's fourth class.

@@ -3,7 +3,7 @@ type: Decision
 id: DEC-250
 title: "CE-190: `ask answer` without --grant has its empty title refused by the engine; the CLI drops required=True on --title and the op's title defaults to \"\""
 actor: claude-code/claude-opus-5-5
-refs: [DEC-162]
+refs: [DEC-162, ASK-58]
 tasks: [CE-190]
 decided: 2026-11-08
 session: 2026-11-07e

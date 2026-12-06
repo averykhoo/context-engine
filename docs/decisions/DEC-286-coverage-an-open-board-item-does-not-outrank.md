@@ -5,8 +5,10 @@ title: "coverage: an open board item does not outrank the map's DEFERRED or PROS
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:6f863b2f96ece50fcd3bcf9838ef8b1db953d691d5e1804d69b9d3f323512676
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-164 (session 2026-11-07e): in `context-engine coverage` an open board item does not outrank the newest map's DEFERRED or PROSE-ONLY row. The rule order stays: built, then deferred and prose-only, then open work, then done.

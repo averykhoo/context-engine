@@ -6,8 +6,10 @@ tasks: [CE-154]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:2819ef59d5795b99856dd4f200152d23c53acc57c0c5b07fbae3026739401fa2
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 For CE-154: working.py::Engine.doc_archive refused a doc with uncommitted changes, but appended its row to the redirect table (`<dir>/README.md`) and a pruned passage to `<dir>/<stem>-pruned.md` with no check on those files. A hand edit to either rode into the archive's commit unseen.

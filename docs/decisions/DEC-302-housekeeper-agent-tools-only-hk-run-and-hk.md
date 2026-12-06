@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:662960f70caabf66b9843b18bd59b11f52838c26aee3f6ecd7e1167113f16039
+refs: [ASK-58]
 ---
 
 **Decision:** this repo's tier-1 housekeeping agent (`.claude/agents/housekeeper.md`, CE-12) names only `mcp__context-engine__hk_run` and `mcp__context-engine__hk_comment` in its `tools:` frontmatter, and runs on `model: haiku` (the roster's "least" model). Its frontmatter keys are exactly `name`, `description`, `tools` and `model`. The test (`tests/test_roster.py::test_this_repos_housekeeping_agent_names_only_hk_tools`) pins the invariant, not the exact set: every tool is `mcp__context-engine__hk_<op>` with `hk_<op>` an existing operation in `ops.OPS`, the list is non-empty, and `hk_comment` is among them.

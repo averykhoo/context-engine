@@ -5,8 +5,11 @@ title: "CE-165: AC-113's housekeeping Writes cell is pinned to only through hk_ 
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:99f6a4515431d0c5759e40aeadf205aeb42e6b58afaf5928b621e288eef1b3b6
+tasks: [CE-165]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-165 (session 2026-11-07e): AC-113's housekeeping Writes cell is pinned in tests/test_roster.py to exactly "only through `hk_` operations", with an optional ", each logged as mechanical" (the FRAMEWORK §6.6 row's text today).

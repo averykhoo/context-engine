@@ -4,7 +4,7 @@ id: DEC-164
 title: 'A close that leaves the banner records banner: kept <key>, and G-W1 accepts it (CE-195)'
 actor: claude-code/claude-opus-5-5
 decision_status: PROVISIONAL
-refs: [DEC-163, US-21]
+refs: [DEC-163, US-21, ASK-58]
 decided: 2026-11-06
 session: 2026-11-06f
 body_sha: sha256:16378380eaa915f1339d1b5d75047e349a972b970ad140ed28edc9bff729e2cd

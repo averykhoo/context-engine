@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:544653864afac72e39b832da86c9b2a25e220d62de984c73fa4ab596477f5e78
+refs: [ASK-58]
 ---
 
 A consequence of the CE-175 banner-only commit, accepted: a session's own hand edit to HANDOFF.md no

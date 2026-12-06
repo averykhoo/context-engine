@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:5411ad5e01a0384bdd499a351e2f8f609d1de136c0af13290e0c1180eadd6ef6
+refs: [ASK-58]
 ---
 
 **Decision:** the housekeeper agent is this repo's own, at `.claude/agents/housekeeper.md` (tracked; `git check-ignore` returns 1), and is not shipped in the kit or the plugin.

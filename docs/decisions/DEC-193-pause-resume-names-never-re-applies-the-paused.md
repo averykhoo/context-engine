@@ -5,8 +5,11 @@ title: Pause resume names, never re-applies, the paused session's tasks (CE-152)
 actor: agent (claude-sonnet-5-5)
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:2729c7a395849423040df08e2eed5cd05889b5a0ca06a3e8439715a622caad55
+tasks: [CE-152]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-152, made while building it in session 2026-11-07e: what `pause resume` does about the paused session's `tasks:` line.

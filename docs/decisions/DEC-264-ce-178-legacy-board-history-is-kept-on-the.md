@@ -3,11 +3,13 @@ type: Decision
 id: DEC-264
 title: 'CE-178: legacy board history is kept on the import op line (as), not exempted from G-W7; a later hand edit stays red'
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: BUILT
 tasks: [CE-178]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:434d5c3a1f4d8ef4b6c8d198bf90648cbcbb8e574e42344271b2e99582254045
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 A build-time call for CE-178, the agent's own, PROVISIONAL until the owner reviews it.

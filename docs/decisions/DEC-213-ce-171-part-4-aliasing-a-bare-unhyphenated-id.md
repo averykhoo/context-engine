@@ -8,6 +8,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:ad4850c124bc84b96834d730749681ae5a06ccb898ca6dcf38902b5bab878b5b
+refs: [ASK-58]
 ---
 
 CE-171 part 4, aliasing a log's bare unhyphenated ids (the `D17` form, about 287 uses in intervals) at import when the kind's prefix equals the log's, is split into its own task and not built under CE-171.

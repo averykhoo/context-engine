@@ -3,7 +3,7 @@ type: Decision
 id: DEC-249
 title: 'CE-190 grant refusals, before any write: a decision title, a ruling or ruled_by, empty words, a `## ` heading line in the words, an unset [working] ledger, a session with no open stub'
 actor: claude-code/claude-opus-5-5
-refs: [DEC-162]
+refs: [DEC-162, ASK-58]
 tasks: [CE-190]
 decided: 2026-11-08
 session: 2026-11-07e

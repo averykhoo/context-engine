@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:45f2d7ec0e04ec2d8af007c8878ac688eea8aa0e21a517b862417e9447d8452e
+refs: [ASK-58]
 ---
 
 CE-181 (a): a gate too long for one command, such as zanzibar's ten phases (about 2.75 h), is

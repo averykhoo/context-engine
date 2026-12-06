@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:6dda5b7b46cac38621189326e27e7873c9e4265e2363310d6d43029f30440f82
+refs: [ASK-58]
 ---
 
 Agent's call (CE-6 close-out, 2026-11-01b). `hk comment` is tier 0 for one case only: commits that carry a `Session:` trailer and whose title leads with board ids (DEC-22). For those, no model is needed:

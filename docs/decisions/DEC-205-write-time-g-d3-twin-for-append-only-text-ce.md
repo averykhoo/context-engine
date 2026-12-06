@@ -5,8 +5,11 @@ title: "Write-time G-D3 twin for append-only text (CE-183): record new, ask answ
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:a4c7111bbb5722b8832f00c411e1b54bc365a8c580299fc01f89a8048f6cdbbb
+tasks: [CE-183]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 Every operation that writes append-only text checks the new text, before anything is written, exactly as lint's G-D3 record citations (guards.py::record_refs) would check it at rest: an id of a configured series that no record or alias has, or a `<id> § <heading>` naming a heading its target lacks, is refused with nothing written. The operations: `record new`, `ask answer` and `ask new --answered`, `record amend`, `record confirm`, `record retire` and `record correct`. A stamped text is never edited, so such a citation written once is a red lint for good (the zanzibar case behind CE-183: a decision stamped and auto-committed, then superseded only to be recorded again).

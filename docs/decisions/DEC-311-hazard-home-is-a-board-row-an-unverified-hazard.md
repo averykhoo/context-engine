@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:5ee3051b5f8a754aed594c2224b808dd1f1febed50abfa593c146e2e70cb1fbe
+refs: [ASK-58]
 ---
 
 **Decision:** An unverified (suspected) hazard is a board task carrying `labels: [hazard]`, not a record kind. The `HAZ` prefix stays reserved and FRAMEWORK P3 is unchanged. This writes DEC-50's second home (a hazard board row) into FRAMEWORK §7.4 for CE-29.

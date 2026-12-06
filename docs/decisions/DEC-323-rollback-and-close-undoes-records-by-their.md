@@ -8,6 +8,7 @@ tasks: [CE-18, CE-215]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:a64b708ed71c2363e4fd482b6ae84e14e99c4b46be3f65e84305d6b4da3077f9
+refs: [ASK-59]
 ---
 
 An agent's call under P8 (cheap to undo: FRAMEWORK §6.13 and the runbook section are edited in place), made by CE-18's builder in session 2026-11-07e on 2026-11-08, following the CE-18 planner's design. Not owner words; PROVISIONAL until the owner reviews it. FRAMEWORK §6.13 carries the design; these are its calls of consequence, with why.

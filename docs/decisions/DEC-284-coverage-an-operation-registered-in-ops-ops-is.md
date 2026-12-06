@@ -5,8 +5,11 @@ title: 'coverage: an operation registered in ops.OPS is owned for G-D12 and buil
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:7d9d71db62bffea455788a2cf660d6d62291765a8326f0d740c52e895139b347
+tasks: [CE-164]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-164 (session 2026-11-07e): an operation registered in `ops.OPS` (its name with the dot as an underscore, `hk.run` as `hk_run`) is owned for G-D12 and reads built in `context-engine coverage`, with the note "the engine registers it (`hk_run`)".

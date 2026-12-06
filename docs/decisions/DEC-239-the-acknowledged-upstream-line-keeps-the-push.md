@@ -6,8 +6,10 @@ actor: claude-code/claude-opus-5-5
 tasks: [CE-176]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:b0238a971e7659aeb8b887ed73d7be3f7dc29e1b46c229bb8fc5c62c8aa39001
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 For CE-176: once a close records a push made while no session was open, orient's Upstream part must still give the push state (CE-195: the banner no longer carries it), and should say where it was recorded.

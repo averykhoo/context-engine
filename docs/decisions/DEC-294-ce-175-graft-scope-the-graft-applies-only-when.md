@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:3850d8bb32a21bceb910ee9a6e77b77a55431655a82c367157fd4fafb4737971
+refs: [ASK-58]
 ---
 
 The banner-only graft (CE-175) applies only when all of these hold: the note is configured

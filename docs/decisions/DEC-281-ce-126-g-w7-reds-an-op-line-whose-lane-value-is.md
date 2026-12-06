@@ -5,8 +5,11 @@ title: 'CE-126: G-W7 reds an op line whose `lane` value is malformed'
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:487524ff37c426bdee1de05b797bd077262d42a741d9848442017ebe5f766e94
+tasks: [CE-126]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-126, building DEC-84's option B in session 2026-11-07e: lint on the lane field.

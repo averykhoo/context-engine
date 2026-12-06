@@ -5,8 +5,11 @@ title: "Criterion id allocation counts a superset of lint's rows: every id-led r
 actor: claude-code/claude-sonnet-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:bbe79134aceb08e67c2dc896f43a1af86145776932d1e9028ef4c1be4a682973
+tasks: [CE-150]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-150, made while building it in session 2026-11-07e: how criterion ids are allocated once `decision link` reads criteria as lint does.

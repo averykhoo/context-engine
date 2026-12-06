@@ -7,6 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:a4da0708c218840bec0be6efb9faa0642fc20f7c6b7aade088015e55ddd832ac
+refs: [ASK-58]
 ---
 
 Every part's row records the id of every scope (with the per-id moved/kept rule a single run

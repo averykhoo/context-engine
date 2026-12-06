@@ -5,8 +5,11 @@ title: "coverage map: a new dated map supersedes the 2026-10-12 map, with G-W10 
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: BUILT
 body_sha: sha256:6289d9e5475732e6f8f01ccc115a18d02eb5ca259ef7b4cc1a06d5cea7d87bd2
+tasks: [CE-164]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: gap
 ---
 
 The agent's call on CE-164 (session 2026-11-07e): a new dated coverage map, `docs/evidence/framework-coverage-2026-11-07e.md`, supersedes the frozen 2026-10-12 map, which stays unedited.

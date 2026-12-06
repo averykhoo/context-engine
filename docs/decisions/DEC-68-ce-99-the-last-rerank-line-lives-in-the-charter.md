@@ -7,6 +7,7 @@ decision_status: PROVISIONAL
 decided: 2026-10-20
 session: 2026-10-20e
 body_sha: sha256:2068f0bfa19bc2a60fa23fbd8ba3592d9864357bd580bcf82e70fef3c32b6b1d
+refs: [ASK-57]
 ---
 
 The agent's call (cheap to undo, FRAMEWORK P8), made while building CE-99 under DEC-64 and its 2026-10-20b amendment.

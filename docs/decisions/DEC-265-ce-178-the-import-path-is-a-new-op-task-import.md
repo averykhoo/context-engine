@@ -8,6 +8,7 @@ tasks: [CE-178]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:263492499998e3645b598483566edfe52bcbb81fbc0d02d7228bc00f07df63ae
+refs: [ASK-58]
 ---
 
 A build-time call for CE-178, the agent's own, PROVISIONAL until the owner reviews it.

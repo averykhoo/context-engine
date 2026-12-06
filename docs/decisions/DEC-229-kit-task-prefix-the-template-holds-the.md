@@ -8,6 +8,7 @@ tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:99654bda8c4aa95acf6c88dd27345c523ed31895b1a3e41778aaeba6dbd48554
+refs: [ASK-58]
 ---
 
 For CE-56 (DEC-38's kit-defaults half): the kit's template gave tasks the prefix T, so every repo that ran a bare `init` got a one-letter task series that collides with ordinary labels, and nobody chose it.
