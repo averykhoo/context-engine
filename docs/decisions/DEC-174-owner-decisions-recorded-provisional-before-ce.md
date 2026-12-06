@@ -3,12 +3,14 @@ type: Decision
 id: DEC-174
 title: Owner decisions recorded PROVISIONAL before CE-187 are migrated by decision accept --owners
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-187]
 decided: 2026-11-07
 session: 2026-11-07d
 body_sha: sha256:563816c2c5f8168ebbba688ee9823058aac98bce3a28d3b7c918a01eb927bdc9
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 An agent's call under P8 (cheap to undo), made by CE-187's builder in session 2026-11-07d. Not owner words.

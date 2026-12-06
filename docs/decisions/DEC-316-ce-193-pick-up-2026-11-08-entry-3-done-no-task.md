@@ -6,9 +6,11 @@ tasks: [CE-193]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:f3a7856c0e298ba6fb3bda3a7803623c2a2c86cd77359dc6b464f21170d45dcf
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 An agent's call under P8 (cheap to undo: records only, a local commit), made by CE-193's builder in session 2026-11-07e on 2026-11-08, following the planner's design for picking up audio-workspace's `docs/context-engine-feedback.md` entries 1 to 12. Not owner words.

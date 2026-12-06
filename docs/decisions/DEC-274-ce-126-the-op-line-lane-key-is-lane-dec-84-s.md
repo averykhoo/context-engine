@@ -5,9 +5,11 @@ title: "CE-126: the op-line lane key is `lane` (DEC-84's word), set from CE_AGEN
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:e7ab006a4e77e0ac6ae116f6abbf868ba8ed8b5dc9542012d37f4a1c5c21cc93
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 The agent's call on CE-126, building DEC-84's option B in session 2026-11-07e: what the lane field on an op line is called, where it comes from, and where it sits.

@@ -5,10 +5,12 @@ title: 'CE-188: the rerank skips HOLD by procedure (step 1 reads no HOLD item, s
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:6d78ad0029cc728c5fd577eaafa1985995ed41c8ed357a17c2babaa0f0339157
 refs: [DEC-162, ASK-57]
 tasks: [CE-188]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 Ruled at build time under DEC-162.

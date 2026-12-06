@@ -3,12 +3,14 @@ type: Decision
 id: DEC-233
 title: "Register ids: the register's entries' prefix, else the last logged register.append id's, else RISK; mixed prefixes refuse filing; numbers continue across prefixes; no config key"
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:d0ddc7325be2c28e31e926490aea7ae83b51f2aa324472ce027ddb67bb607d22
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 For CE-56: DEC-38 makes RISK the standard prefix of residual-risk register entries, but review.py and working.py hard-code INV, and this repo's register keeps INV (DEC-162).

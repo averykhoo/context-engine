@@ -3,11 +3,13 @@ type: Decision
 id: DEC-97
 title: The kit ships the agent roster as FRAMEWORK §6.6 text, not as .claude/agents/*.md named agents
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-10-31
 session: 2026-10-30a
 body_sha: sha256:1c37289f989db0a1f2deb61d84e47011ada0affcc9e2e283eac84cef6d074c6f
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 The agent's call on CE-39, made while building it in session 2026-10-30a: how the kit ships the agent roster.

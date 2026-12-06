@@ -3,12 +3,14 @@ type: Decision
 id: DEC-229
 title: 'Kit task prefix: the template holds the placeholder TASK; init on a repo with no context.toml refuses without --prefix task=, and its dry run warns instead'
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:99654bda8c4aa95acf6c88dd27345c523ed31895b1a3e41778aaeba6dbd48554
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 For CE-56 (DEC-38's kit-defaults half): the kit's template gave tasks the prefix T, so every repo that ran a bare `init` got a one-letter task series that collides with ordinary labels, and nobody chose it.

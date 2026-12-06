@@ -5,7 +5,7 @@ title: "Write-time G-D3 twin for append-only text (CE-183): record new, ask answ
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: BUILT
+decision_status: PROVISIONAL
 body_sha: sha256:a4c7111bbb5722b8832f00c411e1b54bc365a8c580299fc01f89a8048f6cdbbb
 tasks: [CE-183]
 accepted_by: claude-code/claude-opus-5-5

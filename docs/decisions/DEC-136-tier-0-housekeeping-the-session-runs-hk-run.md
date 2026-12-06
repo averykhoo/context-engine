@@ -3,11 +3,13 @@ type: Decision
 id: DEC-136
 title: "Tier-0 housekeeping: the session runs hk run start/close; the hook only shows orient's owed line; the gate only checks"
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:9a598922b8a4fe17277bc58ec8e1ed5ede476873427f8b191330f742e177d741
 refs: [ASK-57]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 Agent's call (CE-6 close-out, planned 2026-11-01b by a planner, attacked by a critic, revised; plan in the session's scratch, conclusions here). Who runs tier-0 housekeeping, and when:

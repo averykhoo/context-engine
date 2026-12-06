@@ -3,11 +3,13 @@ type: Decision
 id: DEC-165
 title: session close runs hk run close, the entry and an optional banner in one batch and one commit (CE-195)
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [DEC-163, US-21, ASK-58]
 decided: 2026-11-06
 session: 2026-11-06f
 body_sha: sha256:5512aaa802a4532531a838b15dda01a0e8eacfd85aea52c5fcfee6f32cfde393
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 The agent's call on CE-195 (DEC-163, US-21), made while building it in session 2026-11-06f: what "session close becomes one call" does.

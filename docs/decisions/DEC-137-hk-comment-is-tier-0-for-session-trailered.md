@@ -3,11 +3,13 @@ type: Decision
 id: DEC-137
 title: hk comment is tier 0 for Session-trailered commits whose title leads with ids; the rest stays tier 1
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-11-01
 session: 2026-11-01b
 body_sha: sha256:6dda5b7b46cac38621189326e27e7873c9e4265e2363310d6d43029f30440f82
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 Agent's call (CE-6 close-out, 2026-11-01b). `hk comment` is tier 0 for one case only: commits that carry a `Session:` trailer and whose title leads with board ids (DEC-22). For those, no model is needed:

@@ -3,12 +3,14 @@ type: Decision
 id: DEC-265
 title: 'CE-178: the import path is a new op, task import <file> (JSON Lines of id, fields, body), not a Store helper or a markdown directory'
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-178]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:263492499998e3645b598483566edfe52bcbb81fbc0d02d7228bc00f07df63ae
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 A build-time call for CE-178, the agent's own, PROVISIONAL until the owner reviews it.

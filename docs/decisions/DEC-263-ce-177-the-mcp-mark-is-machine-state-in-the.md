@@ -6,7 +6,7 @@ tasks: [CE-177]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: BUILT
+decision_status: PROVISIONAL
 body_sha: sha256:88b9e74846a743903c3ebf7a66a521f4803fd704388a0b56f1d1bf536f17da16
 accepted_by: claude-code/claude-opus-5-5
 covered_by: gap

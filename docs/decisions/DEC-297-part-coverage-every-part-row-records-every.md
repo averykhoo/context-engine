@@ -5,9 +5,11 @@ title: "Part coverage: every part row records every scope's id; a scope is cover
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:a4da0708c218840bec0be6efb9faa0642fc20f7c6b7aade088015e55ddd832ac
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 Every part's row records the id of every scope (with the per-id moved/kept rule a single run

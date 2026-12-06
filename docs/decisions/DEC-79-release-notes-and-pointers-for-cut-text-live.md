@@ -2,13 +2,15 @@
 type: Decision
 id: DEC-79
 title: Release notes and pointers for cut text live outside FRAMEWORK.md, since AC-33 keeps ids out of it
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 actor: claude-code/claude-opus-5-5
 decided: 2026-10-24
 session: 2026-10-23f
 body_sha: sha256:7b27767d41a255a4a1d5b14d809bea143f8ea274d90c462462ea8be2da661ec1
 tasks: [CE-93]
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 An agent's call under P8 (cheap to undo), made by CE-93's builder in session 2026-10-23f and landed in c5b812f. Recorded afterwards from the builder's report. This one decision carries two calls (the builder's PROVISIONAL calls P-2 and P-5), because both follow from the same constraint.

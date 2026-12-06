@@ -7,9 +7,11 @@ tasks: [CE-192]
 refs: [DEC-162, ASK-58]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:52cd4d47b4599b73b69afb7e6b9a2f9227edf33b4d5698050c2fc9a5113d51fb
 supersedes: [DEC-107]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 Built per DEC-162, the owner's ruling that DEC-107 goes "on" (docs/evidence/owner-review-advice-2026-11-06b.md § 3), in CE-192.

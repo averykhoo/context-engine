@@ -2,13 +2,15 @@
 type: Decision
 id: DEC-171
 title: "Co-Authored-By on every engine commit: from --co-author, --model, CE_CO_AUTHOR, then the actor's model; none for a person"
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-197]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-07
 session: 2026-11-07a
 body_sha: sha256:fcac1eba4e0bc895bc8aa096e2ad11bd3ab9a4c95e5caa22aa3b504b481ad252
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 An agent's call under P8 (cheap to undo), made by CE-197's builder in session 2026-11-07a, carrying out DEC-170 (the owner's words). Not owner words.

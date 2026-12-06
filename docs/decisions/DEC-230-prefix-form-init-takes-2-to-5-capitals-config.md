@@ -3,12 +3,14 @@ type: Decision
 id: DEC-230
 title: 'Prefix form: init takes 2 to 5 capitals; config load refuses only a prefix that is not capital letters, so configs from the old kit (D, S, T) keep loading'
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:e1cf40ca746e0f3f1f34ec103697b3e4e7c22f2ad2453cba5a6497690c192c36
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 For CE-56: FRAMEWORK P3 gives ids the form `[A-Z]+-[1-9][0-9]*` and DEC-38 gives prefixes 2 to 5 capitals, but bootstrap.py::PREFIX_RE took digits (its remedy even suggested T2) and config load checked no form at all.

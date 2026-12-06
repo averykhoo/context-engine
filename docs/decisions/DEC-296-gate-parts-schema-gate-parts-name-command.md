@@ -5,9 +5,11 @@ title: "Gate parts schema: [gate.parts.<name>] = command + required scope, run i
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:45f2d7ec0e04ec2d8af007c8878ac688eea8aa0e21a517b862417e9447d8452e
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 CE-181 (a): a gate too long for one command, such as zanzibar's ten phases (about 2.75 h), is

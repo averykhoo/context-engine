@@ -3,12 +3,14 @@ type: Decision
 id: DEC-362
 title: The plugin ships five role types with a tools allowlist beside the worker (CE-264's ship calls)
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [DEC-361, DEC-358, DEC-359, DEC-360, ASK-58]
 tasks: [CE-264]
 decided: 2026-11-27
 session: 2026-11-27c
 body_sha: sha256:8be5764d44e616e205c7e41bf1143d4123d0b6aade1ed57385c103a49a8946eb
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 **Call (CE-264, PROVISIONAL).** The plugin ships five role types, `plugin/agents/{reader,builder,verifier,watcher,lead}.md` (listed as `context-engine:<name>`), each with a `tools` allowlist of what its role's real work used in the trial (`docs/evidence/role-allowlists-trial-2026-11-27.md`), beside the worker. The calls below were the planner's (`.scratch/ce-264/ship-plan.md` § 8, P1-P13) and are the agent's, not the owner's. Derived from DEC-361; related DEC-358, DEC-359, DEC-360.

@@ -3,12 +3,14 @@ type: Decision
 id: DEC-232
 title: "Goal ids: GOAL-n, G-n and legacy Gn read as one goal by number; a new write must use the charter's spelling; no config key"
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-56]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:0ebe9bf303033c64c280279e0639cae452e5f5eeca60544180091843bc6ad905
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 For CE-56: DEC-38 makes GOAL the standard goal prefix, but the guards read only `G-n` (and the legacy `Gn`), and this repo's charter and every open task use `G-n` (DEC-162 keeps them).

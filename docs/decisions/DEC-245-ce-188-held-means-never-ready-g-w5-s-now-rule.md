@@ -5,11 +5,13 @@ title: "CE-188: held means never ready: G-W5's NOW rule, the task close / sessio
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:25dee8e6a1d54d0a5487b968557e74274401fe84c20bb2fe3f58ee208efd5ac1
 refs: [DEC-162, ASK-57]
 tasks: [CE-188]
 code: [src/context_engine/working.py::Engine._now_short]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 Ruled at build time under DEC-162.

@@ -6,9 +6,11 @@ actor: claude-code/claude-opus-5-5
 tasks: [CE-176]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:e14a285a470de0019aa6d8016038e5050d82a37decf01e255a2494c112457e25
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 For CE-176: orient's Upstream part flags the upstream's newest push when no session window holds its time, and tells the agent to record it in this session's close, but nothing a close wrote was read back: only a later push inside a session cleared it.

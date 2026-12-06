@@ -2,13 +2,15 @@
 type: Decision
 id: DEC-81
 title: 'Build status leaves FRAMEWORK.md for the board: Not checked sentences and board items, no generated status table yet'
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 actor: claude-code/claude-opus-5-5
 decided: 2026-10-24
 session: 2026-10-23f
 body_sha: sha256:2da295b3fa5de52b2b845c5685babbd061aae5dc1a05a29ec8b3bf8872e6bb8e
 tasks: [CE-93]
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 An agent's call under P8 (cheap to undo), made by CE-93's builder in session 2026-10-23f and landed in c5b812f. Recorded afterwards from the builder's report. This one decision carries two calls (the builder's PROVISIONAL calls P-4 and P-8), both on how build status leaves the spec.

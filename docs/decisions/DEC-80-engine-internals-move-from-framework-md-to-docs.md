@@ -2,13 +2,15 @@
 type: Decision
 id: DEC-80
 title: Engine internals move from FRAMEWORK.md to docs/engine.md
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 actor: claude-code/claude-opus-5-5
 decided: 2026-10-24
 session: 2026-10-23f
 body_sha: sha256:c50e002d59c0119081e4aa1f25756b3495e7e8abbad41a609b02b03f6e28732f
 tasks: [CE-93]
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-397
 ---
 
 An agent's call under P8 (cheap to undo), made by CE-93's builder in session 2026-10-23f and landed in c5b812f. Recorded afterwards from the builder's report (its PROVISIONAL call P-3). Not owner words.
