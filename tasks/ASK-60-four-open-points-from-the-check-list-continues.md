@@ -3,13 +3,16 @@ type: Question
 id: ASK-60
 title: "Four open points from the check list: --continues, stale_after, the relates link, DEC-377's rule"
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-12-06c
 created: 2026-12-06
 moved: 2026-12-06c
-updated: 2026-12-06c
-last_asked: 2026-12-06c
+updated: 2026-12-06d
+last_asked: 2026-12-06d
+status: deprecated
+closed: 2026-12-06d
+answered: {on: 2026-12-06, session: 2026-12-06d, decision: DEC-403}
 ---
 
 **Context:** Four points the CE-237 check list (DEC-397) left for the owner. Each decision stays PROVISIONAL until answered.
@@ -24,3 +27,7 @@ last_asked: 2026-12-06c
 - C. Answer point by point.
 
 **Recommendation:** A. `--continues` is already used every session and costs one orient line; `stale_after` as an offset is what every repo uses; DEC-377's rule stops the CE-251 problem at its source.
+
+## Log
+
+- 2026-12-06d (claude-code/claude-opus-5-5): answered by the owner: DEC-403
