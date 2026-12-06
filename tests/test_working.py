@@ -2913,12 +2913,95 @@ def test_orient_compares_head_with_upstream_and_flags_a_push_made_outside_a_sess
     eng.session_abandon(dead, force=True, **kw(other))  # an abandoned stub's window ends there
     eng.session_close(other, actor=ACTOR, rows="none", summary=["abandoned one"], receipts=receipts())
     time.sleep(1.1)  # the reflog keeps whole seconds and a window includes its close: push after the close's second
+    (root / "plain.txt").write_text("plain\n", encoding="utf-8")  # a commit with no `Session:` trailer: a close commit would be attributed (AC-221)
+    _git(root, "add", "plain.txt")
+    _git(root, "commit", "-q", "-m", "plain")
     _git(root, "push", "-q")
     assert "came while no session was open" in _section(eng.orient(None), "Upstream")
 
 
 def _push_line(eng):
     return next(x for x in _section(eng.orient(None), "Upstream").splitlines() if x.startswith("- the last push"))
+
+
+@pytest.mark.criterion("AC-221")
+def test_a_pushed_close_commit_is_attributed_to_its_session_not_flagged(eng, tmp_path_factory):
+    """CE-267: the push that follows a close lands after the session's window, and was flagged as made
+    while no session was open. A pushed commit whose last paragraph's `Session:` trailer names a
+    closed session is that session's close commit: attributed. Anything else is still flagged."""
+    root = eng.root
+    _repo(root)
+    remote = tmp_path_factory.mktemp("remote") / "origin.git"
+    _git(remote.parent, "init", "-q", "--bare", "-b", "main", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    _git(root, "push", "-q", "-u", "origin", "main")
+    key = started(eng)
+    _commit_as(root, key, "2026-10-08T00:00:00+08:00")
+    eng.session_close(key, actor=ACTOR, rows="none", summary=["closed, then pushed"], receipts=receipts())
+    time.sleep(1.1)  # the push falls after the close's second: outside the window
+    _git(root, "push", "-q")
+    line = _push_line(eng)
+    assert line.endswith(f"(the close commit of {key})") and "came while" not in line, line
+    time.sleep(1.1)
+    (root / "plain.txt").write_text("plain\n", encoding="utf-8")
+    _git(root, "add", "plain.txt")
+    _git(root, "commit", "-q", "-m", "plain, no trailer")
+    _git(root, "push", "-q")
+    assert "came while no session was open" in _push_line(eng)  # no trailer: flagged, as before
+    dead, other = started(eng), started(eng)
+    eng.session_abandon(dead, force=True, **kw(other))
+    eng.session_close(other, actor=ACTOR, rows="none", summary=["abandoned one"], receipts=receipts())
+    time.sleep(1.1)
+    _commit_as(root, dead, "2026-10-08T00:00:00+08:00", name="dead.txt")  # trailer names an abandoned session
+    _git(root, "push", "-q")
+    assert "came while no session was open" in _push_line(eng)  # only a closed session attributes
+    time.sleep(1.1)
+    _commit_as(root, "2099-01-01z", "2026-10-08T00:00:00+08:00", name="ghost.txt")  # a key the ledger never held
+    _git(root, "push", "-q")
+    assert "came while no session was open" in _push_line(eng)
+    time.sleep(1.1)
+    (root / "title.txt").write_text("t\n", encoding="utf-8")
+    _git(root, "add", "title.txt")
+    _git(root, "commit", "-q", "-m", f"Session: {key}\n\nthe key in the title and body is no trailer")
+    _git(root, "push", "-q")
+    assert "came while no session was open" in _push_line(eng)  # a trailer is read in the last paragraph only
+
+
+@pytest.mark.criterion("AC-222")
+def test_orient_owes_a_ci_verdict_on_the_last_push_until_a_close_records_it(eng, tmp_path_factory):
+    """CE-267: the CI verdict on a pushed commit was told to the owner once and recorded nowhere. Orient
+    lists it as owed until a close's `ci:` receipt names the commit; another commit's receipt clears nothing."""
+    root = eng.root
+    assert _section(eng.orient(None), "CI verdict owed") is None  # no git
+    _repo(root)
+    assert _section(eng.orient(None), "CI verdict owed") is None  # no upstream
+    remote = tmp_path_factory.mktemp("remote") / "origin.git"
+    _git(remote.parent, "init", "-q", "--bare", "-b", "main", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    base = _git(root, "rev-parse", "HEAD").strip()
+    _git(root, "push", "-q", "-u", "origin", "main")
+    key = started(eng)
+    _commit_as(root, key, "2026-10-08T00:00:00+08:00")
+    eng.session_close(key, actor=ACTOR, rows="none", summary=["closed, then pushed"], receipts=receipts())
+    time.sleep(1.1)
+    _git(root, "push", "-q")
+    sha, full = (_git(root, "rev-parse", *a, "HEAD").strip() for a in (["--short"], []))
+    owed = _section(eng.orient(None), "CI verdict owed")
+    assert owed and f"CI verdict owed for {sha} " in owed and '--ci "' in owed and f"--follows {key}" in owed, owed
+    other = started(eng)
+    eng.session_close(other, actor=ACTOR, rows="none", summary=["named the base"], receipts=receipts(ci=f"{base[:7]}: green, run 0"))
+    assert _section(eng.orient(None), "CI verdict owed")  # another real commit clears nothing
+    third = started(eng)
+    eng.session_close(third, actor=ACTOR, rows="none", summary=["recorded it"], receipts=receipts(ci=f"{sha}: green, run 1"))
+    assert eng.read_ledger().get(third).receipt("ci") == f"{sha}: green, run 1"
+    assert f"- ci: {sha}: green, run 1" in (root / "ledger.md").read_text(encoding="utf-8")
+    assert _section(eng.orient(None), "CI verdict owed") is None
+    time.sleep(1.1)
+    (root / "later.txt").write_text("later" + chr(10), encoding="utf-8")
+    _git(root, "add", "later.txt")
+    _git(root, "commit", "-q", "-m", "later")
+    _git(root, "push", "-q")
+    assert "<the pushing session's key>" in _section(eng.orient(None), "CI verdict owed")  # a newer push: owed again
 
 
 @pytest.mark.criterion("AC-192")
@@ -2985,6 +3068,34 @@ def test_session_close_refuses_a_malformed_pushed_receipt_before_any_write(eng):
     refused("defaced: words", "no commit here")
     eng.session_close(key, actor=ACTOR, rows="none", summary=["x"], receipts=receipts(pushed=f"{sha}, {sha}: twice, fine"))
     assert eng.read_ledger().get(key).receipt("pushed") == f"{sha}, {sha}: twice, fine"
+
+
+@pytest.mark.criterion("AC-222")
+def test_session_close_refuses_a_malformed_ci_receipt_before_any_write(eng):
+    """CE-267: the `ci` receipt is `<hash>[, <hash>...]: green|red, <run>`, each hash naming a commit here."""
+    root = eng.root
+    key = started(eng)
+    led = root / "ledger.md"
+
+    def refused(value, match):
+        before = led.read_bytes()
+        with pytest.raises(Refusal) as e:
+            eng.session_close(key, actor=ACTOR, rows="none", summary=["x"], receipts=receipts(ci=value))
+        assert match in e.value.message, (value, e.value.message)
+        assert led.read_bytes() == before and eng.read_ledger().get(key).kind == "open"
+
+    refused("abcdef1: green, r", "the `ci` receipt names `abcdef1`, which is no commit here")  # no git at all
+    _repo(root)
+    sha = _git(root, "rev-parse", "--short", "HEAD").strip()
+    refused("5c61449", "no note")
+    refused(f"{sha}:   ", "no note")
+    refused("444efcc..5c61449: green, range", "is not a commit hash")
+    refused("abc: green, too short", "is not a commit hash")
+    refused("defaced: green, words", "no commit here")
+    refused(f"{sha}: amber, run 1", "opens with `amber`, not `green` or `red`")
+    refused(f"{sha}: run 1", "not `green` or `red`")
+    eng.session_close(key, actor=ACTOR, rows="none", summary=["x"], receipts=receipts(ci=f"{sha}:  Red,\n run 1"))
+    assert eng.read_ledger().get(key).receipt("ci") == f"{sha}: Red, run 1"
 
 
 @pytest.mark.criterion("AC-94")

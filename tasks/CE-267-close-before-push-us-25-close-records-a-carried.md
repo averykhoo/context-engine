@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-11-30a
 created: 2026-11-30
 moved: 2026-12-06b
-updated: 2026-12-06k
+updated: 2026-12-06l
 ---
 
 Close before push (US-25): close records a carried push, orient lists owed CI verdicts, engine ledger writes do not stale the gate.
@@ -30,3 +30,4 @@ Close before push (US-25): close records a carried push, orient lists owed CI ve
 - 2026-12-05a (claude-code/claude-opus-5-5): Owner 2026-12-05a (US-25 amendment): still expects close-then-push; adhoc closed after a push again (a67d16c) because the kit runbook still orders push before close. Not built yet.
 - 2026-12-06b (claude-code/claude-opus-5-5): rerank: US-25 (owner, re-raised 2026-12-05a); G-3
 - 2026-12-06k (claude-code/claude-opus-5-5): Feedback ZK1b (engine-feedback-2026-12-06): engine writes under tasks/ staled zanzibar's code gate because its own scripts/gate_status.py does not exclude records; the engine already does ([gate.scopes.code], gate.md +readers).
+- 2026-12-06l (claude-code/claude-opus-5-5): 2026-12-06l pieces 1 and 2 landed: 569eccf (gate status +push names gate run --push; readers-only push run tested), next commit (runbook/contract/spec order close then push). Next: piece 3 (close --ci receipt, orient CI verdict owed, trailer attribution).

@@ -526,6 +526,8 @@ class Engine:
         receipts = dict(receipts)
         if (receipts.get("pushed") or "").strip():  # CE-176, DEC-238: before any write
             receipts["pushed"] = self._pushed_receipt(receipts["pushed"])
+        if (receipts.get("ci") or "").strip():  # CE-267: before any write
+            receipts["ci"] = self._hash_receipt("ci", receipts["ci"], "`--ci \"<sha>: green|red, <the run's id or URL>\"`")
 
         def check(led: L.Ledger, stub: L.Entry) -> None:
             stated = receipts.get("asked") or ""
@@ -644,27 +646,43 @@ class Engine:
         note is never one.
 
         Not checked: that the note is true."""
+        return self._hash_receipt("pushed", value, '`--pushed "<sha>: what was pushed, and whether the gate ran first"`')
+
+    def _hash_receipt(self, name: str, value: str, form: str) -> str:
+        """A `pushed` or `ci` receipt, whitespace collapsed, or a refusal: `<hash>[, <hash>...]: <note>`
+        (``form`` is the remedy's spelling). `ci` adds one check: the note opens with `green` or `red`,
+        then the run (CE-267).
+
+        Not checked: that the note is true, or that the verdict is."""
         head, sep, note = value.partition(":")
         if not sep or not note.strip():
-            raise Refusal("the `pushed` receipt has no note after its hashes", '`--pushed "<sha>: what was pushed, and whether the gate ran first"`')
+            raise Refusal(f"the `{name}` receipt has no note after its hashes", form)
         shas = [t for t in re.split(r"[,\s]+", head.strip()) if t]
         for t in shas or [head.strip()]:
             if not re.fullmatch(r"[0-9a-fA-F]{7,40}", t):
-                raise Refusal(f"the `pushed` receipt's `{t}` is not a commit hash", "name the pushed commit, as orient's Upstream line gives it (a range like a..b is not read: name its tip)")
+                raise Refusal(f"the `{name}` receipt's `{t}` is not a commit hash", "name the pushed commit, as orient's Upstream line gives it (a range like a..b is not read: name its tip)")
             if not (L._git(self.root, "rev-parse", "--verify", "--quiet", f"{t}^{{commit}}") or "").strip():
-                raise Refusal(f"the `pushed` receipt names `{t}`, which is no commit here", "check the hash with `git reflog show @{upstream}`")
+                raise Refusal(f"the `{name}` receipt names `{t}`, which is no commit here", "check the hash with `git reflog show @{upstream}`")
+        if name == "ci":
+            word = (re.split(r"[,\s]+", note.strip())[0]).lower()
+            if word not in ("green", "red"):
+                raise Refusal(f"the `ci` receipt's note opens with `{word}`, not `green` or `red`", form)
         return " ".join(value.split())
 
-    def _push_recorded_by(self, full: str) -> str | None:
-        """The key of the newest close whose `pushed:` receipt names a prefix of ``full`` before its
-        colon (CE-176, DEC-237), or None."""
+    def _receipt_names(self, full: str, name: str) -> str | None:
+        """The key of the newest close whose ``name`` receipt (`pushed` or `ci`) names a prefix of
+        ``full`` before its colon (CE-176, DEC-237; CE-267), or None."""
         for e in self.read_ledger().entries:
             if e.kind != "close":
                 continue
-            head = (e.receipt("pushed") or "").partition(":")[0]
+            head = (e.receipt(name) or "").partition(":")[0]
             if any(full.lower().startswith(t.lower()) for t in re.split(r"[,\s]+", head.strip()) if t):
                 return e.key
         return None
+
+    def _push_recorded_by(self, full: str) -> str | None:
+        """The key of the newest close whose `pushed:` receipt names a prefix of ``full`` (CE-176)."""
+        return self._receipt_names(full, "pushed")
 
     @staticmethod
     def _unsaid_tasks(tasks: str | None, rows: str) -> list[str]:
@@ -4328,6 +4346,9 @@ class Engine:
         upstream = self.upstream_lines()
         if upstream:  # CE-114
             sections.append(Part("Upstream", "\n".join(upstream), "`git status -sb`; `git reflog show @{upstream}`", rank=2))
+        owed_ci = self.ci_owed_lines()
+        if owed_ci:  # CE-267: the verdict on the last push is the next session's to record
+            sections.append(Part("CI verdict owed", "\n".join(owed_ci), "`git reflog show @{upstream}`; procedures.md § Push and CI", rank=1))
 
         pending, overdue = self._pending_asks(led)
         qs = {q.id: q for q in self._questions()}
@@ -4576,11 +4597,14 @@ class Engine:
         recorded nowhere, and the ledger said nothing was pushed). The push time is the local
         reflog's `update by push` entry for the upstream ref. Empty with no upstream or no git.
         A flagged push stops being flagged once a close's `pushed:` receipt names a prefix of its
-        hash (``_push_recorded_by``; CE-176, DEC-237): the line then names that close.
+        hash (``_push_recorded_by``; CE-176, DEC-237): the line then names that close. A push of a
+        commit whose last paragraph holds a `Session:` trailer naming a closed session is that
+        session's close commit, pushed after its close: it is attributed, not flagged
+        (``_pushed_close``; CE-267).
 
         Not checked: a push from another clone (this reflog never sees it; the counts show it
         after a fetch); a push inside a session that the session's close did not record; that a
-        `pushed:` receipt's note is true."""
+        `pushed:` receipt's note is true; that the close a trailer names is the session that pushed it."""
         up = (L._git(self.root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") or "").strip()
         if not up:
             return []
@@ -4589,6 +4613,25 @@ class Engine:
         if len(counts) == 2:
             ahead, behind = counts
             out.append(f"- HEAD is {ahead} commit{'s' if ahead != '1' else ''} ahead of {up} and {behind} behind (as of the last fetch)")
+        last = self._last_push(up)
+        if last is None:
+            return out
+        sha, full, t, at = last
+        if any(s <= at and (e is None or at <= e) for s, e in self._session_windows()):
+            out.append(f"- the last push to {up}: {sha}, at {t}")  # CE-195, DEC-163: the push state is read here, not hand-written into the banner
+        elif closer := self._pushed_close(full):  # CE-267: a close commit's own push, named by its trailer
+            out.append(f"- the last push to {up}: {sha}, at {t} (the close commit of {closer})")
+        elif by := self._push_recorded_by(full):  # CE-176, DEC-239
+            out.append(f"- the last push to {up}: {sha}, at {t} (while no session was open; recorded in {by}'s close)")
+        else:
+            out.append(f"- the last push to {up}, at {t} ({sha}), came while no session was open: tell the owner, and record it in this session's close: "
+                       f'`session close ... --pushed "{sha}: <what was pushed, and whether the gate ran first>"`')
+        return out
+
+    def _last_push(self, up: str) -> tuple[str, str, str, dt.datetime] | None:
+        """The newest `update by push` reflog row of the upstream ref: its short hash, full hash,
+        time as the reflog wrote it, and that time parsed; None with no such row or no readable
+        time (CE-267: factored out of ``upstream_lines``, which ``ci_owed_lines`` shares)."""
         ref = (L._git(self.root, "rev-parse", "--symbolic-full-name", "@{upstream}") or "").strip()
         log = L._git(self.root, "reflog", "show", "--date=iso-strict", "--format=%gd%x09%h%x09%H%x09%gs", ref) if ref else None
         for row in (log or "").splitlines():
@@ -4601,17 +4644,41 @@ class Engine:
             except ValueError:
                 at = None
             if at is None:
-                break
-            at = at if at.tzinfo else at.astimezone()
-            if any(s <= at and (e is None or at <= e) for s, e in self._session_windows()):
-                out.append(f"- the last push to {up}: {sha}, at {m.group(1)}")  # CE-195, DEC-163: the push state is read here, not hand-written into the banner
-            elif by := self._push_recorded_by(full):  # CE-176, DEC-239
-                out.append(f"- the last push to {up}: {sha}, at {m.group(1)} (while no session was open; recorded in {by}'s close)")
-            else:
-                out.append(f"- the last push to {up}, at {m.group(1)} ({sha}), came while no session was open: tell the owner, and record it in this session's close: "
-                           f'`session close ... --pushed "{sha}: <what was pushed, and whether the gate ran first>"`')
-            break  # the newest push only
-        return out
+                return None
+            return sha, full, m.group(1), (at if at.tzinfo else at.astimezone())  # the newest push only
+        return None
+
+    def ci_owed_lines(self) -> list[str]:
+        """One line when the upstream's last push has no CI verdict recorded: no close's `ci:` receipt
+        names a prefix of its hash (``_receipt_names``; CE-267). Every last push counts, one made inside
+        a session too; a `red` verdict clears it as a `green` one does (the fix is a session started
+        `--follows` the pusher). Empty with no upstream, no git or no push.
+
+        Not checked: that the verdict is true, or that the run exists."""
+        up = (L._git(self.root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") or "").strip()
+        last = self._last_push(up) if up else None
+        if last is None:
+            return []
+        sha, full, t, _ = last
+        if self._receipt_names(full, "ci"):
+            return []
+        key = self._pushed_close(full) or "<the pushing session's key>"
+        return [f"- CI verdict owed for {sha} (the last push to {up}, at {t}): find its runs by that hash, tell the owner, and record it in this session's close: "
+                f'`session close ... --ci "{sha}: green|red, <run>"`; a red run is fixed by a session started `--follows {key}`']
+
+    def _pushed_close(self, full: str) -> str | None:
+        """The key of a `kind: close` ledger entry named by a `Session:` trailer of commit ``full``
+        (its last paragraph only, never its title: ``commit.session_trailers``), the first such
+        trailer winning, or None (CE-267). A pause, an open stub or an unknown key attributes nothing.
+
+        Not checked: that the close named is the session that pushed it (a later session may)."""
+        msg = L._git(self.root, "log", "-1", "--format=%B", full) or ""
+        led = self.read_ledger()
+        for k in C.session_trailers(msg):
+            e = led.get(k)
+            if e is not None and e.kind == "close":
+                return k
+        return None
 
     def foreign_lines(self, session: str | None, limit: int = 8) -> list[str]:
         """The foreign commits this session reconciles (``ledger.foreign_commits``: its range,

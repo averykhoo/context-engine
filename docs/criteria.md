@@ -329,8 +329,8 @@ back through the digest (FRAMEWORK §3.3).
 | AC-163 | `criterion new` writes rows only: it refuses, writing nothing, a file with several criteria tables and no `--under`, a heading that is missing, doubled or holds no criteria table, a table whose first column is not `id`, and a row that would not read back through `guards.py::criteria_rows` as one criterion with its cells; the kit's empty table takes the first row, and a `claimed by` column is filled with the claim found when a row becomes `tested` or `manual` | US-2, DEC-33 | tested |
 | AC-164 | Lint reds what the writes refuse: G-T1, G-T2 and G-T6 fail an id leading a second row of the criteria tables, and G-D2 fails an id two `criterion.new` op lines created | US-2 | tested |
 | AC-188 | `criterion new --id` refuses, writing nothing, an id whose prefix leads none of the criteria rows while some row has one; an id of the rows' series is taken, and with no rows yet the given id sets the series the next id follows (CE-160) | US-2, DEC-33 | tested |
-| AC-221 | When a push is asked for, the clean close runs before it and the push carries the close commit; the close records no push, the push is read from git and attributed to the close commit's Session trailer | US-25 | planned |
-| AC-222 | Orient lists a CI verdict owed for the last pushed sha until a session close records it with a --ci receipt naming that sha | US-25 | planned |
+| AC-221 | When a push is asked for, the clean close runs before it and the push carries the close commit; the close records no push, the push is read from git and attributed to the close commit's Session trailer | US-25 | tested |
+| AC-222 | Orient lists a CI verdict owed for the last pushed sha until a session close records it with a --ci receipt naming that sha | US-25 | tested |
 | AC-223 | An engine-written record line after a green gate does not leave a push waiting on a re-run the agent must start: the check runs without the agent asking | US-25 | planned |
 
 ## Cross-repo owner-question index (CE-28)

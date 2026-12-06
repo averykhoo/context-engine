@@ -794,7 +794,7 @@ Drift ids are `DR`, to avoid colliding with decision ids.
 
 **What the banner does not hold:** anything `orient()` generates from the
 records, because a hand-written copy goes stale the moment a record moves: the board's NOW and
-NEXT, the questions to raise, the open sessions, the upstream and push state (`Upstream`), and
+NEXT, the questions to raise, the open sessions, the upstream and push state (`Upstream`), a CI verdict owed on the last push, and
 the last close's rows, digest and still-owed lines (`Last close`, read from the ledger). A
 banner line that restates one of them is a second copy to rewrite at every close.
 
@@ -1378,7 +1378,10 @@ numbered for citation (the order is below):
        first (its count of writes and op log lines);
      - `banner:` `set`, or `kept <key>` when the close left the banner as it was (G-W1);
      - `pushed:` a push orient flagged as made while no session was open (§6.1): the pushed
-       commit's hash, then what was pushed and whether the gate ran first; orient stops flagging it;
+       commit's hash, then what was pushed and whether the gate ran first; orient stops flagging it
+       (a pushed close commit is read from its `Session:` trailer and needs none);
+     - `ci:` the CI verdict on a pushed commit orient lists as owed (§6.1): its hash, then `green` or
+       `red` and the run; orient stops listing it;
    - `Still owed:`.
 3. **Replace the banner only when a durable line changed** (§5.1), in the way that is safe when
    several sessions write at once (§5.5): `session.close` takes it with the hash it replaces
@@ -1899,6 +1902,7 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
 - push only with permission;
 - a push the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
   holds no open session; the digest says the push is requested and its CI verdict owed, never that it was made;
+  the next session records that verdict in its close;
 - a background CI watcher for every push, keyed on the commit hash; the push is not done until
   the watcher reports;
 - the watcher only watches.

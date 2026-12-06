@@ -194,11 +194,12 @@ def render_open(key: str, at: str, actor: str, head: str | None = None, follows:
 
 # `housekeeping`: what the close's own `hk run close` did; `banner`: `set`, or `kept <key>` when
 # the close left the banner as it was (CE-195, DEC-163), which G-W1 reads; `pushed`: a push made
-# while no session was open, `<hash>[, <hash>...]: <note>`, which clears orient's flag on it (CE-176);
+# while no session was open, `<hash>[, <hash>...]: <note>`, which clears orient's flag on it (CE-176); `ci`: the CI verdict on a pushed commit orient lists as owed,
+# `<hash>: green|red, <run>`, which clears that line (CE-267);
 # `granted`: the questions answered this session by a one-off grant, from the stub's line (CE-190);
 # `decided`: the questions closed this session by an agent's decision (`ask decide`), from the stub's line (CE-218);
 # `accepted`: the agent calls a non-owner accepted this session, counted flagged or silent, from the op log (CE-237, DEC-391)
-RECEIPTS = ("guards", "read", "asked", "granted", "decided", "accepted", "housekeeping", "banner", "pushed")
+RECEIPTS = ("guards", "read", "asked", "granted", "decided", "accepted", "housekeeping", "banner", "pushed", "ci")
 BANNER_SET = "set"
 BANNER_KEPT = "kept"
 

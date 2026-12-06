@@ -263,7 +263,7 @@ The engine makes them one commit; by hand, commit them together at the end.
    banner set, in its step 4, does for the banner).
 2. You need: `rows` (the items you touched, not empty); a summary of 1 to 7 lines (the owner
    digest); a `guards` receipt (gate and lint results, verbatim); a `read` receipt (what you read
-   to start work). `asked`, `pushed` and `Still owed` are optional; an empty `Still owed` is
+   to start work). `asked`, `pushed`, `ci` and `Still owed` are optional; an empty `Still owed` is
    written as `nothing`. Unless `[working] gate_receipt` is `''`, the `guards` text must match it (by
    default the kit's pattern), joined onto one line: the gate's pass count (`1112 passed`), or
    that it was not run and why.
@@ -295,10 +295,13 @@ The engine makes them one commit; by hand, commit them together at the end.
    flags it. Leave the receipt out when N is 0.
    Then check the stub's `- **tasks:**` line (written by `session tasks`): your `rows` must
    name every id on it, closed or not, with how it ended.
-   Then `pushed`, if given (a push orient flagged as made while no session was open): before its
+   Then `pushed`, if given (a push orient flagged as made while no session was open; a pushed close
+   commit is not flagged, orient reads its `Session:` trailer): before its
    first colon, one or more hashes, comma- or space-separated, each 7 to 40 hex characters that
    `git rev-parse --verify <hash>^{commit}` resolves; after it, a note (what was pushed, and
    whether the gate ran first). Stop otherwise. Write it with its whitespace collapsed.
+   Then `ci`, if given (the verdict on the push orient lists as owed): as `pushed`, and its note opens
+   with `green` or `red`, then the run's id or URL. Stop otherwise.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is
@@ -330,13 +333,14 @@ The engine makes them one commit; by hand, commit them together at the end.
      - housekeeping: hk run close: 0 writes, 0 op log lines
      - banner: kept 2026-10-08d
      - pushed: 5c61449: main to origin, gate green first
+     - ci: 5c61449: green, run 123
    - **summary** (the owner digest):
      - one line per point, 1 to 7 of them
    - **Still owed:**
      - nothing
    - **start head:** <the stub's start head, unchanged>
    ```
-   Leave out the `asked:` line if it is empty, the `granted:` and `decided:` lines unless the stub has one, the `accepted:` line when no non-owner accepted an agent's call this session, the `pushed:` line unless a push is recorded, the
+   Leave out the `asked:` line if it is empty, the `granted:` and `decided:` lines unless the stub has one, the `accepted:` line when no non-owner accepted an agent's call this session, the `pushed:` line unless a push is recorded, the `ci:` line unless one is given, the
    `housekeeping:` line if step 4 was skipped
    on request, and the `start head` line if the stub has none.
    A follow-up session's stub carries `- **follows:** <key>` (a continuation's, `- **continues:**
@@ -546,6 +550,7 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      then; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
      .context/mcp-seen`;
    - the `Upstream` part (described below);
+   - the `CI verdict owed` part (described below);
 5. owner questions to raise now, headed `Raise in chat now, one line each`: open at NOW or NEXT,
    or overdue (see session close step 3); say `none` when there are none;
    then, only when `[working] question_index` is set and another repo's shard in the index's
@@ -585,7 +590,19 @@ show --date=iso-strict <the upstream's full ref>`: `- the last push to <upstream
 abandon) holds that time, or the line saying it came while no session was open, with its
 `--pushed` remedy. Once a `kind: close` entry's `pushed:` receipt names a prefix of that commit's
 hash before its colon, it reads `- the last push to <upstream>: <short sha>, at <time> (while no
-session was open; recorded in <key>'s close)`, naming the newest such close.
+session was open; recorded in <key>'s close)`, naming the newest such close. When the pushed
+commit's last paragraph (never its title) has a `Session:` trailer naming a `kind: close` entry, the
+push is that session's close commit, pushed after its close: `- the last push to <upstream>: <short
+sha>, at <time> (the close commit of <key>)`, the first such trailer winning, and it needs no
+receipt.
+
+The `CI verdict owed` part, right after `Upstream` and only then: when the newest push has no
+`kind: close` entry whose `ci:` receipt names a prefix of its hash before the colon, `- CI verdict
+owed for <short sha> (the last push to <upstream>, at <time>): find its runs by that hash, tell the
+owner, and record it in this session's close: `session close ... --ci "<sha>: green|red, <run>"`; a
+red run is fixed by a session started `--follows <key>``, `<key>` being the session whose close
+commit was pushed (else `<the pushing session's key>`). A `red` receipt clears the line as a
+`green` one does.
 
 **Why:** one bounded read at session start replaces opening a dozen files. The
 order is the order of urgency: a contract that did not load, then work carried over from earlier sessions and live sessions,
