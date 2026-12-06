@@ -979,6 +979,43 @@ def test_run_push_skips_a_covered_local_gate_and_a_check_already_passed_on_head(
     assert len(G.read_rows(repo / g.ledger)) == first + 2 and len(out.read_text(encoding="utf-8").split()) == 2
 
 
+@pytest.mark.criterion("AC-240")
+def test_run_push_after_an_engine_write_re_runs_only_the_readers_and_status_names_the_push_step(repo, tmp_path):
+    """CE-267: an engine write (an op-log line, outside `code`) leaves the scope covered and the readers
+    not. `--require code+push` then names `gate run --push` (not `--readers`: one step, no agent
+    thinking), and that run executes the readers alone, never the whole command."""
+    ran = tmp_path / "ran.txt"
+    cmd = ["{python}", "-c", "import sys; open(sys.argv[1], 'a').write(' '.join(sys.argv[2:]) or 'all'); open(sys.argv[1], 'a').write(chr(10))", ran.as_posix()]
+    out, seen = _seen(tmp_path)
+    scopes = {"code": {"exclude": EXCLUDE, "readers": ["tests/test_r.py::test_reads"]}}
+    g = _committed(repo, command=cmd, scopes=scopes, push={"seen": {"command": seen}})
+    assert G.run(repo, g, push=True)[0] == 0
+    assert ran.read_text(encoding="utf-8").split() == ["all"]
+    _engine(repo)  # an engine write: not committed, which the push's dirty check allows (it checks `require` only)
+    code, text = G.status(repo, g, "code+push")
+    last = text.splitlines()[-1]
+    assert code == 1 and "gate run --push" in last and "gate run --readers" not in last, text
+    code, reply = G.run(repo, g, push=True)
+    assert code == 0 and "gate readers PASSED" in reply and "already PASSED" in reply, reply
+    assert ran.read_text(encoding="utf-8").split() == ["all", "tests/test_r.py::test_reads"]
+    assert len(out.read_text(encoding="utf-8").split()) == 1
+    assert G.status(repo, g, "code+push")[0] == 0
+
+
+@pytest.mark.criterion("AC-240")
+def test_require_plus_push_names_only_the_push_step_when_the_scope_is_not_covered(repo, tmp_path):
+    """CE-267: a stale scope under `code+push` has one remedy, `gate run --push`: not the plain `gate run`
+    too, and no stray `: ` where the reason was empty."""
+    _, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": cmd}})
+    assert G.run(repo, g, push=True)[0] == 0
+    (repo / "src" / "a.py").write_text("a = 3\n", encoding="utf-8")
+    code, text = G.status(repo, g, "code+push")
+    last = text.splitlines()[-1]
+    assert code == 1 and last.startswith("require code+push: red: run `context-engine gate run --push`"), last
+    assert "gate run`" not in last and ": :" not in last and last.count("run `") == 1, last
+
+
 @pytest.mark.parametrize("case", ["green", "a-new-commit", "a-failed-check", "uncommitted"])
 @pytest.mark.criterion("AC-240")
 def test_require_plus_push_is_green_only_for_a_passed_check_on_head_and_a_clean_scope(repo, tmp_path, case):

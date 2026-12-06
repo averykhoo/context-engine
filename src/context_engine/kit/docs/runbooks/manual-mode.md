@@ -2825,7 +2825,8 @@ covered and every part fresh, what the close and the push need.
 With `[gate.push]`, also read the push lines (`kind` `push`): a check passed on a commit when its
 newest line with that `commit` has `status` `PASSED` and the `command` configured now.
 `--require <scope>+push`: what `<scope>+readers` (with parts, `+parts`) needs, every push check
-passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the push needs.
+passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the push needs. When red for
+the local gate, it names `gate run --push`, which runs just what is missing (the readers alone when only they moved).
 Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it.
 
 **Why:** "did the gate pass on these files?" is answered from the ledger, not from memory. The

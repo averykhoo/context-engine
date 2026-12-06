@@ -805,7 +805,9 @@ def status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
     and for each push check (``push <name>: passed on commit ...``). ``--require <scope>+push`` is
     the push's own check (CE-279): what ``<scope>+readers`` (``+parts`` with parts) needs, every push
     check passed on HEAD's commit with its command now, and no uncommitted change in the scope; the
-    push checks test the commit, so they are not keyed on the working tree's ids."""
+    push checks test the commit, so they are not keyed on the working tree's ids. When the local
+    part is red, the remedy names ``gate run --push`` (which runs just what is missing, the readers
+    alone when only they moved), not ``gate run --readers``."""
     if not gate.scopes:
         raise Refusal("[gate] declares no scopes", "declare one, e.g. [gate.scopes.all] (include defaults to every file)")
     name, _, tail = require.partition("+")
@@ -827,7 +829,9 @@ def status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
             out.append(f"{name}: UNCOMMITTED changes ({', '.join(dirty[:3])}{' ...' if len(dirty) > 3 else ''}): the push checks test the commit")
         if code == 0 and pok and not dirty:
             return 0, "\n".join([*out, f"require {require}: green"])
-        why = local.split(": red: ", 1)[1] if code else "commit the changes above, then `context-engine gate run --push`" if dirty else "run `context-engine gate run --push`"
+        lead = local.split(": red: ", 1)[1].split(": run `", 1)[0] if code else ""
+        why = ((f"{lead}: " if lead and not lead.startswith("run `") else "") + "run `context-engine gate run --push` "
+               "(it runs what the local gate still needs, then the push checks)") if code else "commit the changes above, then `context-engine gate run --push`" if dirty else "run `context-engine gate run --push`"
         return 1, "\n".join([*out, f"require {require}: red: {why}"])
     code, text = _status(root, gate, require)
     body = text.splitlines()
