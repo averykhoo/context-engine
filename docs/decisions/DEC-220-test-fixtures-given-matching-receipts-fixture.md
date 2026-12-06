@@ -6,9 +6,11 @@ tasks: [CE-192]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:a75c0533906f7a617d44364d36f6354f89ff0ccb3feae5dc46f2f0473cb7b90b
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 The agent's call on CE-192: what the test suite does about fixtures whose closes' `guards:` receipts carried no pass count once the default turned on.

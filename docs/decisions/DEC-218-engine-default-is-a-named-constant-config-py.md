@@ -6,9 +6,11 @@ tasks: [CE-192]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:8e77d0878d544794cf9ea784ecb1f4fd8d824e64f4b7141b8ef764566e8c2a66
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 The agent's call on CE-192, made while building DEC-162's ruling that `[working] gate_receipt` is on by default in the engine.

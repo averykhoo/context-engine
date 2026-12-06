@@ -5,9 +5,11 @@ title: "CE-165: a guards receipt's not run counts only when it opens the receipt
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:f06b493a6e309a2bc443d34a92fa36c3194296ee4710a951309b6339731b4d2e
 refs: [ASK-56]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 The agent's call on CE-165 (session 2026-11-07e), taking over INV-86's stricter match from DEC-162.

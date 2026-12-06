@@ -7,8 +7,10 @@ refs: [DEC-162, ASK-58]
 tasks: [CE-190]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:37940f1c03756ebcf7045515fc8b263ae587ef54552f137b9b8697bf4660e061
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 Ruled at build time under DEC-162.

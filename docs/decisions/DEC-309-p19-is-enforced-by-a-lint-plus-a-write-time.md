@@ -5,9 +5,11 @@ title: P19 is enforced by a lint plus a write-time refusal that every manual cri
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:ce51a47e216e4e2777f6b959891dabd26b628bbc8b644d591277be09ed1bab86
 refs: [ASK-56]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 **Decision:** what enforces P19 is a lint plus a write-time refusal (P7): every `manual` criterion is named by an open board item, and `criterion set --status manual` refuses one that no open item names. It is filed as its own LATER task, CE-206, and is not built in CE-194. The residual half of P19 (no hand-run check accepted as a residual) stays a design-review judgement (§5.2).

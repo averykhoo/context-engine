@@ -3,12 +3,14 @@ type: Decision
 id: DEC-178
 title: "CE-191: session close warns of an empty NOW on its reply's first line, from the board it leaves"
 actor: agent (claude-opus-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-11-07
 session: 2026-11-07d
 body_sha: sha256:c3db650a018a964e3bf0f286d851bb6e30b0ceca726f9574e47196aae56d08d9
 tasks: [CE-191]
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 The planner's call on CE-191's open shape (DEC-162 fixed only "a warning, not a refusal"). Cheap to undo: one reply clause and two runbook paragraphs.

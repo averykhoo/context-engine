@@ -7,8 +7,10 @@ refs: [INV-86, ASK-58]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:effe6eb44878f7fa7f2eb8418a5e90948c00a523b79496b7c6584de0473f9854
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 The agent's call on CE-192: the engine's default keeps the kit pattern as it is, its loose `not run` alternative included.

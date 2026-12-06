@@ -7,8 +7,10 @@ refs: [DEC-162, DEC-178, ASK-56]
 tasks: [CE-190]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:0df6efc00d866ea1c236cc29747a2a922108bcdf34d3e20b7644d5855d756182
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 Ruled at build time under DEC-162, which puts the owner's words of a one-off permission on the ask record and in the ledger `summary:`.

@@ -6,9 +6,11 @@ tasks: [CE-192]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:9a92f6be356c2060ebc598dbc8495374efa809eaae200bfe9f6899968e044a82
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 The agent's call on CE-192: how a repo turns the guards-receipt check off once it is on by default.

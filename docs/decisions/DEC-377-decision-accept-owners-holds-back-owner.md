@@ -7,8 +7,10 @@ tasks: [CE-251, ASK-60]
 refs: [DEC-162, DEC-342, DEC-347, ASK-58]
 decided: 2026-12-05
 session: 2026-12-05c
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:306b7cc97443383f8c1fc88c197ab94da48381f6e3372e9ebf42a1efd1bcce72
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-403
 ---
 
 `decision accept --owners` holds back an owner's PROVISIONAL decision whose `## Amendments` hold hand-written text, lists it in the reply (id, how many amendments, by whom) and leaves it PROVISIONAL. An id given by name is accepted as before, the caller's word that it was read. Corrections (`corrected:`), waivers (`waived:`) and imported heading notes do not count, nor does an entry whose header actor is the owner's own. When every candidate is held, the sweep is refused, writing nothing, and the refusal names each one. `decision show` marks an owner decision whose amendments are hand-written: `amendments: N by <actors> (not covered by an owner's acceptance)`.

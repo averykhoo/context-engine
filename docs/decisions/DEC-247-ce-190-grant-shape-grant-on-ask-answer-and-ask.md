@@ -7,8 +7,10 @@ refs: [DEC-162, ASK-56]
 tasks: [CE-190]
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:23ac68bf05d319b8ffd33e889711d0e580e4dec0950db9f82b7e8ad7cd4ad8f1
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 Ruled at build time under DEC-162, which leaves the exact shape of `ask answer --grant` to the builder.

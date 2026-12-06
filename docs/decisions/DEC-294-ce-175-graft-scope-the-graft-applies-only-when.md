@@ -5,9 +5,11 @@ title: 'CE-175 graft scope: the graft applies only when every uncommitted op lin
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:3850d8bb32a21bceb910ee9a6e77b77a55431655a82c367157fd4fafb4737971
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 The banner-only graft (CE-175) applies only when all of these hold: the note is configured

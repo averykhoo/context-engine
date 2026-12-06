@@ -5,9 +5,11 @@ title: P19 is a new numbered principle at the end of FRAMEWORK §1, pointed at f
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:39f2c8e55389ed27a8eee0583793f6ae17f92ad08cd49e3732f8756312550e23
 refs: [ASK-56]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 **Decision:** US-20's principle is a new numbered principle, P19, at the end of FRAMEWORK §1. P7, §3.3 and §7.4 point at it with "(P19)".

@@ -3,12 +3,14 @@ type: Decision
 id: DEC-215
 title: 'G-I4 current means not `status: deprecated` (REJECTED and DEFERRED count, as G-I3 reads current); titles compare case-folded with runs of whitespace collapsed, nothing else normalised (DEC-162: mechanical only)'
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-189]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:dfe1bed409ce04fdf4e2a143fa488cc272b05defe50cd806f80c923c70a26196
 refs: [ASK-58]
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-402
 ---
 
 G-I4 reads a decision as current unless it is `status: deprecated` (SUPERSEDED), the same rule G-I3 uses: REJECTED, DEFERRED, BUILT, ACCEPTED and PROVISIONAL decisions all count. Two titles are the same when they are equal after case-folding and collapsing runs of whitespace; nothing else is normalised.

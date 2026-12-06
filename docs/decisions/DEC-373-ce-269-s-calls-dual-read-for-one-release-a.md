@@ -7,8 +7,10 @@ tasks: [CE-269, ASK-60]
 refs: [DEC-372, ASK-57]
 decided: 2026-12-02
 session: 2026-12-02a
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:55071789a1a650a2809261e42b3ab9e811f2ff406be073d68ad07dbb437c4d0f
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-403
 ---
 
 The agent calls CE-269 made in following OKF v0.3 (DEC-372). All were PROVISIONAL and cheap to undo.
