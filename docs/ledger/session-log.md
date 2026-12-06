@@ -7,10 +7,22 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06l · kind: open
+## 2026-12-06l · kind: close
 
-- **opened:** 2026-12-06T22:08:21+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06k
+- **rows:** CE-267 closed (569eccf, 7435b09, eab1714); CE-297 filed at LATER
+- **receipts:**
+  - guards: 2561 passed in 1193.08s (gate run on the eab1714 tree); lint clean; push linux not run
+  - read: CE-267, US-25, close-before-push-fable-2026-11-30
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - CE-267 done: gate status +push names gate run --push; runbooks order close then push; orient
+    lists owed CI verdicts, session close --no-housekeeping --ci records them
+  - Owner to review: agent wording beyond US-25/fable, listed in CE-267's log (INV-273)
+  - Open calls left in CE-267's log; REGISTER.md staling the code gate filed as CE-297
+  - Unpushed: 22 commits; push needs gate run --push (Linux) and your OK
+- **Still owed:**
+  - nothing
 - **start head:** ab38370846bc6171fc1df6e067832a5c672578e2
 
 ---
