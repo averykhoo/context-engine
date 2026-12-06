@@ -7,10 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06f · kind: open
+## 2026-12-06f · kind: close
 
-- **opened:** 2026-12-06T19:28:34+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06e
+- **rows:** ASK-59 (open; local-history design filed)
+- **receipts:**
+  - guards: lint: clean (no code changed; gate not run)
+  - read: docs/evidence/rollback-review-fable-2026-12-06.md
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner asked fable to design JetBrains-style local history for rollback (ASK-59); report in
+    docs/evidence/rollback-local-history-fable-2026-12-06.md (86a71e1)
+  - Fable: hybrid - a hook captures before/after bytes of every edit-tool write into
+    .context/history with per-agent logs; undo stays manual from a read-only history show report
+  - Fable: own object folder over git hash-object (prune is not ours); chain check for H1; 14-day
+    retention at hk run start; about 0.5 s per edit measured launcher cost
+  - Owner owed: build it or stop at left-and-listed; retention days; 0.5 s per edit ok; on by
+    default or a [history] switch; deleting session-created files; store choice
+  - Unpushed: a3e592a, 5089fd1, 86a71e1 and this close
+- **Still owed:**
+  - nothing
 - **start head:** 5089fd19591de56b959a348f597c6b880f6acccd
 
 ---
