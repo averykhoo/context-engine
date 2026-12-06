@@ -340,4 +340,13 @@ back through the digest (FRAMEWORK §3.3).
 | AC-236 | With [working] question_index set, session start and session close write this repo's shard of open owner questions (last_asked, overdue) and re-render the index from every shard; a write failure never refuses the op and its reply warns; with it unset nothing outside the repo is written or read (FRAMEWORK §5.6, CE-28) | US-9 | tested |
 | AC-237 | The config refuses a [working] question_index that is not an absolute path or one starting with ~, since a path inside the repo would be committed (FRAMEWORK §5.6, CE-28) | US-9 | tested |
 | AC-238 | Orient shows one line naming other repos' overdue owner questions (the days rule re-applied at read time), never this repo's own, skipping vanished and malformed shards, cut at a bound with a pointer to the index, and no part when none is overdue (FRAMEWORK §5.6, CE-28) | US-9 | tested |
+
+## A gate longer than an agent can wait (CE-279, US-29)
+
+| id | criterion | from | status |
+|---|---|---|---|
 | AC-239 | A gate run an agent starts but cannot wait for still finishes and records its result, and a run that is killed or abandoned never reads as green | US-29 | planned |
+| AC-240 | A check of the commit, not the working tree, is declared as [gate.push.<name>] with {rev}; gate run --push runs the local gate where no green run covers it, then each push check on HEAD's sha under one lock, recording each against that commit with no scope id, so it covers no scope; gate status --require <scope>+push is green only when every push check passed on HEAD with its command now and the scope has no uncommitted change | US-29 | planned |
+| AC-241 | A detached gate run (gate run --detach) returns at once with a run id and holds the tree's gate lock until it ends; gate status lists it and gate wait <id> exits as it did; a refused start leaves no running state | US-29 | planned |
+| AC-242 | The gate and fan-out runbooks (and the kit copies) say how a coordinator or agent runs a gate longer than it can wait: an agent never waits on a gate, a builder runs targeted tests and detaches the whole gate, the coordinator waits with gate wait under the background run, and a wrapper reads the session from the environment | US-29 | planned |
+| AC-243 | Every tools/*.py is listed once in tools/README.md as maintained or historical, and none hard-codes a session key (DEC-192's stale per-task sabotage scripts are historical evidence, not refreshed) | US-29 | planned |

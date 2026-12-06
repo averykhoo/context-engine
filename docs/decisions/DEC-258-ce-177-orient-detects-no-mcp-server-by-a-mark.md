@@ -2,7 +2,7 @@
 type: Decision
 id: DEC-258
 title: "CE-177: orient detects no MCP server by a mark the server writes on its first tool call, not by reading Claude Code's config"
-tasks: [CE-177]
+tasks: [CE-177, CE-280]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e

@@ -7,7 +7,7 @@ decided: 2026-11-08
 session: 2026-11-07e
 decision_status: PROVISIONAL
 body_sha: sha256:a4c7111bbb5722b8832f00c411e1b54bc365a8c580299fc01f89a8048f6cdbbb
-tasks: [CE-183]
+tasks: [CE-183, ASK-56]
 accepted_by: claude-code/claude-opus-5-5
 covered_by: gap
 ---

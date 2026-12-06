@@ -4,7 +4,7 @@ id: DEC-217
 title: DEC-162 relates/narrows link kind is met by the existing `refs` and `relaxes`/`narrowed_by` links (CE-5); no new link field or `--rel` alias; `_link_rel` remedy and manual-mode decision link now name `--rel refs`
 actor: claude-code/claude-opus-5-5
 decision_status: PROVISIONAL
-tasks: [CE-189]
+tasks: [CE-189, ASK-60]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:f1fde7ce2f7ac0ba0919f0c43bef91b9d604b22e219771e1067acfffd905422e

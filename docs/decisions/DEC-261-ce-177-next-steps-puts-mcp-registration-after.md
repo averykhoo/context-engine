@@ -2,7 +2,7 @@
 type: Decision
 id: DEC-261
 title: 'CE-177: next_steps puts MCP registration after the kit commit and before session start, its command built from sys.executable'
-tasks: [CE-177]
+tasks: [CE-177, CE-280]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e

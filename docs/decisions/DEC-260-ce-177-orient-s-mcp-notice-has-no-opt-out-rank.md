@@ -2,7 +2,7 @@
 type: Decision
 id: DEC-260
 title: "CE-177: orient's MCP notice has no opt-out: rank 2, shown until a tool call writes the mark (DEC-155)"
-tasks: [CE-177]
+tasks: [CE-177, CE-280]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e

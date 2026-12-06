@@ -2,7 +2,7 @@
 type: Decision
 id: DEC-263
 title: 'CE-177: the MCP mark is machine state in the gitignored lock dir: not op-logged, not committed, a write failure swallowed'
-tasks: [CE-177]
+tasks: [CE-177, CE-280]
 actor: claude-code/claude-opus-5-5
 decided: 2026-11-08
 session: 2026-11-07e

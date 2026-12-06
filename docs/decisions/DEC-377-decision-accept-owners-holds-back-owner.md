@@ -3,7 +3,7 @@ type: Decision
 id: DEC-377
 title: decision accept --owners holds back owner decisions whose amendments hold hand-written text, and lists them
 actor: claude-code/claude-sonnet-5-5
-tasks: [CE-251]
+tasks: [CE-251, ASK-60]
 refs: [DEC-162, DEC-342, DEC-347, ASK-58]
 decided: 2026-12-05
 session: 2026-12-05c
