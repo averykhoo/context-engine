@@ -7,6 +7,24 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-06j · kind: close
+
+- **continues:** 2026-12-06i
+- **rows:** CE-292 filed at LATER (design umbrella for CE-287..291)
+- **receipts:**
+  - guards: lint: clean (records only; gate not run)
+  - read: DEC-407
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner: rollback local history is interesting but not top priority; CE-292 holds the whole design
+    (ASK-59, DEC-407..409), parts CE-287..291 at LATER
+  - Unpushed: a3e592a..this close
+- **Still owed:**
+  - nothing
+- **start head:** 959b4773dffb8722dd259d4aa1678e1811f5e6c8
+
+---
+
 ## 2026-12-06i · kind: close
 
 - **continues:** 2026-12-06h
