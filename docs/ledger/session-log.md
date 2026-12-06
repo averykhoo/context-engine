@@ -7,10 +7,23 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06i · kind: open
+## 2026-12-06i · kind: close
 
-- **opened:** 2026-12-06T20:52:05+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06h
+- **rows:** DEC-409 (fable rules on deletions)
+- **receipts:**
+  - guards: lint: clean (records only; gate not run)
+  - read: DEC-407
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner: in a rollback fable rules on each deletion of a session-created file (DEC-409); noted on
+    CE-289 and CE-291
+  - Caveat logged on CE-289: untracked files are not in git, so deletion needs a local-history copy
+    first; Bash-created files stay left and listed
+  - Unpushed: a3e592a..this close
+- **Still owed:**
+  - nothing
 - **start head:** edac2dbf0c4a45453ad38120d5359e6a9fd28c25
 
 ---

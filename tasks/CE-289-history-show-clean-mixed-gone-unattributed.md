@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-06g
 created: 2026-12-06
 moved: 2026-12-06g
-updated: 2026-12-06g
+updated: 2026-12-06i
 ---
 
 history show: sort a session's files into clean, mixed, gone and unattributed, with retention and the runbook (DEC-407)
@@ -28,3 +28,5 @@ A read-only report with the restore step for each file; the undo stays manual un
 - docs/evidence/rollback-local-history-fable-2026-12-06.md § 2 (undo rule, retention); docs/runbooks/procedures.md § Rollback and close; DEC-323
 
 ## Log
+
+- 2026-12-06i (claude-code/claude-opus-5-5): DEC-409: fable rules on each deletion of a session-created file. Untracked files are not in git, so store a created file's bytes in local history (or confirm the Write capture already holds them) before any deletion; a file created by Bash has no copy and stays left and listed.
