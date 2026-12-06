@@ -7,10 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06d · kind: open
+## 2026-12-06d · kind: close
 
-- **opened:** 2026-12-06T14:50:11+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06c
+- **rows:** ASK-56, ASK-60..62 (answered: DEC-402..405); DEC-406 (owner, question_index on); 43
+  decisions accepted under DEC-402/403; CE-279 (closed, 4fb34f5); CE-285, CE-286 (new, LATER)
+- **receipts:**
+  - guards: 2539 passed; lint clean; push linux green on 9062e76
+  - read: orient; the owner's answers; gate and push-check logs; .scratch/ci-watch/9062e76.md
+  - asked: none raised this session
+  - accepted: 43 by claude-code/claude-opus-5-5; 1 flagged in the summary, 42 silent
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner took every recommendation: ASK-56 (39 accepted, DEC-402), ASK-60 (4 accepted, DEC-377's
+    rule adopted, DEC-403), ASK-61 (MCP detach later, CE-285), ASK-62 (--push skips a covered local
+    gate, DEC-405)
+  - The engine counts 42 accepted silently, but every one was accepted --covered-by the owner's
+    DEC-402/403 (engine bug CE-284)
+  - CE-279 closed: docs now name gate run --push; release notes and Steps by pin carry d1d39a4's
+    fan-out.md cap step (test_release_notes caught the missing pin line)
+  - question_index on in this repo (DEC-385, DEC-406): orient lists other repos' overdue questions
+  - Pushed 082812e..9062e76; gate 2539 passed and Linux check green, both via the new commands; CI
+    gate and pages green on 9062e76
+  - Still open: ASK-59 rollback half (owner's words needed); adhoc (DEC-383) and zanzibar (DEC-387)
+    writes when those repos are quiet
+- **Still owed:**
+  - owner: ASK-59 rollback (what roll back and close should undo)
+  - adhoc ASK-47 question and zanzibar gate-split task when those repos are quiet
 - **start head:** 63351a6137902549186ac94aba7e8deffee19b2f
 
 ---
