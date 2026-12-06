@@ -337,8 +337,15 @@ def build() -> argparse.ArgumentParser:
     gr.add_argument("--readers", action="store_true", help="run only the scopes' readers: the tests that read files outside a scope")
     gr.add_argument("--part", dest="parts", action="append", metavar="NAME", help="with [gate.parts]: run this part only; repeat for each")
     gr.add_argument("--stale", action="store_true", help="with [gate.parts]: run only the stale parts (not fresh on their scope, or not covering `require`)")
+    gr.add_argument("--push", action="store_true", help="the whole push check: the local gate where no green run covers it, then every [gate.push.<name>] check on HEAD's commit")
+    gr.add_argument("--fresh", action="store_true", help="with --push: re-run the local gate and every push check even where a green run covers them")
+    gr.add_argument("--detach", action="store_true", help="start the run as a child that outlives this command and return at once with its run id; `gate status` and `gate wait <id>` read it")
+    gr.add_argument("--run-id", dest="run_id", default=None, help="internal: the run id a `--detach` parent gave this child process; never set by hand")
+    gw = _sub(ga, "wait", "wait for a detached run (`gate run --detach`) to end; exit as it did, or nonzero if it was refused or abandoned")
+    gw.add_argument("id", help="the run id `gate run --detach` printed")
+    gw.add_argument("--timeout", type=float, default=None, metavar="SECONDS", help="give up after this long (default: wait for it)")
     gs = _sub(ga, "status", "each scope's id here and whether a green run covers it; with parts, each part fresh or stale")
-    gs.add_argument("--require", default="", metavar="SCOPE", help="exit 1 unless this scope is covered; <scope>+readers: its readers too; <scope>+parts: every part fresh too")
+    gs.add_argument("--require", default="", metavar="SCOPE", help="exit 1 unless this scope is covered; <scope>+readers: its readers too; <scope>+parts: every part fresh too; <scope>+push: the push checks passed on HEAD too")
 
     cr = _sub(groups, "criterion", "criteria rows of [working] criteria, written one row at a time (FRAMEWORK §3.3, §6.2 step 3)").add_subparsers(dest="op", required=True)
     crn = _sub(cr, "new", "draft a criterion: append one row to a criteria table, every other byte of the file unchanged")
@@ -434,6 +441,7 @@ CLI_OPS = {
     ("decision", "import"): "decision_import",
     ("commit", None): "commit",
     ("gate", "run"): "gate_run",
+    ("gate", "wait"): "gate_wait",
     ("gate", "status"): "gate_status",
     ("criterion", "new"): "criterion_new",
     ("criterion", "set"): "criterion_set",

@@ -33,8 +33,10 @@ EXCLUDE = ["tasks/**", "ledger.md", "ops.jsonl", "HANDOFF.md", "notes/**"]  # th
 SCOPES = {"code": {"exclude": EXCLUDE}, "all": {}}
 
 
-def _config(command=OK, require="code", scopes=SCOPES, parts=None) -> dict:
+def _config(command=OK, require="code", scopes=SCOPES, parts=None, push=None) -> dict:
     gate = {"command": command, "scopes": scopes} if parts is None else {"parts": parts, "scopes": scopes}
+    if push:
+        gate["push"] = push
     if require:
         gate["require"] = require
     return {**CONFIG, "gate": gate}
@@ -894,3 +896,329 @@ def test_the_gate_lock_is_in_no_scope_id(repo, tmp_path):
     finally:
         code, line = release()
     assert code == 0 and "PASSED" in line, line  # a lock inside the id would have made it INCONSISTENT or moved
+
+
+# -- push checks and the detached run (CE-279, US-29) ---------------------------------------
+
+
+def _seen(tmp_path):
+    """A push check that appends the {rev} it was given to a file outside the repo (no scope id moves)."""
+    out = tmp_path / "seen.txt"
+    return out, ["{python}", "-c", "import sys; open(sys.argv[1], 'a').write(sys.argv[2] + chr(10))", out.as_posix(), "{rev}"]
+
+
+def _committed(root, **edits) -> G.Gate:
+    """Write the gate config and commit it: a push needs a clean `require` scope."""
+    g = gate_of(root, **edits)
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "config")
+    return g
+
+
+def _head(root) -> str:
+    return git(root, "rev-parse", "HEAD").strip()
+
+
+@pytest.mark.criterion("AC-240")
+@pytest.mark.parametrize(
+    "push,match",
+    [
+        ({"Linux": {"command": ["x"]}}, r"names a check 'Linux'"),
+        ({"all": {"command": ["x"]}}, r"names a check 'all'"),
+        ({"a": {"command": ["x"]}}, r"which a part or a single-command row already uses"),
+        ({"x": {"command": []}}, r"\[gate\.push\.x\] `command` is \[\]"),
+        ({"x": {"command": ["x"], "scope": "code"}}, r"unknown key 'scope'"),
+        ({"x": "y"}, r"\[gate\.push\.x\] is not a table"),
+        ("x", r"`push` is not a table"),
+    ],
+)
+def test_push_checks_parse_and_refuse_bad_tables(push, match):
+    raw = {"parts": {"a": {"command": ["x"], "scope": "s"}}, "scopes": {"s": {}}, "push": push}
+    with pytest.raises(Refusal, match=match):
+        G.from_dict(raw)
+    good = G.from_dict({"command": ["x"], "scopes": {"s": {}}, "push": {"linux": {"command": ["{python}", "t.py", "{rev}"]}}})
+    assert good.push == (G.PushCheck("linux", ("{python}", "t.py", "{rev}")),)
+    assert good.push[0].argv("abc")[1:] == ["t.py", "abc"]
+
+
+@pytest.mark.criterion("AC-240")
+def test_a_push_row_never_covers_a_scope(repo, tmp_path):
+    g = _committed(repo, push={"linux": {"command": OK}})
+    ledger = G._ledger_path(repo, g)
+    row, _ = G._run_push_check(repo, ledger, g.push[0], _head(repo), None, None, "r1")
+    assert row["status"] == G.PASSED and row["scopes"] == {} and row["kind"] == "push"
+    code, text = G.status(repo, g, "code")
+    assert code == 1 and "code: NOT covered" in text and "push linux: passed on commit" in text
+    with pytest.raises(Refusal, match="no green gate run covers"):
+        G.check_commit(repo, g, ["src/a.py"])
+
+
+@pytest.mark.criterion("AC-240")
+def test_run_push_runs_the_check_on_the_sha_it_resolved_once_and_records_that_commit(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    moving = ["{python}", "-c", "import subprocess; subprocess.run(['git', 'commit', '--allow-empty', '-qm', 'moved'], check=True)", "{rev}"]
+    g = _committed(repo, push={"seen": {"command": cmd}, "moves-head": {"command": moving}})
+    before = _head(repo)
+    code, reply = G.run(repo, g, push=True)
+    assert code == 0, reply
+    assert out.read_text(encoding="utf-8").split() == [before]
+    rows = [r for r in G.read_rows(repo / g.ledger) if r.get("kind") == "push"]
+    assert [r["commit"] for r in rows] == [before, before] and _head(repo) != before
+
+
+@pytest.mark.criterion("AC-240")
+def test_run_push_skips_a_covered_local_gate_and_a_check_already_passed_on_head(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": cmd}})
+    assert G.run(repo, g, push=True)[0] == 0
+    first = len(G.read_rows(repo / g.ledger))
+    code, reply = G.run(repo, g, push=True)
+    assert code == 0 and "not re-run" in reply and "already PASSED" in reply, reply
+    assert len(G.read_rows(repo / g.ledger)) == first and len(out.read_text(encoding="utf-8").split()) == 1
+    assert G.run(repo, g, push=True, fresh=True)[0] == 0  # --fresh: the literal "every push runs the whole gate"
+    assert len(G.read_rows(repo / g.ledger)) == first + 2 and len(out.read_text(encoding="utf-8").split()) == 2
+
+
+@pytest.mark.parametrize("case", ["green", "a-new-commit", "a-failed-check", "uncommitted"])
+@pytest.mark.criterion("AC-240")
+def test_require_plus_push_is_green_only_for_a_passed_check_on_head_and_a_clean_scope(repo, tmp_path, case):
+    _, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": RED if case == "a-failed-check" else cmd}})
+    code, reply = G.run(repo, g, push=True)
+    assert code == (1 if case == "a-failed-check" else 0), reply
+    if case == "a-new-commit":
+        git(repo, "commit", "--allow-empty", "-q", "-m", "next")
+    if case == "uncommitted":
+        (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    code, text = G.status(repo, g, "code+push")
+    if case == "green":
+        assert code == 0 and text.endswith("require code+push: green"), text
+        return
+    assert code == 1 and "require code+push: red" in text.splitlines()[-1], text
+    assert {"a-new-commit": "NOT passed on commit", "a-failed-check": "its newest run on it FAILED", "uncommitted": "UNCOMMITTED"}[case] in text
+
+
+@pytest.mark.criterion("AC-240")
+def test_require_plus_push_names_what_is_missing_when_nothing_declares_a_push_check(repo):
+    with pytest.raises(Refusal, match="declares no push check"):
+        G.status(repo, gate_of(repo), "code+push")
+
+
+@pytest.mark.criterion("AC-240")
+def test_run_push_refuses_uncommitted_changes_in_the_require_scope_and_writes_nothing(repo, tmp_path):
+    _, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": cmd}})
+    (repo / "src" / "new.py").write_text("n = 1\n", encoding="utf-8")  # untracked counts
+    with pytest.raises(Refusal, match="uncommitted changes") as err:
+        G.run(repo, g, push=True)
+    assert "context-engine commit" in err.value.remedy
+    assert G.read_rows(repo / g.ledger) == []
+
+
+@pytest.mark.criterion("AC-240")
+def test_plain_gate_run_never_runs_push_checks_and_push_flags_are_checked(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": cmd}})
+    assert G.run(repo, g)[0] == 0
+    assert not out.exists() and all(r.get("kind") != "push" for r in G.read_rows(repo / g.ledger))
+    with pytest.raises(Refusal, match="`--fresh` without `--push`"):
+        G.run(repo, g, fresh=True)
+    with pytest.raises(Refusal, match="`--push` with `--readers`"):
+        G.run(repo, g, push=True, stale=True)
+    with pytest.raises(Refusal, match="declares no push check"):
+        G.run(repo, gate_of(repo, push=None), push=True)
+
+
+@pytest.mark.criterion("AC-240")
+def test_a_gate_of_parts_runs_only_its_stale_parts_before_the_push_checks(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    ran = tmp_path / "ran.txt"
+
+    def mark(name):
+        return ["{python}", "-c", "import sys; open(sys.argv[1], 'a').write(sys.argv[2] + chr(10))", ran.as_posix(), name]
+
+    g = _committed(repo, command=None, parts={"a": {"command": mark("a"), "scope": "code"}, "b": {"command": mark("b"), "scope": "all"}},
+                   push={"seen": {"command": cmd}}, scopes={"code": {"exclude": EXCLUDE}, "all": {}})
+    assert G.run(repo, g, push=True)[0] == 0
+    assert ran.read_text().split() == ["a", "b"]
+    n = len(G.read_rows(repo / g.ledger))
+    code, reply = G.run(repo, g, push=True)
+    assert code == 0 and "not re-run" in reply and len(G.read_rows(repo / g.ledger)) == n
+    assert G.status(repo, g, "code+push")[0] == 0
+    (repo / "notes").mkdir(exist_ok=True)
+    (repo / "notes" / "n.md").write_text("a record", encoding="utf-8")  # moves b's scope id, not a's
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "a note")
+    ran.write_text("", encoding="utf-8")
+    assert G.run(repo, g, push=True)[0] == 0
+    assert ran.read_text().split() == ["b"]  # the stale part only, not every part
+
+
+# -- the detached run -------------------------------------------------------------------------
+
+
+def _kill_tree(pid: int) -> None:
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+    else:
+        import signal
+
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def _detach(root, g, **kw) -> tuple[str, int]:
+    code, reply = G.run(root, g, detach=True, session="2026-12-06c", actor=ACTOR, **kw)
+    assert code == 0 and "started detached" in reply, reply
+    m = re.search(r"run (\S+) \(pid (\d+)\)", reply)
+    return m.group(1), int(m.group(2))
+
+
+@pytest.mark.criterion("AC-241")
+def test_a_detached_run_returns_at_once_holds_the_lock_until_it_ends_and_is_read_by_status_and_wait(repo, tmp_path):
+    from context_engine import gate_detach as D
+
+    hold, started, go = _holding(tmp_path)
+    g = _committed(repo, command=hold)
+    rid, pid = _detach(repo, g)
+    try:
+        _wait_for(started)
+        ledger_dir = repo / ".context" / "gate"
+        with pytest.raises(Refusal, match=rf"gate lock .*run {re.escape(rid)}"):
+            G.run(repo, g)
+        assert [(s["id"], k) for s, k in D.runs(ledger_dir)] == [(rid, "running")]
+        assert f"detached run {rid}: RUNNING" in G.status(repo, g)[1]
+        assert G.status(repo, g, "code")[0] == 1  # nothing finished: not green yet
+        go.write_text("", encoding="utf-8")
+        code, reply = D.wait(ledger_dir, rid, 60, poll=0.2)
+    finally:
+        _kill_tree(pid)
+    assert code == 0 and reply.startswith("gate PASSED"), reply
+    rows = G.read_rows(repo / g.ledger)
+    assert [r["run"] for r in rows] == [rid] and rows[0]["session"] == "2026-12-06c"
+    assert G.status(repo, g, "code")[0] == 0
+
+
+@pytest.mark.criterion("AC-239")
+def test_a_killed_detached_run_leaves_no_row_reads_abandoned_and_never_green(repo, tmp_path):
+    from context_engine import gate_detach as D
+
+    hold, started, go = _holding(tmp_path)  # `go` is never written: only the kill ends it
+    g = _committed(repo, command=hold)
+    rid, pid = _detach(repo, g)
+    ledger_dir = repo / ".context" / "gate"
+    try:
+        _wait_for(started)
+        assert [k for _, k in D.runs(ledger_dir)] == ["running"]
+    finally:
+        _kill_tree(pid)
+    for _ in range(100):  # the OS lets the lock go when the process is gone
+        if [k for _, k in D.runs(ledger_dir)] == ["abandoned"]:
+            break
+        import time
+
+        time.sleep(0.1)
+    assert [k for _, k in D.runs(ledger_dir)] == ["abandoned"]
+    assert G.read_rows(repo / g.ledger) == []
+    code, text = G.status(repo, g, "code")
+    assert code == 1 and f"detached run {rid}: ABANDONED" in text
+    with pytest.raises(Refusal, match="is abandoned"):
+        D.wait(ledger_dir, rid, 5, poll=0.1)
+    assert G.run(repo, gate_of(repo, command=OK))[0] == 0  # the lock is free for the next run
+
+
+@pytest.mark.criterion("AC-241")
+def test_a_detached_run_refused_by_a_held_lock_says_so_and_leaves_no_running_state(repo, tmp_path):
+    from context_engine import gate_detach as D
+
+    hold, started, go = _holding(tmp_path)
+    g = _committed(repo, command=hold)
+    release = _hold(repo, g, started, go, session="2026-12-06x", actor=ACTOR)
+    try:
+        with pytest.raises(Refusal, match=r"^refused: a gate run holds this tree's gate lock \(session 2026-12-06x"):  # the child's own refusal, not "did not start"
+            G.run(repo, g, detach=True)
+        assert [k for _, k in D.runs(repo / ".context" / "gate")] == ["refused"]
+        assert "RUNNING" not in G.status(repo, g)[1]
+    finally:
+        release()
+
+
+@pytest.mark.criterion("AC-241")
+def test_a_running_file_whose_pid_lives_but_holds_no_lock_is_abandoned_and_a_run_that_just_finished_is_not(tmp_path):
+    """A SIGKILLed child stays a zombie while its parent lives, and a pid can be reused: both pass `alive`, and the
+    holder line outlives its holder. Only the lock itself says a run is running (B1, seen red on Linux)."""
+    from context_engine import gate_detach as D
+    from context_engine.lock import RunLock
+
+    d = tmp_path / "gate"
+    d.mkdir()
+    st = {"id": "r1", "pid": os.getpid(), "state": "running"}  # a live pid
+    D.write_state(d, "r1", st)
+    (d / "run.lock").write_bytes(b"\x00" + b"session s, run r1")  # the holder line of a holder that is gone
+    assert D.classify(d, st) == "abandoned"
+    with RunLock(d / "run.lock", "session s, run r1"):
+        assert D.classify(d, st) == "running"
+    D.write_state(d, "r1", {**st, "state": "finished", "exit": 0, "reply": "ok"})  # it finished after `st` was read
+    assert D.classify(d, st) == "finished"
+    assert D.wait(d, "r1", 1, poll=0.1) == (0, "ok")
+
+
+@pytest.mark.criterion("AC-241")
+def test_wait_returns_the_exit_of_a_run_that_finished_between_its_read_and_its_probe(tmp_path, monkeypatch):
+    from context_engine import gate_detach as D
+
+    d = tmp_path / "gate"
+    D.write_state(d, "r2", {"id": "r2", "pid": os.getpid(), "state": "running"})
+    real = D.classify
+
+    def classify(ledger_dir, st):  # the child finishes right after `wait` read "running"
+        D.write_state(d, "r2", {**st, "state": "finished", "exit": 3, "reply": "red"})
+        return real(ledger_dir, st)
+
+    monkeypatch.setattr(D, "classify", classify)
+    assert D.wait(d, "r2", 1, poll=0.1) == (3, "red")
+
+
+@pytest.mark.criterion("AC-240")
+def test_a_detached_push_with_uncommitted_changes_is_refused_by_the_caller_and_starts_nothing(repo):
+    from context_engine import gate_detach as D
+
+    g = _committed(repo, command=OK, push={"p": {"command": OK}})
+    (repo / "dirty.txt").write_text("x", encoding="utf-8")
+    with pytest.raises(Refusal, match="uncommitted changes"):
+        G.run(repo, g, push=True, detach=True)
+    assert D.runs(repo / ".context" / "gate") == []
+
+
+@pytest.mark.criterion("AC-239")
+def test_alive_never_kills_the_process_it_probes(tmp_path):
+    from context_engine import gate_detach as D
+
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], cwd=tmp_path)
+    try:
+        assert D.alive(p.pid) and D.alive(p.pid)
+        import time
+
+        time.sleep(0.5)  # TerminateProcess is asynchronous: give a kill time to show
+        assert p.poll() is None and D.alive(p.pid)  # os.kill(pid, 0) is TerminateProcess on Windows
+    finally:
+        p.kill()
+        p.wait()
+    assert not D.alive(p.pid)
+
+
+@pytest.mark.criterion("AC-241")
+def test_gate_wait_returns_the_run_s_exit_and_reply_and_refuses_an_unknown_id(repo):
+    from context_engine import gate_detach as D
+
+    g = _committed(repo, command=RED)
+    rid, pid = _detach(repo, g)
+    try:
+        code, reply = D.wait(repo / ".context" / "gate", rid, 60, poll=0.2)
+    finally:
+        _kill_tree(pid)
+    assert code == 1 and "gate FAILED" in reply
+    with pytest.raises(Refusal, match="no detached gate run 'nope'"):
+        D.wait(repo / ".context" / "gate", "nope", 1)

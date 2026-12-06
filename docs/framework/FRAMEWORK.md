@@ -2523,7 +2523,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Docs | `doc.freeze(path, note)`: a FROZEN line above a doc's liveness line, or, in a doc that declares none, after its title, else first after its frontmatter, else as its first line (§6.7, §7.2); `doc.archive(path, to, why, lines)`: a whole doc or file into an archive directory with its redirect row, or the lines named pruned into it (§7.3) |
 | Adoption | `init(prefix, dry_run, merge_settings, skip_settings)`: writes the kit into the repo (§6.9) |
 | Commits | `commit(paths, message, sweep)`: the session's own commit by path, with its op log lines HEAD lacks (every line with `sweep`) and the files they name; refuses when lint fails on a path it carries; runs no gate (§5.5 rule 4) |
-| Gate | `gate.status(require)`: each gate scope's content id and whether a green run covers it (§8.5 G-V1); the run itself is CLI only (`gate run`), out of the MCP's scope |
+| Gate | `gate.status(require)`: each gate scope's content id and whether a green run covers it (§8.5 G-V1); the run itself is CLI only (`gate run`, `gate wait`), out of the MCP's scope |
 | **Housekeeping (`hk_`)** | `hk.run(phase, check, anyway)` (CLI `hk run <start\|close>`: each phase's tier-0 operations in order, §6.11; `anyway` runs a plan bigger than `[housekeeping] max_writes`, on the owner's word, G-W10); `hk.expire_batons` (CLI `baton expire`); `hk.close(id, commit, ledger, scan)` (CLI `hk close`; checks the `Closes:` trailer in git, §6.11); `hk.stamp_asked` (CLI `hk stamp`: `last_asked` from the ids `asked` receipts open with); `hk.comment(id, text, commit, scan, since)` (CLI `hk comment`: a commit becomes a dated comment on the task its title leads with, §6.11); not built: `hk.ratchet` (no ratcheting floor exists until G-V2's; it waits on the board as its own item, with G-V2's floors) |
 
 The `hk_` set has its own prefix so a housekeeping agent's allowlist can name only those tools
@@ -2872,7 +2872,13 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   sweep) is keyed on a scope that holds only the logic it exercises, so a prose or record edit
   never stales it. A green run means "passed
   against these sources", not the environment, so every push runs the whole gate (with parts,
-  every part fresh). How the ids are computed and when a run counts: `docs/engine.md`.
+  every part fresh). A check of the **commit**, not the working tree (CI's job on another platform,
+  run in a container on a fresh clone), is a **push check** (`[gate.push]`): it runs on `gate run --push`,
+  after the local gate where no green run covers it, and is recorded against the commit it tested, never a scope id,
+  so it can cover no scope. A gate longer than the caller can wait runs **detached** (`gate run --detach`):
+  the caller's job ends at the run's id, the run holds the tree's lock until it ends, and `gate status`
+  (or `gate wait`) reads it. A row is written only when a command ends, so a killed or abandoned run
+  leaves none and can never read green. How the ids are computed and when a run counts: `docs/engine.md`.
 - **G-V2 (floors):** raw totals with zero headroom, raised by an automatic ratchet; floors on
   what a guard's extractor finds keep declared headroom (P7); one dated baseline per suite. The
   raw-total floors come when a suite is large (§11.2).

@@ -11,6 +11,8 @@ then the gate. It prints the git and Python versions it ran with: CI's git moves
 compare them with the CI log's when the two disagree.
 
 Usage: <interpreter> tools/linux_gate.py [rev]   (default HEAD; the commit need not be pushed)
+It is this repo's `[gate.push.linux]` check: `context-engine gate run --push` runs it on HEAD's sha after the
+local gate and records the result against that commit (CE-279). By hand, as written here.
 It runs from a plain clone or a git worktree alike: what it mounts is the repository's git dir,
 not the checkout (CE-86).
 Needs docker: on Windows through WSL (`wsl docker`, the engine in the default distro), elsewhere

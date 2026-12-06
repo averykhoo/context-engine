@@ -87,6 +87,13 @@ gate_receipt = '(?i)\d+ passed|passed \d+|^\s*not run\b|\bgate\b[^;,.]*?\bnot ru
 command = ["{python}", "-m", "pytest", "-q"]   # CLAUDE.md § Gate; tests/test_ci.py keeps CI on the same command
 require = "code"
 
+# CI's job on Linux, on the commit (CE-67, CE-279): tools/linux_gate.py clones exactly `{rev}` into a
+# Linux container set up like CI's runner and runs the gate there. It tests the commit, never the
+# working tree, so it is a push check keyed on the commit, not a part keyed on scope ids; `gate run
+# --push` runs it after the local gate, and `gate status --require code+push` says when it has passed.
+[gate.push.linux]
+command = ["{python}", "tools/linux_gate.py", "{rev}"]
+
 # The code scope: every file but the records and the prose that only the lint test, and the readers
 # below, read. MEASURED 2026-10-14g by an audit-hook census of the whole suite (every file each test
 # opened, listed or started a process in); tests/conftest.py's scope guard fails any other test
@@ -124,6 +131,7 @@ readers = [
     "tests/test_method_runbooks.py::test_each_method_runbook_declares_how_it_changes_and_how_alive_it_is",
     "tests/test_method_runbooks.py::test_framework_7_5_and_the_kit_name_the_same_runbooks",
     "tests/test_method_runbooks.py::test_the_fan_out_build_rounds_are_framework_6_6s_steps",
+    "tests/test_method_runbooks.py::test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate",  # reads the runbooks (CE-279)
     "tests/test_plan_check.py::test_the_build_ladder_runs_plan_check_between_the_planner_and_the_builder",
     "tests/test_principles.py::test_every_principle_has_its_own_section_in_the_why_file",
     "tests/test_principles.py::test_every_principle_links_its_own_why_section_after_one_because",
@@ -305,8 +313,8 @@ component = "Fan-out runbook"
 path = "docs/runbooks/fan-out.md"
 mode = "replaced only through the kit copy (AC-37), LIVING"
 note = "delegation, workflows and FRAMEWORK §6.6's build rounds (DEC-16, DEC-17, DEC-18 are the rules)"
-max_lines = 125    # G-D1 (DEC-86); provenance: MEASURED 2026-12-01b, 118 lines with the open-calls note and the type-not-model rule (CE-268), plus room; wrong if a method step is left out to stay under it
-max_bytes = 9500   # G-D1; provenance: MEASURED 2026-12-01b, 8843 bytes with the same additions (CE-268), plus room; wrong as above
+max_lines = 150    # G-D1 (DEC-86); provenance: MEASURED 2026-12-06c, 137 lines with the long-gates section (CE-279; was 118 on 2026-12-01b), plus room; wrong if a method step is left out to stay under it
+max_bytes = 12500  # G-D1; provenance: MEASURED 2026-12-06c, 10145 bytes with the long-gates section (CE-279; was 8843 on 2026-12-01b), plus about a quarter; wrong as above
 max_width = 100    # G-D1; provenance: MEASURED 2026-10-13c, as the gate runbook's; wrong as above
 
 [[routes]]

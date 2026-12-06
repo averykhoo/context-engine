@@ -87,6 +87,21 @@ results on the tree hash (DEC-382, CE-135).
 waiting write is refused, not how long a caller may wait: each holder writes a fresh token, and a
 waiter that sees it change restarts its deadline (CE-87).
 
+**Push checks and detached runs (CE-279, US-29).** `gate.py::PushCheck` (`[gate.push.<name>]`) is a
+check of the commit, not the tree: `gate.py::_run_push` resolves `HEAD` once, refuses while the `require`
+scope has an uncommitted change (`gate.py::_dirty`), runs the local gate unless a green run covers it
+(`_local_covered`; `--fresh`: always), then each check with `{rev}` set to that sha, one lock hold for all.
+Its row has `kind: push`, `commit`, and `scopes: {}`, so `covering`, `part_covering` and `check_commit` can
+never count it; `gate status --require <scope>+push` (`push_covering`) reads it by commit. A parts gate is
+not a place for it: parts exclude readers, and a part's row is keyed on tree ids the check never tested.
+`gate run --detach` (`gate_detach.py::spawn`) starts the same command as a child (`--run-id`): no console,
+own process group, `CREATE_BREAKAWAY_FROM_JOB` where the job allows (spike/ce-279-detach/FINDINGS.md). The
+child takes the lock, writes `detached/<id>.json` (`running`, then `finished` with its exit and reply, or
+`refused`), and every row it appends carries `run`. `gate_detach.py::classify` calls a `running` file
+whose process is gone, or no longer named in the lock's holder line, abandoned. Nothing in coverage reads
+those files: green comes only from rows, written only when a command ends, so a killed run reads no green.
+`gate_detach.py::alive` never uses `os.kill(pid, 0)` on Windows (it terminates).
+
 **The gate-run lock (G-V3, CE-135).** `gate.py::run` holds `lock.py::RunLock` on `run.lock` in the
 run ledger's directory (default `.context/gate/run.lock`: gitignored, and skipped by
 `gate.py::listing`, so in no scope id) from the first command to the last row; every part of

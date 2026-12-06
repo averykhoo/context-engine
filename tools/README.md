@@ -1,0 +1,59 @@
+# tools/
+
+One place for this repo's scripts (CE-279, US-29; DEC-192). Every `tools/*.py` is listed once in
+the table below, **maintained** or **historical**; `tests/test_tools.py` fails on a script not
+listed, a row with no script, or a script that hard-codes a session key.
+
+- **maintained**: current at HEAD, and sessions re-use it. Fix it when it drifts. It reads
+  `CE_SESSION` and `CE_ACTOR` from the environment and never writes a key into its source.
+- **historical**: the sabotage script of one task, evidence of what that task's commit broke, its
+  patterns pinned to the source as it stood at that commit. It is not refreshed and not re-run at
+  a later HEAD (its rows go stale as the source moves: DEC-192's `sabotage_ce5.py`, five rows).
+  To re-run one, check out that commit in a worktree (`git worktree add <dir> <sha>`) and run it
+  there.
+- A new per-task sabotage script is historical from the day it is written. A script sessions
+  re-use is maintained and goes in this table as such.
+- A wrapper around the gate is not needed: `context-engine gate run --push --detach` is the one
+  command, and `gate wait <id>` waits for it (fan-out.md § Long gates).
+
+| script | status | what it is |
+|---|---|---|
+| `check_decision_import.py` | maintained | checks a decision-import file before `decision import`; test: none |
+| `count_context.py` | maintained | counts the bytes of the context a session loads; test: none |
+| `linux_gate.py` | maintained | CI's gate job on a commit in a Linux container; run by `gate run --push` as `[gate.push.linux]`; test: tests/test_ci.py |
+| `sabotage_ce1.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce113.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce126.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce14.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce15.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce150.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce165.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce18.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce185.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce195.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce2.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce21.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce225.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce23.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce24.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce25.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce253.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce26.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce269.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce269_step2.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce269_step3.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce28.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce3.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce33.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce38.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce42.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce45.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce49.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce5.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce55.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce67.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce68.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce77.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce78.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce8.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce279.py` | historical | the sabotage CE-279's commit ran, in a copy of the tree; patterns pinned to that commit |

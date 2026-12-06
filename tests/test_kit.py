@@ -730,7 +730,7 @@ def test_the_config_template_names_every_key_the_engine_reads_and_parses():
     cfg = C.from_dict(raw)
     assert _keys(C.Config, ("kinds", "working", "routes", "guards", "gate", "housekeeping")) <= set(raw["engine"])
     assert _keys(C.Housekeeping) <= set(raw["housekeeping"]) and cfg.housekeeping.max_writes == 0, "the kit's cap is off (G-W10)"
-    assert _keys(GATE.Gate, ("skip", "parts")) <= set(raw["gate"]) and _keys(GATE.Scope, ("name",)) <= set(raw["gate"]["scopes"]["all"])
+    assert _keys(GATE.Gate, ("skip", "parts", "push")) <= set(raw["gate"]) and _keys(GATE.Scope, ("name",)) <= set(raw["gate"]["scopes"]["all"])
     assert cfg.gate.scopes and not cfg.gate.command and not cfg.gate.require, "the kit's gate is off until a repo sets its command"
     # [gate.parts] is a commented example (a live table would turn the gate on): uncommented, it
     # parses beside the template's empty `command`, and names every key a part takes (CE-181)

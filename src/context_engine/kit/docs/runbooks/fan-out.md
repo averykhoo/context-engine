@@ -60,6 +60,25 @@ do it: haiku, or sonnet when it must read the logs.
 - **Confirm a terminal state twice, a minute apart** (process dead, run finished) before reporting
   it: one poll can race a start and report a live run dead. A watcher's own timeout is not a finish.
 
+## Long gates
+
+An agent never waits on a gate: a subagent that blocks on a long run (Monitor, sleep) is made to
+return at once and the run is abandoned, and one that idles past the five-minute prompt-cache TTL
+pays for its whole context again.
+
+- **A builder runs targeted tests and lint only.** Where the task needs the whole gate, it runs
+  `context-engine gate run --detach` (before a push, `--push --fresh --detach`), and its job ends at
+  `started, run <id>`. It never starts the run any other way, and never writes a wrapper script.
+- **The coordinator waits,** with `context-engine gate wait <id>` as its `run_in_background`
+  command: it costs no tokens while it waits and re-invokes the session once, when the run ends.
+  It may start the run itself the same way. A verifier reads `gate status --require <scope>`
+  (`+push` before a push), never a report's claim.
+- **A killed or abandoned run writes no row and never reads green** (`gate status` says
+  ABANDONED): start it again. One run holds a tree's lock at a time.
+- **A script a session reuses lives in the repo's one maintained tools place** (its
+  `CLAUDE.md` names it) and reads `CE_SESSION` and `CE_ACTOR` from the environment, never
+  hard-coded: a copy kept elsewhere goes stale and runs old.
+
 ## Build rounds
 
 The steps are FRAMEWORK §6.6's, in its order and with its numbers. Above its size floor, its build

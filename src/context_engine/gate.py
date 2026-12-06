@@ -82,6 +82,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import gate_detach as D
 from .errors import Refusal
 from .lock import RunLock
 
@@ -90,6 +91,7 @@ PASSED, FAILED, INCONSISTENT = "PASSED", "FAILED", "INCONSISTENT"
 LEDGER = ".context/gate/runs.jsonl"
 RUN_LOCK = "run.lock"  # in the run ledger's directory: one gate run per working tree (G-V3)
 PYTHON = "{python}"  # in `command`: the interpreter the engine runs on
+REV = "{rev}"  # in a push check's `command`: the full sha of the commit the run tests
 PART_ENV = "CE_GATE_PART"  # set to the part's name for a part's command, so scope_guard keys on that part's scope
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 GIT_TIMEOUT = 120
@@ -130,6 +132,19 @@ class Part:
 
 
 @dataclass(frozen=True)
+class PushCheck:
+    """``[gate.push.<name>]``: a check of the *commit*, not the working tree (CE-279): CI's job on
+    another platform. ``command`` may hold ``{rev}``, the full sha the run resolved once at its
+    start. Its row is keyed on that commit and holds no scope id, so it can never cover a scope."""
+
+    name: str
+    command: tuple[str, ...]
+
+    def argv(self, sha: str) -> list[str]:
+        return [sys.executable if a == PYTHON else a.replace(REV, sha) for a in self.command]
+
+
+@dataclass(frozen=True)
 class Gate:
     """``[gate]``: the repo's gate command (or its parts), its run ledger, its scopes, and the
     scope a session's own commit of a path in it needs green (``require``; empty: no check)."""
@@ -140,14 +155,16 @@ class Gate:
     scopes: dict[str, Scope] = field(default_factory=dict)
     skip: tuple[str, ...] = ()  # the engine's own working files (its lock file), never in a scope: set from [engine]
     parts: tuple[Part, ...] = ()  # [gate.parts], in declared order; exclusive with `command` and with scope readers
+    push: tuple[PushCheck, ...] = ()  # [gate.push], run by `gate run --push`: checks of the commit
 
     def argv(self) -> list[str]:
         return _argv(self.command)
 
 
-GATE_KEYS = ("command", "ledger", "parts", "require", "scopes")
+GATE_KEYS = ("command", "ledger", "parts", "push", "require", "scopes")
 SCOPE_KEYS = ("include", "exclude", "readers")
 PART_KEYS = ("command", "scope")
+PUSH_KEYS = ("command",)
 RESERVED_PARTS = ("all", "readers")  # the `part` a single-command run writes in its row: never a part's name
 
 
@@ -193,7 +210,7 @@ def from_dict(raw: dict) -> Gate:
         raise Refusal("[gate] sets both `command` and `parts`", "give either `command` or `parts`, not both: one command for the whole gate, or one per part")
     if require and not cmd and not parts:
         raise Refusal("[gate] sets `require` but no `command`", "set the gate command, or unset `require`")
-    return Gate(tuple(cmd), ledger, require, scopes, parts=parts)
+    return Gate(tuple(cmd), ledger, require, scopes, parts=parts, push=_push(raw.get("push", {}), parts))
 
 
 def _parts(table: object, scopes: dict[str, Scope]) -> tuple[Part, ...]:
@@ -222,6 +239,28 @@ def _parts(table: object, scopes: dict[str, Scope]) -> tuple[Part, ...]:
         out.append(Part(name, tuple(cmd), scope))
     if out and any(s.readers for s in scopes.values()):
         raise Refusal("[gate] declares `parts` and a scope with `readers`", "parts and readers are exclusive: drop the readers, and key a part on a scope that holds what they read")
+    return tuple(out)
+
+
+def _push(table: object, parts: tuple[Part, ...]) -> tuple[PushCheck, ...]:
+    """Parse ``[gate.push]``: each check a command, which may hold ``{rev}``."""
+    if not isinstance(table, dict):
+        raise Refusal("[gate] `push` is not a table", "declare each push check as [gate.push.<name>], with `command`")
+    out = []
+    for name, p in table.items():
+        if not NAME_RE.match(name):
+            raise Refusal(f"[gate.push] names a check {name!r}", "name checks in lower case: letters, digits and `-`, starting with a letter")
+        if name in RESERVED_PARTS or name in {x.name for x in parts}:
+            raise Refusal(f"[gate.push] names a check {name!r}, which a part or a single-command row already uses", "rename it: a row's `part` names one or the other")
+        if not isinstance(p, dict):
+            raise Refusal(f"[gate.push.{name}] is not a table", "give it `command`")
+        extra = sorted(set(p) - set(PUSH_KEYS))
+        if extra:
+            raise Refusal(f"[gate.push.{name}] has unknown key {extra[0]!r}", f"use only {', '.join(PUSH_KEYS)}")
+        cmd = p.get("command")
+        if not isinstance(cmd, list) or not cmd or not all(isinstance(x, str) and x for x in cmd):
+            raise Refusal(f"[gate.push.{name}] `command` is {cmd!r}", "give the check's command as a non-empty list of words, e.g. [\"{python}\", \"tools/linux_gate.py\", \"{rev}\"]")
+        out.append(PushCheck(name, tuple(cmd)))
     return tuple(out)
 
 
@@ -440,10 +479,15 @@ def _ledger_path(root: Path, gate: Gate) -> Path:
     return path
 
 
-def _run_lock(ledger: Path, session: str | None, actor: str | None, what: str) -> RunLock:
+def _run_lock(ledger: Path, session: str | None, actor: str | None, what: str, run_id: str = "") -> RunLock:
     """The tree's gate-run lock, in the ledger's directory (already ignored, so in no scope id)."""
-    holder = f"session {session or '?'}, actor {actor or '?'}, pid {os.getpid()}, started {_stamp(time.time())}, running {what}"
+    holder = f"session {session or '?'}, actor {actor or '?'}, pid {os.getpid()}, started {_stamp(time.time())}, running {what}" + (f", run {run_id}" if run_id else "")
     return RunLock(ledger.parent / RUN_LOCK, holder)
+
+
+def wait(root: Path, gate: Gate, run_id: str, timeout: float | None = None) -> tuple[int, str]:
+    """``gate_detach.wait`` on this repo's ledger directory."""
+    return D.wait(_ledger_path(root, gate).parent, run_id, timeout)
 
 
 def _stamp(t: float) -> str:
@@ -458,7 +502,33 @@ def _head(root: Path) -> str:
         return ""
 
 
+def _check_args(gate: Gate, readers: bool, parts: list[str] | None, stale: bool, push: bool, fresh: bool) -> None:
+    """Every refusal of a run's arguments, before any lock or ledger: a detached run makes them all
+    in the caller, so a bad flag is the caller's refusal, not a state file's."""
+    if readers and (parts or stale):
+        raise Refusal("`--readers` with `--part` or `--stale`", "give one: readers belong to a single-command gate, parts to a gate split into parts")
+    if parts and stale:
+        raise Refusal("`--part` with `--stale`", "give one: `--part NAME` runs the parts named, `--stale` the parts whose files moved")
+    if push and (readers or parts or stale):
+        raise Refusal("`--push` with `--readers`, `--part` or `--stale`", "give `--push` alone: it decides which of the gate it runs (the part not covered), then the push checks")
+    if fresh and not push:
+        raise Refusal("`--fresh` without `--push`", "`--fresh` re-runs the whole local gate before the push checks: give `--push --fresh`")
+    if not gate.command and not gate.parts:
+        raise Refusal("[gate] has no `command`", 'set it in context.toml, e.g. command = ["{python}", "-m", "pytest", "-q"]; or run the gate by hand')
+    if push and not gate.push:
+        raise Refusal("`--push` but [gate] declares no push check", "declare one as [gate.push.<name>] (a command that may hold {rev}), or run `context-engine gate run`")
+    if gate.parts:
+        if readers:
+            raise Refusal("[gate] declares parts, which take no `--readers`", "run `context-engine gate run --stale`: it re-runs the parts whose files moved")
+        return
+    if parts or stale:
+        raise Refusal(f"`--{'part' if parts else 'stale'}` but [gate] declares no parts", "run the whole gate: `context-engine gate run` (or `context-engine gate run --readers` for the readers)")
+    if readers and not any(s.readers for s in gate.scopes.values()):
+        raise Refusal("no gate scope names `readers`", "run the whole gate: `context-engine gate run`")
+
+
 def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | None = None, stale: bool = False,
+        push: bool = False, fresh: bool = False, detach: bool = False, run_id: str | None = None,
         session: str | None = None, actor: str | None = None) -> tuple[int, str]:
     """Run the gate command at ``root`` and append its row; the reply is one line. ``readers``
     runs only the scopes' readers (their names appended to the command) and records only their
@@ -468,28 +538,69 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
 
     With ``[gate.parts]``, it runs every part in declared order, or the named ``parts``, or with
     ``stale`` only the stale ones (``stale_parts``), and goes on past a failing part; each part
-    appends its own row as it ends. The reply is a line per part, then a summary."""
-    if readers and (parts or stale):
-        raise Refusal("`--readers` with `--part` or `--stale`", "give one: readers belong to a single-command gate, parts to a gate split into parts")
-    if parts and stale:
-        raise Refusal("`--part` with `--stale`", "give one: `--part NAME` runs the parts named, `--stale` the parts whose files moved")
-    if not gate.command and not gate.parts:
-        raise Refusal("[gate] has no `command`", 'set it in context.toml, e.g. command = ["{python}", "-m", "pytest", "-q"]; or run the gate by hand')
-    if gate.parts:
-        if readers:
-            raise Refusal("[gate] declares parts, which take no `--readers`", "run `context-engine gate run --stale`: it re-runs the parts whose files moved")
-        with _run_lock(_ledger_path(root, gate), session, actor, "the gate's parts" + (" (--stale)" if stale else f" ({', '.join(parts)})" if parts else "")):
-            return _run_parts(root, gate, parts, stale, session, actor)
-    if parts or stale:
-        raise Refusal(f"`--{'part' if parts else 'stale'}` but [gate] declares no parts", "run the whole gate: `context-engine gate run` (or `context-engine gate run --readers` for the readers)")
-    names = list(dict.fromkeys(r for s in gate.scopes.values() for r in s.readers))
-    if readers and not names:
-        raise Refusal("no gate scope names `readers`", "run the whole gate: `context-engine gate run`")
+    appends its own row as it ends. The reply is a line per part, then a summary.
+
+    ``push`` is the whole push check (CE-279): the local gate where no green run covers it
+    (``fresh``: always), then every ``[gate.push]`` check on HEAD's commit, under one lock.
+    ``detach`` starts the run as a child that outlives the caller and returns at once with its
+    run id (``gate_detach``); ``run_id`` is the child's side of that, set by the parent only."""
+    _check_args(gate, readers, parts, stale, push, fresh)
     ledger = _ledger_path(root, gate)
+    if detach:
+        if push:
+            _refuse_dirty(root, gate)  # a refusal is the caller's, not a started run's
+        flags = [f for f, on in (("--readers", readers), ("--stale", stale), ("--push", push), ("--fresh", fresh)) if on]
+        flags += [x for n in parts or [] for x in ("--part", n)]
+        rid = D.mint()
+        argv = [sys.executable, "-m", "context_engine", "--root", str(root)]
+        argv += ["--session", session] if session else []
+        argv += ["--actor", actor] if actor else []
+        return D.spawn(root, ledger.parent, argv + ["gate", "run", *flags, "--run-id", rid], rid)
+    if push:
+        what = "the gate's push check"
+    elif gate.parts:
+        what = "the gate's parts" + (" (--stale)" if stale else f" ({', '.join(parts)})" if parts else "")
+    else:
+        what = "the gate readers" if readers else "the gate command"
+    if run_id:
+        argv = " ".join(x for x in (("--push" if push else ""), ("--fresh" if fresh else ""), ("--readers" if readers else ""), ("--stale" if stale else ""),
+                                    *[f"--part {n}" for n in parts or []]) if x)
+        started = {"id": run_id, "pid": os.getpid(), "started": _stamp(time.time()), "argv": argv, "state": "running"}
+    try:
+        with _run_lock(ledger, session, actor, what, run_id or ""):
+            if run_id:
+                D.write_state(ledger.parent, run_id, started)
+            try:
+                code, reply = _run_locked(root, gate, ledger, readers, parts, stale, push, fresh, run_id or D.mint(), session, actor)
+            except BaseException as exc:
+                if run_id:
+                    D.write_state(ledger.parent, run_id, {**started, "state": "finished", "exit": 1, "reply": f"the run failed before it finished: {exc}", "ended": _stamp(time.time())})
+                raise
+            if run_id:
+                D.write_state(ledger.parent, run_id, {**started, "state": "finished", "exit": code, "reply": reply, "ended": _stamp(time.time())})
+            return code, reply
+    except Refusal as r:
+        if run_id and not D.state_path(ledger.parent, run_id).is_file():
+            D.write_state(ledger.parent, run_id, {"id": run_id, "state": "refused", "reply": str(r)})  # the lock was taken: nothing ran
+        raise
+
+
+def _run_locked(root: Path, gate: Gate, ledger: Path, readers: bool, parts: list[str] | None, stale: bool, push: bool, fresh: bool,
+                run_id: str, session: str | None, actor: str | None) -> tuple[int, str]:
+    """What a run does while it holds the lock."""
+    if push:
+        return _run_push(root, gate, ledger, fresh, run_id, session, actor)
+    return _run_local(root, gate, ledger, readers, parts, stale, run_id, session, actor)
+
+
+def _run_local(root: Path, gate: Gate, ledger: Path, readers: bool, parts: list[str] | None, stale: bool,
+               run_id: str, session: str | None, actor: str | None) -> tuple[int, str]:
+    if gate.parts:
+        return _run_parts(root, gate, ledger, parts, stale, run_id, session, actor)
+    names = list(dict.fromkeys(r for s in gate.scopes.values() for r in s.readers))
     keep = (lambda k: k.endswith("+readers")) if readers else (lambda k: True)
-    with _run_lock(ledger, session, actor, "the gate readers" if readers else "the gate command"):
-        row, moved, kept, log = _run_one(root, gate, ledger, gate.argv() + (names if readers else []), gate.command,
-                                         "readers" if readers else "all", keep, names if readers else [], session, actor, "")
+    row, moved, kept, log = _run_one(root, gate, ledger, gate.argv() + (names if readers else []), gate.command,
+                                     "readers" if readers else "all", keep, names if readers else [], session, actor, "", run_id)
     status, seconds = row["status"], row["seconds"]
     what = "gate readers" if readers else "gate"
     if status == INCONSISTENT:
@@ -498,12 +609,107 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
     return (0 if status == PASSED else 1), f"{what} {status} in {seconds}s ({_last_line(log)}) on {', '.join(kept.values())}{unrecorded}; log {row['log']}"
 
 
-def _run_parts(root: Path, gate: Gate, parts: list[str] | None, stale: bool, session: str | None, actor: str | None) -> tuple[int, str]:
+def _dirty(root: Path, gate: Gate) -> list[str]:
+    """The paths of the ``require`` scope with an uncommitted change (staged, unstaged or untracked)."""
+    if not gate.require:
+        return []
+    scope = gate.scopes[gate.require]
+    toks = [t.decode("utf-8", "surrogateescape") for t in _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").split(b"\0") if t]
+    out, i = [], 0
+    while i < len(toks):
+        xy, path = toks[i][:2], toks[i][3:]
+        paths = [path] + ([toks[i + 1]] if xy[0] in "RC" and i + 1 < len(toks) else [])  # a rename lists its old path next
+        i += len(paths)
+        out += [x for x in paths if scope.matches(x)]
+    return sorted(set(out))
+
+
+def push_covering(rows: list[dict], check: PushCheck, sha: str) -> dict | None:
+    """The newest row of push check ``check`` on commit ``sha``, if it passed with the command now."""
+    seen = [r for r in rows if r.get("kind") == "push" and r.get("part") == check.name and r.get("commit") == sha and r.get("status") in (PASSED, FAILED)]
+    if seen and seen[-1]["status"] == PASSED and list(seen[-1].get("command", [])) == list(check.command):
+        return seen[-1]
+    return None
+
+
+def _push_why(rows: list[dict], check: PushCheck, sha: str) -> str:
+    seen = [r for r in rows if r.get("kind") == "push" and r.get("part") == check.name and r.get("commit") == sha and r.get("status") in (PASSED, FAILED)]
+    if not seen:
+        return "no run on it"
+    return f"its newest run on it {seen[-1]['status']}" if seen[-1]["status"] != PASSED else "its newest run on it ran another command"
+
+
+def _local_covered(rows: list[dict], gate: Gate, ids: dict[str, str]) -> str:
+    """What the local gate still needs for a push: "" (nothing: a green run covers the ``require``
+    scope, readers and parts included), "all", or "readers"."""
+    if not gate.require:
+        return "all"
+    if gate.parts:
+        return "all" if stale_parts(rows, gate, ids) else ""
+    if covering(rows, gate, gate.require, ids[gate.require]) is None:
+        return "all"
+    key = f"{gate.require}+readers"
+    if key in ids and covering(rows, gate, key, ids[key]) is None:
+        return "readers"
+    return ""
+
+
+def _refuse_dirty(root: Path, gate: Gate) -> None:
+    dirty = _dirty(root, gate)
+    if dirty:
+        raise Refusal(f"{gate.require!r} has uncommitted changes ({', '.join(dirty[:3])}{' ...' if len(dirty) > 3 else ''}), and the push checks test the commit, not the working tree",
+                      "commit them first (`context-engine commit <paths>`), then `context-engine gate run --push`")
+
+
+def _run_push(root: Path, gate: Gate, ledger: Path, fresh: bool, run_id: str, session: str | None, actor: str | None) -> tuple[int, str]:
+    sha = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()  # resolved once: HEAD may move while a check runs
+    _refuse_dirty(root, gate)
+    lines, ok = [], True
+    need = "all" if fresh else _local_covered(read_rows(ledger), gate, scope_ids(root, gate))
+    if need:
+        code, reply = _run_local(root, gate, ledger, need == "readers", None, bool(gate.parts) and not fresh, run_id, session, actor)  # parts: only the stale ones
+        ok = ok and code == 0
+        lines.append(reply)
+    else:
+        lines.append(f"gate: the local gate is already green on {gate.require}'s files: not re-run (`--fresh` re-runs it)")
+    for check in gate.push:
+        if not fresh and push_covering(read_rows(ledger), check, sha):
+            lines.append(f"gate push {check.name}: already PASSED on {sha[:12]}: not re-run (`--fresh` re-runs it)")
+            continue
+        row, log = _run_push_check(root, ledger, check, sha, session, actor, run_id)
+        ok = ok and row["status"] == PASSED
+        lines.append(f"gate push {check.name} {row['status']} in {row['seconds']}s ({_last_line(log)}) on commit {sha[:12]}; log {row['log']}")
+    lines.append(f"gate --push: {'green' if ok else 'RED'} on commit {sha[:12]}" + ("" if ok else ": see the lines above"))
+    return (0 if ok else 1), "\n".join(lines)
+
+
+def _run_push_check(root: Path, ledger: Path, check: PushCheck, sha: str, session: str | None, actor: str | None, run_id: str) -> tuple[dict, Path]:
+    """Run one push check on commit ``sha`` and append its row: keyed on the commit, with no scope id."""
+    started = time.time()
+    log = ledger.parent / f"{dt.datetime.fromtimestamp(started).strftime('%Y%m%dT%H%M%S')}-{os.getpid()}-push-{check.name}.log"
+    env = {k: v for k, v in os.environ.items() if k != PART_ENV}
+    argv = check.argv(sha)
+    with open(log, "wb") as out:
+        try:
+            code = subprocess.run(argv, cwd=root, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env).returncode
+        except OSError as exc:
+            out.write(f"could not start {argv!r}: {exc}\n".encode())
+            code = 127
+    row = {
+        "started": _stamp(started), "seconds": round(time.time() - started, 1), "status": PASSED if code == 0 else FAILED, "exit": code, "part": check.name,
+        "kind": "push", "commit": sha, "command": list(check.command), "args": [sha], "scopes": {},
+        "log": log.relative_to(root).as_posix(), "head": sha[:7], "session": session or "", "actor": actor or "", "run": run_id,
+    }
+    with open(ledger, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row) + "\n")
+    return row, log
+
+
+def _run_parts(root: Path, gate: Gate, ledger: Path, parts: list[str] | None, stale: bool, run_id: str, session: str | None, actor: str | None) -> tuple[int, str]:
     names = [p.name for p in gate.parts]
     unknown = [n for n in parts or [] if n not in names]
     if unknown:
         raise Refusal(f"no gate part named {unknown[0]!r}", f"name one of: {', '.join(names)}")
-    ledger = _ledger_path(root, gate)
     if parts:
         chosen = [p for p in gate.parts if p.name in parts]
     elif stale:
@@ -514,7 +720,7 @@ def _run_parts(root: Path, gate: Gate, parts: list[str] | None, stale: bool, ses
         chosen = list(gate.parts)
     lines, results = [], {PASSED: [], FAILED: [], INCONSISTENT: []}
     for p in chosen:
-        row, moved, kept, log = _run_one(root, gate, ledger, p.argv(), p.command, p.name, lambda k: True, [], session, actor, p.name)
+        row, moved, kept, log = _run_one(root, gate, ledger, p.argv(), p.command, p.name, lambda k: True, [], session, actor, p.name, run_id)
         status, seconds = row["status"], row["seconds"]
         results[status].append(p.name)
         if status == INCONSISTENT:
@@ -528,7 +734,7 @@ def _run_parts(root: Path, gate: Gate, parts: list[str] | None, stale: bool, ses
 
 
 def _run_one(root: Path, gate: Gate, ledger: Path, argv: list[str], command: tuple[str, ...], part: str, keep, args: list[str],
-             session: str | None, actor: str | None, tag: str) -> tuple[dict, list[str], dict[str, str], Path]:
+             session: str | None, actor: str | None, tag: str, run_id: str = "") -> tuple[dict, list[str], dict[str, str], Path]:
     """Run one command, append its row and return it, with the ids that moved, those kept, and
     its log. ``tag`` goes in the log's name, so parts run in the same second keep their logs."""
     before = {k: v for k, v in scope_ids(root, gate).items() if keep(k)}
@@ -559,6 +765,8 @@ def _run_one(root: Path, gate: Gate, ledger: Path, argv: list[str], command: tup
         "command": list(command), "args": list(args), "scopes": kept,
         "log": log.relative_to(root).as_posix(), "head": _head(root), "session": session or "", "actor": actor or "",
     }
+    if run_id:
+        row["run"] = run_id
     if moved:
         row["moved"] = moved
     with open(ledger, "a", encoding="utf-8", newline="\n") as f:
@@ -580,14 +788,64 @@ def _verdict(rows: list[dict], gate: Gate, key: str, here: str) -> tuple[bool, s
     return False, f"{key}: NOT covered on {here} ({why})"
 
 
+def _push_lines(root: Path, gate: Gate, rows: list[dict]) -> tuple[list[str], bool]:
+    """A line per push check: passed on HEAD's commit with its command now, or not and why."""
+    sha = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    out, ok = [], True
+    for c in gate.push:
+        row = push_covering(rows, c, sha)
+        ok = ok and row is not None
+        out.append(f"push {c.name}: passed on commit {sha[:12]} by the run of {row['started']} ({row['seconds']}s, {row.get('log', '')})" if row
+                   else f"push {c.name}: NOT passed on commit {sha[:12]} ({_push_why(rows, c, sha)})")
+    return out, ok
+
+
 def status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
+    """What ``_status`` says, with a line for each detached run still of interest (``gate_detach.lines``)
+    and for each push check (``push <name>: passed on commit ...``). ``--require <scope>+push`` is
+    the push's own check (CE-279): what ``<scope>+readers`` (``+parts`` with parts) needs, every push
+    check passed on HEAD's commit with its command now, and no uncommitted change in the scope; the
+    push checks test the commit, so they are not keyed on the working tree's ids."""
+    if not gate.scopes:
+        raise Refusal("[gate] declares no scopes", "declare one, e.g. [gate.scopes.all] (include defaults to every file)")
+    name, _, tail = require.partition("+")
+    rows = read_rows(root / gate.ledger)
+    ledger_dir = (root / gate.ledger).parent
+    if tail == "push":
+        if not gate.push:
+            raise Refusal(f"`--require {require}` but [gate] declares no push check", "declare one as [gate.push.<name>], or require the scope alone")
+        if name not in gate.scopes:
+            raise Refusal(f"no gate scope named {name!r}", f"name one of: {', '.join(sorted(gate.scopes))}")
+        base = f"{name}+parts" if gate.parts else f"{name}+readers" if gate.scopes[name].readers else name
+        code, text = _status(root, gate, base)
+        body = text.splitlines()
+        local = body.pop()
+        pl, pok = _push_lines(root, gate, rows)
+        dirty = _dirty_in(root, gate.scopes[name])
+        out = [*D.lines(ledger_dir), *body, *pl]
+        if dirty:
+            out.append(f"{name}: UNCOMMITTED changes ({', '.join(dirty[:3])}{' ...' if len(dirty) > 3 else ''}): the push checks test the commit")
+        if code == 0 and pok and not dirty:
+            return 0, "\n".join([*out, f"require {require}: green"])
+        why = local.split(": red: ", 1)[1] if code else "commit the changes above, then `context-engine gate run --push`" if dirty else "run `context-engine gate run --push`"
+        return 1, "\n".join([*out, f"require {require}: red: {why}"])
+    code, text = _status(root, gate, require)
+    body = text.splitlines()
+    last = [body.pop()] if require else []
+    pl = _push_lines(root, gate, rows)[0] if gate.push else []
+    return code, "\n".join([*D.lines(ledger_dir), *body, *pl, *last])
+
+
+def _dirty_in(root: Path, scope: Scope) -> list[str]:
+    return _dirty(root, Gate(require=scope.name, scopes={scope.name: scope}))
+
+
+def _status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
     """One line per scope, and per scope's readers: its id here and whether a green run covers
     it. ``require`` names what must be covered, or the exit code is 1 and the last line says what
     to run: a scope (``code``: what ``context-engine commit`` checks for a path in it), or a
     scope with its readers (``code+readers``: what a hand-edited file the scope leaves out
     needs)."""
-    if not gate.scopes:
-        raise Refusal("[gate] declares no scopes", "declare one, e.g. [gate.scopes.all] (include defaults to every file)")
     if gate.parts:
         return _status_parts(root, gate, require)
     name, plus, _ = require.partition("+")

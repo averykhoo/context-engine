@@ -252,3 +252,12 @@ def test_the_pages_workflow_builds_the_site_with_the_engine_op_at_the_floor_and_
     assert {"pages": "write", "id-token": "write"}.items() <= wf["permissions"].items(), wf["permissions"]
     assert wf["concurrency"]["group"] == "pages" and wf["concurrency"]["cancel-in-progress"] is False
     assert "site" not in WORKFLOW.read_text(encoding="utf-8"), "gate.yml runs the gate, not the site"
+
+
+@pytest.mark.criterion("AC-240")
+def test_this_repo_declares_the_linux_check_as_a_push_check_on_its_rev():
+    """CE-279: `gate run --push` runs tools/linux_gate.py on the commit it resolved, so one command covers the push check.
+    Without `{rev}` it would test HEAD whatever commit the run recorded the result against."""
+    push = tomllib.loads((REPO / "context.toml").read_text(encoding="utf-8"))["gate"]["push"]
+    assert list(push) == ["linux"], push
+    assert push["linux"]["command"] == ["{python}", "tools/linux_gate.py", "{rev}"], push

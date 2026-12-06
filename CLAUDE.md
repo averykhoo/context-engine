@@ -59,9 +59,10 @@ the whole gate is left; after a hand edit to a file the scope excludes, `--requi
 Every push runs the whole gate, and so does CI (`.github/workflows/gate.yml`, CE-10): a clean checkout, Python 3.12 (the
 `requires-python` floor), `pip install -e ".[dev]"`, then the gate; `tests/test_ci.py` keeps the workflow in step with
 this section and `pyproject.toml`. A red CI run is a red gate; without CI, run those two commands in a fresh 3.12 env.
-**Before every push, also run CI's job on Linux here:** `<interpreter> tools/linux_gate.py` (CE-67; Docker in WSL, about
-a minute once the image is cached). This machine is Windows and CI is Linux, so a green local gate can be a red CI run
-(`39e09ca`, 2026-10-13; `docs/evidence/ci-divergence-2026-10-13.md` names the traps). Push only when both are green.
+**Before every push: `context-engine gate run --push --fresh`** (CE-279): the local gate again, then `[gate.push.linux]`
+(CI's job on Linux, `tools/linux_gate.py`, CE-67) on HEAD. Push when `context-engine gate status --require code+push` is
+green. Without `--fresh` a green local gate is not re-run (owner to rule). Windows-green can be Linux-red (`39e09ca`,
+`docs/evidence/ci-divergence-2026-10-13.md`). A gate that outlasts an agent runs `--detach`: fan-out.md § Long gates.
 
 ## Sabotage rule (owner mandate, DEC-11)
 

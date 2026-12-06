@@ -38,6 +38,9 @@ repo's contract may tie a criterion's `tested` status to it. This is the procedu
   the file is broken is corrupted, and one stopped mid-break can leave the break in place. Check
   for running jobs first; then break the file only when none can import it, or break it in memory
   or in a copy the job never reads (a tracked runner that edits in memory is the pattern).
+- **A per-task sabotage script is evidence pinned to its commit:** never re-run it at a later
+  HEAD, and never refresh it. A script sessions re-use lives in the repo's one maintained tools
+  place and reads the session from the environment, never hard-coded.
 - **A guard must not pass by finding nothing.** Sabotage its input as well as its logic: an empty
   source, a renamed section or a pattern that matches nothing has to turn it red, not green.
 - **A check that cannot be made to go red is a finding:** fix it or remove it, never keep it as

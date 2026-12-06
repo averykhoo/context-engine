@@ -543,14 +543,21 @@ def commit(e: Engine, c: Caller, message: str, paths: list[str] | None = None, s
 
 
 @op(write=False, mcp=False)
-def gate_run(e: Engine, c: Caller, readers: bool = False, parts: list[str] | None = None, stale: bool = False) -> tuple[int, str]:
-    """Run the repo's gate command ([gate] `command`) and record its result in the run ledger against the id of every gate scope, taken before and after the run (an id whose files moved while it ran is left out of the row; the run counts for nothing only when every id moved). `readers` runs only the scopes' readers, the tests that read files outside a scope. With [gate.parts] it runs every part in declared order, going on past a failure, one row per part as it ends: `parts` names the ones to run, `stale` runs only the parts not fresh on their scope or not covering `require` (none: nothing runs). Exits as the gate did (with parts, 0 only when every part run passed). Refused while another gate run holds this working tree's gate lock (G-V3). CLI only: a gate run is out of the MCP's scope."""
-    return G.run(e.root, e.store.config.gate, readers=readers, parts=parts, stale=stale, session=c.session, actor=c.actor)
+def gate_run(e: Engine, c: Caller, readers: bool = False, parts: list[str] | None = None, stale: bool = False, push: bool = False, fresh: bool = False,
+             detach: bool = False, run_id: str | None = None) -> tuple[int, str]:
+    """Run the repo's gate command ([gate] `command`) and record its result in the run ledger against the id of every gate scope, taken before and after the run (an id whose files moved while it ran is left out of the row; the run counts for nothing only when every id moved). `readers` runs only the scopes' readers, the tests that read files outside a scope. With [gate.parts] it runs every part in declared order, going on past a failure, one row per part as it ends: `parts` names the ones to run, `stale` runs only the parts not fresh on their scope or not covering `require` (none: nothing runs). Exits as the gate did (with parts, 0 only when every part run passed). Refused while another gate run holds this working tree's gate lock (G-V3). `push` is the whole push check: the local gate where no green run covers it (`fresh`: always), then every [gate.push.<name>] check on HEAD's commit (a check of the commit, not the working tree, e.g. CI's job on Linux), under one lock; refused while the `require` scope has uncommitted changes. `detach` starts the run as a child that outlives the caller and returns at once with `run <id>`: `gate_status` shows it, `gate_wait` waits for it (`run_id` is the child's own, set by the parent). CLI only: a gate run is out of the MCP's scope."""
+    return G.run(e.root, e.store.config.gate, readers=readers, parts=parts, stale=stale, push=push, fresh=fresh, detach=detach, run_id=run_id, session=c.session, actor=c.actor)
+
+
+@op(write=False, mcp=False)
+def gate_wait(e: Engine, c: Caller, id: str, timeout: float | None = None) -> tuple[int, str]:
+    """Wait for detached gate run `id` (`gate run --detach`) to end, and exit as it did, printing its reply; nonzero when it was refused, is abandoned (its process is gone and it recorded no result), is unknown, or `timeout` seconds pass. Costs no tokens while it waits: run it under the harness's background run, which re-invokes the caller once when it exits. CLI only."""
+    return G.wait(e.root, e.store.config.gate, id, timeout)
 
 
 @op(write=False, rest="`context-engine gate status` in a shell")
 def gate_status(e: Engine, c: Caller, require: str = "") -> tuple[int, str]:
-    """Each gate scope's id in the work tree and whether a green run covers it (with [gate.parts]: every part passed on it), and each part fresh or stale; `require` names a scope that must be covered (`code`: what `commit` checks), or a scope with its readers (`code+readers`: after a hand edit to a file the scope leaves out), or with parts a scope and every part fresh (`code+parts`: the close's last check, and the push's), or the exit code is 1."""
+    """Each gate scope's id in the work tree and whether a green run covers it (with [gate.parts]: every part passed on it), and each part fresh or stale; `require` names a scope that must be covered (`code`: what `commit` checks), or a scope with its readers (`code+readers`: after a hand edit to a file the scope leaves out), or with parts a scope and every part fresh (`code+parts`: the close's last check, and the push's), or with [gate.push] `code+push`: the push's whole check (the readers or parts too, every push check passed on HEAD's commit, nothing uncommitted in the scope), or the exit code is 1. Lists the detached runs (`gate run --detach`) still running or abandoned."""
     return G.status(e.root, e.store.config.gate, require=require)
 
 

@@ -113,3 +113,16 @@ def test_the_fan_out_build_rounds_are_framework_6_6s_steps():
     rows = [tuple(c.strip() for c in ln.strip("|").split("|")[:2]) for ln in runbook.splitlines() if re.match(r"\|\s*\d+\s*\|", ln)]
     assert len(spec) == 7, spec
     assert _steps(rows) == _steps(spec), "fan-out.md § Build rounds must be FRAMEWORK §6.6's steps, in its order and with its numbers"
+
+
+@pytest.mark.criterion("AC-242")
+@pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"])
+def test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate(where):
+    """CE-279, US-29: an agent that waits on a long gate is made to return and the run is abandoned, so the runbooks say
+    who starts it, who waits, and what a killed run reads as; in the kit copy as in this repo's."""
+    gate = (where / "gate.md").read_text(encoding="utf-8")
+    fan = " ".join((where / "fan-out.md").read_text(encoding="utf-8").split())  # the runbook wraps its lines
+    for needle in ("gate run --detach", "gate wait", "+push", "[gate.push."):
+        assert needle in gate, needle
+    assert "An agent never waits on a gate" in fan and "## Long gates" in fan
+    assert "never hard-coded" in fan and "never reads green" in fan

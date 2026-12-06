@@ -146,3 +146,32 @@ class RunLock:
         finally:
             os.close(self._fd)
             self._fd = None
+
+
+def holder_of(path: Path) -> str:
+    """The holder line a RunLock wrote in ``path``, or "" (no file, or no line): a read, never a
+    lock. It lives after the locked byte, so a holder's lock does not keep it from being read.
+    The line stays after its holder ends: it says who held the lock last, not that it is held."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(TOKEN_AT)
+            return f.read(HOLDER_LEN * 4).decode("utf-8", "replace").strip()
+    except OSError:
+        return ""
+
+
+def is_held(path: Path) -> bool:
+    """Whether some process holds the lock in ``path`` right now: a non-blocking try that lets go at
+    once. Unlike ``holder_of`` (a line that outlives its holder), this is the lock itself, so a
+    killed holder, a zombie, or a reused pid reads as not held."""
+    try:
+        fd = os.open(path, os.O_RDWR)
+    except OSError:
+        return False
+    try:
+        if _try_lock(fd):
+            _unlock(fd)
+            return False
+        return True
+    finally:
+        os.close(fd)
