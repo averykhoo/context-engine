@@ -9,7 +9,7 @@ source: session 2026-12-06b
 created: 2026-12-06
 moved: 2026-12-06b
 updated: 2026-12-06b
-last_asked:
+last_asked: 2026-12-06b
 ---
 
 **Context:** DEC-262 rests on DEC-155 calling MCP registration a required setup step, while the contract and FRAMEWORK section 11.1 keep the server optional; the records do not say which holds. DEC-322 and DEC-323 decide what rollback undoes and how it fits git, and US-13 says neither. Ids: DEC-262, DEC-322, DEC-323. They stay PROVISIONAL.

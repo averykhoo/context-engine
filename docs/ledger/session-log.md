@@ -7,12 +7,40 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06b · kind: open
+## 2026-12-06b · kind: close
 
-- **opened:** 2026-12-06T00:26:45+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06a
+- **rows:** CE-237 (step 3 done, e6dd5b2; open on ASK-56..59); DEC-392..394 (new, owner); ASK-54,
+  ASK-55 (answered); CE-256 (SOMEDAY); CE-205 (closed into CE-279); CE-279 (comment); rerank
+  2026-12-06b (58528fe); CE-28 test fix (082812e)
+- **receipts:**
+  - guards: 2483 passed; lint clean
+  - read: orient; CE-237 and its log; .scratch/ce-237-step3/ready-for-gate.md, verify-sort.md
+    summary
+  - asked: ASK-56, ASK-57, ASK-58, ASK-59 raised in chat
+  - accepted: 83 by claude-code/claude-opus-5-5; 0 flagged in the summary, 83 silent
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Pushed d401ff1 (CE-237: guarded decision accept --built, silent-accept count at close) and
+    082812e (CI test fix); CI green on 082812e
+  - Rerank 2026-12-06b: CE-237 NOW; ASK-54 CE-256 article/blogpost/story/talk ideas to SOMEDAY
+    (DEC-392); ASK-55 CE-205 folded into CE-279 (DEC-393)
+  - CE-237 step 3: fable sorted 198 provisional decisions, verifier checked; 83 accepted silently
+    (73 BUILT, 10 ACCEPTED, accepted_by the agent); 115 to owner asks ASK-56..59
+  - Flag: the 83 silent accepts rest on --gap with no owner record; a spot-check of 10 is owed to
+    the owner
+  - DEC-394: kit contract wording (principles-why P8, ask decide's line) waits for the version bump;
+    DEC-385 question_index held: owner asked why first
+  - Held: adhoc ASK-47 question (DEC-383) and the zanzibar gate-split task (DEC-387), both repos
+    busy with their own sessions
+  - Note: the gate rerun used a stale script with CE_SESSION=2026-12-05c in its env; result recorded
+    by content id, unaffected
+- **Still owed:**
+  - push e74b8af..e6dd5b2 and the close commit (owner's OK)
+  - owner answers ASK-56..59; spot-check 10 silent accepts; DEC-385 yes/no
+  - adhoc and zanzibar writes when those repos are quiet
 - **start head:** c8c3d09c7f4f92954af2ccdc6fd0e2df3364f049
-- **asked:** ASK-54, ASK-55
 
 ---
 

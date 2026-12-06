@@ -9,7 +9,7 @@ source: session 2026-12-06b
 created: 2026-12-06
 moved: 2026-12-06b
 updated: 2026-12-06b
-last_asked:
+last_asked: 2026-12-06b
 ---
 
 **Context:** The same backlog pass: 17 provisional decisions under A2/A3/A7 (goals and priorities, outside the repo, a recurring per-session or per-commit cost). Theme: A2/A3/A7. 6 first trial repo; 68 agent-written line in charter; 244-246 HOLD tier and rerank; 318-321, 344 global CLAUDE.md trim; 346 DLL clean-up outside repo; A7: 136 hk run every session, 166-167 new orient parts (Continues, Last close), 260 MCP notice with no opt-out, 359 PreToolUse hook on every subagent, 373 OKF v0.3 calls incl. orient warning and 0.7 window. Ids: DEC-6, DEC-68, DEC-136, DEC-166, DEC-167, DEC-244, DEC-245, DEC-246, DEC-260, DEC-318, DEC-319, DEC-320, DEC-321, DEC-344, DEC-346, DEC-359, DEC-373. None accepted; each is linked here and stays PROVISIONAL.
