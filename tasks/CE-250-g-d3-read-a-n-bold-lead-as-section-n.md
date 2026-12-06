@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-19b
 created: 2026-11-19
 moved: 2026-11-19b
-updated: 2026-11-19b
+updated: 2026-12-06k
 ---
 
 G-D3: read a `**§N ...**` bold lead as section N
@@ -25,3 +25,5 @@ Fix: accept an optional `§` between `**` and the number; sabotage it against bo
 - CE-238; `guards.py::BOLD_SECTION_RE`
 
 ## Log
+
+- 2026-12-06k (claude-code/claude-opus-5-5): Feedback aw14 (engine-feedback-2026-12-06): BOLD_SECTION_RE (guards.py) still needs a digit right after **, so a **§2 lead is missed. Also reword manual-mode.md § record waive step 1 (both byte-equal copies): the release notes are right that an amendment cannot fix an append-only body.

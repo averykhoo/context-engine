@@ -1,7 +1,7 @@
 ---
 type: Task
 id: CE-193
-title: Pick up audio-workspace's context-engine feedback (entries 1-10 at 2026-11-06, and any since)
+title: Pick up context-engine feedback from every adopting repo (audio-workspace, adhoc, zanzibar, intervals)
 brief: Take entries into records here; never edit the entries in audio-workspace
 pri: LATER
 state: open
@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-06e
 created: 2026-11-06
 moved: 2026-11-07e
-updated: 2026-11-17b
+updated: 2026-12-06k
 ---
 
 Pick up audio-workspace's context-engine feedback: `C:/Users/user/PycharmProjects/audio-workspace/docs/context-engine-feedback.md` (one entry per item, newest last). From 2026-11-06e, audio-workspace's `CLAUDE.md` tells its sessions to add entries there, so the file keeps growing. Read it whole, take every entry since the last pick-up into records here (a task, a comment on an existing one, or owner words through intake), and record in this item's Log which entry numbers were taken. Do not edit the entries there: the file's header says fixes are marked here.
@@ -47,3 +47,4 @@ The adhoc trial's feedback was taken in already (CE-7; frozen copy `docs/evidenc
 - 2026-11-17b (claude-code/claude-opus-5-5): owner 2026-11-17 (verbatim): 'Okay collate all the feedback, let's handle that now and then we can upgrade those to 0.6 / The demo repo is a clone so the feedback might just be a duplicate'. Pick-up 2026-11-17b: entries 13 onward, adhoc's AD-112 collation, and the intervals/zanzibar 0.6 upgrades.
 - 2026-11-17b (claude-code/claude-opus-5-5): pick-up 2026-11-17b: entries 13 onward taken (entry 13 -> F7, F13, F14) plus adhoc AD-112's collation and the intervals/zanzibar upgrade friction; filed as DEC-347, CE-238..CE-247, and comments on CE-166, CE-208, CE-209, CE-210, CE-211, CE-213, CE-216, CE-222; next pick-up starts at entry 14
 - 2026-11-17b (claude-code/claude-opus-5-5): re-tier 2026-11-17b (agent's call, owner: 'let's handle that now'): CE-238 NOW; CE-239, CE-240, CE-241, CE-237 (owner-held on its 8 questions) NEXT; trials CE-224, CE-226, CE-227 to LATER. Filing verifier's notes on the frozen evidence doc: its F31/F33 action cells say NOW/NEXT where the filed tiers differed (now as intended); F15/F18 went unfiled because their tasks are closed, not because fable said wait; F22's new part (record 'no CI' once, push skips the watcher) is unfiled; F21's severity and adhoc hazard 3 carry fable's judgement unmarked.
+- 2026-12-06k (claude-code/claude-opus-5-5): Pick-up 2026-12-06k: all four feedback files (engine-feedback-2026-12-06). Next: audio-workspace entry 17; adhoc after heading '2026-12-06: build verdict-critical code on opus'; zanzibar after '2026-12-06: a repo lint still reads the frozen pre-engine ledger'; intervals has none. Filed 4 tasks; woven into CE-210, CE-214, CE-216, CE-222, CE-249, CE-250, CE-267; owner rulings DEC-410..412.

@@ -7,10 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-06k · kind: open
+## 2026-12-06k · kind: close
 
-- **opened:** 2026-12-06T21:47:01+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-06j
+- **rows:** CE-293..296 filed at LATER; CE-193 widened to all adopting repos
+- **receipts:**
+  - guards: lint: clean (records only; gate not run)
+  - read: docs/evidence/engine-feedback-2026-12-06.md
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Collated feedback from audio-workspace (14-16), adhoc, zanzibar, intervals:
+    docs/evidence/engine-feedback-2026-12-06.md
+  - Owner: DEC-410 opus for verdict code is no rule; DEC-411 when in doubt escalate
+    sonnet>opus>fable>owner; DEC-412 quick check per commit, full gate per batch and push
+  - Filed CE-293 pause strands session, CE-294 kept-data tier, CE-295 verifier practice, CE-296
+    escalation ladder; woven into CE-210/214/216/222/249/250/267
+  - CE-193 now covers all four feedback files; next pick-up: audio-workspace 17, adhoc and zanzibar
+    after today's entries
+  - Global CLAUDE.md: working files go in the repo .scratch, not the session scratchpad (owner ask,
+    outside the repo)
+  - Lint took over 3 minutes this session; worth a look. Unpushed: a3e592a..this close
+- **Still owed:**
+  - nothing
 - **start head:** f570b93ee83c70ac6bd00930465f5f00e5a21ef9
 
 ---

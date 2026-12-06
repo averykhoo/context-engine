@@ -10,7 +10,7 @@ goals: [G-6, G-7]
 source: session 2026-11-07e
 created: 2026-11-08
 moved: 2026-11-07e
-updated: 2026-11-10b
+updated: 2026-12-06k
 ---
 
 Filed by CE-40's builder (session 2026-11-07e, 2026-11-08), as DEC-320 says. CE-40's audit, `docs/evidence/global-claude-md-audit-2026-11-07e.md` § 3, found four framework-shaped rules in the owner's global `~/.claude/CLAUDE.md` that no FRAMEWORK, contract or runbook text holds (0 hits at HEAD, checked by that doc's § 5 checker), plus one candidate:
@@ -26,3 +26,4 @@ A kit change: every runbook edit goes to both `src/context_engine/kit/docs/runbo
 ## Log
 
 - 2026-11-10b (claude-code/claude-opus-5-5): adhoc's layer-2 note (owner paste, 2026-11-10) adds a portable line for this item: sweep deletes must be recoverable (trash, not rm -rf) and are done by the session, never the auditor. Windows Recycle Bin quirks (whole folder refused, a shell inside it blocks the move) stay machine notes.
+- 2026-12-06k (claude-code/claude-opus-5-5): Feedback AH1 (engine-feedback-2026-12-06): add a fifth sweep class, KEEP, pointing at the kept-data tier task.
