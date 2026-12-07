@@ -3001,7 +3001,7 @@ def test_orient_owes_a_ci_verdict_on_the_last_push_until_a_close_records_it(eng,
     _git(root, "add", "later.txt")
     _git(root, "commit", "-q", "-m", "later")
     _git(root, "push", "-q")
-    assert "<the pushing session's key>" in _section(eng.orient(None), "CI verdict owed")  # a newer push: owed again
+    assert "<the key of the session that pushed it, if one did>" in _section(eng.orient(None), "CI verdict owed")  # a newer push: owed again
 
 
 @pytest.mark.criterion("AC-192")

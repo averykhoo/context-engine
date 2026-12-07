@@ -4662,7 +4662,7 @@ class Engine:
         sha, full, t, _ = last
         if self._receipt_names(full, "ci"):
             return []
-        key = self._pushed_close(full) or "<the pushing session's key>"
+        key = self._pushed_close(full) or "<the key of the session that pushed it, if one did>"
         return [f"- CI verdict owed for {sha} (the last push to {up}, at {t}): find its runs by that hash, tell the owner, and record it in this session's close: "
                 f'`session close ... --ci "{sha}: green|red, <run>"`; a red run is fixed by a session started `--follows {key}`']
 

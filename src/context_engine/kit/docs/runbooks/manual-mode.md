@@ -301,7 +301,8 @@ The engine makes them one commit; by hand, commit them together at the end.
    `git rev-parse --verify <hash>^{commit}` resolves; after it, a note (what was pushed, and
    whether the gate ran first). Stop otherwise. Write it with its whitespace collapsed.
    Then `ci`, if given (the verdict on the push orient lists as owed): as `pushed`, and its note opens
-   with `green` or `red`, then the run's id or URL. Stop otherwise.
+   with `green` or `red`, then the run's id or URL, or `by hand` where the repo has no CI
+   (procedures § Push and CI, Without CI). Stop otherwise.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is
@@ -601,7 +602,7 @@ The `CI verdict owed` part, right after `Upstream` and only then: when the newes
 owed for <short sha> (the last push to <upstream>, at <time>): find its runs by that hash, tell the
 owner, and record it in this session's close: `session close ... --ci "<sha>: green|red, <run>"`; a
 red run is fixed by a session started `--follows <key>``, `<key>` being the session whose close
-commit was pushed (else `<the pushing session's key>`). A `red` receipt clears the line as a
+commit was pushed (else `<the key of the session that pushed it, if one did>`). A `red` receipt clears the line as a
 `green` one does.
 
 **Why:** one bounded read at session start replaces opening a dozen files. The

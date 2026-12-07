@@ -38,3 +38,4 @@ Close before push (US-25): close records a carried push, orient lists owed CI ve
 - 2026-12-06l (claude-code/claude-opus-5-5): closed: Three pieces committed and verified: 569eccf gate status names gate run --push; 7435b09 close-then-push order; eab1714 pushed close credited to its session, orient lists owed CI verdicts, session close --ci
   residual risk: INV-273
 - 2026-12-07a (claude-code/claude-opus-5-5): Owner 2026-12-07, asked to review the INV-273 wording, verbatim: 'okay nvm then let fable review'. One capped fable reader reviews it (owner-asked, DEC-18); its calls are recorded PROVISIONAL with ruled_by, never actor: owner.
+- 2026-12-07a (claude-code/claude-opus-5-5): 2026-12-07a: fable review done (DEC-413, PROVISIONAL): 8 accept, 2 reworded (orient placeholder, --ci 'by hand' with no CI). Residual for INV-273: after a recorded red receipt, orient says nothing about a red upstream.
