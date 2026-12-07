@@ -7,10 +7,32 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-07a · kind: open
+## 2026-12-07a · kind: close
 
-- **opened:** 2026-12-07T15:05:01+08:00 by claude-code/claude-opus-5-5
 - **follows:** 2026-12-06l
+- **rows:** CE-267 reviewed by fable (DEC-413), 2 rewordings in 3eae37f; CE-298, CE-299 filed at
+  LATER; ASK-63 raised
+- **receipts:**
+  - guards: gate PASSED in 1163.2s (2562 passed in 1161.17s) on g1/code:81e49f3a77817f41; lint:
+    clean
+  - read: orient; CE-267 log; git show 569eccf 7435b09 eab1714 (prose); fable report
+    .scratch/ce267-review/fable.md
+  - asked: ASK-63
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+  - ci: 9062e76: green, gate run 47624612728
+- **summary** (the owner digest):
+  - Fable reviewed CE-267's wording (DEC-413, PROVISIONAL): 8 items stand, 2 reworded in 3eae37f
+  - Reworded: orient's fallback key; --ci takes 'by hand' as the run where a repo has no CI
+  - Filed CE-298 (close runs the readers unprompted) and CE-299 (skill lines + a test pinning close
+    before push)
+  - Owner: ASK-63, where a release's tag push and install trial sit relative to the close
+  - Owner to review: DEC-413 (decision accept DEC-413); INV-273 gains: orient silent on a red
+    upstream after a red receipt
+  - CI on 9062e76 green (gate 47624612728, pages 47624612711)
+  - Unpushed: 25 commits; push needs gate run --push (Linux) and your OK
+- **Still owed:**
+  - owner review of DEC-413 and an answer to ASK-63
 - **start head:** 96d382a498a7fa8d541f3d3a01e203ec895c9d04
 
 ---

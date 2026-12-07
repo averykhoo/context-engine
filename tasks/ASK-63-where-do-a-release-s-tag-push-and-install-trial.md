@@ -9,7 +9,7 @@ source: session 2026-12-07a
 created: 2026-12-07
 moved: 2026-12-07a
 updated: 2026-12-07a
-last_asked:
+last_asked: 2026-12-07a
 ---
 
 Where do a release's tag push and its fresh-user install trial sit relative to the clean close?
