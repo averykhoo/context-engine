@@ -7,9 +7,29 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-07b · kind: open
+## 2026-12-07b · kind: close
 
-- **opened:** 2026-12-07T21:04:58+08:00 by claude-code/claude-opus-5-5
+- **rows:** ASK-63 (open; fable brainstorm noted, evidence in 258ef97)
+- **receipts:**
+  - guards: readers PASSED (868 passed) on g1/code+readers:8870fe37e4363b81; lint: clean
+  - read: orient; task list; ASK-63; release.md; US-25; procedures.md Push and CI; zanzibar
+    docs/context-engine-feedback.md; fable report
+  - asked: ASK-63 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Read zanzibar's 2026-12-07 feedback: record-only commits reopen the gate; it bears on ASK-63
+  - Fable brainstorm (owner asked): docs/evidence/close-push-sequencing-fable-2026-12-07.md, noted
+    on ASK-63
+  - Fable ranks: release as its own session + push check keyed on code scope id (push_covering is
+    sha-only, verified)
+  - + a records-only push inherits the code's CI verdict + rule 'each check's key covers what it
+    reads'
+  - Alternative: a staging ref ci/<session> (one-session release, no owed verdict; reopens US-25)
+  - Nothing filed or decided yet
+- **Still owed:**
+  - owner: answer ASK-63 and fable's 7 open calls (evidence doc section 4)
+  - owner: review DEC-413; push of 27 unpushed commits needs gate run --push and your OK
 - **start head:** c833b9361d99c490fb85e3f3bf58537b08ddb4ba
 
 ---
