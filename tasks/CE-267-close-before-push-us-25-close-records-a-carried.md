@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-11-30a
 created: 2026-11-30
 moved: 2026-12-06l
-updated: 2026-12-06l
+updated: 2026-12-07a
 status: deprecated
 closed: 2026-12-06l
 ---
@@ -37,3 +37,4 @@ Close before push (US-25): close records a carried push, orient lists owed CI ve
 - 2026-12-06l (claude-code/claude-opus-5-5): Wording beyond US-25 and fable, for owner review: piece 2: the 'Run § Clean close first' row in § Push and CI and its why, 'The session is closed by then: report in chat; the ledger entry is not reopened', close-first sentences in the close preamble and steps 7-8, FRAMEWORK §6.3/§6.8 sentences and the contract bullet. Piece 3: '(the close commit of <key>)', part title 'CI verdict owed' and its line, '<the pushing session's key>', --ci must start green|red (no word for a repo without CI), a red receipt clears the owed line, a verdict is owed for every last push (one owed line per repo until its next close), --follows only, 'a verdict told only in chat is recorded nowhere'. Open calls left: close step 7 / contract wording on readers by hand when no push follows; readers detached on every record write (not built); release.md tag push and install trial after close (unstated); skill quote lines and an order-pinning test. REGISTER.md: CE-297.
 - 2026-12-06l (claude-code/claude-opus-5-5): closed: Three pieces committed and verified: 569eccf gate status names gate run --push; 7435b09 close-then-push order; eab1714 pushed close credited to its session, orient lists owed CI verdicts, session close --ci
   residual risk: INV-273
+- 2026-12-07a (claude-code/claude-opus-5-5): Owner 2026-12-07, asked to review the INV-273 wording, verbatim: 'okay nvm then let fable review'. One capped fable reader reviews it (owner-asked, DEC-18); its calls are recorded PROVISIONAL with ruled_by, never actor: owner.
