@@ -4,10 +4,12 @@ id: DEC-413
 title: 'CE-267 wording beyond US-25: fable review accepts 8 items and rewords 2'
 actor: owner asked
 ruled_by: claude-code/fable
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 decided: 2026-12-07
 session: 2026-12-07a
 body_sha: sha256:343c7618f12672c871e5315bc3e847ca04f4a47b288b7b677ab40b8841e1c160
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-418
 ---
 
 Owner, asked to review CE-267's wording beyond US-25 (INV-273), delegating the ruling to a fable reviewer: *"okay nvm then let fable review"*

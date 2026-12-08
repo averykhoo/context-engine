@@ -7,8 +7,10 @@ actor: owner asked
 refs: [ASK-63, DEC-414]
 decided: 2026-12-08
 session: 2026-12-08b
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:d06dc804451130ae3eb776a0a15fd6c2ebb297a3003dbf42520bb64632a82253
+accepted_by: claude-code/claude-opus-5-5
+covered_by: DEC-418
 ---
 
 "Get fable to look at the things you asked me to make calls on, if it can't decide (or it falls in the list of things that it shouldn't rule on) lmk and give some context and a recommendation"

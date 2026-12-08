@@ -7,10 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-08c · kind: open
+## 2026-12-08c · kind: close
 
-- **opened:** 2026-12-08T23:10:09+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-08b
+- **rows:** ASK-63 -> DEC-417 (closed); ASK-64 -> DEC-418 (closed); DEC-413, DEC-415 ACCEPTED;
+  CE-300 to NEXT; CE-301 new at NEXT
+- **receipts:**
+  - guards: gate not run: records only, written by engine ops; lint: clean
+  - read: orient; task list
+  - asked: none raised: both open questions answered
+  - accepted: 2 by claude-code/claude-opus-5-5; 2 flagged in the summary, 0 silent
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner took fable's recommendations: ASK-63 -> DEC-417 (release as its own session), ASK-64 ->
+    DEC-418 (B1, no B5)
+  - DEC-413 and DEC-415 accepted on the owner's word (covered by DEC-418)
+  - CE-300 (B1) promoted to NEXT, now unblocked; CE-301 filed at NEXT to reword release.md,
+    FRAMEWORK 6.8 and the push rule for DEC-417
+- **Still owed:**
+  - owner: push of the unpushed commits needs gate run --push and your OK
 - **start head:** 3fb9999b0a9c68f90298a23c759044e844665b1f
 
 ---
