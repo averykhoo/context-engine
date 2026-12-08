@@ -22,3 +22,7 @@ okay with the flow but get fables opinion too. and continue the gate and push
   actually as long as it takes zero extra tokens running the extra check is fine, but ideally the agent shouldn't need to think about it before continuing to do stuff
 
 - **2026-12-05a (claude-code/claude-opus-5-5):** Hmm I thought we were going to eagerly close and if ci has an issue we open a new session to fix it? I would rather have my pushes mostly complete since someone else pulling will other wonder why a task session is still open
+
+- **2026-12-08a (claude-code/claude-opus-5-5):** On why the close is pushed eagerly (session 2026-12-08a, answering fable's open call on letting a release close ride the next push):
+
+  okay so the reason for eagerly pushing the record is that a session on another pc may reasonably assume that an agent died and try to abort or close the session, which then introduces a duplicate close. at least this seems possible to me since the next push may not be for days if i swap to another pc
