@@ -7,10 +7,31 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-08b · kind: open
+## 2026-12-08b · kind: close
 
-- **opened:** 2026-12-08T22:22:25+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-08a
+- **rows:** DEC-414, DEC-416 (owner); DEC-415 (fable, PROVISIONAL); ASK-63 (fable recommends A);
+  ASK-64 (new); CE-300 (new, LATER); CE-296 (scope noted)
+- **receipts:**
+  - guards: readers PASSED (871 passed) on g1/code+readers:9ac9a19f210972df; lint: clean
+  - read: orient; DEC-342, DEC-343, DEC-411; CE-237, CE-296; FRAMEWORK 5.3, 6.5; fable rulings
+  - asked: ASK-63, ASK-64 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner: DEC-414 (fable decides under DEC-342's list; what reaches the owner carries a
+    recommendation), DEC-416 (questions climb the ladder first)
+  - Fable ruled DEC-415 (PROVISIONAL): CI read via an optional repo command; rule: every check's key
+    covers what it reads
+  - ASK-63: fable recommends a release as its own session, tag push allowed on an older pushed green
+    commit
+  - ASK-64 filed: records-only push; fable recommends B1 (Linux check keyed on code content), not B5
+  - CE-300 (B1) filed at LATER, not NEXT as fable ruled: NEXT is full; it waits on ASK-64
+  - Question routing is prose (FRAMEWORK 5.3, 6.5), not enforced by the engine; CE-296 scoped to add
+    it
+- **Still owed:**
+  - owner: answer ASK-63 and ASK-64; review DEC-415
+  - owner: review DEC-413; push of the unpushed commits needs gate run --push and your OK
 - **start head:** 32b8d4d49d89323a91dd4af98a300be07d833021
 
 ---
