@@ -7,10 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-08a · kind: open
+## 2026-12-08a · kind: close
 
-- **opened:** 2026-12-08T19:00:27+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-07b
+- **rows:** US-25 (owner amendment, 75cbc17); ASK-63 (open; noted)
+- **receipts:**
+  - guards: gate not run: records only, written by engine ops; lint: clean
+  - read: orient; procedures.md session abandon --stale row
+  - asked: ASK-63 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - US-25 amended with the owner's reason for pushing the close eagerly: another PC may close or
+    abort a session it takes for dead
+  - session abandon --stale does that with no owner word after 3 closes or pauses elsewhere, so the
+    risk is real
+  - Rules out fable's option H; makes a cheap, prompt records-only push (fable's B1 and B5) the
+    priority
+- **Still owed:**
+  - owner: answer ASK-63 and fable's other open calls; file B1/B5 on your word
+  - owner: review DEC-413; push of the unpushed commits needs gate run --push and your OK
 - **start head:** 945d9f889c03d5873de1202768359cb6eaa97e6d
 
 ---

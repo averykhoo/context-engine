@@ -8,8 +8,8 @@ deps: []
 source: session 2026-12-07a
 created: 2026-12-07
 moved: 2026-12-07a
-updated: 2026-12-07b
-last_asked: 2026-12-07a
+updated: 2026-12-08a
+last_asked: 2026-12-07b
 ---
 
 Where do a release's tag push and its fresh-user install trial sit relative to the clean close?
@@ -21,3 +21,4 @@ Where do a release's tag push and its fresh-user install trial sit relative to t
 ## Log
 
 - 2026-12-07b (claude-code/claude-opus-5-5): fable brainstorm (owner asked, 2026-12-07b): docs/evidence/close-push-sequencing-fable-2026-12-07.md. Ranks A (release as own session) + B1 (push check keyed on code scope id, not sha; push_covering verified sha-only) + B5 (records-only push inherits the code's CI verdict) + B3 (rule: each check's key covers what it reads). Alternative G: staging ref ci/<session>. 7 open calls in its section 4.
+- 2026-12-08a (claude-code/claude-opus-5-5): owner 2026-12-08a (US-25 amendment): the close is pushed eagerly because another PC may take the session for dead and abort or close it, a duplicate close; the next push may be days away. Rules out fable's option H (release close rides the next push). Note: session abandon --stale does this with no owner word after 3 closes or pauses elsewhere.
