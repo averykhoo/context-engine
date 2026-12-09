@@ -1925,3 +1925,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** only the owner can accept wording
 - **control:** individual: the list in CE-267's log and the close digest
 - **from:** CE-267, session 2026-12-06l
+
+## INV-274: unknown-id refusal of unaccept and SUPERSEDED wording not pinned by tests
+
+- **affects:** engine maintainers
+- **why not eliminated:** low-value tests, the refusals are exercised by the other cases
+- **control:** reduce: the refusal test covers owner/BUILT/clean PROVISIONAL
+- **from:** CE-282, session 2026-12-09b
