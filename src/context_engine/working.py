@@ -498,7 +498,8 @@ class Engine:
         conversation, where the owner is told, so the receipt is no proof a call was raised in chat. When
         S > 0 the close is refused unless some summary line holds `<S> accepted silently`; the remedy gives
         `<S> accepted silently by the arbiter (<ids>)`. The phrase may share a line (the cap is 7).
-        An owner's own decision swept in by a non-owner's `--owners`, and an accept by the owner, do not count.
+        An owner's own decision swept in by a non-owner's `--owners`, an accept by the owner, and a call accepted
+        `--covered-by <owner record>` (anything but `gap`) do not count (CE-284).
 
         The `asked` receipt, and the stub's `asked:` line, name the question ids they open with
         (`ledger.py::asked_ids`, CE-266): `ASK-5, ASK-6 raised in chat` names both; one that opens
@@ -3416,7 +3417,8 @@ class Engine:
     def _accepts_this_session(self, key: str) -> tuple[list[str], list[str]]:
         """(the agent calls this session's non-owner `accept` op lines took, their actors), in first-seen
         order (CE-237, DEC-391). A line is this session's by its `session`, an owner's by ``decisions.owners_own``
-        on its `actor`; an owner's own decision, or a record gone, is not an agent's call and is left out."""
+        on its `actor`; an owner's own decision, a record gone, or a call accepted `--covered-by` an owner
+        record (not `gap`) is not a silent agent call and is left out (CE-284)."""
         if not self.w.decision:
             return [], []
         ids: list[str] = []
@@ -3428,6 +3430,9 @@ class Engine:
                 try:
                     doc = self.store.get(str(n)).doc
                 except Refusal:
+                    continue
+                cov = doc.get(D.COVERED_BY)
+                if cov and cov != D.GAP:  # covered by an owner record: the owner already holds the words, so it is not silent (CE-284)
                     continue
                 if not D.owners_own(doc) and str(n) not in ids:
                     ids.append(str(n))

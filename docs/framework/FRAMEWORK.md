@@ -1639,7 +1639,7 @@ top wins.
   - F5. Drops, splits or defers part of a task whose body holds owner words.
   - F6. The arbiter accepted after a change the maker made on request.
   - F7. `refs` names a decision the arbiter accepted in the same session.
-- **Accept** (silent; `accepted_by` set; the close digest counts them, and any significant one is flagged in chat).
+- **Accept** (silent; `accepted_by` set; the close digest counts them, except one accepted `--covered-by` an owner record, which is not silent; any significant one is flagged in chat).
   - C1. Implementation detail in `src/` or `tests/` with a criterion in `refs`/`tasks`, gate green, no new
     surface.
   - C2. Refusal wording, remedy text, error placement, fixtures, internal symbol names.

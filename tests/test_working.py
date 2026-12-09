@@ -3603,6 +3603,20 @@ def test_the_close_counts_what_a_reviewer_accepted_silently_and_names_the_flagge
     assert eng.read_ledger().get(key).receipt("accepted") == "3 by claude-code/fable; 1 flagged in the summary, 2 silent"
 
 
+def test_a_covered_by_accept_is_not_silent_but_a_gap_accept_still_is(eng):
+    """CE-284: an accept `--covered-by` an owner record needs no silent line and is not in the `accepted:` receipt; `--gap` does."""
+    key = started(eng)
+    owner = _owner(eng, key).id
+    a, b = _call(eng, key, "Covered"), _call(eng, key, "Gap")
+    _accept(eng, key, [a], covered_by=owner)
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["nothing silent"], receipts=receipts())
+    assert eng.read_ledger().get(key).receipt("accepted") is None
+    key2 = started(eng)
+    _accept(eng, key2, [b])  # gap
+    with pytest.raises(Refusal, match="does not count the 1 agent call accepted silently"):
+        eng.session_close(key2, actor=ACTOR, rows="x", summary=["nothing silent"], receipts=receipts())
+
+
 def test_the_close_needs_no_count_when_every_accept_is_flagged_or_there_is_none(eng):
     key = started(eng)
     a = _call(eng, key, "A")
