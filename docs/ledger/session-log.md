@@ -7,12 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-10a · kind: open
+## 2026-12-10a · kind: close
 
-- **opened:** 2026-12-10T07:46:24+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-09b
+- **rows:** CE-252 (to NOW); CE-216 (to NEXT); CE-182, CE-224, CE-227, CE-288, CE-289, CE-292 (to
+  SOMEDAY); CE-235 (to HOLD); ASK-67..70 (new)
+- **receipts:**
+  - guards: lint: clean; gate not run: records-only session, no code changed
+  - read: charter, task list, task show of 78 open items, coverage (via ranker)
+  - asked: ASK-67 ASK-68 ASK-69 ASK-70
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner-asked full rerank: opus ranker, independent opus verifier PASS-with-changes (applied;
+    CE-204 kept at LATER)
+  - NOW CE-252; NEXT CE-300, CE-260, CE-301, CE-216; 9 moves, each with a rerank: comment
+  - Records only: lint clean, no code gate needed
+- **Still owed:**
+  - owner: answer ASK-67 (0.7 bump epic), ASK-68 (retire CE-182), ASK-69 (close CE-224), ASK-70 (EC2
+    met)
+  - owner: review DEC-422, DEC-423; ASK-113 audio-workspace, ASK-49 adhoc
+  - owner: push of the unpushed commits needs gate run --push and your OK
 - **start head:** 2fb3694303e59a3f1b6397db00d03ecef0c68cca
-- **asked:** ASK-67, ASK-68, ASK-69, ASK-70
 
 ---
 
