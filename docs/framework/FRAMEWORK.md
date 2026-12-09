@@ -1610,7 +1610,9 @@ applies the born-ACCEPTED rule to those recorded before, in one line, and lists,
 PROVISIONAL, those whose amendments hold hand-written text, to be accepted by id once read.
 
 **Reviewing an agent's calls.** The arbiter (§6.6) reviews most agent calls, and the owner is asked
-only when it is unsure or context is missing. At each task's close (§6.3 item 4a), the task's calls still
+only when it is unsure or context is missing. A call reaches the arbiter by the escalation ladder
+(§6.6, *When in doubt, escalate*): the maker's doubt goes up one tier at a time, and the owner is the
+last step, never the first. At each task's close (§6.3 item 4a), the task's calls still
 PROVISIONAL go to the arbiter as one batch, in one call, never fanned out (§6.6); it gets each decision's text,
 the records it cites and the task's diff. It sorts each call by this list. Conditions read record fields and diff
 paths; an *owner record* is a live story, a charter goal, or an owner's decision that stands. First match from the
@@ -1814,6 +1816,38 @@ Above the floor, every task runs the build ladder:
    round to a fixer on the builder's tier, and the fix after the second FAIL, and every one
    after it, runs on the most tier. That move to the most tier is logged once, as a comment on
    its task that starts `escalated:` and names the FAIL's class.
+
+**When in doubt, escalate.** An agent that is unsure does not guess and does not ask the owner
+first: it hands the question to the next tier up, and the owner is the arbiter of last resort. The
+ladder is `sonnet -> opus -> fable -> owner`: the reading tier's doubt goes to the most tier, the
+most tier's to the arbiter on `fable`, and the arbiter's to the owner as a question (§5.3). Any agent
+may file a question; it goes up the ladder, or to the arbiter under §6.5's list, before it reaches
+the owner.
+- *In doubt* means one of three things: a close call (two options that each cost something, with no
+  rule in the records that picks one); an underspecified requirement (the task, story or decision
+  does not say what is wanted, and a wrong guess is more than cheap to undo, P8); a verifier split
+  (two verifiers, or a verifier and the maker, still differ after one round-trip). Being slow, or
+  not having read the code yet, is not doubt: read first.
+- Each step is one agent on the next tier, never a fan-out, and is logged once as a comment on its
+  task that starts `escalated: <from>-><to>`, for example `escalated: sonnet->opus` or
+  `escalated: opus->fable`, with the question in a few words. A step is skipped only where the
+  tier above already ruled on this question; a question the arbiter could not settle is not logged
+  as an escalation but filed as a question to the owner.
+- The `fable` step keeps the model rule above: one capped reader, the narrowest prompt, never a
+  fan-out, and only the call in doubt; the owner asked for the ladder (it does not waive the rule
+  that fable is not used elsewhere). Its doubt goes to the owner as a question, not a second reader.
+- The escalated reader gets a brief, not the session: the question, the evidence, and nothing else.
+  Template:
+  ```
+  You are the <opus|fable> reader for one call in doubt. Answer only this question.
+  Question: <one sentence>
+  Why it is in doubt: <close call | underspecified requirement | verifier split>
+  Options and what each costs: <each option, one line>
+  Evidence: <the records, paths and file::symbol it rests on; the diff if any>
+  Return, in at most <N> lines: your ruling (one option); the reason, citing the evidence;
+  and, if you cannot rule, what is missing and who could supply it. Do not widen the scope.
+  ```
+  Its ruling is recorded PROVISIONAL with `ruled_by` (P8); a call that is the owner's stays a question.
 
 **The roster:** every role the session delegates, one row each. *Model* is a tier of the Model
 choice rule (least, reading, most), and the repo's contract names each tier's model. Every role

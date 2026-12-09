@@ -79,6 +79,18 @@ pays for its whole context again.
   `CLAUDE.md` names it) and reads `CE_SESSION` and `CE_ACTOR` from the environment, never
   hard-coded: a copy kept elsewhere goes stale and runs old.
 
+## Escalating a doubt
+
+When an agent is in doubt (a close call, an underspecified requirement, or a verifier split that
+survives one round-trip), it escalates one tier at a time: `sonnet -> opus -> fable -> owner`
+(FRAMEWORK §6.6, *When in doubt, escalate*, which holds the prompt template). Read the code and
+records first: not having looked is not doubt.
+- One agent per step, never a fan-out; `fable` is one capped reader on the narrowest prompt, briefed
+  with the question and the evidence alone.
+- Log each step as a comment on the task that starts `escalated: <from>-><to>`.
+- Record its ruling PROVISIONAL with `ruled_by`. A doubt the last reader could not settle goes to
+  the owner as a question, with the options and the reader's recommendation.
+
 ## Build rounds
 
 The steps are FRAMEWORK §6.6's, in its order and with its numbers. Above its size floor, its build

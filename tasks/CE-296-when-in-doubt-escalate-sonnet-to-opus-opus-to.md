@@ -3,13 +3,13 @@ type: Task
 id: CE-296
 title: 'When in doubt, escalate: sonnet to opus, opus to fable, fable to the owner (DEC-411)'
 brief: Fable stays one capped reader, never a fan-out (DEC-18)
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-7]
 source: session 2026-12-06k
 created: 2026-12-06
-moved: 2026-12-06k
+moved: 2026-12-09b
 updated: 2026-12-09b
 ---
 
