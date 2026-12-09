@@ -1939,3 +1939,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the words are not on the op line yet
 - **control:** reduce: CE-304, and the close digest quotes each spoken entry
 - **from:** CE-278, session 2026-12-09b
+
+## INV-276: a hand-forged op line, or edited words of an entry that has a real op line, pass lint; adopter repos with pre-flag import lines still back one typed heading note per decision
+
+- **affects:** owners relying on accept --owners
+- **why not eliminated:** ops.jsonl append-only rests on git, words are not on the op line yet
+- **control:** reduce: CE-304 (words bound to op line), the close digest quotes owner-spoken entries
+- **from:** CE-286, session 2026-12-09b
