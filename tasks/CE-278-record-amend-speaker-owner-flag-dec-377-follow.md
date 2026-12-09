@@ -3,13 +3,13 @@ type: Task
 id: CE-278
 title: record amend --speaker owner flag (DEC-377 follow-up)
 brief: owner-spoken amendments covered by acceptance; DEC-377 follow-up to CE-251
-pri: LATER
+pri: NOW
 state: open
-deps: [CE-251]
+deps: []
 goals: [G-7]
 source: session 2026-12-05c
 created: 2026-12-05
-moved: 2026-12-05c
+moved: 2026-12-09b
 updated: 2026-12-09b
 ---
 
@@ -27,3 +27,4 @@ DEC-377 (CE-251) says this flag is "filed as a follow-up"; this is that task. Un
 ## Log
 
 - 2026-12-09b (claude-code/claude-opus-5-5): escalated: planner->fable (DEC-419 batch): rulings in .scratch/ce-237-related/fable-rulings.md; plan .scratch/ce-237-related/plan.md
+- 2026-12-09b (claude-code/claude-opus-5-5): agent call (cheap to undo): dep on CE-251 removed; CE-278 needs only CE-251's shipped code (f8106d8), and CE-251's remainder is filing repair questions in adhoc/audio-workspace (DEC-421). Entry shape: DEC-420 (ASK-65 option 1).

@@ -4,13 +4,15 @@ id: CE-251
 title: decision accept --owners accepts agent calls in an owner decision's amendments
 brief: 'Code in f8106d8. Left: owner answers ASK-47 (repair owner acceptances), then do it and close.'
 pri: NEXT
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-11-19b
 created: 2026-11-19
-moved: 2026-11-19b
+moved: 2026-12-09b
 updated: 2026-12-09b
+status: deprecated
+closed: 2026-12-09b
 ---
 
 `decision accept --owners` accepts agent calls held in an owner decision's amendments
@@ -31,3 +33,5 @@ Decide: should `--owners` skip (or list) records whose amendments carry a non-ow
 - 2026-12-05c (claude-code/claude-sonnet-5-5): code done in f8106d8 (--owners holds back owner decisions with hand amendments); left: owner call ASK-47 (repair audio-workspace 14 / adhoc 4 acceptances), then close
 - 2026-12-09b (claude-code/claude-opus-5-5): escalated: planner->fable (DEC-419 batch): rulings in .scratch/ce-237-related/fable-rulings.md; plan .scratch/ce-237-related/plan.md
 - 2026-12-09b (claude-code/claude-opus-5-5): DEC-421: file the --owners repair question wherever needed. Census .scratch/ce-237-related/lane-a2.md: needed in adhoc-microphone-array (DEC-69/74/76/80) and audio-workspace (14: D-312..426); not needed in zanzibar, intervals, python-peass. Both skipped 2026-12-09b: uncommitted engine writes from another session (adhoc 2026-12-06a, audio-workspace 2026-12-09c). Re-run when each tree is clean; then close CE-251 (unblocks CE-278's dep).
+- 2026-12-09b (claude-code/claude-opus-5-5): closed: code shipped f8106d8; DEC-383/DEC-421 repair questions filed: audio-workspace ASK-113 (14 decisions, 864c8119), adhoc ASK-49 (4 decisions, 4eacffe, 05111fd); zanzibar, intervals, python-peass need none
+  residual risk: none
