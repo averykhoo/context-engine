@@ -7,12 +7,35 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-09b · kind: open
+## 2026-12-09b · kind: close
 
-- **opened:** 2026-12-09T15:32:02+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-09a
+- **rows:** CE-251, CE-278, CE-282, CE-284, CE-286 (closed); CE-296 (docs done, open for the
+  contract bump); CE-303, CE-304 (new, LATER); ASK-65 -> DEC-420, ASK-66 -> DEC-421 (closed);
+  DEC-419 (owner); DEC-422, DEC-423 (PROVISIONAL)
+- **receipts:**
+  - guards: 2606 passed, 1 failed (test_this_repos_records_pass_lint: G-W5 only, NOW empty)
+  - read: orient, plan.md and fable-rulings.md (.scratch/ce-237-related), lane reports and verifier
+    files
+  - asked: ASK-65, ASK-66
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner's DEC-419 batch: CE-284, CE-282, CE-278, CE-286 built, verified and closed; CE-296 docs
+    part done; CE-302 and CE-296's contract line wait for the next contract bump
+  - CE-251 closed: --owners repair questions filed in audio-workspace (ASK-113) and adhoc (ASK-49);
+    zanzibar, intervals, python-peass need none
+  - CE-286 took 4 verifier rounds (fix on opus after 2 FAILs); residuals INV-275, INV-276; follow-up
+    CE-304 (bind owner words, not only the lead)
+  - 0 silent accepts; flagged for owner review: DEC-422 (builder calls) and DEC-423 (fable's
+    rulings), both touch FRAMEWORK 6.2/6.5 and G-D10
+  - Gate: 2606 passed, 1 failed (G-W5: NOW empty, owner's pick from CE-252, CE-260, CE-300, CE-301)
+- **Still owed:**
+  - owner: pick the NOW item (CE-252, CE-260, CE-300, CE-301)
+  - owner: review DEC-422, DEC-423
+  - owner: answer ASK-113 in audio-workspace and ASK-49 in adhoc
+  - owner: push of the unpushed commits needs gate run --push and your OK
 - **start head:** 90038713a59b93dc4e24f42963432ee4ea33a332
-- **asked:** ASK-65, ASK-66
 
 ---
 
