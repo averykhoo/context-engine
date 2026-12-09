@@ -3,14 +3,16 @@ type: Task
 id: CE-237
 title: Fable reviews provisional decisions under DEC-342's list, with a NEEDS CONTEXT outcome
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-7, G-3]
 source: session 2026-11-13d
 created: 2026-11-13
-moved: 2026-12-06b
-updated: 2026-12-06b
+moved: 2026-12-09a
+updated: 2026-12-09a
 brief: 'Asks answered (DEC-384, 388-391): build a guarded BUILT path recording the reviewer, reword P8/README, then step 3'
+status: deprecated
+closed: 2026-12-09a
 ---
 
 Build DEC-342: fable reviews and accepts agents' provisional decisions under the three-tier list, with a fourth outcome, NEEDS CONTEXT
@@ -52,3 +54,6 @@ Each one goes to the owner as an ASK whose part one is the dilemma, the options 
 - 2026-12-06b (claude-code/claude-opus-5-5): escalated: planner->fable, 7 calls (O1-O6 ruled PROVISIONAL ruled_by fable, O7 split: one owner question on principles-why P8 and ask decide text); .scratch/ce-237-r2/fable-rulings.md
 - 2026-12-06b (claude-code/claude-opus-5-5): d401ff1 pushed (082812e, CI green): built the guarded --built path, the silent-accept count and the P8/README reword. DEC-394: kit contract wording changes at the next version bump, and step 3 (the fable pass) runs now. Still owed: the kit README 'Steps by pin' line and a RELEASE-NOTES entry naming d401ff1
 - 2026-12-06b (claude-code/claude-opus-5-5): escalated: fable (backlog pass, one capped reader), 198 PROVISIONAL decisions sorted under DEC-342; verifier PASS-WITH-REMOVALS (19 stacked refinements + DEC-178, DEC-110 held back); 83 accepted silently by the reviewer (73 BUILT, 10 ACCEPTED, accepted_by claude-code/claude-opus-5-5 on fable's sort, never the owner); asks ASK-56..59 filed; .scratch/ce-237-step3/
+- 2026-12-09a (claude-code/claude-opus-5-5): close census (.scratch/ce-237-close/census.md): owner answers ASK-56..59 carried out (DEC-395/396/397/402/407); spot-check done as DEC-395 reshaped it; README and RELEASE-NOTES owed lines present; DEC-394's deferred wording filed as CE-302. Still PROVISIONAL from the pass, tracked elsewhere: DEC-258/259/260/262/263 (CE-280), DEC-306 (CE-281), DEC-322/323 (CE-291)
+- 2026-12-09a (claude-code/claude-opus-5-5): closed: steps 1-3 built and pushed; the owner's answers to ASK-56..59 carried out; the deferred contract wording is CE-302
+  residual risk: none
