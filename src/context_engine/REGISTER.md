@@ -1932,3 +1932,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** low-value tests, the refusals are exercised by the other cases
 - **control:** reduce: the refusal test covers owner/BUILT/clean PROVISIONAL
 - **from:** CE-282, session 2026-12-09b
+
+## INV-275: lint binds the lead but not the words after it, and a hand entry with header actor owner needs no op line
+
+- **affects:** owners relying on accept --owners
+- **why not eliminated:** the words are not on the op line yet
+- **control:** reduce: CE-304, and the close digest quotes each spoken entry
+- **from:** CE-278, session 2026-12-09b
