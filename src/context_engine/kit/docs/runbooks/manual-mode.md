@@ -108,7 +108,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
-| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`) |
+| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
@@ -2172,6 +2172,26 @@ one were indistinguishable from an agent's call and held back the owner's accept
 backed by an op line, tells them apart without rewriting who recorded it, and the digest shows the
 owner every claim made in their name.
 
+**With `--see <id>` and no text:** an agent's call is never an amendment to an owner's own decision (a
+decision whose `actor` is `owner` or `human:<id>` and that names no `ruled_by`). Refuse an amendment
+there unless your actor is the owner's, or `--speaker` is given. The call is its own decision, with
+`refs` naming the owner's. Then the pointer: refuse unless the named decision exists and its `refs`
+include this record, refuse any text or `--speaker` with it, and write only the line
+`- **<key> (<your actor>):** see <id> (a call recorded as its own decision)`. Add `"see": "<id>"` to the
+`amend` op line (after `mechanical`). `decision accept --owners` skips the entry as op-owned, and lint (G-D10)
+fails an entry of that shape with no `amend` op line of the same id, session, actor and `see`, or with any
+indented line under it (a pointer carries no text). Lint also fails any other amendment on an owner's own
+decision that has no `amend` op line of the same id, session and actor (each op line backs one entry), whatever
+its header says; a `corrected:` or `imported heading note:` lead counts as the op's only with its `correct` or
+`import` op line of the same id, session and actor, one per entry (an `import` line only where it says
+`"note": true`; one with no `note` key, written before the engine wrote it, still counts, so an older import does
+not go red at an upgrade), and the `--owners` hold-back and `decision show` count one without as hand-written. It also fails any agent one whose op line is dated on or
+after the engine's cutoff (`decisions.AGENT_AMEND_REFUSED_FROM`; the date is the op line's, never the header's);
+entries logged before it stay as they are.
+
+**Why:** the owner's decision stays the owner's words alone, an agent's call is reviewed as the decision it
+is, and the pointer lets a reader of the owner's decision find it without any agent text in it.
+
 ### context-engine record correct
 
 A bracketed insertion into a stamped decision or story (any append-only record): a typo, a
@@ -2419,7 +2439,8 @@ comma- or space-separated, in any number. `--owners` adds every decision still P
 the owner's own (`actor` is `owner` or `human:<id>`, in any case, and no `ruled_by`): the born-ACCEPTED
 rule of § context-engine record new applied to decisions recorded before it, once, after the
 upgrade that added `ACCEPTED`, except one whose `## Amendments` hold hand-written text (an entry
-other than `corrected:`, `waived:` or `imported heading note:`, or text not in entry form): an
+other than `corrected:`, `waived:` or `imported heading note:` each backed by its op line of the same
+id, session and actor, an `owner's words (by owner):` entry or a pointer with no text under it, or text not in entry form): an
 amendment's actor is whoever recorded it, so the engine cannot tell an agent's call from owner words
 there. Such a decision stays PROVISIONAL and the reply lists it (id, how many amendments, by whom);
 read its amendments (`decision show <id> --section Amendments`) and accept it by id. `--covered-by <id>` names the owner record the acceptance rests on: a
@@ -2664,7 +2685,9 @@ on a branch; nothing is written if any check fails.
    `actor: agent`; `decided`: the last date in the row's middle cells, else the date of the
    first entry its last cell names; `refs`: the new ids of the entries its last cell names;
    `attribution`: which table, and where the reasoning is.
-6. Stamp every record and log one `import` line each.
+6. Stamp every record and log one `import` line each, with `"note": true` (after `mechanical`) on the line of a
+   record given a heading note (step 4) and `"note": false` on every other: only a `true` line backs an
+   `imported heading note:` entry (§ context-engine record amend).
 7. The id map, one table row per record (`| id in the log | record | status | title |`, a
    rejected row's first cell `(rejected table row <n>)`), under a title and a FROZEN line, saved
    as an evidence doc, with a `## Not imported`, a `## Headings kept inside entries` and a

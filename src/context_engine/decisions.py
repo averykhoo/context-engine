@@ -37,6 +37,7 @@ reading a log in place without importing it (the §11.4 read adapter).
 
 from __future__ import annotations
 
+import collections
 import datetime as dt
 import re
 from dataclasses import dataclass, field
@@ -55,6 +56,7 @@ STATUS_KEY = "decision_status"
 # agent's call, its own actor or a ruling on the owner's delegation (`ruled_by`), is born
 # PROVISIONAL and stays so until `decision accept` marks it reviewed. BUILT: a task carried it out.
 ACCEPTED, PROVISIONAL, BUILT = "ACCEPTED", "PROVISIONAL", "BUILT"
+AGENT_AMEND_REFUSED_FROM = "2026-12-09"  # CE-286 (DEC-377, DEC-403): an agent's amendment on an owner's decision whose `amend` op line is dated on or after this, or that has no op line, is red (guards.py::agent_amendments); older logged ones predate the rule and stay visible (`decision show`, `decision accept --owners` hold-back)
 BUILT_REVIEW_FROM = "2026-12-06"  # CE-237 (DEC-388): an agent's call decided on or after this date is BUILT only with `accepted_by` (G-W4); earlier ones predate the rule
 ACCEPT_OP = "accept"  # the op log line `decision accept` writes, one for every decision it accepts
 UNACCEPT_OP = "unaccept"  # the op log line `decision unaccept` writes (CE-282): it takes an acceptance back, and the latest of `accept`/`unaccept` naming a decision is what stands
@@ -98,35 +100,80 @@ OP_OWNED_LEADS = ("corrected:", "waived:", "imported heading note:")  # entries 
 # `record amend --speaker owner` writes `owner's words (by owner): ` (okf.py::SPOKEN_LEAD_RE, CE-278, DEC-420); lint (guards.py::spoken_entries) matches each to its op line
 
 
-def hand_amendments(body: str) -> list[str]:
+def hand_amendments(body: str, backing: "collections.Counter | None" = None) -> list[str]:
     """The hand-written amendments in a decision body (CE-251), oldest first, one label each:
     `<session> (<actor>)`, or `unattributed text` for text under `## Amendments` that is not in
     the engine's entry form (one label for each run of such lines). Not counted: an entry an op
     writes (`corrected:`, `waived:`, `imported heading note:`) and an entry whose header actor is
     the owner's own (``OWNERS_OWN_RE``, a full match), and an owner-spoken one (`owner's words (by
     owner): `, ``okf.SPOKEN_LEAD_RE``: `record amend --speaker`, CE-278; lint checks each has its op
-    line). An entry's actor is whoever recorded it, not whoever spoke, so without that lead the engine
-    cannot tell an agent's call from owner words recorded there."""
+    line), and a pointer (`see DEC-m (a call recorded as its own decision)`, ``okf.SEE_LEAD_RE``: `record amend --see`, CE-286;
+    lint checks each has its op line) with no text under it. An entry's actor is whoever recorded it, not whoever spoke, so without that lead the engine
+    cannot tell an agent's call from owner words recorded there. ``backing`` (``guards.py::amendment_backing``, CE-286): the
+    record's op lines that write op-owned entries; given, an op-owned lead is trusted only where an op line backs it (a
+    `corrected:` in ``okf.CORRECTED_RE``'s shape), and one with none is counted as hand-written."""
+    return [f"{k} ({a})" if k else a for k, a in hand_amendment_entries(body, backing=backing)]
+
+
+OP_LEAD_OPS = {"corrected:": "correct", "waived:": "waive", "imported heading note:": "import"}  # each op-owned lead and the op whose line writes it (CE-286)
+
+
+def amendment_entries(body: str) -> list[tuple[str, str, str, bool]]:
+    """Every amendment of a decision body, oldest first, as (session key, header actor, what, continued). ``what``: the op
+    that writes the entry's lead (``OP_LEAD_OPS``: `correct` only for a line in ``okf.CORRECTED_RE``'s shape), `spoken`
+    (``okf.SPOKEN_LEAD_RE``), `see` (``okf.SEE_LEAD_RE``), `` for a plain entry, or `free` for a run of text not in entry
+    form (key "", actor `unattributed text`). ``continued``: the entry has continuation lines (indented, below its lead)."""
     norm = body.replace("\r\n", "\n")
     m = AMENDMENTS_HEADING.search(norm)
     if not m:
         return []
-    out: list[str] = []
+    out: list[list] = []
     in_entry = in_free = False
     for line in norm[m.end() :].split("\n"):
         lead = ENTRY_LEAD_RE.match(line)
         if lead:
             in_entry, in_free = True, False
             rest = line[lead.end() :]
-            if not rest.startswith(OP_OWNED_LEADS) and not okf.SPOKEN_LEAD_RE.match(rest) and not OWNERS_OWN_RE.fullmatch(lead.group(2).strip()):
-                out.append(f"{lead.group(1)} ({lead.group(2)})")
+            what = next((op for p, op in OP_LEAD_OPS.items() if rest.startswith(p)), "")
+            if what == "correct" and not okf.CORRECTED_RE.match(line):
+                what = ""  # not the op's shape: a hand-typed lead
+            if not what:
+                what = "spoken" if okf.SPOKEN_LEAD_RE.match(rest) else "see" if okf.SEE_LEAD_RE.match(rest) else ""
+            out.append([lead.group(1), lead.group(2), what, False])
         elif not line.strip():
             in_free = False
         elif line[0] in " \t" and in_entry:
-            continue  # a continuation line of the entry above
+            out[-1][3] = True  # a continuation line of the entry above
         elif not in_free:
             in_entry, in_free = False, True
-            out.append("unattributed text")
+            out.append(["", "unattributed text", "free", False])
+    return [tuple(x) for x in out]
+
+
+def hand_amendment_entries(body: str, include_owner: bool = False, backing: "collections.Counter | None" = None,
+                           checked: tuple[str, ...] = tuple(OP_LEAD_OPS.values())) -> list[tuple[str, str]]:
+    """``hand_amendments`` as (session key, header actor) pairs; an `unattributed text` run is ("", "unattributed text").
+    With ``include_owner`` an entry whose header actor is the owner's own is listed too (guards.py::agent_amendments
+    wants every entry that is not an op's, to match each to its op line, CE-286). ``backing``: (op, key, actor) counts of
+    this record's op lines; given, an entry whose op-owned lead's op is in ``checked`` needs one of them (each backs one
+    entry), and is listed like a plain entry when none is left: the lead is the hand-writer's to type, the op line is not."""
+    out: list[tuple[str, str]] = []
+    used: dict[tuple[str, str, str], int] = {}
+    for key, actor, what, continued in amendment_entries(body):
+        if what == "free":
+            out.append(("", "unattributed text"))
+            continue
+        if what == "spoken" or (what == "see" and not continued):
+            continue  # lint matches each to its op line (guards.py::spoken_entries, see_entries)
+        if what in OP_LEAD_OPS.values():
+            if backing is None or what not in checked:
+                continue
+            k = (what, key, actor)
+            if backing.get(k, 0) > used.get(k, 0):
+                used[k] = used.get(k, 0) + 1
+                continue
+        if include_owner or not OWNERS_OWN_RE.fullmatch(actor.strip()):
+            out.append((key, actor))
     return out
 
 

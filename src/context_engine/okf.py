@@ -392,6 +392,42 @@ def spoken_entries(text: str) -> list[tuple[int, str, str, str]]:
     return out
 
 
+# -- pointer amendments (DEC-377 (ii), DEC-403, CE-286) ----------------------------------------
+
+# `record amend DEC-n --see DEC-m` writes this whole entry line and nothing else: an agent's call on an owner's decision
+# is its own decision (refs DEC-n); the amendment only points to it. No free text. Its `amend` op line carries `see`,
+# which lint (guards.py::see_entries) matches to each such entry.
+SEE_RE = re.compile(r"^- \*\*(?P<key>\S+) \((?P<actor>[^\n]*?)\):\*\* see (?P<see>[A-Za-z]+-\d+) \(a call recorded as its own decision\)\s*$")
+SEE_LEAD_RE = re.compile(r"see [A-Za-z]+-\d+ \(a call recorded as its own decision\)\s*$")  # an entry's text after its header
+
+
+def see_text(see: str) -> str:
+    """The whole text ``store.py::amended`` writes for a pointer to the decision ``see``."""
+    return f"see {see} (a call recorded as its own decision)"
+
+
+def see_entries(text: str) -> list[tuple[int, str, str, str, bool]]:
+    """(line, key, actor, see, continued) of every pointer entry (``SEE_RE``) under ``## Amendments`` of ``text``, a whole
+    record file (LF or CRLF), oldest first. ``continued``: an indented line sits under it before the next entry or
+    unindented text (blank lines between), which ``decisions.py::amendment_entries`` reads as the entry's own text."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    first = _body_first_line(lines)
+    head = next((i for i in range(first, len(lines)) if AMENDMENTS_HEADING.match(lines[i])), None)
+    if head is None:
+        return []
+    out = []
+    for i in range(head + 1, len(lines)):
+        if m := SEE_RE.match(lines[i]):
+            continued = False
+            for nxt in lines[i + 1 :]:
+                if not nxt.strip():
+                    continue
+                continued = nxt[0] in " \t"
+                break
+            out.append((i + 1, m["key"], m["actor"], m["see"], continued))
+    return out
+
+
 def _body_first_line(lines: list[str]) -> int:
     """The 0-based index of the first body line of a record file: below the frontmatter (a `---` first line,
     closed by the next `---`), the same rule as guards.py::frontmatter_end for a stored record."""

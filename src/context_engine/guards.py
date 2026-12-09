@@ -110,7 +110,7 @@ def tests_in_scope(e: Engine) -> list[Failure]:
 
 
 def lint(e: Engine) -> list[Failure]:
-    return tests_in_scope(e) + caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return tests_in_scope(e) + caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------
@@ -1263,6 +1263,119 @@ def spoken_entries(e: Engine) -> list[Failure]:
                     out.append(Failure("G-D10", st._rel(path), f"line {line}: no `amend` op line of session {key} by {actor} logs this owner's-words entry by {who} (written or edited by hand)", SPOKEN_REMEDY))
                 else:
                     used[k] += 1
+    return out
+
+
+def see_ops(e: Engine) -> collections.Counter:
+    """(id, session, actor, see) of every `amend` op line that carries `see` (``_ops``), counted."""
+    out: collections.Counter = collections.Counter()
+    for _, o in _ops(e):
+        if isinstance(o, dict) and o.get("op") == "amend" and o.get("see"):
+            out[(str(o.get("id")), str(o.get("session")), str(o.get("actor")), str(o.get("see")))] += 1
+    return out
+
+
+SEE_REMEDY = ("restore the file from git (`git log -p` on it); a `see <id> (a call recorded as its own decision)` entry is written only by `context-engine record amend <id> --see <id>`, "
+              "whose op line logs the pointer (manual-mode.md § context-engine record amend)")
+
+
+def see_entries(e: Engine) -> list[Failure]:
+    """G-D10: each pointer entry (`see DEC-m (a call recorded as its own decision)`, ``okf.SEE_RE``) under `## Amendments`
+    of an append-only record (CE-286, DEC-377 (ii)) has its `amend` op line carrying the same id, session key, actor and
+    `see`, each op line backing one entry: the same pattern as ``spoken_entries``; and has no continuation line under
+    it (the pointer carries no text, so text under it is hand-written). The pointer exempts an amendment from
+    `decision accept --owners`'s hold-back (``decisions.hand_amendments``), which is why a hand-written one must fail."""
+    st = e.store
+    ops = see_ops(e)
+    used: collections.Counter = collections.Counter()
+    out: list[Failure] = []
+    for kind in st.config.kinds.values():
+        if kind.mode != "append-only":
+            continue
+        for path in st._files(kind):
+            rid = st._id_of(kind, path)
+            if not rid:
+                continue
+            for line, key, actor, see, continued in okf.see_entries(_text(path)):
+                k = (rid, key, actor, see)
+                if continued:
+                    out.append(Failure("G-D10", st._rel(path), f"line {line}: the pointer to {see} has text under it; a pointer entry is the engine's one line, with no text of its own (written or edited by hand)", SEE_REMEDY))
+                if ops[k] <= used[k]:
+                    out.append(Failure("G-D10", st._rel(path), f"line {line}: no `amend` op line of session {key} by {actor} logs this pointer to {see} (written or edited by hand)", SEE_REMEDY))
+                else:
+                    used[k] += 1
+    return out
+
+
+AGENT_AMEND_REMEDY = ("an agent's call is its own decision, never an amendment to the owner's (DEC-377): record it as a new decision with `refs` naming this one and "
+                      "point to it with `context-engine record amend <id> --see <new id>`; owner words are `record amend --speaker owner`. An amendment is written only by "
+                      "`record amend`, whose op line dates it; one logged before `decisions.AGENT_AMEND_REFUSED_FROM` is not failed")
+
+
+def amendment_backing(e: Engine) -> dict[str, collections.Counter]:
+    """For each record id, the (op, session, actor) counts of its op lines that write an op-owned amendment lead
+    (``decisions.OP_LEAD_OPS``: `correct`, `waive`, `import`), which ``decisions.hand_amendment_entries`` matches
+    each such lead to (CE-286): a lead is text anyone can type, its op line is the op's. An `import` line backs a heading
+    note only where it says it wrote one: `decision import` writes `note: true` or `note: false` on every line, and one with
+    `note: false` backs nothing. An `import` line with no `note` key (written before the engine wrote the flag, as an
+    adopter's older import may be; a `task import` line too, which names no decision) still backs one, so a repo that
+    imported its log before the flag does not go red at the upgrade; such a line cannot tell a note it wrote from one typed
+    later, so that repo's census of its imported owner's decisions is the check there."""
+    ops = set(D.OP_LEAD_OPS.values())
+    out: dict[str, collections.Counter] = {}
+    for _, o in _ops(e):
+        if isinstance(o, dict) and o.get("op") in ops:
+            if o.get("op") == "import" and "note" in o and o.get("note") is not True:
+                continue  # this import wrote no heading note: its line backs none
+            for rid in (o.get("ids") if isinstance(o.get("ids"), list) else None) or [o.get("id")]:
+                out.setdefault(str(rid), collections.Counter())[(str(o.get("op")), str(o.get("session")), str(o.get("actor")))] += 1
+    return out
+
+
+def agent_amendments(e: Engine) -> list[Failure]:
+    """G-D10: an owner's own decision (``decisions.owners_own``) carries no amendment that is hand-written, nor one by an agent
+    logged on or after ``decisions.AGENT_AMEND_REFUSED_FROM`` (CE-286, DEC-377 (ii), DEC-403). ``decisions.hand_amendment_entries``
+    (owner-shaped headers included) lists the entries that are not an op's own; a `corrected:` (in ``okf.CORRECTED_RE``'s
+    shape) or `imported heading note:` lead counts as the op's only where its `correct` or `import` op line (same id,
+    session key, actor; one per entry, ``amendment_backing``) backs it, else it is listed like any entry (a `waived:` one
+    is ``waiver_entries``' to check), and so is a pointer with text under it; each listed entry must
+    have a plain `amend` op line (same id, session key, actor; each op line backs one entry, as ``spoken_entries`` does) and
+    is dated by that op line's `at`, never by its own header, which a hand-writer controls: an entry with no op line is red
+    whatever its header says (back-dated key, no date, owner-shaped actor), and an agent's one whose op line is on or after
+    the cutoff is red. Entries logged before the cutoff stay visible under `decision show` and the `--owners` hold-back."""
+    st = e.store
+    out: list[Failure] = []
+    try:
+        kind = st.config.kinds.get(e._role("decision"))
+    except Refusal:
+        return out  # a repo with no decision kind has no owner's decision to guard
+    if kind is None:
+        return out
+    plain: dict[tuple[str, str, str], list[str]] = {}
+    for _, o in _ops(e):
+        if isinstance(o, dict) and o.get("op") == "amend" and not o.get("speaker") and not o.get("see"):
+            plain.setdefault((str(o.get("id")), str(o.get("session")), str(o.get("actor"))), []).append(str(o.get("at") or ""))
+    used: collections.Counter = collections.Counter()
+    backing = amendment_backing(e)
+    for path in st._files(kind):
+        try:
+            doc = st.read(path)
+        except Refusal:
+            continue  # a broken record is the schema guards' to report
+        if not D.owners_own(doc):
+            continue
+        rid = st._id_of(kind, path)
+        for key, actor in D.hand_amendment_entries(doc.body, include_owner=True, backing=backing.get(rid, collections.Counter()), checked=("correct", "import")):
+            label = f"{key} ({actor})" if key else actor
+            k = (rid, key, actor)
+            ats = plain.get(k, [])
+            if not key or used[k] >= len(ats):
+                out.append(Failure("G-D10", st._rel(path), f"an amendment ({label}) on an owner's own decision has no `amend` op line (written or edited by hand)", AGENT_AMEND_REMEDY))
+                continue
+            at = ats[used[k]]
+            used[k] += 1
+            if not D.OWNERS_OWN_RE.fullmatch(actor.strip()) and at[:10] >= D.AGENT_AMEND_REFUSED_FROM:
+                out.append(Failure("G-D10", st._rel(path), f"an amendment by an agent ({label}) on an owner's own decision, logged {at[:10]} (on or after {D.AGENT_AMEND_REFUSED_FROM})", AGENT_AMEND_REMEDY))
     return out
 
 

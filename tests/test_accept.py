@@ -7,6 +7,7 @@ caller's actor and `covered_by` (an owner record, or `gap`); a caller that is no
 for an agent's call, and is refused while the call's refs name an open question; lint (G-W4) fails an agent's
 call ACCEPTED without `accepted_by` unless the accept line that named it predates the key."""
 
+import collections
 import datetime as dt
 import json
 import subprocess
@@ -408,6 +409,22 @@ def test_decision_set_refuses_accepted_by_and_covered_by(eng):
     assert eng.store.get(rid).doc.get("accepted_by") is None
 
 
+def agent_amend(e, rid, text, **kw):
+    """An agent's amendment on a decision as the store writes it, past `Engine.amend`'s refusal on an owner's own decision (CE-286): what an old record holds."""
+    e.store.amend(rid, text, session=kw["session"], actor=kw["actor"])
+    old_at(e)
+
+
+def old_at(e):
+    """Date the op log's last line before the cutoff: the amendment stands for one logged before `decisions.AGENT_AMEND_REFUSED_FROM`."""
+    path = e.root / e.store.config.oplog
+    rows = path.read_text(encoding="utf-8").splitlines()
+    last = json.loads(rows[-1])
+    last["at"] = "2026-11-07T10:00:00+08:00"
+    rows[-1] = json.dumps(last)
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
 # -- CE-251: --owners holds back an owner's decision whose amendments hold hand-written text ---------------
 
 
@@ -418,15 +435,15 @@ def _upgraded(tmp_path):
 def test_owners_holds_back_an_owners_decision_with_a_hand_amendment_and_lists_it(tmp_path):
     old = _upgraded(tmp_path)
     a, b, c, d = (new(old, status="PROVISIONAL", title=t) for t in "ABCD")
-    old.amend(b, "Agent decision: also do the other thing.", **W)
+    agent_amend(old, b, "Agent decision: also do the other thing.", **W)
     old.correct(c, "The owner said", "sic: the owner", **W)
-    old.amend(d, "imported heading note: SUPERSEDED by D-9", **W)
+    agent_amend(old, d, "imported heading note: SUPERSEDED by D-9", **W)  # an import's lead typed into a plain amendment: no `import` op line backs it (CE-286)
     e = engine(tmp_path)
     before = len(lines(e))
     said = e.decision_accept([], owners=True, **W)
-    assert said == f"accepted 3: {a}, {c}..{d[-1]} (one `accept` op line); held 1 with amendments to review: {b} (1 by {ACTOR}); accept each by id once read"
-    assert [status(e, i) for i in (a, b, c, d)] == ["ACCEPTED", "PROVISIONAL", "ACCEPTED", "ACCEPTED"]
-    assert len(lines(e)) == before + 1 and b not in lines(e)[-1]["ids"]
+    assert said == f"accepted 2: {a}, {c} (one `accept` op line); held 2 with amendments to review: {b} (1 by {ACTOR}), {d} (1 by {ACTOR}); accept each by id once read"
+    assert [status(e, i) for i in (a, b, c, d)] == ["ACCEPTED", "PROVISIONAL", "ACCEPTED", "PROVISIONAL"]  # the genuine `corrected:` is swept, the typed lead is not
+    assert len(lines(e)) == before + 1 and b not in lines(e)[-1]["ids"] and d not in lines(e)[-1]["ids"]
     assert e.decision_accept([b], **W) == f"accepted 1: {b} (one `accept` op line)"  # by id, the caller's word that it was read
     assert status(e, b) == "ACCEPTED"
 
@@ -434,9 +451,9 @@ def test_owners_holds_back_an_owners_decision_with_a_hand_amendment_and_lists_it
 def test_owners_refuses_when_every_candidate_is_held_naming_them(tmp_path):
     old = _upgraded(tmp_path)
     ids = [new(old, status="PROVISIONAL", title=t) for t in "AB"]
-    old.amend(ids[0], "one call", **W)
-    old.amend(ids[1], "another", **W)
-    old.amend(ids[1], "and a third", **W)
+    agent_amend(old, ids[0], "one call", **W)
+    agent_amend(old, ids[1], "another", **W)
+    agent_amend(old, ids[1], "and a third", **W)
     e = engine(tmp_path)
     keep = snapshot(e)
     with pytest.raises(Refusal) as r:
@@ -467,8 +484,8 @@ def test_hand_amendments_reads_entries_and_skips_op_owned_ones():
 
 def test_decision_show_marks_hand_amendments_on_an_owners_decision(eng):
     a, b, call = new(eng, title="A"), new(eng, title="B"), new(eng, actor=ACTOR, title="Call")
-    eng.amend(b, "an agent's note", **W)
-    eng.amend(call, "an agent's note", **W)
+    agent_amend(eng, b, "an agent's note", **W)
+    agent_amend(eng, call, "an agent's note", **W)
     assert "amendments:" not in eng.decision_show(a)
     assert f"amendments: 1 by {ACTOR} (not covered by an owner's acceptance)\n" in eng.decision_show(b)
     assert "amendments:" not in eng.decision_show(call)  # an agent's call is its own to review
@@ -479,7 +496,7 @@ def test_the_cli_and_the_tool_name_every_held_decision(tmp_path, capsys):
     clean = new(old, status="PROVISIONAL", title="Clean")
     ids = [new(old, status="PROVISIONAL", title=f"T{n}") for n in range(1, 9)]
     for i in ids:
-        old.amend(i, "a call", **W)
+        agent_amend(old, i, "a call", **W)
     e = engine(tmp_path)
     base = ["--root", str(e.root), "--session", S, "--actor", ACTOR]
     code, out = engine_ops.OPS["decision_accept"].call(Engine(e.root), engine_ops.Caller(S, ACTOR), owners=True)
@@ -764,7 +781,7 @@ def _spoken_held(tmp_path):
     old = _upgraded(tmp_path)
     a, b = (new(old, status="PROVISIONAL", title=t) for t in "AB")
     old.amend(a, OWNER_WORDS, speaker="owner", **W)
-    old.amend(b, "Agent decision: also do the other thing.", **W)
+    agent_amend(old, b, "Agent decision: also do the other thing.", **W)
     return engine(tmp_path), a, b
 
 
@@ -823,3 +840,231 @@ def test_lint_fails_an_owner_words_lead_with_no_op_line(tmp_path):
     assert len([f for f in e.lint() if f.guard == "G-D10"]) == 2
     copied.write_text(text.replace("(by owner)", "(by human:zed)"), encoding="utf-8")  # a different speaker than the op line
     assert len([f for f in e.lint() if f.guard == "G-D10"]) == 2
+
+
+# -- CE-286 (DEC-377 (ii), DEC-403): an agent's call is never written as an amendment to an owner's decision ------
+
+
+def _call_on(e, owned):
+    """An agent's call that refs the owner's decision ``owned``."""
+    return new(e, actor=ACTOR, title="The call", refs=f"[{owned}]")
+
+
+def test_an_agent_amendment_on_an_owners_decision_is_refused_writing_nothing(eng):
+    owned = new(eng)
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=r"is the owner's own decision: an agent's call is never written as an amendment to it") as r:
+        eng.amend(owned, "I think we should also do the other thing", **W)
+    assert f"new decision with refs=[{owned}]" in r.value.remedy and "--see" in r.value.remedy and "--speaker owner" in r.value.remedy
+    assert snapshot(eng) == keep
+    code, out = engine_ops.OPS["record_amend"].call(Engine(eng.root), engine_ops.Caller(S, OWNER), id=owned, text="the owner's own actor amends")  # (a) an owner actor
+    assert code == 0
+    eng.amend(owned, "owner words", speaker="owner", **W)  # (b) --speaker owner
+    call = _call_on(eng, owned)
+    eng.amend(call, "an agent amends its own call", **W)  # an agent's call is its own to amend
+    eng.amend(owned, None, see=call, **W)  # (c) --see
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+
+
+def test_see_writes_a_fixed_pointer_only_when_the_decision_refs_the_target(eng):
+    owned, other = new(eng), new(eng, title="Other")
+    call = _call_on(eng, owned)
+    keep = snapshot(eng)
+    with pytest.raises(Refusal, match=f"{call} does not ref {other}") as r:
+        eng.amend(other, None, see=call, **W)  # DEC-m refs DEC-n only for n = owned
+    assert f"refs=[{other}]" in r.value.remedy
+    with pytest.raises(Refusal):
+        eng.amend(owned, None, see="DEC-99", **W)  # no such decision
+    for kw in ({"text": "free text"}, {"speaker": "owner"}):
+        with pytest.raises(Refusal, match="takes no text and no --speaker"):
+            eng.amend(owned, **{"text": None, **kw}, see=call, **W)
+    with pytest.raises(Refusal, match="the engine's pointer entry"):
+        eng.amend(owned, f"see {call} (a call recorded as its own decision)", speaker="owner", **W)  # typed by hand
+    assert snapshot(eng) == keep
+    said = eng.amend(owned, None, see=call, **W)
+    assert said == f"{owned}: pointer to {call} added under ## Amendments"
+    body = eng.store.get(owned).doc.body
+    assert f"- **{S} ({ACTOR}):** see {call} (a call recorded as its own decision)\n" in body
+    assert [ln for ln in lines(eng) if ln["op"] == "amend" and ln["id"] == owned][-1]["see"] == call
+    assert D.hand_amendments(body) == []  # the pointer is the engine's, not a hand amendment
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+
+
+def test_the_cli_takes_see_with_no_text(eng, capsys):
+    owned = new(eng)
+    call = _call_on(eng, owned)
+    base = ["--root", str(eng.root), "--session", S, "--actor", ACTOR]
+    assert main([*base, "record", "amend", owned]) == 2  # neither the words nor --see
+    assert main([*base, "record", "amend", owned, "free", "--see", call]) == 2
+    assert main([*base, "record", "amend", owned, "--see", call]) == 0
+    assert f"see {call} (a call recorded as its own decision)" in eng.store.get(owned).doc.body
+
+
+def test_lint_fails_a_hand_forged_pointer_lead(eng):
+    owned = new(eng)
+    call = _call_on(eng, owned)
+    path = eng.store.get(owned).path
+    text = path.read_text(encoding="utf-8")
+    entry = f"- **{S} ({ACTOR}):** see {call} (a call recorded as its own decision)\n"
+    path.write_text(text.rstrip("\n") + "\n\n## Amendments\n\n" + entry, encoding="utf-8")  # by hand: no op line
+    bad = [f for f in eng.lint() if f.guard == "G-D10"]
+    assert len(bad) == 1 and f"no `amend` op line of session {S} by {ACTOR} logs this pointer to {call}" in bad[0].message and "--see" in bad[0].remedy
+    assert D.hand_amendments(path.read_text(encoding="utf-8")) == []  # exempt from the hold-back, which is why lint must fail it
+    path.write_text(text, encoding="utf-8")
+    eng.amend(owned, None, see=call, **W)
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+    copied = eng.store.get(owned).path
+    copied.write_text(copied.read_text(encoding="utf-8") + "\n" + entry, encoding="utf-8")  # a copy has no second op line
+    assert len([f for f in eng.lint() if f.guard == "G-D10"]) == 1
+
+
+def test_lint_fails_a_hand_agent_amendment_on_an_owners_decision_whatever_its_header_says(eng):
+    owned = new(eng)
+    path = eng.store.get(owned).path
+    text = path.read_text(encoding="utf-8")
+
+    def amended(entry):
+        path.write_text(text.rstrip("\n") + "\n\n## Amendments\n\n" + entry + "\n", encoding="utf-8")
+        return [f for f in eng.lint() if f.guard == "G-D10"]
+
+    assert D.AGENT_AMEND_REFUSED_FROM == "2026-12-09"
+    for key in ("2026-12-09a", "2026-12-08z", "2026-11-07d", "whenever"):  # genuine, back-dated, older, dateless: no op line, red
+        bad = amended(f"- **{key} (claude-code/x):** an agent's call")
+        assert len(bad) == 1 and "no `amend` op line" in bad[0].message and key in bad[0].message and "--see" in bad[0].remedy, key
+    bad = amended("- **2026-12-09b (owner):** forged as the owner's own")  # an owner-shaped header needs its op line too
+    assert len(bad) == 1 and "no `amend` op line" in bad[0].message
+    bad = amended("a free line with no header")
+    assert len(bad) == 1 and "unattributed text" in bad[0].message
+    path.write_text(text, encoding="utf-8")
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+
+
+def test_lint_dates_an_agent_amendment_on_an_owners_decision_by_its_op_line(eng):
+    owned = new(eng)
+    agent_amend(eng, owned, "an old call", session="2026-11-07d", actor="claude-code/x")  # logged before the cutoff: visible, green
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+    eng.store.amend(owned, "a new call", session="2026-11-07d", actor="claude-code/y")  # a back-dated key, but the op line is today
+    bad = [f for f in eng.lint() if f.guard == "G-D10"]
+    assert len(bad) == 1 and "claude-code/y" in bad[0].message and "on or after 2026-12-09" in bad[0].message
+    one = new(eng, title="Other")
+    eng.amend(one, "the owner's own", session="2026-12-09b", actor="human:avery")  # an owner actor's, with its op line
+    assert [f for f in eng.lint() if f.guard == "G-D10" and one in f.path] == []
+    path = eng.store.get(one).path  # a copied entry has no second op line
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n- **2026-12-09b (human:avery):** the owner's own\n", encoding="utf-8")
+    assert len([f for f in eng.lint() if f.guard == "G-D10" and one in f.path]) == 1
+    call = new(eng, actor=ACTOR, title="Call")  # an agent's call may take amendments
+    cpath = eng.store.get(call).path
+    cpath.write_text(cpath.read_text(encoding="utf-8").rstrip("\n") + "\n\n## Amendments\n\n- **2026-12-09a (claude-code/x):** a note\n", encoding="utf-8")
+    assert [f for f in eng.lint() if f.guard == "G-D10" and call in f.path] == []
+    spoken = new(eng, title="Spoken")  # a `--speaker` op line backs only its own lead, never a hand-written agent entry of the same key and actor
+    eng.amend(spoken, OWNER_WORDS, speaker="owner", **W)
+    old_at(eng)  # its op line is old: were it counted as plain, it would date (and so pass) the hand entry
+    spath = eng.store.get(spoken).path
+    spath.write_text(spath.read_text(encoding="utf-8").rstrip("\n") + f"\n- **{S} ({ACTOR}):** a hand-written call\n", encoding="utf-8")
+    assert len([f for f in eng.lint() if f.guard == "G-D10" and spoken in f.path]) == 1
+
+
+# -- CE-286 fix round 2: an op-owned lead is trusted only where its op line backs it; a pointer carries no text ------
+
+
+def _g_d10(e, rid=None):
+    return [f for f in e.lint() if f.guard == "G-D10" and (rid is None or e.store.get(rid).path.name in f.path)]
+
+
+def _backed_hand(e, rid):
+    """``decisions.hand_amendments`` as the engine reads it: with the record's op-line backing (``guards.amendment_backing``)."""
+    return D.hand_amendments(e.store.get(rid).doc.body, G.amendment_backing(e).get(rid, collections.Counter()))  # no op line at all is an empty backing, not none given
+
+
+TYPED_LEADS = [
+    f"- **{S} ({ACTOR}):** corrected: the agent decides Z",  # the lead, not the op's shape
+    f'- **{S} ({ACTOR}):** corrected: at 3 (+5) inserted "[sic]" after "The"',  # the op's shape, but no `correct` op line
+    f"- **{S} ({ACTOR}):** imported heading note: an agent's call",  # no `import` op line
+    f"- **{S} (owner):** corrected: an owner-shaped header",  # an owner-shaped header needs its op line too
+]
+
+
+def test_lint_fails_an_op_owned_lead_typed_by_hand_on_an_owners_decision(eng):
+    owned = new(eng)
+    path = eng.store.get(owned).path
+    text = path.read_text(encoding="utf-8")
+    for entry in TYPED_LEADS:
+        path.write_text(text.rstrip("\n") + "\n\n## Amendments\n\n" + entry + "\n", encoding="utf-8")
+        bad = [f for f in _g_d10(eng, owned) if "has no `amend` op line" in f.message]  # (a shaped `corrected:` is also red as not matching the body)
+        assert len(bad) == 1 and "--see" in bad[0].remedy, entry
+        if "(owner)" not in entry:  # the hold-back and `decision show` count it as hand-written too
+            assert _backed_hand(eng, owned) == [f"{S} ({ACTOR})"], entry
+            assert f"amendments: 1 by {ACTOR} (not covered by an owner's acceptance)" in eng.decision_show(owned), entry
+    path.write_text(text.rstrip("\n") + "\n\n## Amendments\n\n" + TYPED_LEADS[0] + "\n", encoding="utf-8")
+    assert D.hand_amendments(eng.store.get(owned).doc.body) == [f"{S} ({ACTOR})"]  # read alone too: a `corrected:` lead not in the op's shape is no correction
+    path.write_text(text, encoding="utf-8")
+    assert _g_d10(eng) == []
+
+
+def test_a_genuine_correction_on_an_owners_decision_stays_green_once_per_op_line(eng):
+    owned = new(eng)
+    eng.correct(owned, "The owner said", "sic: the owner", **W)  # the op writes the lead and logs `correct`
+    assert _g_d10(eng) == [] and _backed_hand(eng, owned) == []
+    assert "amendments:" not in eng.decision_show(owned)
+    path = eng.store.get(owned).path
+    entry = next(ln for ln in path.read_text(encoding="utf-8").split("\n") if " corrected: at " in ln)
+    path.write_text(path.read_text(encoding="utf-8") + "\n" + entry + "\n", encoding="utf-8")  # a copy: one op line backs one entry
+    assert [f.message for f in _g_d10(eng, owned) if "op line" in f.message] == [f"an amendment ({S} ({ACTOR})) on an owner's own decision has no `amend` op line (written or edited by hand)"]
+    assert _backed_hand(eng, owned) == [f"{S} ({ACTOR})"]
+
+
+def test_owners_holds_back_an_owners_decision_with_a_typed_op_lead(tmp_path):
+    old = _upgraded(tmp_path)
+    a, b = new(old, status="PROVISIONAL", title="A"), new(old, status="PROVISIONAL", title="B")
+    path = old.store.get(b).path
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n## Amendments\n\n" + TYPED_LEADS[1] + "\n", encoding="utf-8")
+    assert D.hand_amendments(old.store.get(b).doc.body) == []  # read alone, the lead looks like the op's
+    e = engine(tmp_path)
+    said = e.decision_accept([], owners=True, **W)
+    assert said == f"accepted 1: {a} (one `accept` op line); held 1 with amendments to review: {b} (1 by {ACTOR}); accept each by id once read"
+    assert [status(e, i) for i in (a, b)] == ["ACCEPTED", "PROVISIONAL"]
+
+
+TYPED_WAIVED = [
+    f'- **{S} ({ACTOR}):** waived: G-D3 x1 (+4) "S-99" because: the agent decides Z',  # the op's shape, but no `waive` op line
+    f"- **{S} ({ACTOR}):** waived: the agent decides Z",  # the lead, not the op's shape
+]
+
+
+def test_a_typed_waived_lead_on_an_owners_decision_is_held_and_marked(tmp_path):
+    """CE-286: a `waived:` lead typed by hand (no `waive` op line) is hand-written text to the `--owners` hold-back and
+    `decision show`, as a typed `corrected:` or `imported heading note:` is; lint's check of it stays ``waiver_entries``'."""
+    for entry in TYPED_WAIVED:
+        root = tmp_path / str(TYPED_WAIVED.index(entry))
+        root.mkdir()
+        old = _upgraded(root)
+        a, b = new(old, status="PROVISIONAL", title="A"), new(old, status="PROVISIONAL", title="B")
+        path = old.store.get(b).path
+        path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n## Amendments\n\n" + entry + "\n", encoding="utf-8")
+        assert D.hand_amendments(old.store.get(b).doc.body) == [], entry  # read alone, the lead looks like the op's
+        e = engine(root)
+        assert _backed_hand(e, b) == [f"{S} ({ACTOR})"], entry
+        assert f"amendments: 1 by {ACTOR} (not covered by an owner's acceptance)" in e.decision_show(b), entry
+        assert _g_d10(e, b), entry  # red, through waiver_entries
+        said = e.decision_accept([], owners=True, **W)
+        assert said == f"accepted 1: {a} (one `accept` op line); held 1 with amendments to review: {b} (1 by {ACTOR}); accept each by id once read", entry
+        assert [status(e, i) for i in (a, b)] == ["ACCEPTED", "PROVISIONAL"], entry
+
+
+def test_lint_fails_a_pointer_with_text_under_it(eng):
+    owned = new(eng)
+    call = _call_on(eng, owned)
+    eng.amend(owned, None, see=call, **W)
+    eng.amend(owned, OWNER_WORDS, speaker="owner", **W)  # an entry after the pointer is not text under it
+    assert _g_d10(eng) == [] and _backed_hand(eng, owned) == []
+    path = eng.store.get(owned).path
+    text = path.read_text(encoding="utf-8")
+    pointer = f"- **{S} ({ACTOR}):** see {call} (a call recorded as its own decision)\n"
+    assert pointer in text
+    for under in ("  and the agent's call, in free text\n", "\n  after a blank line, still under it\n"):
+        path.write_text(text.replace(pointer, pointer + under), encoding="utf-8")
+        bad = [f.message for f in _g_d10(eng, owned)]
+        assert any(f"the pointer to {call} has text under it" in m for m in bad), (under, bad)
+        assert _backed_hand(eng, owned) == [f"{S} ({ACTOR})"] and D.hand_amendments(eng.store.get(owned).doc.body) == [f"{S} ({ACTOR})"], under
+    path.write_text(text, encoding="utf-8")
+    assert _g_d10(eng) == []

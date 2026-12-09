@@ -976,11 +976,12 @@ class Store:
             self._log("stamp", record_id, rec.path, session, actor, ["body_sha"], False)
         return rec
 
-    def amend(self, record_id: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None, speaker: str = "") -> Record:
+    def amend(self, record_id: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None, speaker: str = "", see: str = "") -> Record:
         """Append a dated entry under ``## Amendments``: the only body change an append-only record
         takes. ``check(id, body now, body as written)`` may refuse it before anything is written.
         ``speaker`` (``owner`` or ``human:<id>``, validated by the caller, CE-278): the entry opens with
-        ``okf.spoken_lead`` and the `amend` op line carries `speaker`; the header actor stays ``actor``."""
+        ``okf.spoken_lead`` and the `amend` op line carries `speaker`; the header actor stays ``actor``.
+        ``see`` (a decision id, CE-286): ``text`` is ``okf.see_text(see)`` and the op line carries `see`."""
         self._check_caller(session, actor)
         if not text.strip():
             raise Refusal("empty amendment", "say what changed and why")
@@ -996,7 +997,7 @@ class Store:
             if check:
                 check(record_id, before, rec.doc.body)
             self._write(rec.path, rec.doc)
-            self._log("amend", record_id, rec.path, session, actor, [], False, extra={"speaker": speaker} if speaker else None)
+            self._log("amend", record_id, rec.path, session, actor, [], False, extra={k: v for k, v in (("speaker", speaker), ("see", see)) if v} or None)
         return rec
 
     def correct(self, record_id: str, after: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None) -> tuple[Record, str]:
@@ -1129,7 +1130,8 @@ class Store:
                 self._write_all([r for _, r in todo], lambda r: self._log(op, r.id, r.path, session, actor, fields[r.id], False))
         return recs
 
-    def create_many(self, kind_name: str, items: list[tuple[str, dict[str, Any], str]], *, session: str, actor: str, op: str, keep_history: bool = False) -> list[Record]:
+    def create_many(self, kind_name: str, items: list[tuple[str, dict[str, Any], str]], *, session: str, actor: str, op: str, keep_history: bool = False,
+                    extra: dict[str, dict[str, Any]] | None = None) -> list[Record]:
         """Write several new records with ids the caller chose (an import keeps every id), all or
         nothing: each id must be free and each record valid before any file is written. An id
         another session reserved (`id reserve`) is not free; one this session reserved is. Each
@@ -1138,7 +1140,8 @@ class Store:
         and one whose `status` contradicts its `state` is refused (CE-179). ``keep_history`` (set only
         by `task import`, CE-178): each board item's op line records, in ``as``, the value of every
         `SESSION_OWNED` key it is written with, so G-W7 checks the file against the legacy value the
-        import kept and not against this session; off, a chosen `moved` cannot pass G-W7 this way."""
+        import kept and not against this session; off, a chosen `moved` cannot pass G-W7 this way.
+        ``extra``: by record id, keys that record's op line carries (`decision import`'s ``note``, CE-286)."""
         self._check_caller(session, actor)
         kind = self.config.kind(kind_name)
         keep = keep_history and kind.name in self.config.working.board
@@ -1175,7 +1178,8 @@ class Store:
                 raise Refusal("two of the records share an id or a file name", "give each its own id and title")
             for r in out:
                 r.path.parent.mkdir(parents=True, exist_ok=True)
-            self._write_all(out, lambda r: self._log(op, r.id, r.path, session, actor, list(r.doc.data.keys()), False, _kept(r.doc) if keep else None))
+            self._write_all(out, lambda r: self._log(op, r.id, r.path, session, actor, list(r.doc.data.keys()), False, _kept(r.doc) if keep else None,
+                                                     extra=(extra or {}).get(r.id)))
         return out
 
 

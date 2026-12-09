@@ -630,7 +630,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     w("ask_later", id="ASK-1")
     w("ask_answer", id="ASK-1", words="this way", title="This way")
     w("record_new", kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
-    w("record_amend", id="DEC-2", text="widened")
+    w("record_amend", id="DEC-2", text="widened", speaker="owner")  # DEC-2 is the owner's own: an agent amends it only with the owner's words (CE-286), which the close digest quotes
     w("record_correct", id="DEC-2", after="Owner", text="sic")
     w("decision_link", id="DEC-2", target="CE-1")
     for f in ("a.py", "b.py"):
@@ -675,7 +675,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     decided = w("ask_decide", id="ASK-2", why="It follows from DEC-2.", title="Follow it", sources=["DEC-2"], opinion="Agreed.", opinion_by="claude-code/fable")  # CE-218: it records a decision and closes the question
     agent_dec = re.search(r"decided by the agent as (DEC-\d+)", decided).group(1)
     w("ask_new", title="And this?", body=ASK_BODY, pri="LATER")
-    w("session_close", rows="CE-1, CE-2", summary=["built it", f"ASK-2 decided by the agent as {agent_dec} (overturn: ask answer ASK-2)", "1 accepted silently by the arbiter (DEC-3)"], guards="gate 3 passed", read="board", asked="ASK-3")  # no `ask raised`
+    w("session_close", rows="CE-1, CE-2", summary=["built it", f"ASK-2 decided by the agent as {agent_dec} (overturn: ask answer ASK-2)", "1 accepted silently by the arbiter (DEC-3)", 'DEC-2 owner words: "widened"'], guards="gate 3 passed", read="board", asked="ASK-3")  # no `ask raised`
     w("session_start")
     w("hk_stamp_asked")  # last_asked from that receipt (CE-6): not a milestone
     w("session_pause", rows="none", deferred="everything")

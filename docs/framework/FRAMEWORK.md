@@ -1306,7 +1306,9 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
    for an answer to an `ASK-n`), with `actor: owner`. Owner words that are an *amendment* are recorded
    `record amend --speaker owner` (or `human:<id>`): the header keeps the recording agent, the engine writes
    the lead `owner's words (by owner): `, a decision's acceptance covers it, lint fails the lead without its
-   op line, and the close digest quotes it.
+   op line, and the close digest quotes it. An agent's call is never an amendment to an owner's own decision:
+   `record amend` refuses it there (unless `--speaker` or an owner actor), and the call is its own decision
+   with `refs` naming the owner's, which `record amend <id> --see <that decision>` points to with an engine-written entry, no free text.
 2. Link it to the charter goal(s). If none fits, ask: it may be a new goal.
 3. Draft the criteria. They are **live by default** (§3.3). Show the owner **a digest of three
    to seven lines**, never files. If the story is `sign-off: required`, the criteria stay
@@ -1547,8 +1549,9 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   one write logged as ONE op line (`ids` and `paths` list every record): ids, aliases and ranges
   (`D-86..90`) in one call, and with `owners` every owner's own decision still PROVISIONAL (recorded
   before owner decisions were born ACCEPTED), except one whose `## Amendments` hold hand-written text (not
-  `corrected:`, `waived:`, an imported heading note or an `owner's words (by owner):` entry of
-  `record amend --speaker`), which it lists for review by id: an amendment's
+  `corrected:`, `waived:`, an imported heading note, an `owner's words (by owner):` entry of
+  `record amend --speaker` or a `see <id> (a call recorded as its own decision)` pointer of `record amend --see`, each
+  exempt only with the op line that wrote it, as G-D10 matches them), which it lists for review by id: an amendment's
   actor is whoever recorded it, so without that lead the engine cannot tell an agent's call from owner words recorded there,
   and an owner decision's ACCEPTED covers its own words, not agent text under `## Amendments`
   (`decision.show` marks such a decision). It writes `accepted_by:`, the caller's actor, on each, so
@@ -2758,7 +2761,16 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   and a bracket whose `corrected:` line is gone fails the hash. Each `waived:` entry is in the
   op's shape, waives a guard that can be waived, holds a count the body above it has, and has its
   op line; one failing any of these is red and waives nothing. Each `owner's words (by <who>):` entry
-  has its `amend` op line carrying that `speaker`; a hand-written lead is red.
+  has its `amend` op line carrying that `speaker`, and each pointer entry its `amend` op line carrying that `see` and no
+  text under it; a hand-written lead or pointer is red. On an owner's own decision a `corrected:` or `imported heading
+  note:` lead is the op's only where its `correct` or `import` op line (same id, session key and actor, one per entry)
+  backs it (an `import` line backs a note only where it says `note: true`, which `decision.import` writes on the line of a
+  record it gave a heading note, `note: false` on every other; a line with no `note` key, written before the flag, still
+  backs one, so an older import does not go red at an upgrade, and its repo's census of imported owner's decisions is the
+  check there); a lead with none, like any other amendment there that has no `amend` op line (same id, session key and actor;
+  each op line backs one entry), is red whatever its header says, back-dated, dateless or owner-shaped, and so is an agent's
+  one whose op line is dated on or after the engine's cutoff (`decisions.AGENT_AMEND_REFUSED_FROM`, the date the refusal
+  began); the date is the op line's, never the header's. Entries logged before it stay visible and are not failed.
 - **G-D11:** each configured OKF bundle directory is conformant: every non-reserved `.md` has
   frontmatter with a `type`; an `index.md` has no frontmatter, except the one directly in a bundle
   directory, which may carry the OKF §8.1 bundle keys (`okf_version`, `title`, `description`, `license`) and

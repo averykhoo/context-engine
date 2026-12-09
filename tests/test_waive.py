@@ -37,7 +37,7 @@ def build(tmp_path, bodies, amendments=()):
     for body in bodies:
         e.record_new("decision", "Subject", body, OWNED, **W)
     for rid, text in amendments:
-        e.amend(rid, text, **W)
+        e.amend(rid, text, speaker="owner", **W)  # the decisions are the owner's own: an agent amends one only with the owner's words (CE-286)
     return config(tmp_path)
 
 
@@ -98,7 +98,7 @@ def test_a_waiver_never_covers_text_added_after_it(waiving):
     e.waive("D-2", "G-D3", FORMULA, REASON, **W)
     before = files(e.root)
     with pytest.raises(Refusal, match="names S-3"):  # the write-time twin: a new line repeating the text is a new red
-        e.amend("D-2", f"Again: {FORMULA}.", **W)
+        e.amend("D-2", f"Again: {FORMULA}.", speaker="owner", **W)  # owner words: an agent's own call on an owner's decision is refused before this check (CE-286)
     assert files(e.root) == before
     path = path_of(e, "D-2")
     text = path.read_text(encoding="utf-8")
@@ -107,7 +107,7 @@ def test_a_waiver_never_covers_text_added_after_it(waiving):
     s7 = next(n for n, ln in enumerate(text.split("\n"), 1) if ln.startswith("S-7"))
     assert sorted(int(m.split(":")[0].removeprefix("line ")) for m in g_d3(e, "D-2")) == [s7, again]  # the new line is red; the entry and what it covers are not
     assert any(m.startswith(f"line {again}: names S-3") for m in g_d3(e, "D-2"))
-    assert g_d10(e) == []  # the entry is still valid: it only covers what is above it
+    assert [f.message for f in g_d10(e)] == ["an amendment (2026-11-17b (x/y)) on an owner's own decision has no `amend` op line (written or edited by hand)"]  # the entry is still valid: it only covers what is above it (the hand-written line is red as CE-286's, not the waiver's)
 
 
 @pytest.mark.criterion("AC-212")

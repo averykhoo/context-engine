@@ -97,7 +97,7 @@ DECISION_OWNED = {
     D.ACCEPTED_BY: "it is written by `decision accept`, from the caller's actor: who accepted the decision, the owner or a reviewer (FRAMEWORK §6.5)",
     D.COVERED_BY: "it is written by `decision accept --covered-by <owner record>` or `--gap`: what the acceptance rests on (FRAMEWORK §6.5)",
     **{k: _FIXED for k in ("actor", "decided", "session", "attribution", "imported_from", "generated", "ruled_by")},
-    "verified": "an owner's endorsement must be the owner's own words, which no operation can supply: record them with `record amend <id> \"<the owner's words>\"`",
+    "verified": "an owner's endorsement must be the owner's own words, which no operation can supply: record them with `record amend <id> \"<the owner's words>\" --speaker owner`",
     **{k: "use `decision supersede <old> <new>`: it writes both directions" for k in ("supersedes", "superseded_by")},
     "narrowed_by": "it is the backlink `relaxes` writes: run `decision link <other> <id> --rel relaxes` on the decision that narrows this one",
     **{k: "use `decision link <id> <target> --rel <field>`; no operation removes an id link (ids are never reused, so it never goes stale)" for k in D.LINK_FIELDS if k not in ("supersedes", "superseded_by", "narrowed_by", "code")},
@@ -184,7 +184,7 @@ def answered_remedy(rid: str, dec: str, was: str | None = None) -> str:
     """What to do instead of reopening or re-answering an answered question (CE-31): the answer
     is a decision. ``dec`` is the decision that stands now; ``was`` the owner's answer it replaced."""
     now = f"the owner's answer was {was}, superseded by {dec}" if was and was != dec else f"the owner's answer is {dec}"
-    return (f"{now}: change it with `record amend {dec} \"<words>\"` or replace it "
+    return (f"{now}: change it with `record amend {dec} \"<words>\" --speaker owner` or replace it "
             f"with `decision supersede {dec} <new DEC>`; for a follow-up, `ask new \"<question>\" --body-file <ask.md>` citing {rid} and {dec}")
 
 
@@ -2927,7 +2927,7 @@ class Engine:
         return f"stamped {len(ids)}: {_one(ids)}"
 
     @_milestone
-    def amend(self, rid: str, text: str, *, session: str, actor: str, speaker: str = "") -> str:
+    def amend(self, rid: str, text: str | None, *, session: str, actor: str, speaker: str = "", see: str = "") -> str:
         """Append a dated entry under ``## Amendments``; the text above it never changes.
 
         ``speaker`` (CE-278, DEC-377, DEC-420): `owner` or `human:<id>` (``G.CONFIRM_BY_RE``, as `record
@@ -2937,13 +2937,38 @@ class Engine:
         not count such an entry, lint (guards.py::spoken_entries) fails one with no op line, and the close
         digest quotes each one made this session (``_spoken_this_session``). The caller's word, logged with
         its actor, like `record confirm --by owner`: an agent never claims the owner for words it wrote.
-        Refused when ``speaker`` is anything else, or when ``text`` already opens with the lead."""
+        Refused when ``speaker`` is anything else, or when ``text`` already opens with the lead.
+
+        On an owner's own decision (``decisions.owners_own``) an agent's amendment is refused (CE-286, DEC-377 (ii),
+        DEC-403): an agent's call is its own decision (`record new decision ... --set refs=[<id>]`). Allowed there: an
+        owner actor's amendment, ``speaker`` (the owner's words), and ``see`` (a decision id, `record amend --see`): the
+        engine writes the whole entry, `see <id> (a call recorded as its own decision)`, no free text, refused unless that
+        decision exists and its `refs` include ``rid``; the op line carries `see`, lint (guards.py::see_entries) checks it."""
         speaker = speaker.strip()
+        see = (see or "").strip()
+        if see:
+            if speaker or (text or "").strip():
+                raise Refusal("`--see` takes no text and no --speaker", "the entry is the engine's fixed pointer; record the call itself as a new decision with refs=[" + rid + "]")
+            rec = self.store.get(rid)
+            if rec.kind.name != self._role("decision"):
+                raise Refusal(f"{rid} is not a decision", "`--see` points an owner's decision at the decision that carries an agent's call")
+            sid, _ = self._decision(see)
+            if rid not in D.link_ids(self.store.get(sid).doc, "refs"):
+                raise Refusal(f"{sid} does not ref {rid}", f"`--see {sid}` points {rid} at a decision whose `refs` include it: record the call as a new decision with `--set refs=[{rid}]` first")
+            self.store.amend(rid, okf.see_text(sid), session=session, actor=actor, see=sid, check=self._entry_cites_known(f"amendment to {rid}", session, actor))
+            return f"{rid}: pointer to {sid} added under ## Amendments"
+        text = text or ""
+        if okf.SPOKEN_LEAD_RE.match(text.lstrip()):
+            raise Refusal("the text opens with the engine's owner's-words lead", "`--speaker` writes that lead itself; pass the words without it (and never write it by hand: lint fails an entry with no op line)")
+        if okf.SEE_LEAD_RE.match(text.strip()):
+            raise Refusal("the text is the engine's pointer entry", "`--see <id>` writes that entry itself; never type it (lint fails an entry with no op line)")
+        rec = self.store.get(rid)
+        if rec.kind.name == self._role("decision") and D.owners_own(rec.doc) and not speaker and not D.owners_own({"actor": actor}):
+            raise Refusal(f"{rid} is the owner's own decision: an agent's call is never written as an amendment to it (DEC-377)",
+                          f"record the call as a new decision with refs=[{rid}] (`record new decision ... --set refs=[{rid}]`), then `record amend {rid} --see <that decision>`; or, for the owner's words, `--speaker owner`")
         if speaker and not G.CONFIRM_BY_RE.fullmatch(speaker):
             raise Refusal(f"`speaker: {speaker}` is neither `owner` nor `human:<id>`",
                           "--speaker says whose words the amendment is: `owner` or `human:<id>`, with their words verbatim; an agent's own call is amended without --speaker (or recorded as its own decision), never under the owner's name")
-        if okf.SPOKEN_LEAD_RE.match(text.lstrip()):
-            raise Refusal("the text opens with the engine's owner's-words lead", "`--speaker` writes that lead itself; pass the words without it (and never write it by hand: lint fails an entry with no op line)")
         self.store.amend(rid, text, session=session, actor=actor, speaker=speaker, check=self._entry_cites_known(f"amendment to {rid}", session, actor))  # G-D3's twin (CE-183)
         return f"{rid}: amendment added under ## Amendments" + (f" (the words of {speaker}; the close digest quotes them)" if speaker else "")
 
@@ -3321,9 +3346,10 @@ class Engine:
         swept: list[str] = []
         held: list[str] = []  # CE-251: owner decisions whose amendments hold hand-written text, listed and left PROVISIONAL
         if owners:
+            backing = G.amendment_backing(self)  # CE-286: an op-owned lead with no op line behind it is hand-written
             for r in heads:
                 if str(r.doc.get(D.STATUS_KEY)) == D.PROVISIONAL and D.owners_own(r.doc) and r.id not in named:
-                    (held if D.hand_amendments(self.store.get(r.id).doc.body) else swept).append(r.id)
+                    (held if D.hand_amendments(self.store.get(r.id).doc.body, backing.get(r.id, collections.Counter())) else swept).append(r.id)
             if not swept and not named:
                 if held:
                     raise Refusal(f"no owner's decision without amendments is PROVISIONAL; {self._held_said(held)}",
@@ -3549,8 +3575,9 @@ class Engine:
     def _held_said(self, held: list[str]) -> str:
         """`held M with amendments to review: <id> (<k> by <actors>), ...`: every held id, never a count alone (CE-251)."""
         parts = []
+        backing = G.amendment_backing(self)
         for i in held:
-            labels = D.hand_amendments(self.store.get(i).doc.body)
+            labels = D.hand_amendments(self.store.get(i).doc.body, backing.get(i, collections.Counter()))
             parts.append(f"{i} ({len(labels)} by {', '.join(D.amendment_actors(labels))})")
         return f"held {len(held)} with amendments to review: {', '.join(parts)}"
 
@@ -3951,7 +3978,7 @@ class Engine:
         top = _resolved(alias, rid) + f"{rid} · {d.get(D.STATUS_KEY)} · {d.get('title')}\n"
         top += "".join(f"{k}: {d.get(k)}\n" for k in ("actor", "decided", "session") if d.get(k))
         top += "".join(f"{k}: {', '.join(D.link_ids(d, k))}\n" for k in (ALIASES, *D.LINK_FIELDS, "tags", "answers") if D.link_ids(d, k))
-        hand = D.hand_amendments(d.body) if D.owners_own(d) else []
+        hand = D.hand_amendments(d.body, G.amendment_backing(self).get(rid, collections.Counter())) if D.owners_own(d) else []
         if hand:  # CE-251: an owner's acceptance covers its own words, not agent text under `## Amendments`
             top += f"amendments: {len(hand)} by {', '.join(D.amendment_actors(hand))} (not covered by an owner's acceptance)\n"
         body = d.body.replace("\r\n", "\n")
@@ -4078,7 +4105,8 @@ class Engine:
                 f"there was one, stays in its `{ALIASES}` (FRAMEWORK §11.4). Line numbers are those of {source}, the file this import read.\n\n{D.id_map(planned)}\n{D.layout(parsed)}"
             )
             return f"dry run, nothing written: would import {summary} into {kind.dir}{after}\n\nSave everything below this line as the id map's evidence doc, then import:\n\n{doc}"
-        self.store.create_many(kind.name, items, session=session, actor=actor, op="import")
+        # each op line says whether the import wrote a heading note (CE-286): only a `note: true` line backs one (guards.py::amendment_backing)
+        self.store.create_many(kind.name, items, session=session, actor=actor, op="import", extra={e.id: {"note": bool(e.note)} for e in planned})
         return f"imported {summary} into {kind.dir}, each stamped" + after
 
     # -- docs: freeze and archive (FRAMEWORK §6.7, §7.2, §7.3, CE-27) --------------------

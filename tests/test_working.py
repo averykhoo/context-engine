@@ -2391,7 +2391,7 @@ def test_record_stamp_is_all_or_nothing_and_amend_appends(eng, capsys):
     assert "stamped 2: DEC-1, DEC-2" in capsys.readouterr().out
     assert [f for f in eng.lint() if f.guard == "G-D10"] == []
     assert main([*base, "record", "stamp", "DEC-2"]) == 2  # a stamp is never replaced
-    assert main([*base, "record", "amend", "DEC-1", "the owner widened it"]) == 0
+    assert main([*base, "record", "amend", "DEC-1", "the owner widened it", "--speaker", "owner"]) == 0
     assert "## Amendments" in a.read_text(encoding="utf-8")
     assert [f for f in eng.lint() if f.guard == "G-D10"] == []
     b.write_text(b.read_text(encoding="utf-8").replace("Words 2.", "Other words."), encoding="utf-8")
@@ -2424,11 +2424,11 @@ def test_record_amend_and_ask_answer_take_the_owners_words_from_a_file(eng, caps
     words = tmp_path / "words.md"
     words.write_bytes('\ufeffkeep "it" C:\\one\\file\n\nsecond paragraph\n'.encode("utf-8"))  # PowerShell 5.1's BOM, quotes, backslashes
     assert main([*base, "record", "new", "decision", "One file", "--body", "x", "--set", "actor=owner", "--set", "decision_status=BUILT"]) == 0
-    assert main([*base, "record", "amend", "DEC-1", "--file", str(words)]) == 0
+    assert main([*base, "record", "amend", "DEC-1", "--file", str(words), "--speaker", "owner"]) == 0
     body = eng.store.get("DEC-1").doc.body
-    assert f'- **{key} ({ACTOR}):** keep "it" C:\\one\\file\n\n  second paragraph\n' in body and "\ufeff" not in body, body
-    assert main([*base, "record", "amend", "DEC-1", "by argument"]) == 0
-    assert eng.store.get("DEC-1").doc.body.endswith(f"- **{key} ({ACTOR}):** by argument\n")
+    assert f"- **{key} ({ACTOR}):** owner's words (by owner): " + 'keep "it" C:\\one\\file\n\n  second paragraph\n' in body and "\ufeff" not in body, body
+    assert main([*base, "record", "amend", "DEC-1", "by argument", "--speaker", "owner"]) == 0
+    assert eng.store.get("DEC-1").doc.body.endswith(f"- **{key} ({ACTOR}):** owner's words (by owner): by argument\n")
     q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
     assert main([*base, "ask", "answer", q.id, "--file", str(words), "--title", "This way"]) == 0
     assert f"{q.id}: answered as DEC-2" in capsys.readouterr().out
@@ -2471,8 +2471,8 @@ def test_owner_words_after_an_option_land_even_where_argparse_fills_the_position
     q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
     assert main([*base, "ask", "answer", q.id, "--title", "This way", "this way, said after the title"]) == 0
     assert "this way, said after the title" in eng.store.get("DEC-1").doc.body
-    assert main([*base, "record", "amend", "DEC-1", "amended"]) == 0
-    assert eng.store.get("DEC-1").doc.body.endswith(f"- **{key} ({ACTOR}):** amended\n")
+    assert main([*base, "record", "amend", "DEC-1", "amended", "--speaker", "owner"]) == 0
+    assert eng.store.get("DEC-1").doc.body.endswith(f"- **{key} ({ACTOR}):** owner's words (by owner): amended\n")
 
 
 # -- routing (G-R1) -----------------------------------------------------------------------
@@ -3717,7 +3717,7 @@ def test_the_close_quotes_every_owner_spoken_amendment_made_this_session(eng):
     d1 = eng.record_new("decision", "One", "Words.\n", {"actor": "owner"}, **kw(key)).id
     d2 = eng.record_new("decision", "Two", "Words.\n", {"actor": "owner"}, **kw(key)).id
     eng.amend(d1, "yes,\ndo it", speaker="owner", **kw(key))
-    eng.amend(d2, "an agent's note", **kw(key))  # not spoken: not listed
+    eng.store.amend(d2, "an agent's note", **kw(key))  # not spoken: not listed (an old agent amendment: Engine.amend refuses it now, CE-286)
     before = (eng.root / "ledger.md").read_bytes()
     with pytest.raises(Refusal, match="does not quote the owner's words of an amendment recorded `--speaker`") as exc:
         eng.session_close(key, actor=ACTOR, rows="x", summary=["did it"], receipts=receipts())

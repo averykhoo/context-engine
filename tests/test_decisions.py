@@ -2,6 +2,7 @@
 directions, decision set (CE-32), relink (CE-35), find, show and why(), the decision listing
 printed on demand and never stored (CE-185), and the single-file log importer (AC-38 to AC-42, AC-53, AC-54)."""
 
+import collections
 import datetime as dt
 import json
 import re
@@ -62,7 +63,7 @@ def test_a_correction_inserts_brackets_and_stripping_them_gives_back_the_words_b
     rid = dec(eng)
     original = okf.canonical(eng.store.get(rid).doc.body)
     stamp = eng.store.get(rid).doc.get("body_sha")
-    eng.amend(rid, "an amendment before any correction", **W)
+    eng.amend(rid, "an amendment before any correction", speaker="owner", **W)
     eng.correct(rid, "on Monday", "sic: the owner meant Tuesday", **W)
     eng.correct(rid, "[sic: the", " owner's", **W)  # an insertion inside an earlier one
     eng.correct(rid, "noon.", "12:00", **W)
@@ -543,7 +544,7 @@ def test_why_lists_exactly_the_decisions_that_link_a_target_with_the_field(eng):
 def test_find_filters_by_status_tag_link_and_text_and_show_gives_one_section(eng):
     a = dec(eng, "Alpha", tags="[records]")
     b = dec(eng, "Beta", body="Mentions the zebra.\n", status="PROVISIONAL", tags="[records, ops]")
-    eng.amend(b, "widened later", **W)
+    eng.amend(b, "widened later", speaker="owner", **W)
     ids = lambda rows: [r.split()[0] for r in rows]  # noqa: E731
     assert ids(eng.find(status="provisional")) == [b]
     assert ids(eng.find(tag="records")) == [a, b] and ids(eng.find(tag="ops")) == [b]
@@ -1298,9 +1299,9 @@ def test_record_new_refuses_a_ruling_section_with_no_ruled_by_and_takes_a_well_f
     rid = delegated(eng)
     d = eng.store.get(rid).doc
     assert (d.get("actor"), d.get("ruled_by")) == ("owner asked", "claude-code/fable") and d.get("body_sha")
-    eng.amend(rid, "a line that says ## Ruling under Amendments is not read", **W)  # only the text above ## Amendments counts
+    eng.amend(rid, "a line that says ## Ruling under Amendments is not read", speaker="owner", **W)  # only the text above ## Amendments counts
     own = dec(eng)  # the owner's own decision: a `## Ruling` heading under its Amendments is not its text
-    eng.amend(own, "the owner added a note", **W)
+    eng.amend(own, "the owner added a note", speaker="owner", **W)
     path = eng.store.get(own).path
     path.write_bytes(path.read_bytes() + b"\n## Ruling\n\nquoted in an amendment, not read\n")
     assert eng.store.lint() == [] and g_i3(eng) == []
@@ -1612,7 +1613,7 @@ def test_the_write_time_check_is_off_with_g_d3(tmp_path, op):
     q = e.ask_new("Which index layout?", body=ASK_BODY, **W).id
     {
         "record_new": lambda: dec(e, body=FOREIGN),
-        "amend": lambda: e.amend(d1, "superseded in spirit by ASK-32", **W),
+        "amend": lambda: e.amend(d1, "superseded in spirit by ASK-32", speaker="owner", **W),
         "confirm": lambda: e.confirm(recon, "yes, per ASK-32", **W),
         "retire": lambda: e.retire(owned, "replaced by ASK-32", by="owner", **W),
         "correct": lambda: e.correct(d1, "noon.", "see ASK-32", **W),
@@ -1635,7 +1636,7 @@ def test_every_op_writing_append_only_text_refuses_a_citation_no_record_has(tmp_
     owned = e.record_new("story", "Owned", "words\n", {"actor": "owner", "story_status": "live", "date": "2026-10-12"}, **W).id
     q = e.ask_new("Which index layout?", body=ASK_BODY, **W).id
     run = {
-        "amend": (f"amendment to {d1}", lambda t: e.amend(d1, f"superseded in spirit by {t}", **W)),
+        "amend": (f"amendment to {d1}", lambda t: e.amend(d1, f"superseded in spirit by {t}", speaker="owner", **W)),
         "confirm": (f"confirmation of {recon}", lambda t: e.confirm(recon, f"yes, per {t}", **W)),
         "retire": (f"reason for retiring {owned}", lambda t: e.retire(owned, f"replaced by {t}", by="owner", **W)),
         "correct": (f"correction to {d1}, as its body would read with it", lambda t: e.correct(d1, "noon.", f"see {t}", **W)),
@@ -1663,23 +1664,23 @@ def test_an_amendment_is_checked_as_it_will_stand_under_its_entry_prefix(tmp_pat
     e = cites_engine(tmp_path)
     d = dec(e)
     recon = e.record_new("story", "Rebuilt", "words\n", {"actor": "agent (claude-x, reconstructed from the PRD)", "story_status": "unconfirmed", "date": "2026-10-12"}, **W).id
-    for call, what, line in ((lambda: e.amend(d, "> owner: see context-engine ASK-32", **W), f"amendment to {d}", 1),
-                             (lambda: e.amend(d, "```\nASK-32\n```", **W), f"amendment to {d}", 2),
-                             (lambda: e.amend(d, "note\n## Log\nper ASK-32", **W), f"amendment to {d}", 3),
+    for call, what, line in ((lambda: e.amend(d, "> owner: see context-engine ASK-32", speaker="owner", **W), f"amendment to {d}", 1),
+                             (lambda: e.amend(d, "```\nASK-32\n```", speaker="owner", **W), f"amendment to {d}", 2),
+                             (lambda: e.amend(d, "note\n## Log\nper ASK-32", speaker="owner", **W), f"amendment to {d}", 3),
                              (lambda: e.confirm(recon, "> yes, as context-engine ASK-32 says", **W), f"confirmation of {recon}", 1)):
         before = files(tmp_path)
         with pytest.raises(Refusal, match=re.escape(f"the text of the {what}, at line {line}: names ASK-32, {NO_RECORD}")):
             call()
         assert files(tmp_path) == before
-    e.amend(d, "note\n> the owner: context-engine ASK-32\n\n```\nASK-33\n```\n*HISTORY —* ASK-34", **W)
+    e.amend(d, "note\n> the owner: context-engine ASK-32\n\n```\nASK-33\n```\n*HISTORY —* ASK-34", speaker="owner", **W)
     assert g_d3(e) == []
     old = cites_engine(tmp_path, off=["G-D3"])
     red = dec(old, body="Per ASK-77.\n")
     e = cites_engine(tmp_path)
     assert [f.message for f in g_d3(e)] and all("ASK-77" in f.message for f in g_d3(e))
-    e.amend(red, "a later note", **W)  # the old red is lint's to report, not this write's to refuse
+    e.amend(red, "a later note", speaker="owner", **W)  # the old red is lint's to report, not this write's to refuse
     with pytest.raises(Refusal, match=re.escape(f"the text of the amendment to {red}, at line 1: names ASK-77")):
-        e.amend(red, "still per ASK-77", **W)
+        e.amend(red, "still per ASK-77", speaker="owner", **W)
 
 
 def test_a_correction_is_checked_in_place_and_in_the_entry_that_echoes_its_anchor(tmp_path):
@@ -1947,3 +1948,40 @@ def test_link_to_a_decision_without_rel_names_refs_and_relaxes_and_refs_writes_n
     assert eng.link(b, a, "refs", **W) == f"{b}: refs + {a}"
     assert eng.store.get(b).doc.get("refs") == [a]
     assert eng.store.get(a).doc.get("narrowed_by") is None
+
+
+def test_an_imported_heading_note_on_an_owners_decision_is_the_imports_once(eng):
+    """CE-286: an `imported heading note:` lead counts as the import's only where its `import` op line backs it."""
+    eng.import_log(write_log(eng), **W)
+    d2 = eng.store.get("D-2")
+    assert D.owners_own(d2.doc) and "imported heading note:" in d2.doc.body
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+    assert D.hand_amendments(d2.doc.body, G.amendment_backing(eng)["D-2"]) == []
+    entry = next(ln for ln in d2.path.read_text(encoding="utf-8").split("\n") if "imported heading note:" in ln)
+    d2.path.write_text(d2.path.read_text(encoding="utf-8") + "\n" + entry + "\n", encoding="utf-8")  # a copy: one op line backs one entry
+    bad = [f for f in eng.lint() if f.guard == "G-D10"]
+    assert len(bad) == 1 and "has no `amend` op line" in bad[0].message and d2.path.name in bad[0].path
+
+
+def test_an_import_line_backs_a_heading_note_only_where_it_wrote_one(eng):
+    """CE-286: `decision import` writes `note: true` on the op line of a record it gave a heading note and `note: false` on
+    every other; only a `note: true` line backs an `imported heading note:` entry, so the import's line of an owner's decision
+    that got no note backs none typed later. A line with no `note` key (an import before the flag) still backs one."""
+    eng.import_log(write_log(eng), **W)
+    lines = [json.loads(x) for x in (eng.root / eng.store.config.oplog).read_text(encoding="utf-8").splitlines() if x.strip()]
+    imp = {o["id"]: o for o in lines if o.get("op") == "import"}
+    assert imp["D-2"]["note"] is True and imp["D-1"]["note"] is False
+    d1 = eng.store.get("D-1")
+    assert D.owners_own(d1.doc) and "imported heading note:" not in d1.doc.body
+    typed = f"- **{S} ({ACTOR}):** imported heading note: the agent decides Z, a call of its own"
+    d1.path.write_text(d1.path.read_text(encoding="utf-8").rstrip("\n") + "\n\n## Amendments\n\n" + typed + "\n", encoding="utf-8")
+    body = eng.store.get("D-1").doc.body
+    bad = [f for f in eng.lint() if f.guard == "G-D10"]
+    assert len(bad) == 1 and "has no `amend` op line" in bad[0].message and d1.path.name in bad[0].path
+    assert D.hand_amendments(body, G.amendment_backing(eng).get("D-1", collections.Counter())) == [f"{S} ({ACTOR})"]
+    # the same line written before the flag (no `note` key) still backs one entry: an upgrade does not go red
+    log = eng.root / eng.store.config.oplog
+    raw = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines() if x.strip()]
+    log.write_text("".join(json.dumps({k: v for k, v in o.items() if not (o.get("op") == "import" and k == "note")}, ensure_ascii=False) + "\n" for o in raw), encoding="utf-8")
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+    assert D.hand_amendments(body, G.amendment_backing(eng).get("D-1", collections.Counter())) == []

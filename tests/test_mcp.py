@@ -221,7 +221,7 @@ def test_every_write_in_a_session_returns_one_line(root):
     w("ask_later", id="ASK-1")
     w("ask_answer", id="ASK-1", words="this way", title="This way")
     w("record_new", kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
-    w("record_amend", id="DEC-2", text="widened")
+    w("record_amend", id="DEC-2", text="widened", speaker="owner")  # DEC-2 is the owner's own: an agent amends it only with the owner's words (CE-286), which the close digest quotes
     w("record_correct", id="DEC-2", after="Owner", text="sic")
     w("decision_link", id="DEC-2", target="CE-1")
     for f in ("a.py", "b.py"):
@@ -236,7 +236,7 @@ def test_every_write_in_a_session_returns_one_line(root):
     w("hk_expire_batons")
     sha = text(call(srv, "banner_show")).split()[3]
     w("banner_set", text="- Where things stand.", seen=sha)
-    w("session_close", rows="CE-1, CE-2", summary=["built it", "ASK-2 decided by the agent as DEC-3 (overturn: ask answer ASK-2)"], guards="gate 3 passed", read="board")
+    w("session_close", rows="CE-1, CE-2", summary=["built it", "ASK-2 decided by the agent as DEC-3 (overturn: ask answer ASK-2)", 'DEC-2 owner words: "widened"'], guards="gate 3 passed", read="board")
     assert key in (root / "ledger.md").read_text(encoding="utf-8")
     untested = {o.name for o in ops.OPS.values() if o.write} - set(writes)
     # one-line by the same code paths; covered in test_working (session_abandon, which needs a stale stub; hk_close, hk_comment and hk_run, which need git: test_housekeeping; init: test_kit; the decision ops: test_decisions; record_retire: test_retire; record_migrate: test_migrate; record_waive, which needs a red G-D3 text: test_waive; record_confirm: test_confirm; commit, which needs git: test_commit; the doc ops: test_docs; the criterion ops, which need a criteria file: test_criteria_write; register_retire, which needs a register: test_review)

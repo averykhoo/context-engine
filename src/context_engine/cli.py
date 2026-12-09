@@ -261,6 +261,7 @@ def build() -> argparse.ArgumentParser:
     ra.add_argument("text", nargs="?", help="the amendment; owner words verbatim (or --file)")
     ra.add_argument("--file", type=Path, help="read the amendment from a file (owner words keep their line breaks)")
     ra.add_argument("--speaker", default="", help="owner or human:<id>: the text is their words, verbatim; the entry gets the lead `owner's words (by owner): `, keeps you as its recorder, and the close digest quotes it (CE-278)")
+    ra.add_argument("--see", default="", help="DEC-m: write the engine's fixed pointer entry to a decision whose refs name this one, no text; how an agent points an owner's decision at its own call (CE-286)")
     rc = _sub(r, "correct", "insert [text] after one unique anchor in a stamped record (DEC-13)")
     rc.add_argument("id", help="the record's id")
     rc.add_argument("--after", required=True, help="the words the insertion goes right after; must occur once")
@@ -490,7 +491,7 @@ def _params(args: argparse.Namespace) -> dict:
     if a.get("answered_file") is not None:
         a["answered"] = _read(a["answered_file"])
     words = WORDS.get((args.group, a.get("op")))
-    if words and (a[words] is None) == (a.get("file") is None):  # CE-73: the words come one way, exactly
+    if words and not a.get("see") and (a[words] is None) == (a.get("file") is None):  # CE-73: the words come one way, exactly
         raise Refusal(f"`{args.group} {a['op']}` got its {words} {'both as an argument and with --file' if a[words] is not None else 'neither as an argument nor with --file'}", f"give the {words} one way: as the argument, or written to a file and passed with --file")
     if a.get("file") is not None:
         into = {("record", "retire"): "why", ("record", "new"): "body", ("ask", "answer"): "words", ("ask", "decide"): "why", ("record", "confirm"): "words"}.get((args.group, a.get("op")), "text")
