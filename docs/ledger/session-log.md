@@ -7,10 +7,24 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-09a · kind: open
+## 2026-12-09a · kind: close
 
-- **opened:** 2026-12-09T15:20:06+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-08c
+- **rows:** CE-237 (closed); CE-302 (new, LATER)
+- **receipts:**
+  - guards: not run
+  - read: orient, task show CE-237, reader census .scratch/ce-237-close/census.md, DEC-394,
+    fable-rulings O7
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - CE-237 closed: a census found steps 1-3 built and the owner's answers to ASK-56..59 carried out
+  - DEC-394's deferred wording (principles-why P8, ask decide's PROVISIONAL line) filed as CE-302 at
+    LATER, beside CE-207/228/229/262
+  - NOW is empty (G-W5 red): owner to pick from NEXT CE-251, CE-252, CE-260, CE-300, CE-301
+- **Still owed:**
+  - owner: which NEXT item to promote to NOW
+  - owner: push of the unpushed commits needs gate run --push and your OK
 - **start head:** 07d5478990534d7126c1cbd5e887c838ba4ab0e2
 
 ---
