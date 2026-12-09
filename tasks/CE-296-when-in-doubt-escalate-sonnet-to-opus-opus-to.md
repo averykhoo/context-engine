@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-06k
 created: 2026-12-06
 moved: 2026-12-06k
-updated: 2026-12-08b
+updated: 2026-12-09b
 ---
 
 When in doubt, escalate: sonnet to opus, opus to fable, fable to the owner (DEC-411)
@@ -27,3 +27,4 @@ Write the escalation ladder into FRAMEWORK 6.5/6.6, the kit contract (at the nex
 ## Log
 
 - 2026-12-08b (claude-code/claude-opus-5-5): 2026-12-08b: owner (DEC-416) wants every question routed up the ladder or to fable under DEC-342's list before it reaches the owner. Already in prose: FRAMEWORK 6.5 (decisions to the arbiter) and 5.3 'Triage before raising' (one arbiter opinion per question). Engine today: ask new needs a Recommendation and takes --ruled-by/--ruling; decision accept records accepted_by and guards BUILT. Not enforced: that a question saw the next tier or the arbiter before it was filed, or that the ladder (opus between sonnet and fable) was climbed. Scope this task to add that.
+- 2026-12-09b (claude-code/claude-opus-5-5): escalated: planner->fable (DEC-419 batch): rulings in .scratch/ce-237-related/fable-rulings.md; plan .scratch/ce-237-related/plan.md

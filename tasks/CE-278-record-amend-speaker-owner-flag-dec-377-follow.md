@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-05c
 created: 2026-12-05
 moved: 2026-12-05c
-updated: 2026-12-05c
+updated: 2026-12-09b
 ---
 
 Add `--speaker owner` to `record amend`, so an amendment that carries the owner's own words is entered with the owner as speaker and the engine counts it as covered by an owner's acceptance.
@@ -25,3 +25,5 @@ DEC-377 (CE-251) says this flag is "filed as a follow-up"; this is that task. Un
 - DEC-377; `src/context_engine/decisions.py::hand_amendments`, `amendment_actors`, `OP_OWNED_LEADS`.
 
 ## Log
+
+- 2026-12-09b (claude-code/claude-opus-5-5): escalated: planner->fable (DEC-419 batch): rulings in .scratch/ce-237-related/fable-rulings.md; plan .scratch/ce-237-related/plan.md
