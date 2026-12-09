@@ -976,9 +976,11 @@ class Store:
             self._log("stamp", record_id, rec.path, session, actor, ["body_sha"], False)
         return rec
 
-    def amend(self, record_id: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None) -> Record:
+    def amend(self, record_id: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None, speaker: str = "") -> Record:
         """Append a dated entry under ``## Amendments``: the only body change an append-only record
-        takes. ``check(id, body now, body as written)`` may refuse it before anything is written."""
+        takes. ``check(id, body now, body as written)`` may refuse it before anything is written.
+        ``speaker`` (``owner`` or ``human:<id>``, validated by the caller, CE-278): the entry opens with
+        ``okf.spoken_lead`` and the `amend` op line carries `speaker`; the header actor stays ``actor``."""
         self._check_caller(session, actor)
         if not text.strip():
             raise Refusal("empty amendment", "say what changed and why")
@@ -990,11 +992,11 @@ class Store:
             if bp and rec.doc.get("body_sha"):
                 raise Refusal(f"{record_id} {bp[0]}", bp[1])
             before = rec.doc.body
-            rec.doc.set_body(amended(before, text, session, actor))
+            rec.doc.set_body(amended(before, text, session, actor, speaker))
             if check:
                 check(record_id, before, rec.doc.body)
             self._write(rec.path, rec.doc)
-            self._log("amend", record_id, rec.path, session, actor, [], False)
+            self._log("amend", record_id, rec.path, session, actor, [], False, extra={"speaker": speaker} if speaker else None)
         return rec
 
     def correct(self, record_id: str, after: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None) -> tuple[Record, str]:
@@ -1184,11 +1186,12 @@ def _kept(doc: okf.Document) -> dict[str, str] | None:
     return kept or None
 
 
-def amended(body: str, text: str, session: str, actor: str) -> str:
-    """``body`` with one dated entry appended under ``## Amendments`` (added if absent)."""
+def amended(body: str, text: str, session: str, actor: str, speaker: str = "") -> str:
+    """``body`` with one dated entry appended under ``## Amendments`` (added if absent). ``speaker``:
+    the entry's text opens with ``okf.spoken_lead(speaker)`` (CE-278)."""
     body = body.replace("\r\n", "\n").rstrip("\n") + "\n"
     if not okf.AMENDMENTS_HEADING.search(body):
         body += "\n## Amendments\n"
     lines = text.strip("\n").splitlines()
-    entry = f"- **{session} ({actor}):** {lines[0]}\n" + "".join(f"  {ln}\n" if ln else "\n" for ln in lines[1:])
+    entry = f"- **{session} ({actor}):** {okf.spoken_lead(speaker) if speaker else ''}{lines[0]}\n" + "".join(f"  {ln}\n" if ln else "\n" for ln in lines[1:])
     return body + "\n" + entry

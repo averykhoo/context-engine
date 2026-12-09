@@ -198,8 +198,9 @@ def render_open(key: str, at: str, actor: str, head: str | None = None, follows:
 # `<hash>: green|red, <run>`, which clears that line (CE-267);
 # `granted`: the questions answered this session by a one-off grant, from the stub's line (CE-190);
 # `decided`: the questions closed this session by an agent's decision (`ask decide`), from the stub's line (CE-218);
-# `accepted`: the agent calls a non-owner accepted this session, counted flagged or silent, from the op log (CE-237, DEC-391)
-RECEIPTS = ("guards", "read", "asked", "granted", "decided", "accepted", "housekeeping", "banner", "pushed", "ci")
+# `accepted`: the agent calls a non-owner accepted this session, counted flagged or silent, from the op log (CE-237, DEC-391);
+# `spoken`: the records amended this session with `--speaker`, an owner's words an agent recorded, which the summary quotes (CE-278)
+RECEIPTS = ("guards", "read", "asked", "granted", "decided", "accepted", "spoken", "housekeeping", "banner", "pushed", "ci")
 BANNER_SET = "set"
 BANNER_KEPT = "kept"
 

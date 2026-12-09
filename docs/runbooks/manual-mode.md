@@ -108,7 +108,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
-| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` |
+| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
@@ -2157,6 +2157,20 @@ there is no heading.
 
 **Why:** owner intent changes by addition, so the original words and every change stay readable
 in order, and the hash above the heading still holds.
+
+**With `--speaker owner` (or `human:<id>`):** the text is that person's words,
+verbatim; refuse any other speaker (an agent never claims the owner), and refuse text that already
+opens with the lead below. The header stays `- **<key> (<your actor>):**`, since the recorder is the
+true provenance, and the first line opens with `owner's words (by owner): ` (or `(by human:<id>)`)
+before the words. Add `"speaker": "owner"` to the `amend` op line (after `mechanical`). A decision's
+`decision accept --owners` then skips the entry as op-owned, lint (G-D10) fails an entry with that
+lead and no `amend` op line of the same id, session, actor and speaker, and the session close
+summary must quote the words (the close adds a `spoken: <N>: <ids>` receipt).
+
+**Why:** an amendment's header actor is whoever recorded it, always the agent, so owner words in
+one were indistinguishable from an agent's call and held back the owner's acceptance; the lead,
+backed by an op line, tells them apart without rewriting who recorded it, and the digest shows the
+owner every claim made in their name.
 
 ### context-engine record correct
 

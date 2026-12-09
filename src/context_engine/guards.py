@@ -110,7 +110,7 @@ def tests_in_scope(e: Engine) -> list[Failure]:
 
 
 def lint(e: Engine) -> list[Failure]:
-    return tests_in_scope(e) + caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return tests_in_scope(e) + caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------
@@ -1225,6 +1225,44 @@ def waiver_entries(e: Engine) -> list[Failure]:
                 continue
             for _, problem in record_waivers(rid, _text(path), ops)[1]:
                 out.append(Failure("G-D10", st._rel(path), problem, WAIVER_REMEDY))
+    return out
+
+
+def spoken_ops(e: Engine) -> collections.Counter:
+    """(id, session, actor, speaker) of every `amend` op line that carries `speaker` (``_ops``), counted."""
+    out: collections.Counter = collections.Counter()
+    for _, o in _ops(e):
+        if isinstance(o, dict) and o.get("op") == "amend" and o.get("speaker"):
+            out[(str(o.get("id")), str(o.get("session")), str(o.get("actor")), str(o.get("speaker")))] += 1
+    return out
+
+
+SPOKEN_REMEDY = ("restore the file from git (`git log -p` on it); an `owner's words (by <who>):` entry is written only by `context-engine record amend --speaker <who>`, "
+                 "whose op line logs the speaker (manual-mode.md § context-engine record amend); owner words an agent did not record that way are a plain amendment without the lead")
+
+
+def spoken_entries(e: Engine) -> list[Failure]:
+    """G-D10: each `owner's words (by <who>): ` entry under `## Amendments` of an append-only record (CE-278, DEC-420)
+    has its `amend` op line carrying the same id, session key, actor and speaker, each op line backing one entry, so a
+    lead written by hand or copied has none and is red. The lead exempts an amendment from `decision accept --owners`'s
+    hold-back (``decisions.hand_amendments``), which is why a hand-written one must fail."""
+    st = e.store
+    ops = spoken_ops(e)
+    used: collections.Counter = collections.Counter()
+    out: list[Failure] = []
+    for kind in st.config.kinds.values():
+        if kind.mode != "append-only":
+            continue
+        for path in st._files(kind):
+            rid = st._id_of(kind, path)
+            if not rid:
+                continue
+            for line, key, actor, who in okf.spoken_entries(_text(path)):
+                k = (rid, key, actor, who)
+                if ops[k] <= used[k]:
+                    out.append(Failure("G-D10", st._rel(path), f"line {line}: no `amend` op line of session {key} by {actor} logs this owner's-words entry by {who} (written or edited by hand)", SPOKEN_REMEDY))
+                else:
+                    used[k] += 1
     return out
 
 

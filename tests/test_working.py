@@ -3708,3 +3708,20 @@ def test_the_cli_decides_through_ask_decide_with_from_and_opinion_files(eng, cap
     q2 = eng.ask_new("Which size?", body=ASK_BODY, **kw(key))
     assert main([*base, "ask", "decide", q2.id, "--title", "T", "--from", owner.id, "--opinion", "o", "--opinion-by", "x"]) == 2  # neither the why nor --file
     assert "neither as an argument nor with --file" in capsys.readouterr().err
+
+
+def test_the_close_quotes_every_owner_spoken_amendment_made_this_session(eng):
+    """CE-278 (DEC-420): `record amend --speaker` is the caller's word that the words are the owner's, so the digest
+    quotes each one (whitespace collapsed), a `spoken:` receipt names the records, and a summary without the quote is refused."""
+    key = started(eng)
+    d1 = eng.record_new("decision", "One", "Words.\n", {"actor": "owner"}, **kw(key)).id
+    d2 = eng.record_new("decision", "Two", "Words.\n", {"actor": "owner"}, **kw(key)).id
+    eng.amend(d1, "yes,\ndo it", speaker="owner", **kw(key))
+    eng.amend(d2, "an agent's note", **kw(key))  # not spoken: not listed
+    before = (eng.root / "ledger.md").read_bytes()
+    with pytest.raises(Refusal, match="does not quote the owner's words of an amendment recorded `--speaker`") as exc:
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["did it"], receipts=receipts())
+    assert f'`{d1} owner\'s words (by owner): "yes, do it"`' in exc.value.remedy and d2 not in exc.value.remedy
+    assert (eng.root / "ledger.md").read_bytes() == before
+    eng.session_close(key, actor=ACTOR, rows="x", summary=[f'{d1}: the owner said "yes,  do   it"'], receipts=receipts())
+    assert eng.read_ledger().get(key).receipt("spoken") == f"1: {d1}"

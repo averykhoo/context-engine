@@ -417,9 +417,9 @@ def record_stamp(e: Engine, c: Caller, ids: list[str]) -> tuple[int, str]:
 
 
 @op(write=True)
-def record_amend(e: Engine, c: Caller, id: str, text: str) -> tuple[int, str]:
-    """Append a dated entry under ## Amendments: the only change an append-only body takes."""
-    return 0, e.amend(id, text, **c.kw)
+def record_amend(e: Engine, c: Caller, id: str, text: str, speaker: str = "") -> tuple[int, str]:
+    """Append a dated entry under ## Amendments: the only change an append-only body takes. With `speaker` (`owner` or `human:<id>`, CE-278, DEC-420), `text` is that person's words, verbatim: the entry keeps the recording agent in its header and opens with the engine-written lead `owner's words (by owner): `, the op line records `speaker`, `decision accept --owners` does not hold the decision back for it, lint fails the lead with no op line, and the session close digest must quote it. Without it the entry is the agent's own call."""
+    return 0, e.amend(id, text, speaker=speaker, **c.kw)
 
 
 @op(write=True)

@@ -752,3 +752,74 @@ def test_a_hand_accept_after_an_unaccept_is_red_even_though_an_old_accept_line_n
     _hand_status(eng, rid, "ACCEPTED")
     got = [f.message for f in eng.lint() if f.guard == "G-W4"]
     assert len(got) == 1 and "no `decision accept` of it is logged" in got[0], got
+
+
+# -- CE-278 (DEC-377, DEC-420): `record amend --speaker owner` ---------------------------------------------
+
+OWNER_WORDS = "The owner said: also do the other thing."
+
+
+def _spoken_held(tmp_path):
+    """Two owner decisions PROVISIONAL from before the upgrade: A with an owner-spoken amendment, B with an agent's call."""
+    old = _upgraded(tmp_path)
+    a, b = (new(old, status="PROVISIONAL", title=t) for t in "AB")
+    old.amend(a, OWNER_WORDS, speaker="owner", **W)
+    old.amend(b, "Agent decision: also do the other thing.", **W)
+    return engine(tmp_path), a, b
+
+
+def test_an_owner_spoken_amendment_keeps_the_recorder_gets_a_lead_and_is_not_held_back(tmp_path):
+    e, a, b = _spoken_held(tmp_path)
+    body = e.store.get(a).doc.body
+    assert f"- **{S} ({ACTOR}):** owner's words (by owner): {OWNER_WORDS}\n" in body  # the recorder stays in the header
+    assert [ln for ln in lines(e) if ln["op"] == "amend" and ln["id"] == a][0]["speaker"] == "owner"
+    assert D.hand_amendments(body) == []
+    assert D.hand_amendments(e.store.get(b).doc.body) == [f"{S} ({ACTOR})"]
+    said = e.decision_accept([], owners=True, **W)
+    assert said == f"accepted 1: {a} (one `accept` op line); held 1 with amendments to review: {b} (1 by {ACTOR}); accept each by id once read"
+    assert [status(e, i) for i in (a, b)] == ["ACCEPTED", "PROVISIONAL"]
+    assert [f for f in e.lint() if f.guard == "G-D10"] == []
+    assert "amendments:" not in e.decision_show(a)
+
+
+def test_a_human_speaker_is_taken_and_a_bad_speaker_is_refused_writing_nothing(eng):
+    rid = new(eng)
+    eng.amend(rid, "their words", speaker="human:avery", **W)
+    assert "owner's words (by human:avery): their words" in eng.store.get(rid).doc.body
+    keep = snapshot(eng)
+    for bad in ("agent", "Owner", "owner asked", "human:", "claude-code/x"):
+        with pytest.raises(Refusal, match="neither `owner` nor `human:<id>`") as r:
+            eng.amend(rid, "words", speaker=bad, **W)
+        assert "never under the owner's name" in r.value.remedy
+    with pytest.raises(Refusal, match="opens with the engine's owner's-words lead"):
+        eng.amend(rid, "owner's words (by owner): fake", **W)  # no speaker, but the lead typed in
+    assert snapshot(eng) == keep
+    code, out = engine_ops.OPS["record_amend"].call(Engine(eng.root), engine_ops.Caller(S, ACTOR), id=rid, text="more", speaker="owner")
+    assert code == 0
+    with pytest.raises(Refusal, match="neither"):
+        engine_ops.OPS["record_amend"].call(Engine(eng.root), engine_ops.Caller(S, ACTOR), id=rid, text="more", speaker="agent")
+
+
+def test_the_cli_takes_speaker(eng, capsys):
+    rid = new(eng)
+    base = ["--root", str(eng.root), "--session", S, "--actor", ACTOR]
+    assert main([*base, "record", "amend", rid, "owner words", "--speaker", "owner"]) == 0
+    assert f"({ACTOR}):** owner's words (by owner): owner words" in eng.store.get(rid).doc.body
+    assert main([*base, "record", "amend", rid, "words", "--speaker", "agent"]) == 2
+
+
+def test_lint_fails_an_owner_words_lead_with_no_op_line(tmp_path):
+    e, a, b = _spoken_held(tmp_path)
+    assert [f for f in e.lint() if f.guard == "G-D10"] == []
+    path = e.store.get(b).path  # a lead written by hand on an agent's call: it would exempt it from the hold-back
+    path.write_text(path.read_text(encoding="utf-8").replace("Agent decision:", "owner's words (by owner): Agent decision:"), encoding="utf-8")
+    bad = [f for f in e.lint() if f.guard == "G-D10"]
+    assert len(bad) == 1 and bad[0].path.endswith(path.name), [str(x) for x in bad]
+    assert f"no `amend` op line of session {S} by {ACTOR} logs this owner's-words entry by owner" in bad[0].message and "record amend --speaker" in bad[0].remedy
+    copied = e.store.get(a).path  # a copy of a valid entry has no second op line
+    text = copied.read_text(encoding="utf-8")
+    entry = f"- **{S} ({ACTOR}):** owner's words (by owner): {OWNER_WORDS}\n"
+    copied.write_text(text + "\n" + entry, encoding="utf-8")
+    assert len([f for f in e.lint() if f.guard == "G-D10"]) == 2
+    copied.write_text(text.replace("(by owner)", "(by human:zed)"), encoding="utf-8")  # a different speaker than the op line
+    assert len([f for f in e.lint() if f.guard == "G-D10"]) == 2

@@ -260,6 +260,7 @@ def build() -> argparse.ArgumentParser:
     ra.add_argument("id", help="the record's id")
     ra.add_argument("text", nargs="?", help="the amendment; owner words verbatim (or --file)")
     ra.add_argument("--file", type=Path, help="read the amendment from a file (owner words keep their line breaks)")
+    ra.add_argument("--speaker", default="", help="owner or human:<id>: the text is their words, verbatim; the entry gets the lead `owner's words (by owner): `, keeps you as its recorder, and the close digest quotes it (CE-278)")
     rc = _sub(r, "correct", "insert [text] after one unique anchor in a stamped record (DEC-13)")
     rc.add_argument("id", help="the record's id")
     rc.add_argument("--after", required=True, help="the words the insertion goes right after; must occur once")

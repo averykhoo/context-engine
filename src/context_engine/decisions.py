@@ -43,6 +43,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .errors import Refusal
+from . import okf
 from .okf import AMENDMENTS_HEADING
 
 # Link fields a decision may carry (FRAMEWORK §6.5). Each is a list of ids, or of `file::symbol`
@@ -94,6 +95,7 @@ def owners_own(data: Any) -> bool:
 
 ENTRY_LEAD_RE = re.compile(r"^- \*\*(\S+) \(([^\n]*?)\):\*\* ")  # an amendment entry's lead, as store.py::amended writes it
 OP_OWNED_LEADS = ("corrected:", "waived:", "imported heading note:")  # entries an op writes (okf.py::CORRECTED_RE, WAIVED_RE; working.py decision_import)
+# `record amend --speaker owner` writes `owner's words (by owner): ` (okf.py::SPOKEN_LEAD_RE, CE-278, DEC-420); lint (guards.py::spoken_entries) matches each to its op line
 
 
 def hand_amendments(body: str) -> list[str]:
@@ -101,8 +103,10 @@ def hand_amendments(body: str) -> list[str]:
     `<session> (<actor>)`, or `unattributed text` for text under `## Amendments` that is not in
     the engine's entry form (one label for each run of such lines). Not counted: an entry an op
     writes (`corrected:`, `waived:`, `imported heading note:`) and an entry whose header actor is
-    the owner's own (``OWNERS_OWN_RE``, a full match). An entry's actor is whoever recorded it,
-    not whoever spoke, so the engine cannot tell an agent's call from owner words recorded there."""
+    the owner's own (``OWNERS_OWN_RE``, a full match), and an owner-spoken one (`owner's words (by
+    owner): `, ``okf.SPOKEN_LEAD_RE``: `record amend --speaker`, CE-278; lint checks each has its op
+    line). An entry's actor is whoever recorded it, not whoever spoke, so without that lead the engine
+    cannot tell an agent's call from owner words recorded there."""
     norm = body.replace("\r\n", "\n")
     m = AMENDMENTS_HEADING.search(norm)
     if not m:
@@ -113,7 +117,8 @@ def hand_amendments(body: str) -> list[str]:
         lead = ENTRY_LEAD_RE.match(line)
         if lead:
             in_entry, in_free = True, False
-            if not line[lead.end() :].startswith(OP_OWNED_LEADS) and not OWNERS_OWN_RE.fullmatch(lead.group(2).strip()):
+            rest = line[lead.end() :]
+            if not rest.startswith(OP_OWNED_LEADS) and not okf.SPOKEN_LEAD_RE.match(rest) and not OWNERS_OWN_RE.fullmatch(lead.group(2).strip()):
                 out.append(f"{lead.group(1)} ({lead.group(2)})")
         elif not line.strip():
             in_free = False

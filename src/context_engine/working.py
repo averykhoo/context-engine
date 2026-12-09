@@ -590,7 +590,19 @@ class Engine:
                 raise Refusal(f"the summary does not count the {len(silent)} agent call{'s' if len(silent) > 1 else ''} accepted silently this session ({D.compact_ids(silent)}; DEC-391)",
                               f"add the line `{len(silent)} {SILENT_PHRASE} by the arbiter ({D.compact_ids(silent)})` to the summary (`--summary`), or name a call's id in a line of your own to flag it; the engine writes no summary line itself")
 
+        def count_spoken() -> None:  # CE-278 (DEC-377, DEC-420): the digest quotes every owner-spoken amendment an agent recorded
+            spoken = self._spoken_this_session(key)
+            if not spoken:
+                return
+            receipts["spoken"] = f"{len(spoken)}: {', '.join(dict.fromkeys(i for i, _, _ in spoken))}"
+            said = " ".join(" ".join(summary).split())
+            lines = [f'`{rid} {okf.spoken_lead(who).rstrip()} "{words}"`' for rid, who, words in spoken if words not in said]
+            if lines:
+                raise Refusal(f"the summary does not quote the owner's words of {'an amendment' if len(lines) == 1 else f'{len(lines)} amendments'} recorded `--speaker` this session (CE-278: the owner can only catch a false claim of their words if the digest shows them)",
+                              f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or put the quoted words in a line of your own; the engine writes no summary line itself")
+
         count_accepts()
+        count_spoken()
         check(self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
         banner = banner.strip()
         if banner:
@@ -2915,10 +2927,25 @@ class Engine:
         return f"stamped {len(ids)}: {_one(ids)}"
 
     @_milestone
-    def amend(self, rid: str, text: str, *, session: str, actor: str) -> str:
-        """Append a dated entry under ``## Amendments``; the text above it never changes."""
-        self.store.amend(rid, text, session=session, actor=actor, check=self._entry_cites_known(f"amendment to {rid}", session, actor))  # G-D3's twin (CE-183)
-        return f"{rid}: amendment added under ## Amendments"
+    def amend(self, rid: str, text: str, *, session: str, actor: str, speaker: str = "") -> str:
+        """Append a dated entry under ``## Amendments``; the text above it never changes.
+
+        ``speaker`` (CE-278, DEC-377, DEC-420): `owner` or `human:<id>` (``G.CONFIRM_BY_RE``, as `record
+        confirm`'s `by`), whose words ``text`` is, verbatim. The header actor stays the agent that recorded
+        it (true provenance); the engine writes the lead `owner's words (by owner): ` before the text and
+        the `amend` op line records `speaker`. The decision-accept sweep (``decisions.hand_amendments``) does
+        not count such an entry, lint (guards.py::spoken_entries) fails one with no op line, and the close
+        digest quotes each one made this session (``_spoken_this_session``). The caller's word, logged with
+        its actor, like `record confirm --by owner`: an agent never claims the owner for words it wrote.
+        Refused when ``speaker`` is anything else, or when ``text`` already opens with the lead."""
+        speaker = speaker.strip()
+        if speaker and not G.CONFIRM_BY_RE.fullmatch(speaker):
+            raise Refusal(f"`speaker: {speaker}` is neither `owner` nor `human:<id>`",
+                          "--speaker says whose words the amendment is: `owner` or `human:<id>`, with their words verbatim; an agent's own call is amended without --speaker (or recorded as its own decision), never under the owner's name")
+        if okf.SPOKEN_LEAD_RE.match(text.lstrip()):
+            raise Refusal("the text opens with the engine's owner's-words lead", "`--speaker` writes that lead itself; pass the words without it (and never write it by hand: lint fails an entry with no op line)")
+        self.store.amend(rid, text, session=session, actor=actor, speaker=speaker, check=self._entry_cites_known(f"amendment to {rid}", session, actor))  # G-D3's twin (CE-183)
+        return f"{rid}: amendment added under ## Amendments" + (f" (the words of {speaker}; the close digest quotes them)" if speaker else "")
 
     def correct(self, rid: str, after: str, text: str, *, session: str, actor: str) -> str:
         """A bracketed insertion into an append-only record (DEC-13): insert-only and logged; the
@@ -3493,6 +3520,31 @@ class Engine:
                     if str(op.get("actor")) not in actors:
                         actors.append(str(op.get("actor")))
         return ids, actors
+
+    def _spoken_this_session(self, key: str) -> list[tuple[str, str, str]]:
+        """(id, who, words) of each owner-spoken amendment this session's `amend` op lines (`speaker` set)
+        recorded (CE-278, DEC-420), in log order: the words are read back from the entry under `## Amendments`
+        (its header's session is ``key``), whitespace collapsed. A record gone, or an op line whose entry is no
+        longer there (lint's, ``guards.py::spoken_entries``), is skipped."""
+        out: list[tuple[str, str, str]] = []
+        seen: set[str] = set()
+        for _, op in G._ops(self):
+            if not isinstance(op, dict) or op.get("op") != "amend" or op.get("session") != key or not op.get("speaker"):
+                continue
+            rid = str(op.get("id"))
+            if rid in seen:
+                continue
+            seen.add(rid)
+            try:
+                body = self.store.get(rid).doc.body
+            except Refusal:
+                continue
+            for m in AMENDMENT_ENTRY_RE.finditer(okf.get_section(body, "Amendments") or ""):
+                if not m.group(0).startswith(f"- **{key} ("):
+                    continue
+                if c := okf.SPOKEN_LEAD_RE.match(m.group(1)):
+                    out.append((rid, c.group(0)[len("owner's words (by "):].split("):", 1)[0], " ".join(m.group(1)[c.end():].split())))
+        return out
 
     def _held_said(self, held: list[str]) -> str:
         """`held M with amendments to review: <id> (<k> by <actors>), ...`: every held id, never a count alone (CE-251)."""

@@ -363,6 +363,35 @@ def waiver_entry(guard: str, count: int, text: str, reason: str) -> str:
     return f'waived: {guard} x{count} (+{len(text)}) "{text}{WAIVED_TAIL}{reason}'
 
 
+# -- owner-spoken amendments (DEC-377, DEC-420, CE-278) ---------------------------------------
+
+# An amendment line `- **<key> (<actor>):** owner's words (by <who>): <text>`, written only by `record amend
+# --speaker <who>`: the header keeps the agent that recorded it, the lead says whose words follow. Its `amend`
+# op line carries `speaker`, which lint (guards.py::spoken_entries) matches to each such entry.
+SPOKEN_RE = re.compile(r"^- \*\*(?P<key>\S+) \((?P<actor>[^\n]*?)\):\*\* owner's words \(by (?P<who>owner|human:\S+)\): ")
+SPOKEN_LEAD_RE = re.compile(r"owner's words \(by (?:owner|human:\S+)\): ")  # an entry's text after its header
+
+
+def spoken_lead(who: str) -> str:
+    """The lead ``store.py::amended`` writes before the words of an amendment spoken by ``who``."""
+    return f"owner's words (by {who}): "
+
+
+def spoken_entries(text: str) -> list[tuple[int, str, str, str]]:
+    """(line, key, actor, who) of every owner-spoken entry (``SPOKEN_RE``) under ``## Amendments`` of ``text``, a
+    whole record file (LF or CRLF), oldest first."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    first = _body_first_line(lines)
+    head = next((i for i in range(first, len(lines)) if AMENDMENTS_HEADING.match(lines[i])), None)
+    if head is None:
+        return []
+    out = []
+    for i in range(head + 1, len(lines)):
+        if m := SPOKEN_RE.match(lines[i]):
+            out.append((i + 1, m["key"], m["actor"], m["who"]))
+    return out
+
+
 def _body_first_line(lines: list[str]) -> int:
     """The 0-based index of the first body line of a record file: below the frontmatter (a `---` first line,
     closed by the next `---`), the same rule as guards.py::frontmatter_end for a stored record."""
