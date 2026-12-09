@@ -3,14 +3,14 @@ type: Task
 id: CE-292
 title: 'Local history and manual rollback: the whole design (ASK-59)'
 brief: Low priority (owner); design lives here, parts are CE-287..291
-pri: LATER
+pri: SOMEDAY
 state: open
 deps: [CE-287, CE-288, CE-289, CE-290, CE-291]
 goals: [G-7]
 source: session 2026-12-06j
 created: 2026-12-06
-moved: 2026-12-06j
-updated: 2026-12-06j
+moved: 2026-12-10a
+updated: 2026-12-10a
 ---
 
 Local history and manual rollback: the whole design in one place (ASK-59, DEC-407..409)
@@ -38,3 +38,5 @@ Owner, 2026-12-06: "I don't think it's the highest priority although it is inter
 - docs/evidence/rollback-local-history-fable-2026-12-06.md; docs/evidence/rollback-review-fable-2026-12-06.md; DEC-322, DEC-323, DEC-407, DEC-408, DEC-409
 
 ## Log
+
+- 2026-12-10a (claude-code/claude-opus-5-5): rerank: SOMEDAY. Epic for local history and manual rollback, low priority to the owner; its parts CE-288/289 move with it.

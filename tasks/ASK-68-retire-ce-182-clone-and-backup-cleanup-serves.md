@@ -1,0 +1,23 @@
+---
+type: Question
+id: ASK-68
+title: Retire CE-182 (clone and backup cleanup, serves no goal)?
+brief: Retire it
+pri: LATER
+state: open
+deps: []
+source: session 2026-12-10a
+created: 2026-12-10
+moved: 2026-12-10a
+updated: 2026-12-10a
+last_asked: 2026-12-10a
+---
+
+**Context:** CE-182 is the deletion of the CE-167 rehearsal clones and, later, the zanzibar backup. It serves no goal: it is machine cleanup. The 2026-12-10a rerank moved it to SOMEDAY.
+
+**Options:**
+1. Retire CE-182.
+2. Keep it at SOMEDAY.
+3. Do its zanzibar-backup half by hand once, then close it.
+
+**Recommendation:** Option 1. If the disk space matters, option 3.
