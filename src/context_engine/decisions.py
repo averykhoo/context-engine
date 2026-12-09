@@ -56,6 +56,7 @@ STATUS_KEY = "decision_status"
 ACCEPTED, PROVISIONAL, BUILT = "ACCEPTED", "PROVISIONAL", "BUILT"
 BUILT_REVIEW_FROM = "2026-12-06"  # CE-237 (DEC-388): an agent's call decided on or after this date is BUILT only with `accepted_by` (G-W4); earlier ones predate the rule
 ACCEPT_OP = "accept"  # the op log line `decision accept` writes, one for every decision it accepts
+UNACCEPT_OP = "unaccept"  # the op log line `decision unaccept` writes (CE-282): it takes an acceptance back, and the latest of `accept`/`unaccept` naming a decision is what stands
 ACCEPTED_BY, COVERED_BY, GAP = "accepted_by", "covered_by", "gap"  # CE-237 (DEC-342): who accepted, and the owner record it rests on (or `gap`)
 OWNERS_OWN_RE = re.compile(r"owner|human:\S+", re.IGNORECASE)  # guards.py::LONE_HUMAN_RE: one human's own words and call
 RANGE_RE = re.compile(r"(?P<prefix>[A-Za-z]+)-(?P<lo>\d+)\.\.(?:(?P<prefix2>[A-Za-z]+)-)?(?P<hi>\d+)")

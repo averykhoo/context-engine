@@ -3362,6 +3362,60 @@ class Engine:
         said = f"{'built' if built else 'accepted'} {len(todo)}: {D.compact_ids(todo)} (one `{D.ACCEPT_OP}` op line)"
         return said + (f"; {self._held_said(held)}; accept each by id once read" if held else "")
 
+    def decision_unaccept(self, ids: list[str], *, session: str, actor: str) -> str:
+        """Take an agent's acceptance back (`decision.unaccept`, CE-282, DEC-397): each decision goes
+        ACCEPTED -> PROVISIONAL and loses `accepted_by` and `covered_by`, which named a reviewer and a
+        basis for an acceptance that no longer stands. ``ids`` are ids, aliases or ranges. It also takes
+        a PROVISIONAL decision that still carries either key (a `decision set` back to PROVISIONAL
+        left them: G-W4 fails it), which is the repair. One write, ONE op line (`unaccept`, every
+        id in ``ids``, every file in ``paths``); the latest `accept` or `unaccept` line naming a decision
+        is what G-W4 reads.
+
+        Refused, writing nothing: no id; an id that names no decision; the owner's own decision
+        (``decisions.owners_own``: it was never an agent's call awaiting review); a decision BUILT (a
+        task carried it out), SUPERSEDED (history) or in any status but ACCEPTED, or PROVISIONAL with
+        a stale key; a PROVISIONAL decision carrying neither key (nothing to undo). Not checked: why
+        the acceptance is withdrawn (the caller's word). Not a milestone."""
+        self._check(session, actor)
+        if not ids:
+            raise Refusal("no decisions to unaccept", "name the ACCEPTED decisions whose review no longer holds, as ids or ranges (`DEC-86..90`)")
+        kind = self._decision_kind()
+        known = {r.id for r in self.store.heads(kind)}
+        named: list[str] = []
+        missing: list[str] = []
+        for ref in D.expand_ids(ids):
+            rid, _ = self._decision(ref)
+            (named if rid in known else missing).append(rid)
+        if missing:
+            raise Refusal(f"no decision {D.compact_ids(missing)}", "check the ids (`decision find`); a range must not span a number no decision has")
+        todo = list(dict.fromkeys(named))
+
+        def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
+            bad: list[str] = []
+            for i in todo:
+                doc = recs[i].doc
+                st = str(doc.get(D.STATUS_KEY))
+                if D.owners_own(doc):
+                    raise Refusal(f"{i} is the owner's own decision, never an agent's call awaiting review", "an owner's word is born ACCEPTED and nothing takes it back: record new words (`record amend`, or a decision that supersedes it)")
+                if st == D.ACCEPTED or (st == D.PROVISIONAL and (doc.get(D.ACCEPTED_BY) or doc.get(D.COVERED_BY))):
+                    continue
+                bad.append(f"{i} is {st}" + ("" if st != D.PROVISIONAL else " with no `accepted_by` or `covered_by`, so there is nothing to undo"))
+            if bad:
+                raise Refusal("only an ACCEPTED decision (or a PROVISIONAL one still carrying `accepted_by`/`covered_by`) is unaccepted: " + "; ".join(bad),
+                              "drop those ids and run it again: a BUILT decision a task carried out, a SUPERSEDED one is history")
+            out: dict[str, list[str]] = {}
+            for i in todo:
+                doc = recs[i].doc
+                doc.set(D.STATUS_KEY, D.PROVISIONAL)
+                for key in (D.ACCEPTED_BY, D.COVERED_BY):
+                    if doc.get(key) is not None:
+                        doc.delete(key)
+                out[i] = [D.STATUS_KEY, D.ACCEPTED_BY, D.COVERED_BY]
+            return out
+
+        self.store.update(todo, mutate, session=session, actor=actor, op=D.UNACCEPT_OP, one_line=D.compact_ids(todo))
+        return f"unaccepted {len(todo)}: {D.compact_ids(todo)} (back to {D.PROVISIONAL}, `{D.ACCEPTED_BY}` and `{D.COVERED_BY}` removed; one `{D.UNACCEPT_OP}` op line)"
+
     def _built_tasks_closed(self, todo: list[str], docs: dict[str, Any]) -> None:
         """`decision accept --built`'s task check (CE-237, DEC-388): each decision lists at least one task
         in `tasks`, and each task it lists is `state: closed` with a latest `close` op line that is not
@@ -3408,7 +3462,7 @@ class Engine:
                 out[i] = str(had)
             elif st == D.ACCEPTED:
                 if i not in by_line:
-                    raise Refusal(f"no logged `accept` names {i}, so there is no reviewer to keep as `accepted_by`", f"G-W4 is already red on {i}: set it back to {D.PROVISIONAL} (`decision set`) and run `decision accept {i} --built`")
+                    raise Refusal(f"no logged `accept` names {i}, so there is no reviewer to keep as `accepted_by`", f"G-W4 is already red on {i}: `decision unaccept {i}`, then run `decision accept {i} --built`")
                 out[i] = by_line[i]
             else:
                 out[i] = actor
@@ -5073,21 +5127,31 @@ class Engine:
             if ds == D.ACCEPTED and not D.owners_own(doc):
                 if accepted is None:
                     accepted = set()
-                    for _, op in G._ops(self):
-                        if isinstance(op, dict) and op.get("op") == D.ACCEPT_OP:
+                    for _, op in G._ops(self):  # in log order: the latest of `accept` and `unaccept` naming an id stands (CE-282)
+                        if isinstance(op, dict) and op.get("op") in (D.ACCEPT_OP, D.UNACCEPT_OP):
                             named = {str(i) for i in (op.get("ids") if isinstance(op.get("ids"), list) else [op.get("id")])}
+                            if op.get("op") == D.UNACCEPT_OP:
+                                accepted -= named
+                                legacy -= named
+                                continue
                             accepted |= named
                             if D.ACCEPTED_BY not in (op.get("fields") or []):
                                 legacy |= named  # written by an engine before CE-237, which wrote no `accepted_by`
+                            else:
+                                legacy -= named
                 if rid not in accepted:
                     out.append(Failure("G-W4", rel, f"{rid} is an agent's call (`actor: {doc.get('actor')}`) and {D.ACCEPTED}, but no `decision accept` of it is logged, so nothing records that it was reviewed",
-                                       f"if it was reviewed, set `{D.STATUS_KEY}` back to {D.PROVISIONAL} (`git checkout` the file if a hand edit changed it) and run `decision accept {rid}`; if not, set it back to {D.PROVISIONAL}"))
+                                       f"if it was reviewed, `git checkout` the file if a hand edit changed it, else `decision unaccept {rid}` (sets {D.PROVISIONAL}, clears `{D.ACCEPTED_BY}` and `{D.COVERED_BY}`) and, if it was reviewed, run `decision accept {rid}`; if not reviewed, `decision unaccept {rid}`"))
                 elif not doc.get(D.ACCEPTED_BY) and rid not in legacy:
                     out.append(Failure("G-W4", rel, f"{rid} is an agent's call (`actor: {doc.get('actor')}`) and {D.ACCEPTED}, but carries no `{D.ACCEPTED_BY}`, so nothing on it says who accepted it: the owner, or a reviewer",
                                        f"restore `{D.ACCEPTED_BY}` from git (`git checkout` the file): `decision accept` writes it from the caller's actor, and `decision set` refuses it"))
+            if ds == D.PROVISIONAL and (doc.get(D.ACCEPTED_BY) or doc.get(D.COVERED_BY)):
+                stale = " and ".join(f"`{k}`" for k in (D.ACCEPTED_BY, D.COVERED_BY) if doc.get(k))
+                out.append(Failure("G-W4", rel, f"{rid} is {D.PROVISIONAL} but carries {stale}, which name a reviewer and a basis for an acceptance that no longer stands (CE-282)",
+                                   f"run `decision unaccept {rid}`: it removes both with an op line (`decision set` refuses them)"))
             if ds == D.BUILT and not D.owners_own(doc) and not doc.get(D.ACCEPTED_BY) and not doc.get("imported_from") and str(doc.get("decided")) >= D.BUILT_REVIEW_FROM:
                 out.append(Failure("G-W4", rel, f"{rid} is an agent's call (`actor: {doc.get('actor')}`) and {D.BUILT}, but carries no `{D.ACCEPTED_BY}`, so nothing says who reviewed it before a task carried it out (DEC-388)",
-                                   f"restore it from git (`git checkout` the file), or set it back to {D.PROVISIONAL} (`decision set {rid} --set {D.STATUS_KEY}={D.PROVISIONAL}`) and run `decision accept {rid} --built` once its task is closed"))
+                                   f"restore it from git (`git checkout` the file), or `decision unaccept {rid}` and run `decision accept {rid} --built` once its task is closed"))
             if ds != "SUPERSEDED" and status == "deprecated":
                 out.append(Failure("G-W4", rel, f"{rid} is `status: deprecated` but `{D.STATUS_KEY}: {ds}`, so a decision not superseded reads as history and the doc guards and G-I3 skip it",
                                    f"drop the `status` key (`git checkout` the file if a hand edit added it; a decision not superseded has none); a decision becomes history only through `decision supersede {rid} <new>`, which sets both keys"))

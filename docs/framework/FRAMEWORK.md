@@ -1603,7 +1603,7 @@ logged `accept` line naming it. **BUILT** is for a decision a task carried out. 
 `decision.accept(built=True)`, once reviewed and its task closed and verified: from PROVISIONAL (reviewed
 and built in one write) or ACCEPTED, keeping `accepted_by`, its reviewer; `decision.set` and `record.new`
 refuse BUILT on an agent's call, and lint (G-W4) fails one that carries no `accepted_by`, except one
-imported or decided before the cutover. A repo whose
+imported or decided before the cutover. `decision.unaccept` takes an acceptance back (ACCEPTED -> PROVISIONAL, `accepted_by` and `covered_by` removed, one `unaccept` op line; never the owner's own decision or a BUILT one), and lint (G-W4) fails a PROVISIONAL decision that still carries either key: do not return a decision to PROVISIONAL with `decision.set`, which leaves them. A repo whose
 `context.toml` enum lacks ACCEPTED (from before it) records the owner's decisions PROVISIONAL, as
 before, and G-D0 names the missing value; once it is added, `decision.accept(owners=True)`
 applies the born-ACCEPTED rule to those recorded before, in one line, and lists, leaving them

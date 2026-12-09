@@ -301,6 +301,8 @@ def build() -> argparse.ArgumentParser:
     dac.add_argument("--covered-by", default="", metavar="ID", help="the owner record the acceptance rests on: a live story, a charter goal, or an owner's decision that stands (needed, or --gap, when a caller that is not the owner accepts an agent's call)")
     dac.add_argument("--gap", action="store_true", help="no owner record covers the calls, and they are cheap to undo (FRAMEWORK §6.5)")
     dac.add_argument("--built", action="store_true", help="mark the reviewed calls BUILT instead (DEC-388): ids only, from PROVISIONAL or ACCEPTED, every task they list closed (not by housekeeping); the one path to BUILT for an agent's call")
+    dun = _sub(dc, "unaccept", "take an acceptance back: ACCEPTED decisions return to PROVISIONAL and lose accepted_by and covered_by, in one write and one op line")
+    dun.add_argument("ids", nargs="*", help="the decision ids, aliases or ranges, comma- or space-separated")
     dl = _sub(dc, "link", "link a decision to a task, story, criterion, decision or file::symbol")
     dl.add_argument("id", help="the decision's id")
     dl.add_argument("target", help="a task, story, criterion or decision id, or file::symbol")
@@ -434,6 +436,7 @@ CLI_OPS = {
     ("decision", "supersede"): "decision_supersede",
     ("decision", "set"): "decision_set",
     ("decision", "accept"): "decision_accept",
+    ("decision", "unaccept"): "decision_unaccept",
     ("decision", "link"): "decision_link",
     ("decision", "relink"): "decision_relink",
     ("decision", "find"): "decision_find",

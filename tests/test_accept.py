@@ -687,3 +687,68 @@ def test_the_cli_and_the_tool_take_built(eng):
     code, out = engine_ops.OPS["decision_accept"].call(Engine(eng.root), engine_ops.Caller(S, ACTOR), ids=[b], gap=True, built=True)
     assert (code, out) == (0, f"built 1: {b} (one `accept` op line)")
     assert [status(eng, i) for i in (a, b)] == ["BUILT", "BUILT"]
+
+
+# -- CE-282: `decision unaccept` takes an acceptance back ------------------------------------------
+
+
+def _hand_status(eng, rid, to):
+    path = eng.store.get(rid).path
+    path.write_bytes(path.read_bytes().replace(f"decision_status: {status(eng, rid)}\n".encode(), f"decision_status: {to}\n".encode()))
+
+
+def test_unaccept_returns_accepted_to_provisional_without_accepted_by_or_covered_by_in_one_line(eng):
+    a, b = new(eng, actor=ACTOR, title="A"), new(eng, actor=ACTOR, title="B")
+    eng.decision_accept([a, b], gap=True, **W)
+    said = eng.decision_unaccept([f"{a}..{b}"], **W)
+    for rid in (a, b):
+        doc = eng.store.get(rid).doc
+        assert doc.get("decision_status") == "PROVISIONAL" and doc.get("accepted_by") is None and doc.get("covered_by") is None
+    last = lines(eng)[-1]
+    assert last["op"] == "unaccept" and last["ids"] == [a, b] and "accepted_by" in last["fields"] and "one `unaccept` op line" in said
+    assert [f for f in eng.lint() if f.guard == "G-W4"] == []
+
+
+def test_unaccept_repairs_a_provisional_decision_decision_set_left_with_accepted_by(eng):
+    rid = new(eng, actor=ACTOR)
+    eng.decision_accept([rid], gap=True, **W)
+    _hand_status(eng, rid, "PROVISIONAL")  # what `decision set ... PROVISIONAL` left behind
+    assert [f.message for f in eng.lint() if f.guard == "G-W4"] and "decision unaccept" in [f.remedy for f in eng.lint() if f.guard == "G-W4"][0]
+    eng.decision_unaccept([rid], **W)
+    assert eng.store.get(rid).doc.get("accepted_by") is None and [f for f in eng.lint() if f.guard == "G-W4"] == []
+
+
+def test_g_w4_fails_a_provisional_decision_carrying_accepted_by_or_covered_by(eng):
+    rid = new(eng, actor=ACTOR)
+    path = eng.store.get(rid).path
+    path.write_bytes(path.read_bytes().replace(b"decision_status: PROVISIONAL\n", b"decision_status: PROVISIONAL\naccepted_by: someone\ncovered_by: gap\n"))
+    got = [f for f in eng.lint() if f.guard == "G-W4"]
+    assert len(got) == 1 and "PROVISIONAL but carries `accepted_by` and `covered_by`" in got[0].message and f"decision unaccept {rid}" in got[0].remedy, got
+
+
+def test_unaccept_refuses_the_owners_own_built_superseded_and_a_clean_provisional_and_writes_nothing(eng):
+    owner, built, clean, sup = new(eng), new(eng, actor=ACTOR, title="B"), new(eng, actor=ACTOR, title="C"), new(eng, actor=ACTOR, title="D")
+    eng.decision_accept([built, sup], gap=True, **W)
+    _hand_status(eng, built, "BUILT")
+    _hand_status(eng, sup, "SUPERSEDED")
+    before = snapshot(eng)
+    with pytest.raises(Refusal, match="owner's own decision"):
+        eng.decision_unaccept([owner], **W)
+    with pytest.raises(Refusal, match=rf"{built} is BUILT; {sup} is SUPERSEDED|{built} is BUILT"):
+        eng.decision_unaccept([built, sup], **W)
+    with pytest.raises(Refusal, match="nothing to undo"):
+        eng.decision_unaccept([clean], **W)
+    with pytest.raises(Refusal, match="no decisions to unaccept"):
+        eng.decision_unaccept([], **W)
+    assert snapshot(eng) == before
+
+
+def test_a_hand_accept_after_an_unaccept_is_red_even_though_an_old_accept_line_names_it(eng):
+    """The latest of `accept`/`unaccept` per id stands: the old accept line must not cover a hand re-accept."""
+    rid = new(eng, actor=ACTOR)
+    eng.decision_accept([rid], gap=True, **W)
+    eng.decision_unaccept([rid], **W)
+    assert [f for f in eng.lint() if f.guard == "G-W4"] == []
+    _hand_status(eng, rid, "ACCEPTED")
+    got = [f.message for f in eng.lint() if f.guard == "G-W4"]
+    assert len(got) == 1 and "no `decision accept` of it is logged" in got[0], got
