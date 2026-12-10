@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-305
+title: "contract: a repo's CLAUDE.md may narrow the committed actor (DEC-324)"
+brief: contract wording only, with the 0.7 bump (ASK-67); the engine half is CE-216
+pri: LATER
+state: open
+deps: [ASK-67]
+goals: [G-6]
+source: session 2026-12-10b
+created: 2026-12-10
+moved: 2026-12-10b
+updated: 2026-12-10b
+---
+
+contract: a repo's CLAUDE.md may narrow the committed actor (DEC-324)
+
+The last part of DEC-324, left when CE-216 closed: the contract gains a line saying a repo's CLAUDE.md may narrow the committed actor's form further (to a role, as ASK-37's option B). The engine half (the normalized `<harness>/<model>` form, DEC-427) landed in c58490a under CE-216. Contract wording waits for the next framework version bump (ASK-67, 0.7). Until this lands, DEC-324 is not BUILT.
+
+## Traps
+
+- `kit/contract.md` and `docs/framework/contract.md` must stay byte-equal (lint G-D0); change the kit copy and carry the repo copy with the 0.7 bump, not alone.
+
+## Read first
+
+- DEC-324, DEC-427, ASK-67
+- tasks/ASK-37-actor-strings-put-model-ids-into-committed.md (option B)
+
+## Log
