@@ -133,6 +133,7 @@ readers = [
     "tests/test_method_runbooks.py::test_framework_7_5_and_the_kit_name_the_same_runbooks",
     "tests/test_method_runbooks.py::test_the_fan_out_build_rounds_are_framework_6_6s_steps",
     "tests/test_method_runbooks.py::test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate",  # reads the runbooks (CE-279)
+    "tests/test_method_runbooks.py::test_a_release_is_its_own_session_that_tags_an_older_pushed_green_commit",  # reads the runbooks and FRAMEWORK §6.8 (CE-301)
     "tests/test_plan_check.py::test_the_build_ladder_runs_plan_check_between_the_planner_and_the_builder",
     "tests/test_principles.py::test_every_principle_has_its_own_section_in_the_why_file",
     "tests/test_principles.py::test_every_principle_links_its_own_why_section_after_one_because",

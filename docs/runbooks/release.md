@@ -9,20 +9,34 @@ liveness: LIVING
 
 # Release
 
-How a version reaches its users and is shown to work for a stranger. A tag push is a push: its
-order (ask, close, gate, push, watch) is
-[procedures.md § Push and CI](procedures.md#push-and-ci-68), and this file adds only what a
-release needs on top. The repo's values (its version file, build and publish steps, package
-index, distribution name and declared floor) are in its `CLAUDE.md`.
-A repo that publishes nothing keeps this file unused.
+How a version reaches its users and is shown to work for a stranger. **A release is its own
+session**, after the work it ships: the working session closes and pushes as
+[procedures.md § Push and CI](procedures.md#push-and-ci-68) says, and its watcher reports
+green. The release session then tags that pushed commit. Its tag push is still a push (asked
+for, gated, watched), and the one push a session makes while open: the tag names a commit
+older than the session, already on `main` and green on CI, never `HEAD`, which holds the
+release session's own open stub. This file adds only what a release needs on top. The repo's
+values (its version file, build and publish steps, package index, distribution name and
+declared floor) are in its `CLAUDE.md`. A repo that publishes nothing keeps this file unused.
+
+## The release session, in order
+
+| # | Do | Why |
+|---|---|---|
+| 1 | The working session closes and pushes ([procedures.md § Push and CI](procedures.md#push-and-ci-68)); wait for its watcher's verdict | a tag on an unverified commit releases it |
+| 2 | The release session starts as any session does ([procedures.md § Session start](procedures.md)); the owner's ask for the tag push is its permission | a tag push reaches users; it is the owner's call |
+| 3 | Pick the commit: the pushed one, green on CI, on `main`, older than this session; never `HEAD` | `HEAD` holds this session's open stub, which nobody should pull yet |
+| 4 | Tag, publish, confirm (below) | the version must be live before anyone is told |
+| 5 | The fresh-user install trial (below), then the verifier, the evidence and the board items (§ After the trial) | a release is not done until a stranger can install and use it |
+| 6 | Close the release session and push `main` as procedures.md § Push and CI says: the close carries the evidence and the working push's verdict; the tag's verdict is in the digest | the evidence reaches others closed, like any other push |
 
 ## Tag, publish, confirm
 
 | Do | Why |
 |---|---|
-| Before tagging: CI is green on exactly the commit to be tagged | a tag on an unverified commit releases it |
+| Before tagging: CI is green on exactly the commit to be tagged, an older commit already on `main`, never `HEAD` | a tag on an unverified commit releases it |
 | The version is new. A version already on the index is never reused, and a pushed tag is never moved | users and caches already hold what that version meant |
-| Push the tag as procedures.md § Push and CI says; key the watcher on the tagged commit and the tag name, and have it follow the release run through its upload step | a release run that fails at upload can look like success from the tag |
+| Tag that commit by hash (`git tag <name> <sha>`) and push only the tag (`git push origin <name>`), with the session still open; key the watcher on the tagged commit and the tag name, and have it follow the release run through its upload step | a release run that fails at upload can look like success from the tag |
 | Confirm the version is live on the index (PyPI: `https://pypi.org/pypi/<dist>/<version>/json` returns 200) | a green run is not yet a published release |
 
 ## The fresh-user install trial

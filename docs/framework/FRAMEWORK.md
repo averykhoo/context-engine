@@ -1336,7 +1336,7 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
 
 **A session closes eagerly: as soon as every task it was asked for is done, in that same turn,
 before its final reply.** It never asks whether to close and never sits open waiting for
-instructions; what is left for the owner goes in the close's digest. A push asked for is such a thing: the close comes first and the push carries it (§6.8). It stays open only when the
+instructions; what is left for the owner goes in the close's digest. A push asked for is such a thing: the close comes first and the push carries it (§6.8; a release's tag is the one exception). It stays open only when the
 owner says so; an awkward stopping point is a pause (§6.4), not an open stub. More work asked for
 after a close starts a new session. **A closed session is never reopened:** a session that fixes
 or finishes what a closed one left starts with `session.start(follows=<its key>)`, so its stub
@@ -1950,6 +1950,10 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
 - a push the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
   holds no open session; the digest says the push is requested and its CI verdict owed, never that it was made;
   the next session records that verdict in its close;
+- the one exception is a release's tag: a release is its own session, after the work it ships
+  has been pushed and its CI verdict is in; it may push a tag while open, only on a commit older
+  than the session, already on `main` and green on CI, never `HEAD`; it then closes and pushes
+  `main` as above (`release.md`);
 - a background CI watcher for every push, keyed on the commit hash; the push is not done until
   the watcher reports;
 - the watcher only watches.
@@ -2413,8 +2417,8 @@ LIVING`; P2), which G-D4 checks.
   (P7, P20), and the traps that make a sabotage pass falsely; the fallback for G-T5;
 - `docs/runbooks/fan-out.md`: delegation, persistence, watchers, worktrees and workflows, and the
   build rounds of §6.6 step by step, with the same numbers;
-- `docs/runbooks/release.md`: tag, publish, confirm the version is live, and the fresh-user
-  install trial of every published release.
+- `docs/runbooks/release.md`: a release as its own session; tag, publish, confirm the version
+  is live, and the fresh-user install trial of every published release.
 
 **Generic method, repo values:** every runbook here is the framework's. They ship in the
 adoption kit (§6.9) and `init` copies them, so they carry no repo values and no repo ids, and a

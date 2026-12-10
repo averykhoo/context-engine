@@ -126,3 +126,20 @@ def test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate(where):
         assert needle in gate, needle
     assert "An agent never waits on a gate" in fan and "## Long gates" in fan
     assert "never hard-coded" in fan and "never reads green" in fan
+
+
+@pytest.mark.criterion("AC-245")
+@pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"])
+def test_a_release_is_its_own_session_that_tags_an_older_pushed_green_commit(where):
+    """CE-301: a release session pushes its tag while open, only on an older commit on main and green on CI,
+    never HEAD; the runbooks (both copies) and FRAMEWORK §6.8 say so, and release.md drops the old order."""
+    flat = lambda s: " ".join(s.split())  # the runbooks wrap their lines
+    rel = flat((where / "release.md").read_text(encoding="utf-8"))
+    push = flat(_section((where / "procedures.md").read_text(encoding="utf-8"), "## Push and CI (§6.8)", "\n## "))
+    six8 = flat(_section(FRAMEWORK.read_text(encoding="utf-8"), "### 6.8 ", "\n### "))
+    assert "ask, close, gate, push, watch" not in rel, "release.md still orders a tag push close-first"
+    for name, text in (("release.md", rel), ("procedures.md § Push and CI", push), ("FRAMEWORK §6.8", six8)):
+        for needle in ("its own session", "older than the session", "green on CI", "never `HEAD`"):
+            assert needle in text, f"{name} lacks {needle!r}"
+    order = [rel.index(s) for s in ("## The release session, in order", "## Tag, publish, confirm", "## The fresh-user install trial")]
+    assert order == sorted(order), "release.md gives the release session's order before its steps"
