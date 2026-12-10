@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-11-20d
 created: 2026-11-20
 moved: 2026-12-10a
-updated: 2026-12-10a
+updated: 2026-12-10b
 ---
 
 Framework coverage map: class the deferred rows and settle how exit criterion 1 is read
@@ -33,3 +33,4 @@ From the 2026-11-20d rerank (`.scratch/rerank-2026-11-20d/proposal.md`, verified
 
 - 2026-12-06b (claude-code/claude-opus-5-5): rerank: exit criterion 1: owns six open coverage rows; coverage cannot show what is left of the milestone until rows are classed
 - 2026-12-10a (claude-code/claude-opus-5-5): rerank: NOW. EC1: it settles how exit criterion 1 is read and classes the deferred rows; coverage cannot list what is left of the milestone until then (named in six open-work rows).
+- 2026-12-10b (claude-code/claude-sonnet-5-5): escalated: planner->fable: part-built rows 6.1/6.11/G-V3 class built with the deferred part in Reason; the small guards.py change goes ahead (rulings.md)
