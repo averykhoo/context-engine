@@ -635,7 +635,10 @@ status that holds:
 1. **built**: a G-id `context-engine lint` reports (§ lint lists every one, G-D6 among them,
    which checks nothing in the engine), or one an operation enforces at write time (G-W8,
    `session close`'s refusal; G-W10, `hk run`'s count), or an operation the engine registers
-   (its name with the dot as an underscore is an MCP tool, `hk_run`);
+   (its name with the dot as an underscore is an MCP tool, `hk_run`), or one whose row in the
+   newest coverage map has a class marked `(built)` (`EXISTING CE-n (built)`), whatever open
+   board item names it: an open item naming a built element is a refinement, listed beside it
+   and not counted (the map's word, as DEFERRED is);
 2. **deferred**: the newest coverage map's row for it has the class DEFERRED, whatever open
    board item names it (a mention cannot tell work from an aside); note the row's reason, which
    says what un-defers it;
@@ -647,7 +650,8 @@ status that holds:
 7. **unowned**: nothing at all (G-D12 is red for it).
 
 Beside each, name the row's board item with its state and up to five open items naming it (or,
-with neither, up to five closed ones), and head the list with the totals per status.
+with neither, up to five closed ones), and head the list with the totals per status, then one line, "Not yet built, deferred or
+prose-only (n):", naming every item whose status is open work, map only or unowned.
 
 **Why:** the spec carries no build marks, since an adopting repo's build is not the spec's, so
 the status is generated from what G-D12 already reads instead of written by hand. It is read on
@@ -2853,9 +2857,11 @@ With `[gate.push.<name>]` (`gate run --push [--fresh]`): a push check tests the 
 working tree. Resolve `git rev-parse HEAD` once, and refuse while a path of the `require` scope
 has an uncommitted change (`git status --porcelain`). Run the local gate unless it is already
 green on the current ids (`gate status`; `--fresh`: always), then each push check's `command`
-with `{rev}` replaced by that sha (unless its newest line on that sha passed with the same
+with `{rev}` replaced by that sha (unless its newest line on that sha, or on the same `require` content id, passed with the same
 `command`; `--fresh`: always), and append one line per check: `part` its name, `kind` `push`,
-`commit` the sha, `scopes` `{}` (never an id: a push line covers no scope), the rest as above.
+`commit` the sha, `scopes` `{}` (never an id: a push line covers no scope), `content` `{<require>: <that
+scope's id>}` (computed from the tree right before the check, and only while HEAD is still the sha and the
+scope has no uncommitted change, else `{}`: then the line matches its sha alone), the rest as above.
 The checks run in declared order, one after another, and a failing one does not stop the rest.
 
 With `--detach`: do every check of the arguments first, then start the same command in a
@@ -2871,9 +2877,12 @@ whole, so another session's write during a long run costs only the ids it touche
 so every row would be born stale. `--readers`: a change outside a scope cannot change what its
 other tests read, so only the tests that read it need to run again. A part records every id, so
 a part keyed on every file still counts toward the code scope; and a long gate wants every
-part's verdict from one pass. A push check is keyed on the commit it tested, not on the tree's
-ids, because it tests the commit (a fresh clone, CI's platform): a tree id it never saw would
-read green for code it did not run. A detached run lets the caller's job end at "started" instead
+part's verdict from one pass. A push check is keyed on the commit it tested and on that commit's `require` content id,
+never on the tree's ids and never in `scopes`, because it tests the commit (a fresh clone, CI's platform): a tree id it
+never saw would read green for code it did not run. A later commit with the same `require` id changed only what the scope
+leaves out (records, prose), which the local gate's readers and lint test, so the check ran on exactly that code and is
+not re-run. In a gate with no readers a records-only push therefore runs neither the local tests nor the
+Linux check: lint and the CI verdict still owed cover the records, and adding readers closes that. A detached run lets the caller's job end at "started" instead
 of idling, and its result is only a ledger line, so a killed run can never read green. A gate run is out of the MCP's scope (FRAMEWORK §8.0.2). One run per working tree: two runs at
 once share the CPU and a concurrent run's file writes move the ids (INCONSISTENT rows); a git
 worktree is its own tree (G-V3).
@@ -2905,7 +2914,8 @@ is not fresh or does not cover the `require` scope. `--require <scope>+parts`: t
 covered and every part fresh, what the close and the push need.
 
 With `[gate.push]`, also read the push lines (`kind` `push`): a check passed on a commit when its
-newest line with that `commit` has `status` `PASSED` and the `command` configured now.
+newest line with that `commit`, or with HEAD's `require` content id (computed from a clean `require` scope while HEAD is that
+commit; a dirty scope gives none), has `status` `PASSED` and the `command` configured now.
 `--require <scope>+push`: what `<scope>+readers` (with parts, `+parts`) needs, every push check
 passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the push needs. When red for
 the local gate, it names `gate run --push`, which runs just what is missing (the readers alone when only they moved).

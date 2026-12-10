@@ -2794,9 +2794,11 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   failure clears with a new dated map or a board item, never an edit. `coverage()` reads the
   same sources and gives each item one build status: built (a guard lint reports, a guard an
   operation enforces at write time, such as G-W8 and G-W10, or an operation the engine
-  registers), deferred or prose-only (the newest map's row says so; an open board item does not
-  outrank it, since a mention cannot tell work from an aside), open work (an open board item
-  owns it), done (only closed ones do), map only, or unowned. It is generated on demand, never stored, so it cannot
+  registers, or a row of the newest map marked `(built)`: an open item naming it is a refinement,
+  listed beside it and not counted), deferred or prose-only (the newest map's row says so; an open
+  board item does not outrank it, since a mention cannot tell work from an aside), open work (an open board item
+  owns it), done (only closed ones do), map only, or unowned. After the totals it lists every item
+  not built, deferred or prose-only (open work, map only, unowned). It is generated on demand, never stored, so it cannot
   go stale; a closed item is the board's word that the work is done, not proof of it.
 - **G-D13:** a reader-facing doc cites no record id. The README is the page a code host shows a
   stranger: it orients the reader and gives what they need in its own words, and what is built
@@ -2931,8 +2933,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   against these sources", not the environment, so every push runs the whole gate (with parts,
   every part fresh). A check of the **commit**, not the working tree (CI's job on another platform,
   run in a container on a fresh clone), is a **push check** (`[gate.push]`): it runs on `gate run --push`,
-  after the local gate where no green run covers it, and is recorded against the commit it tested, never a scope id,
-  so it can cover no scope. A gate longer than the caller can wait runs **detached** (`gate run --detach`):
+  after the local gate where no green run covers it, and is recorded against the commit it tested and that commit's content id of the `require` scope, held apart from
+  the scope ids so it covers no scope; a later commit with the same `require` content is covered by it. A gate longer than the caller can wait runs **detached** (`gate run --detach`):
   the caller's job ends at the run's id, the run holds the tree's lock until it ends, and `gate status`
   (or `gate wait`) reads it. A row is written only when a command ends, so a killed or abandoned run
   leaves none and can never read green. How the ids are computed and when a run counts: `docs/engine.md`.

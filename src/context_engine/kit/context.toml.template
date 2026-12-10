@@ -210,7 +210,8 @@ readers = []
 # A check of the commit, not the working tree (CI's job on another platform: a container set up like
 # CI's runner, on a fresh clone) is a push check, [gate.push.<name>]: its `command` may hold `{rev}`,
 # the full sha `gate run --push` resolved once. It runs only on `gate run --push`, after the local
-# gate where no green run covers it, and is recorded against that commit, never a scope id;
+# gate where no green run covers it, and is recorded against that commit and its `require`
+# scope's content id (never in `scopes`), so a later commit that changed only files the scope leaves out is covered;
 # `gate status --require <scope>+push` says when every push check passed on HEAD.
 # [gate.push.linux]
 # command = ["{python}", "tools/ci_on_linux.py", "{rev}"]

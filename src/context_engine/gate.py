@@ -135,7 +135,8 @@ class Part:
 class PushCheck:
     """``[gate.push.<name>]``: a check of the *commit*, not the working tree (CE-279): CI's job on
     another platform. ``command`` may hold ``{rev}``, the full sha the run resolved once at its
-    start. Its row is keyed on that commit and holds no scope id, so it can never cover a scope."""
+    start. Its row is keyed on that commit and on the ``require`` scope's content id of it (``content``,
+    CE-300), never in ``scopes``, so it can never cover a scope."""
 
     name: str
     command: tuple[str, ...]
@@ -624,16 +625,38 @@ def _dirty(root: Path, gate: Gate) -> list[str]:
     return sorted(set(out))
 
 
-def push_covering(rows: list[dict], check: PushCheck, sha: str) -> dict | None:
-    """The newest row of push check ``check`` on commit ``sha``, if it passed with the command now."""
-    seen = [r for r in rows if r.get("kind") == "push" and r.get("part") == check.name and r.get("commit") == sha and r.get("status") in (PASSED, FAILED)]
+def _head_content(root: Path, gate: Gate, sha: str) -> dict[str, str]:
+    """``{require: id}``: the ``require`` scope's content id of commit ``sha``, read from the working tree
+    only while HEAD is ``sha`` and the scope has no uncommitted change (checked before and after), else
+    ``{}`` (CE-300, DEC-418): then a row matches its commit alone."""
+    if not gate.require:
+        return {}
+    def sound() -> bool:
+        return _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip() == sha and not _dirty(root, gate)
+    if not sound():
+        return {}
+    got = scope_id(root, gate.scopes[gate.require], listing(root, gate))
+    return {gate.require: got} if sound() else {}
+
+
+def _push_rows(rows: list[dict], check: PushCheck, sha: str, content: dict[str, str] | None = None) -> list[dict]:
+    """The finished rows of push check ``check`` on commit ``sha`` or on the same ``require`` content."""
+    want = content or {}
+    return [r for r in rows if r.get("kind") == "push" and r.get("part") == check.name and r.get("status") in (PASSED, FAILED)
+            and (r.get("commit") == sha or (want and all((r.get("content") or {}).get(k) == v for k, v in want.items())))]
+
+
+def push_covering(rows: list[dict], check: PushCheck, sha: str, content: dict[str, str] | None = None) -> dict | None:
+    """The newest row of push check ``check`` on commit ``sha`` or on the same ``require`` content id
+    (``content``, CE-300), if it passed with the command now."""
+    seen = _push_rows(rows, check, sha, content)
     if seen and seen[-1]["status"] == PASSED and list(seen[-1].get("command", [])) == list(check.command):
         return seen[-1]
     return None
 
 
-def _push_why(rows: list[dict], check: PushCheck, sha: str) -> str:
-    seen = [r for r in rows if r.get("kind") == "push" and r.get("part") == check.name and r.get("commit") == sha and r.get("status") in (PASSED, FAILED)]
+def _push_why(rows: list[dict], check: PushCheck, sha: str, content: dict[str, str] | None = None) -> str:
+    seen = _push_rows(rows, check, sha, content)
     if not seen:
         return "no run on it"
     return f"its newest run on it {seen[-1]['status']}" if seen[-1]["status"] != PASSED else "its newest run on it ran another command"
@@ -673,18 +696,26 @@ def _run_push(root: Path, gate: Gate, ledger: Path, fresh: bool, run_id: str, se
     else:
         lines.append(f"gate: the local gate is already green on {gate.require}'s files: not re-run (`--fresh` re-runs it)")
     for check in gate.push:
-        if not fresh and push_covering(read_rows(ledger), check, sha):
-            lines.append(f"gate push {check.name}: already PASSED on {sha[:12]}: not re-run (`--fresh` re-runs it)")
+        content = _head_content(root, gate, sha)  # right before each check: a long local gate lets HEAD or the files move
+        hit = None if fresh else push_covering(read_rows(ledger), check, sha, content)
+        if hit:
+            if hit.get("commit") == sha:
+                lines.append(f"gate push {check.name}: already PASSED on {sha[:12]}: not re-run (`--fresh` re-runs it)")
+            else:
+                lines.append(f"gate push {check.name}: covered on {sha[:12]}: PASSED on commit {str(hit.get('commit'))[:12]} with the same code content "
+                             f"({next(iter(content.values()))}): not re-run (`--fresh` re-runs it)")
             continue
-        row, log = _run_push_check(root, ledger, check, sha, session, actor, run_id)
+        row, log = _run_push_check(root, ledger, check, sha, session, actor, run_id, content)
         ok = ok and row["status"] == PASSED
         lines.append(f"gate push {check.name} {row['status']} in {row['seconds']}s ({_last_line(log)}) on commit {sha[:12]}; log {row['log']}")
     lines.append(f"gate --push: {'green' if ok else 'RED'} on commit {sha[:12]}" + ("" if ok else ": see the lines above"))
     return (0 if ok else 1), "\n".join(lines)
 
 
-def _run_push_check(root: Path, ledger: Path, check: PushCheck, sha: str, session: str | None, actor: str | None, run_id: str) -> tuple[dict, Path]:
-    """Run one push check on commit ``sha`` and append its row: keyed on the commit, with no scope id."""
+def _run_push_check(root: Path, ledger: Path, check: PushCheck, sha: str, session: str | None, actor: str | None, run_id: str,
+                    content: dict[str, str] | None = None) -> tuple[dict, Path]:
+    """Run one push check on commit ``sha`` and append its row: keyed on the commit and the ``require``
+    scope's content id (``content``, ``{}`` when not soundly taken), never in ``scopes``."""
     started = time.time()
     log = ledger.parent / f"{dt.datetime.fromtimestamp(started).strftime('%Y%m%dT%H%M%S')}-{os.getpid()}-push-{check.name}.log"
     env = {k: v for k, v in os.environ.items() if k != PART_ENV}
@@ -697,7 +728,7 @@ def _run_push_check(root: Path, ledger: Path, check: PushCheck, sha: str, sessio
             code = 127
     row = {
         "started": _stamp(started), "seconds": round(time.time() - started, 1), "status": PASSED if code == 0 else FAILED, "exit": code, "part": check.name,
-        "kind": "push", "commit": sha, "command": list(check.command), "args": [sha], "scopes": {},
+        "kind": "push", "commit": sha, "command": list(check.command), "args": [sha], "scopes": {}, "content": dict(content or {}),
         "log": log.relative_to(root).as_posix(), "head": sha[:7], "session": session or "", "actor": actor or "", "run": run_id,
     }
     with open(ledger, "a", encoding="utf-8", newline="\n") as f:
@@ -791,12 +822,17 @@ def _verdict(rows: list[dict], gate: Gate, key: str, here: str) -> tuple[bool, s
 def _push_lines(root: Path, gate: Gate, rows: list[dict]) -> tuple[list[str], bool]:
     """A line per push check: passed on HEAD's commit with its command now, or not and why."""
     sha = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    content = _head_content(root, gate, sha)
     out, ok = [], True
     for c in gate.push:
-        row = push_covering(rows, c, sha)
+        row = push_covering(rows, c, sha, content)
         ok = ok and row is not None
-        out.append(f"push {c.name}: passed on commit {sha[:12]} by the run of {row['started']} ({row['seconds']}s, {row.get('log', '')})" if row
-                   else f"push {c.name}: NOT passed on commit {sha[:12]} ({_push_why(rows, c, sha)})")
+        if row and row.get("commit") != sha:
+            out.append(f"push {c.name}: covered on commit {sha[:12]} by the run of {row['started']} on commit {str(row.get('commit'))[:12]}, "
+                       f"same code content ({next(iter(content.values()))})")
+        else:
+            out.append(f"push {c.name}: passed on commit {sha[:12]} by the run of {row['started']} ({row['seconds']}s, {row.get('log', '')})" if row
+                       else f"push {c.name}: NOT passed on commit {sha[:12]} ({_push_why(rows, c, sha, content)})")
     return out, ok
 
 

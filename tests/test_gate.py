@@ -942,15 +942,102 @@ def test_push_checks_parse_and_refuse_bad_tables(push, match):
 
 
 @pytest.mark.criterion("AC-240")
+@pytest.mark.criterion("AC-244")
 def test_a_push_row_never_covers_a_scope(repo, tmp_path):
     g = _committed(repo, push={"linux": {"command": OK}})
     ledger = G._ledger_path(repo, g)
-    row, _ = G._run_push_check(repo, ledger, g.push[0], _head(repo), None, None, "r1")
+    row, _ = G._run_push_check(repo, ledger, g.push[0], _head(repo), None, None, "r1", G._head_content(repo, g, _head(repo)))
     assert row["status"] == G.PASSED and row["scopes"] == {} and row["kind"] == "push"
+    assert row["content"] == {"code": G.scope_ids(repo, g)["code"]}  # CE-300: held apart from scopes
     code, text = G.status(repo, g, "code")
     assert code == 1 and "code: NOT covered" in text and "push linux: passed on commit" in text
     with pytest.raises(Refusal, match="no green gate run covers"):
         G.check_commit(repo, g, ["src/a.py"])
+
+
+def _push_rows_of(repo, g):
+    return [r for r in G.read_rows(repo / g.ledger) if r.get("kind") == "push"]
+
+
+def _commit_file(repo, path, text):
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text(text, encoding="utf-8")
+    git(repo, "add", path)
+    git(repo, "commit", "-q", "-m", f"edit {path}")
+
+
+@pytest.mark.criterion("AC-244")
+def test_a_records_only_commit_after_a_passed_push_check_skips_it_on_the_code_content(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": cmd}})
+    assert G.run(repo, g, push=True)[0] == 0
+    _commit_file(repo, "tasks/x.md", "a task\n")
+    code, reply = G.run(repo, g, push=True)
+    assert code == 0 and "same code content" in reply, reply
+    assert len(out.read_text(encoding="utf-8").split()) == 1 and len(_push_rows_of(repo, g)) == 1
+    code, text = G.status(repo, g, "code+push")
+    assert code == 0 and "push seen: covered on commit" in text, text
+
+
+@pytest.mark.criterion("AC-244")
+def test_a_code_commit_re_runs_the_push_check(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": cmd}})
+    assert G.run(repo, g, push=True)[0] == 0
+    _commit_file(repo, "src/a.py", "a = 2\n")
+    assert G.run(repo, g, push=True)[0] == 0
+    rows = _push_rows_of(repo, g)
+    assert len(out.read_text(encoding="utf-8").split()) == 2 and len(rows) == 2
+    assert rows[0]["content"] != rows[1]["content"] and rows[1]["content"]
+
+
+@pytest.mark.criterion("AC-244")
+def test_a_push_check_run_after_head_moved_records_no_content(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    moving = ["{python}", "-c", "import subprocess; open('src/b.py', 'w').write(__import__('sys').argv[1] + chr(10)); subprocess.run(['git', 'commit', '-aqm', 'moved'], check=True)", "{rev}"]
+    g = _committed(repo, push={"moves-head": {"command": moving}, "seen": {"command": cmd}})
+    before = _head(repo)
+    code, reply = G.run(repo, g, push=True)
+    rows = {r["part"]: r for r in _push_rows_of(repo, g)}
+    assert code == 0, reply
+    assert rows["moves-head"]["content"] != {} and rows["seen"]["commit"] == before and rows["seen"]["content"] == {}
+    mid = _head(repo)
+    assert mid != before
+    assert G.run(repo, g, push=True)[0] == 0  # not covered by the old row: the new HEAD holds other code
+    assert out.read_text(encoding="utf-8").split() == [before, mid]
+
+
+@pytest.mark.criterion("AC-244")
+def test_a_dirty_tree_matching_a_passed_content_does_not_cover_head(repo, tmp_path):
+    out, cmd = _seen(tmp_path)
+    g = _committed(repo, push={"seen": {"command": cmd}})
+    assert G.run(repo, g, push=True)[0] == 0
+    _commit_file(repo, "src/a.py", "a = 2\n")
+    (repo / "src" / "a.py").write_text("a = 1\n", encoding="utf-8")  # the passed content, by hand, uncommitted
+    code, text = G.status(repo, g, "code+push")
+    assert code == 1 and "push seen: NOT passed" in text, text
+    with pytest.raises(Refusal, match="uncommitted changes"):
+        G.run(repo, g, push=True)
+
+
+@pytest.mark.criterion("AC-244")
+@pytest.mark.parametrize(
+    "rows,content,covered",
+    [
+        ([("s1", "X", "passed", "c"), ("s2", "X", "failed", "c")], {"code": "X"}, False),
+        ([("s1", "X", "failed", "c"), ("s2", "X", "passed", "c")], {"code": "X"}, True),
+        ([("s1", "X", "passed", "other")], {"code": "X"}, False),
+        ([("s3", None, "passed", "c")], {"code": "X"}, True),
+        ([("s1", "X", "passed", "c")], {}, False),
+        ([("s1", "Y", "passed", "c")], {"code": "X"}, False),
+    ],
+    ids=["newer-failed", "newer-passed", "other-command", "pre-ce300-row-on-its-own-sha", "no-content", "other-id"],
+)
+def test_the_newest_push_run_on_a_content_decides(rows, content, covered):
+    check = G.PushCheck("linux", ("c",))
+    built = [{"kind": "push", "part": "linux", "commit": c, "status": G.PASSED if st == "passed" else G.FAILED, "command": [cmd],
+              **({"content": {"code": cid}} if cid else {})} for c, cid, st, cmd in rows]
+    assert (G.push_covering(built, check, "s3", content) is not None) is covered
 
 
 @pytest.mark.criterion("AC-240")
@@ -1024,7 +1111,7 @@ def test_require_plus_push_is_green_only_for_a_passed_check_on_head_and_a_clean_
     code, reply = G.run(repo, g, push=True)
     assert code == (1 if case == "a-failed-check" else 0), reply
     if case == "a-new-commit":
-        git(repo, "commit", "--allow-empty", "-q", "-m", "next")
+        _commit_file(repo, "src/a.py", "a = 3" + chr(10))  # a code change: a records-only commit would be covered (CE-300)
     if case == "uncommitted":
         (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
     code, text = G.status(repo, g, "code+push")

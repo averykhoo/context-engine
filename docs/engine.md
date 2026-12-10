@@ -92,7 +92,10 @@ check of the commit, not the tree: `gate.py::_run_push` resolves `HEAD` once, re
 scope has an uncommitted change (`gate.py::_dirty`), runs the local gate unless a green run covers it
 (`_local_covered`; `--fresh`: always), then each check with `{rev}` set to that sha, one lock hold for all.
 Its row has `kind: push`, `commit`, and `scopes: {}`, so `covering`, `part_covering` and `check_commit` can
-never count it; `gate status --require <scope>+push` (`push_covering`) reads it by commit. A parts gate is
+never count it. It also carries `content: {<require>: <id>}`, taken by `gate.py::_head_content` right before the
+check and only while HEAD is the sha and the scope is clean (else `{}`), so `push_covering` matches a row on its
+commit or on the same `require` content (the newest such row decides): a records-only commit after a passed run is
+covered, a code change is not (CE-300, DEC-418). `gate status --require <scope>+push` (`push_covering`) reads it. A parts gate is
 not a place for it: parts exclude readers, and a part's row is keyed on tree ids the check never tested.
 `gate run --detach` (`gate_detach.py::spawn`) starts the same command as a child (`--run-id`): no console,
 own process group, `CREATE_BREAKAWAY_FROM_JOB` where the job allows (spike/ce-279-detach/FINDINGS.md). The
