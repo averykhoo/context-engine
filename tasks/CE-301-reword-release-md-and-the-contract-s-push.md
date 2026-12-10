@@ -10,7 +10,11 @@ goals: [G-3, G-7]
 source: session 2026-12-08c
 created: 2026-12-08
 moved: 2026-12-08c
-updated: 2026-12-08c
+updated: 2026-12-10b
 ---
 
 Carry out DEC-417 (ASK-63, fable's option A; docs/evidence/fable-rulings-ask63-2026-12-08.md). release.md now orders a tag push as 'ask, close, gate, push, watch'; reword it: the working session closes and pushes as today; the release session then tags that pushed commit (never HEAD, which holds its own open stub), watches the release run through upload, confirms live, runs the install trial and verifier, writes the evidence, closes and pushes main. The contract's 'a push the owner asks for comes after the clean close and carries its commit' gains the tag exception: a tag on a commit older than the session, already on main and CI-green. Update FRAMEWORK 6.8 and procedures.md § Push and CI to match; kit copies byte-equal.
+
+## Log
+
+- 2026-12-10b (claude-code/sonnet-5.5): ASK-71 filed: optional release-tag exception in CLAUDE.md beside 'close, then push (US-25)'; contract sentence still waits on ASK-67 (0.7)
