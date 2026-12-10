@@ -157,3 +157,13 @@ here. `gate.py::check_commit` asks only for coverage, as it does of the readers.
 runs with `CE_GATE_PART` set to its name (`gate.py::PART_ENV`), so `scope_guard.py::_install` keys
 the guard on that part's scope, not `require`'s: a part is fresh on its own scope's id, so its
 tests may read only what that scope holds.
+
+A targeted run (`gate run --tests`, CE-306, DEC-428) appends a row of `kind` and `part` `tests` (reserved
+with `all` and `readers`). It holds the ids named in `tests`, the `require` scope's content id in `tested`
+(`{}`, and `INCONSISTENT`, when it moved), and in `scopes` only the `+readers` ids that did not move, never a
+scope's own name: so `gate.py::covering`, `gate.py::covered`, `gate.py::_local_covered` and `--require <scope>`
+never see it, and it can neither close nor push. `gate.py::tests_covering` reads the newest PASSED or FAILED
+tests row on the current id with the command now; `gate.py::check_commit` takes it for a code path when its ids
+name every changed test file the commit carries (`gate.py::_unnamed`). It is keyed on the whole `require` scope, as a whole run is, so one run serves one commit per task until any
+code file changes. The engine checks only that changed test files are named; which tests cover a `src` change
+stays the agent's call (the verifier, the close's and the push's whole gate are the backstop).

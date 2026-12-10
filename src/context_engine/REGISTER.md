@@ -1946,3 +1946,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** ops.jsonl append-only rests on git, words are not on the op line yet
 - **control:** reduce: CE-304 (words bound to op line), the close digest quotes owner-spoken entries
 - **from:** CE-286, session 2026-12-09b
+
+## INV-277: a targeted run's test selection is the agent's: the engine checks only that changed test files are named
+
+- **affects:** every repo whose sessions commit code on `gate run --tests` (CE-306, DEC-428)
+- **why not eliminated:** the engine cannot know which tests cover a `src` change without a per-repo map or a naming convention (a kit schema change for every adopter, or wrong for repos that do not follow it)
+- **control:** reduce: the verifier agent, and the close's and the push's whole gate, which a targeted run never makes green
+- **from:** CE-306, session 2026-12-10b

@@ -1943,7 +1943,7 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
 
 ### 6.8 Push and CI
 
-- gate before every push; where CI runs on a different platform from the session's machine,
+- the whole gate before every push (a targeted run never counts, §8.5 G-V1); where CI runs on a different platform from the session's machine,
   also run CI's job for that platform locally, in a container set up like CI's runner
   (`gate.md`);
 - push only with permission;
@@ -2923,7 +2923,11 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   is, and a green run earned before a commit still counts after it. A scope whose id has a green
   run needs no re-run: the code gate runs only when the code changed, and a change outside the
   code scope needs lint and the scope's readers. A session's own commit of a path in the required
-  scope is refused until a green run covers the scope's id (P7). **An exclusion fails open** (an
+  scope is refused until a green run covers the scope's id (P7). A **targeted run** (`gate run --tests`) of the changed
+  code's tests and the readers, on the same id, also lets that commit through when it names every changed
+  test file: a task completes on its tests, in minutes; it is held apart from the scope's own
+  coverage, so it never stands in for the whole gate, which runs at a batch's end, before every push, and
+  whenever the change outgrows its tests. **An exclusion fails open** (an
   excluded file can no longer make a green run stale), so it is verified by a guard, never a
   survey alone: a test that reads an excluded path fails unless the scope names it as a
   **reader**. The readers are a part of their own, keyed on every file: after a hand edit outside
@@ -3101,7 +3105,7 @@ command; the engine's own commits of its writes run no gate (§5.5 rule 4). The 
 when its code changed** (G-V1): where `[gate]` names the test command and a code scope,
 `context-engine gate run` records each run against the scope's content id, a commit whose code
 scope already has a green run needs only lint (and the scope's readers, after a hand edit to a
-file the scope leaves out), and the push runs the whole gate. A repo without `[gate]` runs the whole gate before every commit that touches code or tests; a commit of only records and prose needs only lint there too.
+file the scope leaves out); a task's commit of code needs a green targeted run (`gate run --tests`) or a whole run on that id, and the close and the push run the whole gate. A repo without `[gate]` runs the whole gate before every commit that touches code or tests; a commit of only records and prose needs only lint there too.
 
 **Guards:** G-D0, G-D1, G-D2, G-D3, G-D8, G-D10, G-I2, G-T1, G-T2, G-W1, G-W2, G-W4, G-W6.
 `context-engine lint` runs every one (plus the record schemas, G-D11, G-R1 and the other built

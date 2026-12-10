@@ -66,7 +66,8 @@ An agent never waits on a gate: a subagent that blocks on a long run (Monitor, s
 return at once and the run is abandoned, and one that idles past the five-minute prompt-cache TTL
 pays for its whole context again.
 
-- **A builder runs targeted tests and lint only.** Where the task needs the whole gate, it runs
+- **A builder runs targeted tests and lint only**, as `context-engine gate run --tests <ids>`
+  (minutes, recorded; what its commit needs). Where the task needs the whole gate, it runs
   `context-engine gate run --detach` (before a push, `--push --detach`), and its job ends at
   `started, run <id>`. It never starts the run any other way, and never writes a wrapper script.
 - **The coordinator waits,** with `context-engine gate wait <id>` as its `run_in_background`

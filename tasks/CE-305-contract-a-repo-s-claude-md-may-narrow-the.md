@@ -29,3 +29,4 @@ The last part of DEC-324, left when CE-216 closed: the contract gains a line say
 ## Log
 
 - 2026-12-10b (claude-code/sonnet-5.5): The contract Gate paragraph for CE-306's route (framework 0.7) stays with this task / ASK-67; CE-306's owner questions are ASK-72 and ASK-73.
+- 2026-12-10b (claude-code/sonnet-5.5): CE-306 (DEC-428): at 0.7 the contract's Gate paragraph says a task's commit of code needs a green gate run --tests run (those tests and the readers, recorded) or a whole run on the scope's id, and the whole gate runs at a batch's end, before every push and when change outgrows its tests; full wording: docs/evidence/ce306-contract-gate-0.7-2026-12-10.md

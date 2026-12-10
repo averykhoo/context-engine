@@ -57,6 +57,16 @@ re-run only the parts that read records; ``--require <scope>+parts`` is the scop
 every part fresh (the close's last check, and the push's). A part's command runs with ``CE_GATE_PART`` set
 to its name, so ``scope_guard`` checks its tests against that part's scope, not ``require``'s.
 
+**A targeted run** (``gate run --tests <ids>``, CE-306, DEC-428) runs ``command`` with the readers and the named
+node ids, and appends one row, ``kind`` and ``part`` ``tests``: ``tests`` the ids as given, ``scopes`` only the
+``+readers`` ids that did not move, ``tested`` ``{<require>: the require scope's content id}`` (``{}``, and
+``INCONSISTENT``, when that id moved). It is never in ``scopes`` under a scope's own name, so it can never make a
+scope, ``gate status --require <scope>`` or the push green: those stay the whole gate's. What it buys is a
+commit: ``check_commit`` takes the newest PASSED ``tests`` row on the current id (``tests_covering``) when it
+names every changed test file the commit carries, so a task completes on its tests, in minutes. It certifies
+that those tests passed on exactly these files, not that they were the right tests (the selection is the
+agent's: the verifier, the close's and the push's whole gate are the backstop).
+
 **One gate run per working tree** (G-V3, CE-135). ``gate run`` holds an OS lock on ``run.lock`` in
 the run ledger's directory (``lock.py::RunLock``) from its first command to its last row, every
 part of ``[gate.parts]`` under the one hold, ``--stale``'s plan included. A second run in the same
@@ -166,7 +176,8 @@ GATE_KEYS = ("command", "ledger", "parts", "push", "require", "scopes")
 SCOPE_KEYS = ("include", "exclude", "readers")
 PART_KEYS = ("command", "scope")
 PUSH_KEYS = ("command",)
-RESERVED_PARTS = ("all", "readers")  # the `part` a single-command run writes in its row: never a part's name
+RESERVED_PARTS = ("all", "readers", "tests")  # the `part` a single-command run writes in its row: never a part's name
+TESTS = "tests"  # the `kind` and `part` of a targeted run's row (CE-306)
 
 
 def from_dict(raw: dict) -> Gate:
@@ -223,7 +234,7 @@ def _parts(table: object, scopes: dict[str, Scope]) -> tuple[Part, ...]:
         if not NAME_RE.match(name):
             raise Refusal(f"[gate.parts] names a part {name!r}", "name parts in lower case: letters, digits and `-`, starting with a letter")
         if name in RESERVED_PARTS:
-            raise Refusal(f"[gate.parts] names a part {name!r}, which is reserved", f"rename it: {' and '.join(RESERVED_PARTS)} label a single-command run's row")
+            raise Refusal(f"[gate.parts] names a part {name!r}, which is reserved", f"rename it: {', '.join(RESERVED_PARTS)} label a single-command run's row")
         if not isinstance(p, dict):
             raise Refusal(f"[gate.parts.{name}] is not a table", "give it `command` and `scope`")
         extra = sorted(set(p) - set(PART_KEYS))
@@ -418,6 +429,28 @@ def covering(rows: list[dict], gate: Gate, key: str, here: str) -> dict | None:
     return None
 
 
+def _tests_rows(rows: list[dict], key: str, here: str) -> list[dict]:
+    return [r for r in rows if r.get("kind") == TESTS and (r.get("tested") or {}).get(key) == here and r.get("status") in (PASSED, FAILED)]
+
+
+def tests_covering(rows: list[dict], gate: Gate, key: str, here: str) -> dict | None:
+    """The newest targeted (``--tests``) row whose ``tested`` names scope ``key`` at id ``here``, if it passed
+    with the command configured now; else None (CE-306). Like ``covering``: a pass then a fail on the same
+    files is red, and another command proves nothing. It is for a commit only: no status, close or push
+    check asks it."""
+    seen = _tests_rows(rows, key, here)
+    if seen and seen[-1]["status"] == PASSED and list(seen[-1].get("command", [])) == list(gate.command):
+        return seen[-1]
+    return None
+
+
+def _tests_why(rows: list[dict], key: str, here: str) -> str:
+    seen = _tests_rows(rows, key, here)
+    if not seen:
+        return "no --tests run on it"
+    return f"its newest --tests run on it {seen[-1]['status']}" if seen[-1]["status"] != PASSED else "its newest --tests run on it ran another command"
+
+
 def _part_rows(rows: list[dict], part: Part, key: str, here: str) -> list[dict]:
     return [r for r in rows if r.get("part") == part.name and r.get("scopes", {}).get(key) == here and r.get("status") in (PASSED, FAILED)]
 
@@ -503,9 +536,14 @@ def _head(root: Path) -> str:
         return ""
 
 
-def _check_args(gate: Gate, readers: bool, parts: list[str] | None, stale: bool, push: bool, fresh: bool) -> None:
+def _check_args(gate: Gate, readers: bool, parts: list[str] | None, stale: bool, push: bool, fresh: bool, tests: list[str] | None = None) -> None:
     """Every refusal of a run's arguments, before any lock or ledger: a detached run makes them all
     in the caller, so a bad flag is the caller's refusal, not a state file's."""
+    if tests is not None:
+        if not tests:
+            raise Refusal("`--tests` names no test", "give pytest node ids or paths: `context-engine gate run --tests tests/test_x.py`")
+        if readers or parts or stale or push or fresh:
+            raise Refusal("`--tests` with `--readers`, `--part`, `--stale`, `--push` or `--fresh`", "give `--tests` alone: it runs the readers and the tests named, and is for a commit, never the push")
     if readers and (parts or stale):
         raise Refusal("`--readers` with `--part` or `--stale`", "give one: readers belong to a single-command gate, parts to a gate split into parts")
     if parts and stale:
@@ -519,6 +557,8 @@ def _check_args(gate: Gate, readers: bool, parts: list[str] | None, stale: bool,
     if push and not gate.push:
         raise Refusal("`--push` but [gate] declares no push check", "declare one as [gate.push.<name>] (a command that may hold {rev}), or run `context-engine gate run`")
     if gate.parts:
+        if tests is not None:
+            raise Refusal("[gate] declares parts, which take no `--tests`", "run `context-engine gate run --part NAME` (or `--stale`): a part is the targeted run of a gate split into parts")
         if readers:
             raise Refusal("[gate] declares parts, which take no `--readers`", "run `context-engine gate run --stale`: it re-runs the parts whose files moved")
         return
@@ -526,11 +566,25 @@ def _check_args(gate: Gate, readers: bool, parts: list[str] | None, stale: bool,
         raise Refusal(f"`--{'part' if parts else 'stale'}` but [gate] declares no parts", "run the whole gate: `context-engine gate run` (or `context-engine gate run --readers` for the readers)")
     if readers and not any(s.readers for s in gate.scopes.values()):
         raise Refusal("no gate scope names `readers`", "run the whole gate: `context-engine gate run`")
+    if tests is not None and not gate.require:
+        raise Refusal("`--tests` but [gate] sets no `require`", "`--tests` records a run for `context-engine commit`'s check of `require`: set it, or run `context-engine gate run`")
+
+
+def _check_tests(root: Path, tests: list[str]) -> None:
+    """Each id of a targeted run is a node id or path of this repo, never an option: nothing else may
+    reach the recorded command, and a path that is not there would run nothing."""
+    for t in tests:
+        if t.startswith("-"):
+            raise Refusal(f"`--tests` id {t!r} is an option", "give node ids or paths, not pytest options: they would change what the recorded run means")
+        path = t.split("::", 1)[0]
+        _check_rel("`--tests` id", path)
+        if not (root / path).exists():
+            raise Refusal(f"`--tests` id {t!r}: {path} is not in the repo", "name an existing test file, directory or node id, written from the repo root with `/`")
 
 
 def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | None = None, stale: bool = False,
         push: bool = False, fresh: bool = False, detach: bool = False, run_id: str | None = None,
-        session: str | None = None, actor: str | None = None) -> tuple[int, str]:
+        session: str | None = None, actor: str | None = None, tests: list[str] | None = None) -> tuple[int, str]:
     """Run the gate command at ``root`` and append its row; the reply is one line. ``readers``
     runs only the scopes' readers (their names appended to the command) and records only their
     ids: what a change outside a covered scope needs. An id that moved while the command ran is
@@ -544,14 +598,20 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
     ``push`` is the whole push check (CE-279): the local gate where no green run covers it
     (``fresh``: always), then every ``[gate.push]`` check on HEAD's commit, under one lock.
     ``detach`` starts the run as a child that outlives the caller and returns at once with its
-    run id (``gate_detach``); ``run_id`` is the child's side of that, set by the parent only."""
-    _check_args(gate, readers, parts, stale, push, fresh)
+    run id (``gate_detach``); ``run_id`` is the child's side of that, set by the parent only.
+
+    ``tests`` is a targeted run (CE-306, DEC-428): the readers, then the node ids named, one row
+    ``kind`` ``tests``; it covers a commit's code path (``check_commit``), never a scope or the push."""
+    _check_args(gate, readers, parts, stale, push, fresh, tests)
+    if tests is not None:
+        _check_tests(root, tests)
     ledger = _ledger_path(root, gate)
     if detach:
         if push:
             _refuse_dirty(root, gate)  # a refusal is the caller's, not a started run's
         flags = [f for f, on in (("--readers", readers), ("--stale", stale), ("--push", push), ("--fresh", fresh)) if on]
         flags += [x for n in parts or [] for x in ("--part", n)]
+        flags += ["--tests", *tests] if tests else []
         rid = D.mint()
         argv = [sys.executable, "-m", "context_engine", "--root", str(root)]
         argv += ["--session", session] if session else []
@@ -562,17 +622,17 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
     elif gate.parts:
         what = "the gate's parts" + (" (--stale)" if stale else f" ({', '.join(parts)})" if parts else "")
     else:
-        what = "the gate readers" if readers else "the gate command"
+        what = "the gate's targeted tests" if tests else "the gate readers" if readers else "the gate command"
     if run_id:
         argv = " ".join(x for x in (("--push" if push else ""), ("--fresh" if fresh else ""), ("--readers" if readers else ""), ("--stale" if stale else ""),
-                                    *[f"--part {n}" for n in parts or []]) if x)
+                                    *[f"--part {n}" for n in parts or []], *(["--tests", *tests] if tests else [])) if x)
         started = {"id": run_id, "pid": os.getpid(), "started": _stamp(time.time()), "argv": argv, "state": "running"}
     try:
         with _run_lock(ledger, session, actor, what, run_id or ""):
             if run_id:
                 D.write_state(ledger.parent, run_id, started)
             try:
-                code, reply = _run_locked(root, gate, ledger, readers, parts, stale, push, fresh, run_id or D.mint(), session, actor)
+                code, reply = _run_locked(root, gate, ledger, readers, parts, stale, push, fresh, run_id or D.mint(), session, actor, tests)
             except BaseException as exc:
                 if run_id:
                     D.write_state(ledger.parent, run_id, {**started, "state": "finished", "exit": 1, "reply": f"the run failed before it finished: {exc}", "ended": _stamp(time.time())})
@@ -587,8 +647,10 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
 
 
 def _run_locked(root: Path, gate: Gate, ledger: Path, readers: bool, parts: list[str] | None, stale: bool, push: bool, fresh: bool,
-                run_id: str, session: str | None, actor: str | None) -> tuple[int, str]:
+                run_id: str, session: str | None, actor: str | None, tests: list[str] | None = None) -> tuple[int, str]:
     """What a run does while it holds the lock."""
+    if tests is not None:
+        return _run_tests(root, gate, ledger, tests, run_id, session, actor)
     if push:
         return _run_push(root, gate, ledger, fresh, run_id, session, actor)
     return _run_local(root, gate, ledger, readers, parts, stale, run_id, session, actor)
@@ -608,6 +670,22 @@ def _run_local(root: Path, gate: Gate, ledger: Path, readers: bool, parts: list[
         return 1, f"{what} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}"
     unrecorded = f"; not recorded on {', '.join(moved)}: their files changed while it ran" if moved else ""
     return (0 if status == PASSED else 1), f"{what} {status} in {seconds}s ({_last_line(log)}) on {', '.join(kept.values())}{unrecorded}; log {row['log']}"
+
+
+def _run_tests(root: Path, gate: Gate, ledger: Path, tests: list[str], run_id: str, session: str | None, actor: str | None) -> tuple[int, str]:
+    """A targeted run (CE-306): the command with the readers, then the ids, appended; one row, keyed
+    on the ``require`` scope's whole content id (``tested``), with only the ``+readers`` ids in ``scopes``."""
+    names = list(dict.fromkeys(r for s in gate.scopes.values() for r in s.readers))
+    args = list(dict.fromkeys([*names, *tests]))
+    req = gate.require
+    row, moved, kept, log = _run_one(root, gate, ledger, gate.argv() + args, gate.command, TESTS, lambda k: k.endswith("+readers") or k == req,
+                                     args, session, actor, "tests", run_id, tests=list(tests))
+    status, seconds = row["status"], row["seconds"]
+    if status == INCONSISTENT:
+        return 1, f"gate --tests {status}: the files of {req} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}"
+    unrecorded = f"; not recorded on {', '.join(moved)}: their files changed while it ran" if moved else ""
+    return (0 if status == PASSED else 1), (f"gate --tests {status} in {seconds}s ({_last_line(log)}) on {req}'s files, for a commit of them "
+                                            f"(not the push: the whole gate runs for that){unrecorded}; log {row['log']}")
 
 
 def _dirty(root: Path, gate: Gate) -> list[str]:
@@ -765,9 +843,11 @@ def _run_parts(root: Path, gate: Gate, ledger: Path, parts: list[str] | None, st
 
 
 def _run_one(root: Path, gate: Gate, ledger: Path, argv: list[str], command: tuple[str, ...], part: str, keep, args: list[str],
-             session: str | None, actor: str | None, tag: str, run_id: str = "") -> tuple[dict, list[str], dict[str, str], Path]:
+             session: str | None, actor: str | None, tag: str, run_id: str = "", tests: list[str] | None = None) -> tuple[dict, list[str], dict[str, str], Path]:
     """Run one command, append its row and return it, with the ids that moved, those kept, and
-    its log. ``tag`` goes in the log's name, so parts run in the same second keep their logs."""
+    its log. ``tag`` goes in the log's name, so parts run in the same second keep their logs.
+    ``tests`` makes it a targeted row (CE-306): the ``require`` id goes in ``tested``, never ``scopes``,
+    and the row is INCONSISTENT when that id moved."""
     before = {k: v for k, v in scope_ids(root, gate).items() if keep(k)}
     started = time.time()
     log = ledger.parent / f"{dt.datetime.fromtimestamp(started).strftime('%Y%m%dT%H%M%S')}-{os.getpid()}{'-' + tag if tag else ''}.log"
@@ -791,11 +871,17 @@ def _run_one(root: Path, gate: Gate, ledger: Path, argv: list[str], command: tup
     moved = sorted(k for k in before if before[k] != after.get(k))
     kept = {k: v for k, v in before.items() if k not in moved}
     status = INCONSISTENT if not kept else PASSED if code == 0 else FAILED
+    if tests is not None:
+        status = INCONSISTENT if gate.require not in kept else PASSED if code == 0 else FAILED
     row = {
         "started": _stamp(started), "seconds": seconds, "status": status, "exit": code, "part": part,
         "command": list(command), "args": list(args), "scopes": kept,
         "log": log.relative_to(root).as_posix(), "head": _head(root), "session": session or "", "actor": actor or "",
     }
+    if tests is not None:
+        row["kind"], row["tests"] = TESTS, list(tests)
+        row["tested"] = {gate.require: kept[gate.require]} if gate.require in kept else {}
+        row["scopes"] = {k: v for k, v in kept.items() if k != gate.require}  # never the scope's own name: it covers nothing but a commit
     if run_id:
         row["run"] = run_id
     if moved:
@@ -894,9 +980,12 @@ def _status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
         raise Refusal(f"no gate scope named {require!r}", f"name one of: {', '.join(keys)}")
     rows = read_rows(root / gate.ledger)
     out, ok = [], {}
-    for key, here in scope_ids(root, gate).items():
+    ids = scope_ids(root, gate)
+    for key, here in ids.items():
         ok[key], line = _verdict(rows, gate, key, here)
         out.append(line)
+    if gate.require and gate.require in ids:
+        out += _tests_line(rows, gate, ids[gate.require])
     if not require:
         return 0, "\n".join(out)
     code, part = ok[name], ok[require] if plus else True
@@ -907,6 +996,20 @@ def _status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
     else:
         out.append(f"require {require}: red: run `context-engine gate run` ({' '.join(gate.command)})")
     return (0 if code and part else 1), "\n".join(out)
+
+
+def _tests_line(rows: list[dict], gate: Gate, here: str) -> list[str]:
+    """The line for a targeted run on the ``require`` scope's current id, if there is one: what a commit
+    takes, said apart from the scope's own coverage, which it never is (CE-306)."""
+    seen = _tests_rows(rows, gate.require, here)
+    if not seen:
+        return []
+    row = seen[-1]
+    if tests_covering(rows, gate, gate.require, here):
+        ids = row.get("tests", [])
+        more = " ..." if len(ids) > 3 else ""
+        return [f"{gate.require}: a --tests run covers {here} for a commit (not the push): the run of {row['started']} ({row['seconds']}s, {row.get('log', '')}), tests {', '.join(ids[:3])}{more}"]
+    return [f"{gate.require}: {_tests_why(rows, gate.require, here)} ({here}): a commit needs a green one"]
 
 
 def _status_parts(root: Path, gate: Gate, require: str) -> tuple[int, str]:
@@ -960,11 +1063,34 @@ def _under(root: Path, path: str, listed: list[str]) -> list[str]:
     return [rel, *(f for f in listed if f.startswith(rel + "/"))]
 
 
-def check_commit(root: Path, gate: Gate, paths: list[str]) -> None:
+def _unnamed(root: Path, gate: Gate, paths: list[str], tests: tuple[str, ...], row: dict) -> str | None:
+    """The first changed test file the commit carries that ``row`` (a targeted run) does not name, or None.
+    A changed test file is an uncommitted path of the ``require`` scope under one of the commit's paths and
+    one of the ``tests`` roots, still in the work tree (a deleted one cannot be run). It is named when an id
+    of the row, cut at its first ``::``, is that file or a directory above it."""
+    ps = [p.rstrip("/") for p in paths]
+    roots = [t.rstrip("/") for t in tests]
+    named = [t.split("::", 1)[0].rstrip("/") for t in row.get("tests", [])]
+    for f in _dirty(root, gate):
+        if not any(f == p or f.startswith(p + "/") for p in ps) or not any(f == r or f.startswith(r + "/") for r in roots):
+            continue
+        if (root / f).is_file() and not any(f == n or f.startswith(n + "/") for n in named):
+            return f
+    return None
+
+
+def check_commit(root: Path, gate: Gate, paths: list[str], tests: tuple[str, ...] = ()) -> None:
     """Refuse a session's own commit that names a path in the ``require`` scope unless a green run
     covers that scope's current id (FRAMEWORK §8.5 G-V1). Paths the op log's lines name are not
     counted: the engine's own commits of its writes run no gate (FRAMEWORK §5.5
     rule 4).
+
+    A gate without parts also takes a green targeted run (``gate run --tests``, CE-306, DEC-428) on that
+    id: ``tests_covering``, provided its ids name every changed test file the commit carries (``tests``
+    are the test roots, ``[guards] tests``). That is enough for a commit and never for a push: the run
+    tested exactly these files, and a commit is one local step, undone by the next; it did not run the
+    tests of the code it was not told about, which the close's and the push's whole gate do. With parts,
+    ``gate run --stale`` is already the targeted run.
 
     The scope's readers are not checked here. A green row on the scope is a whole-gate run,
     readers included, on exactly these files; what the readers would re-check is the files the
@@ -985,8 +1111,16 @@ def check_commit(root: Path, gate: Gate, paths: list[str]) -> None:
     ok, missing = covered(rows, gate, scope.name, here)
     if ok:
         return
+    why = ""
+    if not gate.parts:
+        row = tests_covering(rows, gate, scope.name, here)
+        miss = _unnamed(root, gate, paths, tuple(tests), row) if row else None
+        if row and miss is None:
+            return
+        why = f"; the --tests run of {row['started']} does not name the changed test file {miss}" if row else f"; {_tests_why(rows, scope.name, here)}"
     if gate.parts:  # every part must have passed on these files; freshness is not checked, as the readers are not
         raise Refusal(f"{hit} is in gate scope {scope.name!r}, which no green gate run covers ({here}); parts not passed on it: {', '.join(missing)}",
                       "run `context-engine gate run --stale` (the stale parts, recorded), then commit; `context-engine gate status` says what is covered")
-    raise Refusal(f"{hit} is in gate scope {scope.name!r}, which no green gate run covers ({here})",
-                  "run `context-engine gate run` (the whole gate, recorded), then commit; `context-engine gate status` says what is covered")
+    raise Refusal(f"{hit} is in gate scope {scope.name!r}, which no green gate run covers ({here}){why}",
+                  "run `context-engine gate run --tests <the changed code's tests>` (minutes: those tests and the readers, recorded) or `context-engine gate run` (the whole gate), "
+                  "then commit; `context-engine gate status` says what is covered")

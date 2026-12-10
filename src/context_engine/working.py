@@ -2579,7 +2579,8 @@ class Engine:
         another lane's of this session (CE-126: a subagent's lane, ``store.lane``; none is the
         coordinator's); ``sweep``
         takes every line, for a session known dead. Whatever the policy. It runs no gate: the
-        session runs the gate first, as before any commit. The message ends in one trailer
+        session runs the gate first, as before any commit (a code path needs a green whole-gate
+        or `gate run --tests` run, CE-306). The message ends in one trailer
         paragraph with ``Session:`` and ``Co-Authored-By:`` (CE-197): ``co_author``
         (``<name> <email>``, or ``none``) or ``model`` (a Claude model id) names the second, over
         ``CE_CO_AUTHOR`` and the actor's model (``commit.co_author``)."""
@@ -2593,7 +2594,7 @@ class Engine:
         if other:
             raise Refusal(f"the message's `Session:` trailer names {other[0]}, not this session ({session})", "drop the trailer, and the engine adds this session's")
         rels = [self._commit_path(x) for x in paths]
-        GATE.check_commit(self.root, self.store.config.gate, rels)  # a code path needs a green gate run on its scope (CE-78)
+        GATE.check_commit(self.root, self.store.config.gate, rels, tuple(self.store.config.guards.tests))  # a code path needs a green gate run, or a `--tests` run, on its scope (CE-78, CE-306)
         lane = self.store.lane  # a subagent's commit takes its own lane's lines (CE-126; set by `ops.Op.call`)
         self._lint_carried(rels, session, sweep, lane)
         out = self.store.commit_paths(message, rels, session, sweep=sweep, co_author=co, lane=lane)

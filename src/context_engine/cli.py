@@ -344,6 +344,7 @@ def build() -> argparse.ArgumentParser:
     gr.add_argument("--stale", action="store_true", help="with [gate.parts]: run only the stale parts (not fresh on their scope, or not covering `require`)")
     gr.add_argument("--push", action="store_true", help="the whole push check: the local gate where no green run covers it, then every [gate.push.<name>] check on HEAD's commit")
     gr.add_argument("--fresh", action="store_true", help="with --push: re-run the local gate and every push check even where a green run covers them")
+    gr.add_argument("--tests", nargs="+", metavar="NODEID", help="run only these tests (pytest node ids or paths) and the scopes' readers, and record it for `context-engine commit`: a commit's code paths are taken on it while the code is unchanged; never the push")
     gr.add_argument("--detach", action="store_true", help="start the run as a child that outlives this command and return at once with its run id; `gate status` and `gate wait <id>` read it")
     gr.add_argument("--run-id", dest="run_id", default=None, help="internal: the run id a `--detach` parent gave this child process; never set by hand")
     gw = _sub(ga, "wait", "wait for a detached run (`gate run --detach`) to end; exit as it did, or nonzero if it was refused or abandoned")

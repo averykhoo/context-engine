@@ -2726,8 +2726,9 @@ co_author, model)`). It takes your session's uncommitted op lines of your lane (
 not another session's or lane's (§ What every write does, **Commit the write**), and its reply names the lines it
 left: `left uncommitted: <n> op lines of <key>` (`<key> lane <lane>` for a subagent's). `--sweep` takes every line, whoever wrote it:
 use it once the owner, or housekeeping's stale-stub step, says that session is dead. **Run the gate first** when the commit carries code or tests (one of only records and prose needs lint and the readers, never the test command): it runs none. When `[gate] require` names
-a scope, it refuses a path in that scope (a directory: any file under it) unless a green gate run
-covers the scope's id (§ context-engine gate status); the paths the op log's lines name are not
+a scope, it refuses a path in that scope (a directory: any file under it) unless a green whole-gate run
+covers the scope's id, or (no parts) the newest `--tests` line on that id passed with the command now and names each changed
+test file the commit carries (§ context-engine gate run, gate status); the paths the op log's lines name are not
 counted. By hand: check that first, then:
 
 1. Re-read `git status` and `git log -3`: another session may have committed since.
@@ -2834,7 +2835,7 @@ green too; the scope's own definition is in the hash, so a changed glob matches 
 
 ### context-engine gate run
 
-`context-engine gate run [--readers|--push [--fresh]] [--detach]` (CLI only). By hand: compute every id; run `[gate]
+`context-engine gate run [--readers|--tests <id>...|--push [--fresh]] [--detach]` (CLI only). By hand: compute every id; run `[gate]
 command` from the root (`{python}` is the engine's interpreter; with `--readers`, every scope's
 readers appended to it, and only the `+readers` ids), its output to a log file; compute the ids
 again. Append one JSON line to `[gate] ledger` (default `.context/gate/runs.jsonl`): `started`,
@@ -2852,6 +2853,10 @@ declared order, with the part's `command` (run with `CE_GATE_PART` set to the pa
 the scope guard checks it against the part's scope) and every id; `part` is the part's name and
 `args` empty. Go on past a part that fails, and append each line as its part ends. `--part` runs the
 parts named; `--stale` runs only the stale ones (as § gate status), and none when none is stale.
+
+With `--tests <id>...` (no parts; `[gate] require` set; ids are pytest node ids or paths that exist in the repo, none starting with `-`; not with the flags above): run `command` with the readers, then the ids, appended; compare only the
+`require` scope's id and the `+readers` ids before and after; append one line: `kind` and `part` `tests`, `tests` the ids as given, `args` the readers then the ids, `scopes` only the `+readers` ids that did not move, `tested` `{<require>: its id}`
+(`{}`, and `INCONSISTENT`, when it moved), the rest as above. It is never in `scopes` under a scope's own name, so it covers no scope, `gate status --require <scope>` or push: only a commit takes it (§ context-engine commit).
 
 With `[gate.push.<name>]` (`gate run --push [--fresh]`): a push check tests the *commit*, not the
 working tree. Resolve `git rev-parse HEAD` once, and refuse while a path of the `require` scope
@@ -2871,7 +2876,7 @@ lines are in the ledger; a process that is gone with no line for a command is **
 recorded nothing, counts for nothing, and the gate is run again. Never read a green from anything
 but a ledger line.
 
-**Why:** a recorded result is what lets the next commit skip a re-run, and a run whose files
+**Why:** a `--tests` line is keyed on the whole `require` scope, as a whole run is, so it tested exactly the code committed; it is never in `scopes` under the scope's own name, so it can never stand in for the whole gate a push and a close need. A recorded result is what lets the next commit skip a re-run, and a run whose files
 moved under it tested nothing nameable for those ids; the ids that did not move were tested
 whole, so another session's write during a long run costs only the ids it touched. An unignored ledger would sit inside the ids it records,
 so every row would be born stale. `--readers`: a change outside a scope cannot change what its
@@ -2919,7 +2924,7 @@ commit; a dirty scope gives none), has `status` `PASSED` and the `command` confi
 `--require <scope>+push`: what `<scope>+readers` (with parts, `+parts`) needs, every push check
 passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the push needs. When red for
 the local gate, it names `gate run --push`, which runs just what is missing (the readers alone when only they moved).
-Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it.
+Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it. A `--tests` line (`kind` `tests`) whose `tested` holds the `require` scope's id is read apart from the scope's coverage: it passed (the newest such line, with the command now) and covers a *commit*, never `--require`.
 
 **Why:** "did the gate pass on these files?" is answered from the ledger, not from memory. The
 newest line decides, so a green run then a red one on the same files is red; and a run of

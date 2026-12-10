@@ -156,6 +156,7 @@ MORE_CALLS = [("session_start", ["--continues", "2026-10-07b"], {"continues": "2
               ("commit", ["-m", "CE-1: t", "--model", "claude-opus-5-5"], {"message": "CE-1: t", "model": "claude-opus-5-5"}),
               ("gate_run", ["--part", "a", "--part", "b"], {"parts": ["a", "b"]}),
               ("gate_run", ["--stale"], {"stale": True}),
+              ("gate_run", ["--tests", "a", "b"], {"tests": ["a", "b"]}),
               ("gate_run", ["--push", "--fresh", "--detach"], {"push": True, "fresh": True, "detach": True}),
               ("decision_accept", ["DEC-1", "--gap"], {"ids": ["DEC-1"], "gap": True})]
 

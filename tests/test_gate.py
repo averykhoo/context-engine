@@ -1346,3 +1346,164 @@ def test_gate_wait_returns_the_run_s_exit_and_reply_and_refuses_an_unknown_id(re
     assert code == 1 and "gate FAILED" in reply
     with pytest.raises(Refusal, match="no detached gate run 'nope'"):
         D.wait(repo / ".context" / "gate", "nope", 1)
+
+
+# -- the targeted run (CE-306, DEC-428): a commit gate of minutes, never the push -------------------
+
+ARGV = ["{python}", "-c", "import sys,pathlib; pathlib.Path('.context/gate/argv.txt').write_text(chr(10).join(sys.argv[1:]))"]  # outside every scope id
+
+
+def _targeted(repo, **edits) -> tuple[Engine, str, G.Gate]:
+    """The fixture repo with a tests root, an engine with a session, and its gate."""
+    e = _with_tests_root(repo, **edits)
+    return e, e.session_start(actor=ACTOR), gate_of(repo)
+
+
+@pytest.mark.criterion("AC-250")
+def test_a_tests_run_never_covers_the_scope_the_close_or_the_push(repo):
+    _, _, g = _targeted(repo, push={"linux": {"command": OK}})
+    code, line = G.run(repo, g, tests=["tests/test_x.py"])
+    assert code == 0 and line.startswith("gate --tests PASSED"), line
+    (row,) = G.read_rows(repo / g.ledger)
+    assert row["kind"] == "tests" and row["part"] == "tests" and row["tests"] == ["tests/test_x.py"]
+    assert "code" not in row["scopes"] and row["tested"] == {"code": code_id(repo)}
+    assert G.status(repo, g, "code")[0] == 1
+    assert G._local_covered(G.read_rows(repo / g.ledger), g, G.scope_ids(repo, g)) == "all"
+    assert G.status(repo, g, "code+push")[0] == 1
+
+
+@pytest.mark.criterion("AC-250")
+def test_commit_takes_a_code_path_on_a_green_tests_run_on_its_current_id(repo):
+    e, key, g = _targeted(repo)
+    (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    with pytest.raises(Refusal, match=r"src/a.py is in gate scope 'code', which no green gate run covers .*; no --tests run on it") as r:
+        e.commit(["src/a.py"], "CE-1: code", session=key, actor=ACTOR)
+    assert "gate run --tests" in r.value.remedy and "context-engine gate run`" in r.value.remedy
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    assert e.commit(["src/a.py"], "CE-1: code", session=key, actor=ACTOR).startswith("committed ")
+    code, text = G.status(repo, g, "code")
+    assert code == 1 and "code: a --tests run covers" in text and "(not the push)" in text and "tests tests/test_x.py" in text, text
+
+
+@pytest.mark.criterion("AC-250")
+def test_a_tests_run_goes_stale_when_any_code_file_changes_after_it(repo):
+    e, key, g = _targeted(repo)
+    (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    (repo / "src" / "b.py").write_text("b = 2\n", encoding="utf-8")
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    assert e.commit(["src/a.py"], "CE-1: a", session=key, actor=ACTOR).startswith("committed ")
+    assert e.commit(["src/b.py"], "CE-2: b", session=key, actor=ACTOR).startswith("committed ")  # one run, one commit per task: the id is content
+    (repo / "src" / "a.py").write_text("a = 3\n", encoding="utf-8")
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    (repo / "src" / "b.py").write_text("b = 3\n", encoding="utf-8")  # any code file, committed or not
+    with pytest.raises(Refusal, match="no --tests run on it"):
+        e.commit(["src/a.py"], "CE-1: a", session=key, actor=ACTOR)
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    assert e.commit(["src/a.py"], "CE-1: a", session=key, actor=ACTOR).startswith("committed ")
+
+
+@pytest.mark.criterion("AC-250")
+def test_a_red_tests_run_after_a_green_one_on_the_same_files_uncovers_them(repo):
+    flaky = ["{python}", "-c", "import sys,pathlib; sys.exit(1 if pathlib.Path('.context/gate/fail').exists() else 0)"]  # one command, red on demand
+    _, _, g = _targeted(repo, command=flaky)
+    (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    G.check_commit(repo, g, ["src/a.py"], ("tests",))  # taken
+    (repo / ".context" / "gate" / "fail").write_text("", encoding="utf-8")
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 1
+    with pytest.raises(Refusal, match="its newest --tests run on it FAILED"):
+        G.check_commit(repo, g, ["src/a.py"], ("tests",))
+    assert "FAILED" in G.status(repo, g, "code")[1]
+    (repo / ".context" / "gate" / "fail").unlink()
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    G.check_commit(repo, g, ["src/a.py"], ("tests",))
+    other = dataclasses.replace(g, command=("{python}", "-c", "pass"))  # the same files: only the command differs
+    with pytest.raises(Refusal, match="ran another command"):
+        G.check_commit(repo, other, ["src/a.py"], ("tests",))
+
+
+@pytest.mark.criterion("AC-250")
+def test_a_commit_of_a_changed_test_file_needs_a_tests_run_that_names_it(repo):
+    e, key, g = _targeted(repo)
+    (repo / "tests" / "test_y.py").write_text("def test_y():\n    pass\n", encoding="utf-8")
+    assert G.run(repo, g, tests=["tests/test_y.py"])[0] == 0
+    with pytest.raises(Refusal, match=r"does not name the changed test file tests/test_x.py"):
+        e.commit(["tests/test_x.py"], "CE-1: test", session=key, actor=ACTOR)
+    assert G.run(repo, g, tests=["tests/test_x.py::test_x"])[0] == 0
+    with pytest.raises(Refusal, match=r"does not name the changed test file tests/test_y.py"):
+        e.commit(["tests"], "CE-1: tests", session=key, actor=ACTOR)  # a directory carries both
+    assert e.commit(["tests/test_x.py"], "CE-1: test", session=key, actor=ACTOR).startswith("committed ")
+    assert G.run(repo, g, tests=["tests"])[0] == 0  # a directory names every file under it
+    assert e.commit(["tests"], "CE-1: tests", session=key, actor=ACTOR).startswith("committed ")
+    git(repo, "rm", "-q", "tests/test_x.py")  # a deleted test cannot be run: nothing to name
+    assert G.run(repo, g, tests=["tests/test_y.py"])[0] == 0
+    assert e.commit(["tests/test_x.py"], "CE-1: drop", session=key, actor=ACTOR).startswith("committed ")
+
+
+@pytest.mark.criterion("AC-250")
+def test_a_tests_run_refuses_what_it_cannot_record_truly(repo):
+    _, _, g = _targeted(repo)
+    ok = ["tests/test_x.py"]
+
+    def refused(match, gate=g, **kw):
+        with pytest.raises(Refusal, match=match) as r:
+            G.run(repo, gate, **{"tests": ok, **kw})
+        assert r.value.remedy
+        assert G.read_rows(repo / g.ledger) == [], "a refusal records nothing"
+
+    for flag in ({"readers": True}, {"parts": ["a"]}, {"stale": True}, {"push": True}, {"fresh": True}):
+        refused(r"`--tests` with `--readers`", **flag)
+    refused("names no test", tests=[])
+    refused("is an option", tests=["-k", "x"])
+    refused("is not in the repo", tests=["tests/nope.py"])
+    refused("is not a path relative", tests=["../x"])
+    refused("is not a path relative", tests=["tests\\test_x.py"])
+    refused("sets no `require`", gate=gate_of(repo, require=""))
+    parts = gate_of(repo, parts={"a": {"command": OK, "scope": "code"}})
+    refused(r"parts, which take no `--tests`", gate=parts)
+    assert "--part" in pytest.raises(Refusal, G.run, repo, parts, tests=ok).value.remedy
+
+
+@pytest.mark.criterion("AC-250")
+def test_a_tests_run_appends_the_readers_and_counts_as_a_readers_run(repo):
+    scopes = {"code": {"exclude": EXCLUDE, "readers": ["tests/test_x.py::test_x"]}, "all": {}}
+    _, _, g = _targeted(repo, command=ARGV, scopes=scopes)
+    (repo / "tests" / "test_y.py").write_text("def test_y():\n    pass\n", encoding="utf-8")
+    assert G.run(repo, g, tests=["tests/test_y.py", "tests/test_x.py::test_x"])[0] == 0
+    assert (repo / ".context" / "gate" / "argv.txt").read_text(encoding="utf-8").split() == ["tests/test_x.py::test_x", "tests/test_y.py"]
+    (row,) = G.read_rows(repo / g.ledger)
+    assert row["tests"] == ["tests/test_y.py", "tests/test_x.py::test_x"] and row["args"] == ["tests/test_x.py::test_x", "tests/test_y.py"]
+    ids = G.scope_ids(repo, g)
+    assert row["scopes"] == {"code+readers": ids["code+readers"]} and G.covering([row], g, "code+readers", ids["code+readers"])
+    assert G.covering([row], g, "code", ids["code"]) is None
+
+
+@pytest.mark.criterion("AC-250")
+def test_a_tests_run_whose_code_moves_while_it_runs_counts_for_nothing(repo):
+    touch = ["{python}", "-c", "open('src/a.py', 'a').write(chr(35))"]
+    e, key, g = _targeted(repo, command=touch)
+    code, line = G.run(repo, g, tests=["tests/test_x.py"])
+    assert code == 1 and line.startswith("gate --tests INCONSISTENT"), line
+    (row,) = G.read_rows(repo / g.ledger)
+    assert row["tested"] == {} and row["status"] == "INCONSISTENT"
+    with pytest.raises(Refusal, match="no --tests run on it"):
+        e.commit(["src/a.py"], "CE-1: code", session=key, actor=ACTOR)
+    oplog = ["{python}", "-c", "open('ops.jsonl', 'a').write(chr(123) + chr(125) + chr(10)); print('1 passed')"]  # moves the readers' id (every file), not `code`'s
+    g = gate_of(repo, command=oplog, scopes={"code": {"exclude": EXCLUDE, "readers": ["tests/test_x.py::test_x"]}, "all": {}})
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    row = G.read_rows(repo / g.ledger)[-1]
+    assert row["status"] == "PASSED" and row["tested"] == {"code": code_id(repo)} and row["moved"] == ["code+readers"] and row["scopes"] == {}, row
+
+
+@pytest.mark.criterion("AC-250")
+def test_the_cli_and_a_detached_run_pass_the_tests_through(repo, capsys, monkeypatch):
+    _, _, g = _targeted(repo)
+    monkeypatch.chdir(repo)
+    assert main(["gate", "run", "--tests", "tests/test_x.py"]) == 0
+    assert capsys.readouterr().out.startswith("gate --tests PASSED")
+    assert main(["gate", "run", "--tests", "tests/test_x.py", "--readers"]) == 2
+    seen = []
+    monkeypatch.setattr(G.D, "spawn", lambda root, ledger_dir, argv, rid, *a, **kw: (seen.append(argv), (0, "started"))[1])
+    assert G.run(repo, g, tests=["tests/test_x.py", "tests"], detach=True)[0] == 0
+    (argv,) = seen
+    assert argv[argv.index("gate"):argv.index("--run-id")] == ["gate", "run", "--tests", "tests/test_x.py", "tests"]

@@ -3,7 +3,7 @@ type: Task
 id: CE-306
 title: 'Carry out DEC-428: a task commits on its targeted tests; the full gate runs at the end of a batch or when change outgrows the tests'
 brief: Keep a commit gate, minutes not an hour; push stays whole-gated plus Linux; contract text waits for 0.7
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-4, G-6]
@@ -31,3 +31,5 @@ Carry out DEC-428 (owner, 2026-12-10b): a task is complete on its tests (the tar
 ## Log
 
 - 2026-12-10b (claude-code/sonnet-5.5): ASK-72 (owner-only CLAUDE.md § Gate edit, diff in the body) and ASK-73 (may the close accept --tests, default keeps whole gate) filed 2026-12-10, board only.
+- 2026-12-10b (claude-code/sonnet-5.5): CLAUDE.md § Gate is owner-only: the proposed edit naming the --tests commit route is the full diff in the body of ASK-72 (ASK-73 asks whether the close may accept a --tests run)
+- 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: A (key a targeted row on the whole require scope's content id); selection check stays names-each-changed-test-file plus INV-277; gate.md stays under 8000 bytes (stop, never raise the cap); close CE-306 and put the CLAUDE.md diff in ASK-72, the close question in ASK-73
