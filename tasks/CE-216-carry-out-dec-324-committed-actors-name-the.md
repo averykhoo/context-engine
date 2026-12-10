@@ -3,13 +3,15 @@ type: Task
 id: CE-216
 title: 'Carry out DEC-324: committed actors name the model by a normalized display name, not the API id'
 pri: NEXT
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-11-10a
 created: 2026-11-10
-moved: 2026-12-10a
+moved: 2026-12-10b
 updated: 2026-12-10b
+status: deprecated
+closed: 2026-12-10b
 ---
 
 Carry out DEC-324 (owner, answering ASK-37 with option D): committed records name an agent's model by a normalized display name, not its API id.
@@ -38,3 +40,5 @@ Carry out DEC-324 (owner, answering ASK-37 with option D): committed records nam
 - 2026-12-10a (claude-code/claude-opus-5-5): rerank: NEXT. EC1, the open 6.5 coverage row: owner DEC-324 is still unbuilt, records still carry API ids.
 - 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: close CE-216 and file a contract task (deps ASK-67); normalize harness-form opinion_by/ruled_by/actor only; normalize in Op.call
 - 2026-12-10b (claude-code/sonnet-5.5): c58490a landed the normalization (Op.call, ruled_by/opinion_by, model_name, docs). Left open: criterion rows, criterion set AC-89, the PROVISIONAL decision, the contract task (ruling 1) and the RELEASE-NOTES line (after CE-252's hunk commits).
+- 2026-12-10b (claude-code/opus-5.5): closed: c58490a normalization, AC-246..249 claimed in 394bbec, DEC-427 PROVISIONAL, RELEASE-NOTES line in f6109b6; the contract line moves to CE-305
+  residual risk: none
