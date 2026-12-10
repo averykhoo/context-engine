@@ -1960,3 +1960,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** a question is an unstamped board item, so no hash of the words is checked at rest; a guard needs a field in the question kind (`[kinds.*]` and the kit template), which reaches every installed repo
 - **control:** reduce: `ask comment` is a milestone, so each entry is in a commit of its own (a hand edit shows in `git log -p` on the item), its Log line carries the words' hash, and `ask answer` cites the section from a stamped decision
 - **from:** CE-208, session 2026-12-10b
+
+## INV-279: an off-by-one in _answer_decision's delegated form (tail = body[len(quote):]) survives the tests: an extra blank line before ## Ruling in the stamped decision goes unseen
+
+- **affects:** decisions stamped by a delegated ask answer
+- **why not eliminated:** no test pins the delegated form's exact bytes, only startswith
+- **control:** reduce: pin the delegated decision body byte-for-byte in a later test
+- **from:** CE-208, session 2026-12-10b

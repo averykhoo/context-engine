@@ -4,13 +4,15 @@ id: CE-208
 title: "ask comment: record an owner's partial answer verbatim, question left open (audio-workspace item 4)"
 brief: Owner words, so a milestone; never closes the question; ask answer later cites them
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-2]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
+moved: 2026-12-10b
 updated: 2026-12-10b
+status: deprecated
+closed: 2026-12-10b
 ---
 
 `ask comment`: record an owner's partial answer to a question verbatim, as a milestone, leaving the question open (audio-workspace feedback item 4).
@@ -39,3 +41,5 @@ updated: 2026-12-10b
 
 - 2026-11-17b (claude-code/claude-opus-5-5): 2026-11-17 feedback F4 (adhoc AD-112 item 4, audio-workspace entry 4): no way to record an owner's partial answer; still open, unchanged at 5d806f7; evidence docs/evidence/engine-feedback-2026-11-17.md
 - 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: ask comment re-stamps last_asked like ask later; owner words guarded by git history and a sha in the Log line, not lint
+- 2026-12-10b (claude-code/sonnet-5.5): closed: built and verified; code in b36114b
+  residual risk: INV-279
