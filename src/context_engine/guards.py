@@ -9,6 +9,7 @@ G-T3 and G-D7 read the paths listed in ``[guards]``. A path list that is empty c
 G-D12 reads the spec and the coverage maps ``[guards]`` names, and is off while neither is set.
 G-D13 reads ``[guards] reader_docs`` and the repo's id series, and is off while that list is empty.
 G-D14 (CE-269) reads every kind's ``types`` and records for the keys OKF v0.3 defines (``okf.DEFINED_KEYS``).
+G-D15 (CE-247) reads every routed doc and every record file for C0 control bytes and DEL.
 G-T3 also reads the `code:` links of the ``[working] decision`` kind's current records. G-D4
 reads ``[guards] liveness`` and ``history`` (with ``liveness_given`` for docs whose opening lines
 the repo may not edit), and G-D5 reads ``[guards] numbers``; each is off while its lists are empty.
@@ -110,7 +111,7 @@ def tests_in_scope(e: Engine) -> list[Failure]:
 
 
 def lint(e: Engine) -> list[Failure]:
-    return tests_in_scope(e) + caps(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return tests_in_scope(e) + caps(e) + control_bytes(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------
@@ -455,8 +456,100 @@ def prose_failures(e: Engine, rel: str, text: str) -> list[Failure]:
         out += count_failures(rel, text, g.count_nouns)
     if e.w.handoff and rel == e.w.handoff:
         out += layer_failures(rel, text)
+    if bad := control_failure(rel, text.encode("utf-8")):
+        out.append(bad)
     off = set(g.off)
     return [f for f in out if f.guard not in off]
+
+
+# -- G-D15 control bytes -----------------------------------------------------------------
+
+
+def control_failure(rel: str, data: bytes, hits: list[tuple[int, int, int]] | None = None) -> Failure | None:
+    """G-D15's one failure for a file: the first C0 control byte or DEL (TAB, LF and CR are text), the count of
+    the rest, and the remedy, so one edit fixes it. None when ``data`` holds none (``hits`` are those it holds)."""
+    hits = okf.control_hits(data) if hits is None else hits
+    if not hits:
+        return None
+    line, col, val = hits[0]
+    more = f" (and {len(hits) - 1} more)" if len(hits) > 1 else ""
+    return Failure("G-D15", rel, f"line {line}, byte {col}: control byte 0x{val:02x}{more}",
+                   "delete it or replace it with a space (an editor shows it as ^A or a box); a stamped decision or story body, which no edit changes, is noticed instead")
+
+
+def _control_files(e: Engine) -> Iterator[tuple[str, Path, object | None]]:
+    """(rel, path, kind) for each routed doc and each record file, once: ``docs`` over every route, then every kind's records."""
+    st = e.store
+    seen: set[str] = set()
+    for kind in st.config.kinds.values():
+        for path in st._files(kind):
+            rel = st._rel(path)
+            if rel not in seen:
+                seen.add(rel)
+                yield rel, path, kind
+    for r in st.config.routes:
+        for rel, path in docs(e.root, (r.path,)):
+            if path is not None and rel not in seen:
+                seen.add(rel)
+                yield rel, path, None
+
+
+def _control_scan(e: Engine) -> tuple[list[Failure], list[str]]:
+    """(failures, notices). A hit is a notice, not a failure, only in the body of an append-only record whose
+    ``body_sha`` matches (no operation can remove a byte there); a hit in its frontmatter, in a record of any
+    other mode or in a doc stays red, and so does one in a body whose hash does not match."""
+    st = e.store
+    failures: list[Failure] = []
+    notices: list[str] = []
+    for rel, path, kind in _control_files(e):
+        try:
+            data = path.read_bytes()
+        except OSError:
+            continue
+        hits = okf.control_hits(data)
+        if not hits:
+            continue
+        if kind is not None and kind.mode == "append-only":
+            try:
+                doc = st.read(path)
+                pinned = okf.has_frontmatter(doc) and bool(doc.get("body_sha")) and st.body_problem(kind, doc) is None
+            except Exception:
+                pinned = False  # the schema check reports an unreadable record
+            if pinned:  # the frontmatter parsed (YAML refuses a control byte there), so every hit is in the body
+                for line, col, val in hits:
+                    notices.append(f"- G-D15 notice: {rel}: line {line}, byte {col}: control byte 0x{val:02x} in a stamped body, which no edit changes "
+                                   f"(lint does not fail it; every record write refuses a new one, CE-247)")
+                hits = []
+        if bad := control_failure(rel, data, hits):
+            failures.append(bad)
+    return failures, notices
+
+
+def control_bytes(e: Engine) -> list[Failure]:
+    """G-D15 (CE-247): no C0 control byte or DEL (0x00-0x08, 0x0B, 0x0C, 0x0E-0x1F, 0x7F; TAB, LF and CR are text)
+    in a routed doc (``docs`` over each `[[routes]]` path: the file, or each `.md` under a directory) or a record
+    file of a configured kind, read as bytes. One failure per file, naming the first byte's line and its place in
+    the line, with the count of the rest. Where no operation can remove a byte, a stamped append-only (decision or
+    story) body whose `body_sha` matches, it is a notice instead (``control_notices``: printed by every plain
+    `lint` and by orient), because `record waive` takes only G-D3 and a byte cannot be quoted as a waiver's text;
+    every record write refuses a new one, so the set never grows. A task, question, baton or pause body, a
+    frontmatter and a doc stay red: a hand edit or an operation fixes them.
+
+    Not checked: files outside `[[routes]]` and the record directories (a `.md` outside any route and a `.py`
+    docstring, where the first sighting was, need a route to be read; add one, or a board item for a wider scan),
+    non-`.md` files under a routed directory, a route marked optional and absent, C1 controls (U+0080 to U+009F),
+    a stamped amendment's bytes beyond the stamp (only the body above `## Amendments` is hash-pinned), and
+    `.scratch/`."""
+    return _control_scan(e)[0]
+
+
+def control_notices(e: Engine) -> list[str]:
+    """Lint's and orient's lines for the control bytes G-D15 notices without failing (see ``control_bytes``): each names
+    its record, line, byte and hex. Empty when none, or when G-D15 is in `[guards] off`. At most 20 lines."""
+    if "G-D15" in e.store.config.guards.off:
+        return []
+    notices = _control_scan(e)[1]
+    return notices[:20] + ([f"- G-D15 notice: and {len(notices) - 20} more"] if len(notices) > 20 else [])
 
 
 # -- G-D2 ids ----------------------------------------------------------------------------
@@ -1063,8 +1156,9 @@ SECTION_REF_RE = re.compile(r"(?<![\w-])(?P<id>[A-Z]+-[0-9]+)\s*§\s*(?P<rest>.+
 QUOTED_HEAD_RE = re.compile(r"""^(?:"([^"\n]+)"|'([^'\n]+)'|“([^”\n]+)”|‘([^’\n]+)’)""")
 LOG_HEAD_RE = re.compile(r"^##\s+Log\s*$")
 # a numbered section that is not a `#` heading (CE-238): a paragraph led at column 0 by a bold span that opens
-# with a number (`**5. Title.** body`, the span may wrap), or a top-level ordered item (`5. Title`)
-BOLD_SECTION_RE = re.compile(r"^\*\*(?P<head>\d+(?:\.\d+)*\.?[ \t]+\S(?:(?!\*\*).)*)")
+# with a number, a `§` before it allowed (`**5. Title.** body`, `**§5 Title.** body`; the span may wrap), or a
+# top-level ordered item (`5. Title`). The `§` is outside `head`, so the head starts at the number.
+BOLD_SECTION_RE = re.compile(r"^\*\*(?:§[ \t]*)?(?P<head>\d+(?:\.\d+)*\.?[ \t]+\S(?:(?!\*\*).)*)")
 ORDERED_SECTION_RE = re.compile(r"^(?P<num>\d+)\.[ \t]+\S")
 LIST_LINE_RE = re.compile(r"^(?:\d+\.[ \t]|[-*+][ \t]|[ \t]+\S)")  # a list item or an indented continuation
 
@@ -1075,9 +1169,10 @@ def _plain(heading: str) -> str:
 
 def _headings(text: str) -> list[str]:
     """The sections a `<id> § <n>` may cite in ``text`` (CE-238), outside fenced code and frontmatter: each `#`
-    heading; each paragraph led at column 0 by a bold span opening with a number (`**5. Title.** ...`; its text
-    is the span on that line), where the line opens a block (the line above is blank, a heading, or was not
-    prose: frontmatter, a fence); and each top-level ordered item (`5. Title`), where it opens a block, is a
+    heading; each paragraph led at column 0 by a bold span opening with a number, or with `§` and a number
+    (`**5. Title.** ...`, `**§5 Title.** ...`; its text is the span on that line, after the `§`), where the line
+    opens a block (the line above is blank, a heading, or was not prose: frontmatter, a fence); and each
+    top-level ordered item (`5. Title`), where it opens a block, is a
     list's first item (`1.`, which may interrupt a paragraph, as in CommonMark) or follows another item or an
     indented line. Not a section: anything indented (a nested item), a number or bold span inside a prose
     line, a bold lead or a numbered line that continues a paragraph, `**5.** Title` (only the number bold)."""

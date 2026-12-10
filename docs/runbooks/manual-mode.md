@@ -804,7 +804,7 @@ first bullet's check that every record parses.
   fenced code, blockquotes, `*HISTORY —*` lines and a task's `## Log`: every id of a configured
   series names a record or an alias of one, and every `<id> § <section>` names a section of that
   record: a `#` heading, a paragraph led at column 0 by a bold span opening with a number
-  (`**5. Title.** ...`), or a top-level ordered item (`5. Title`: a list's first item, or one
+  (a `§` before it allowed: `**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`: a list's first item, or one
   after a blank line, a heading, another item or an indented line); quoted, its text exactly
   (markup dropped, case ignored); unquoted, the section it starts with, or its number (`§ 5` for
   `5. ...`). Nothing indented, and no number or bold span inside a prose line, is a section.
@@ -956,6 +956,12 @@ first bullet's check that every record parses.
   mapping for a list key is fine). A list-valued `superseded_by` (a record, or `types` saying `list`)
   is not red until framework 0.7: orient names it. *Why: a key OKF defines, written in another shape,
   is misread by every other OKF consumer.*
+- **G-D15**: no C0 control byte or DEL (0x00-0x08, 0x0B, 0x0C, 0x0E-0x1F, 0x7F; TAB, LF and CR are text) in a
+  routed doc or a record file, read as bytes: one red per file naming the first byte's line, its place in the
+  line and hex. Delete the byte or replace it with a space. In a stamped decision or story body whose hash
+  matches, no operation can remove one, so lint prints a notice and stays green (orient prints it too); every
+  record write refuses a new one. Files outside the routes are not read. *Why: an invisible byte left by a tool
+  is found by no reader.*
 - **G-V5**: where `[gate] require` names a scope and `[guards] tests` names roots, list the repo's files
   (`git ls-files --cached --others --exclude-standard`) under those roots: each must match the required
   scope (its `include` and not its `exclude`). One it leaves out is red, naming the scope and the file. Off
@@ -2228,8 +2234,9 @@ change. An insertion that can always be undone keeps the words as typed readable
 Sign off one exact text that lint G-D3 fails in a stamped decision or story (any append-only
 record), with the reason. It writes no byte above its entry.
 1. Only when G-D3 fails text inside a stamped record (above `## Amendments`, or in an earlier
-   amendment) that cannot be fixed by an edit and is not a real mis-citation that an amendment
-   could correct. A waiver signs a red off; it does not fix it.
+   amendment) that cannot be fixed by an edit: an append-only body is never edited, and an
+   amendment only adds below it, so a citation of a section its target really lacks is waived,
+   not amended. A waiver signs a red off; it does not fix it.
 2. The record must be stamped and its hash must match (as `context-engine record amend`). Copy
    the exact text from the record, one line, **not** from lint's line: lint prints `<id> § <n>`
    with one space, whatever the record has.

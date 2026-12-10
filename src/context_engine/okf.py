@@ -239,6 +239,21 @@ def read_head(path) -> Document:
     return Document(fm_lines=fm.splitlines(keepends=True), body="", newline="\n", data=_load(fm))
 
 
+# G-D15 (CE-247): the C0 control bytes and DEL, less TAB, LF and CR. Scanned over bytes, so 0x80-0xFF (UTF-8
+# continuation bytes) are never touched; C1 controls (U+0080-U+009F) are two such bytes and out of scope.
+CONTROL_BYTE_RE = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def control_hits(data: bytes) -> list[tuple[int, int, int]]:
+    """Each C0 control byte or DEL in ``data`` except TAB, LF and CR, as (line, byte in the line, value), both
+    numbers counted from 1, in order."""
+    hits: list[tuple[int, int, int]] = []
+    for m in CONTROL_BYTE_RE.finditer(data):
+        line = data.count(b"\n", 0, m.start())
+        hits.append((line + 1, m.start() - (data.rfind(b"\n", 0, m.start()) + 1) + 1, data[m.start()]))
+    return hits
+
+
 def has_frontmatter(doc: Document) -> bool:
     return doc.fm_lines is not None
 

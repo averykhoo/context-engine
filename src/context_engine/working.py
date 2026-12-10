@@ -4032,6 +4032,7 @@ class Engine:
                        f"delete the key from {CONFIG_NAME}" + (gone if stored else "")
                        + "; `context-engine decision index` prints the listing and `context-engine site build <dir>` publishes it")
         out += G.okf_notices(self)  # OKF v0.3 shapes read for one more release (CE-269)
+        out += G.control_notices(self)  # a control byte in a stamped body that no edit can remove (CE-247)
         return out
 
     def mcp_mark(self) -> Path | None:

@@ -208,6 +208,9 @@ def lint(e: Engine, c: Caller, working: bool = False, headroom: bool = False) ->
     line or byte cap) after the failures; a warning never fails lint (CE-231)."""
     failures = e.lint(working=working)
     out = "\n".join(map(str, failures)) or "lint: clean"
+    notices = GD.control_notices(e) if not working else []
+    if notices:
+        out += "\n" + "\n".join(notices)
     if headroom:
         warnings = GD.headroom(e)
         if warnings:

@@ -533,6 +533,19 @@ def test_g_d3_a_bold_paragraph_lead_opening_with_a_number_is_a_section(tmp_path)
 
 
 @pytest.mark.criterion("AC-211")
+def test_g_d3_a_bold_lead_with_a_section_sign_is_that_section(tmp_path):
+    """CE-250: `**§2 Title.** body` is section 2, as `**2. Title.** body` is; the `§` is not part of the head."""
+    e = linked(tmp_path)
+    write(tmp_path, "decisions/DEC-1-x.md", "---\nid: DEC-1\ntitle: x\n---\n**§2 What the bottom right covers instead.** body\n\n**§3 Agent follow-on.** body\n\n"
+          "**§5**\n\nprose **§6 x** inline\n")
+    write(tmp_path, "stories/US-1-s.md", cite_lines("DEC-1 § 2", "DEC-1 § 3", 'DEC-1 § "2 what the bottom right covers instead."'))
+    assert reds(e, "G-D3") == []
+    nums = [4, 5, 6]
+    write(tmp_path, "stories/US-1-s.md", cite_lines(*[f"DEC-1 § {n}" for n in nums]))
+    assert reds(e, "G-D3") == [f"stories/US-1-s.md: line {6 + i}: `DEC-1 § {n}` names no heading of DEC-1" for i, n in enumerate(nums)]
+
+
+@pytest.mark.criterion("AC-211")
 def test_g_d3_a_top_level_ordered_item_is_a_section(tmp_path):
     e = linked(tmp_path)
     write(tmp_path, "decisions/DEC-1-x.md", "---\nid: DEC-1\ntitle: x\n---\n\n## Rulings\n2. **Second ruling** text\n   continued\n3. Third ruling\n\nRulings, as asked:\n1. first, interrupting the paragraph\n2. second\n")
@@ -1342,3 +1355,128 @@ def test_a_doc_opening_with_a_thematic_break_is_still_read_by_its_guards(tmp_pat
     assert reds(e, "G-D5") == ["docs/a.md: line 2: `23 components` is a hand-typed count of things in the tree"]
     write(tmp_path, "docs/a.md", "LIVING.\n\n```\n~~~\n```\nThe 23 components.\n")
     assert reds(e, "G-D5") == ["docs/a.md: line 6: `23 components` is a hand-typed count of things in the tree"]
+
+
+# -- G-D15 control bytes (CE-247, DEC-429) --------------------------------------------------
+
+
+def _g_d15_engine(tmp_path, **guards) -> Engine:
+    """The test config plus an append-only decision kind (its bodies are hash-pinned) under ``decisions``."""
+    cfg = config(**guards)
+    cfg["kinds"]["decision"] = {"type": "Decision", "prefix": "DEC", "dir": "decisions", "mode": "append-only", "required": ["title"]}
+    (tmp_path / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    (tmp_path / "HANDOFF.md").write_text("# Note\n\n## Banner (2026-10-08a)\n\n- true now\n", encoding="utf-8")
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    return Engine(tmp_path)
+
+
+def _stamped(tmp_path, rid: str, body: str, stamp_of: str | None = None) -> str:
+    """A stamped append-only decision file holding ``body`` as written, byte for byte, with the hash of ``stamp_of``
+    (default: the body) so the hash matches or, given other text, does not. Returns its repo-relative path."""
+    from context_engine import okf
+
+    doc = okf.new_document({"type": "Decision", "id": rid, "title": "x"}, body)
+    doc.set("body_sha", okf.body_sha(okf.new_document({}, stamp_of).body if stamp_of is not None else doc.body))
+    rel = f"decisions/{rid}-x.md"
+    (tmp_path / "decisions").mkdir(exist_ok=True)
+    (tmp_path / rel).write_bytes(doc.render().encode("utf-8"))
+    return rel
+
+
+TASK_C0 = "---\nid: CE-1\ntype: Task\ntitle: t\npri: LATER\nstate: open\ncreated: 2026-10-08\n---\n\nbody\x1b here\n"
+
+
+@pytest.mark.criterion("AC-251")
+def test_g_d15_a_c0_byte_in_a_routed_doc_or_record_is_red_naming_line_and_byte(tmp_path):
+    e = _g_d15_engine(tmp_path)
+    assert reds(e, "G-D15") == []
+    (tmp_path / "docs" / "a.md").write_bytes(b"one\ntwo\nth\x01ree and \x02 and \x7f\n")
+    (tmp_path / "tasks").mkdir()
+    (tmp_path / "tasks" / "CE-1-t.md").write_bytes(TASK_C0.encode("utf-8"))
+    assert reds(e, "G-D15") == [
+        "tasks/CE-1-t.md: line 10, byte 5: control byte 0x1b",
+        "docs/a.md: line 3, byte 3: control byte 0x01 (and 2 more)",
+    ]
+    remedy = [f for f in e.lint() if f.guard == "G-D15"][0].remedy
+    assert "delete it or replace it with a space" in remedy
+
+
+@pytest.mark.criterion("AC-251")
+def test_g_d15_tab_lf_cr_and_non_ascii_text_are_not_control_bytes(tmp_path):
+    e = _g_d15_engine(tmp_path)
+    (tmp_path / "docs" / "a.md").write_bytes("a\tb\r\nc — d 世界 \u0085 \u009f\r\n".encode("utf-8"))
+    assert reds(e, "G-D15") == []  # CRLF, TAB, an em dash, CJK and C1 controls (two UTF-8 bytes of 0x80 and up) all pass
+
+
+@pytest.mark.criterion("AC-251")
+def test_g_d15_a_stamped_append_only_body_with_a_matching_hash_is_a_notice_not_a_red(tmp_path):
+    from context_engine import ops
+
+    e = _g_d15_engine(tmp_path)
+    rel = _stamped(tmp_path, "DEC-1", "first line\nsecond \x01 line\n")
+    assert reds(e, "G-D15") == []
+    [note] = G.control_notices(e)
+    assert note == (f"- G-D15 notice: {rel}: line 9, byte 8: control byte 0x01 in a stamped body, which no edit changes "
+                    f"(lint does not fail it; every record write refuses a new one, CE-247)")
+    code, out = ops.lint(e, ops.Caller(session=S1, actor=ACTOR))
+    assert out.splitlines()[-1] == note and not any(ln.startswith("G-D15 ") for ln in out.splitlines())  # every plain lint prints it, as no failure
+    assert e.deprecated_config() == [note]  # and orient does
+    # [guards] off silences the notice too
+    quiet = _g_d15_engine(tmp_path, off=["G-D15"])
+    assert G.control_notices(quiet) == []
+
+
+@pytest.mark.criterion("AC-251")
+def test_g_d15_a_stamped_body_whose_hash_does_not_match_or_a_frontmatter_byte_stays_red(tmp_path):
+    e = _g_d15_engine(tmp_path)
+    rel = _stamped(tmp_path, "DEC-1", "first line\nsecond \x01 line\n", stamp_of="first line\nsecond line\n")
+    assert reds(e, "G-D15") == [f"{rel}: line 9, byte 8: control byte 0x01"]
+    assert G.control_notices(e) == []
+    ok = _stamped(tmp_path, "DEC-2", "fine body\n")
+    p = tmp_path / ok
+    p.write_bytes(p.read_bytes().replace(b"title: x", b"title: x\x7fy"))  # a frontmatter byte: an operation can fix it
+    assert [r for r in reds(e, "G-D15") if r.startswith(ok)] == [f"{ok}: line 4, byte 9: control byte 0x7f"]
+    # a record of a mode with no pinned body stays red whatever its frontmatter says
+    (tmp_path / "tasks").mkdir()
+    (tmp_path / "tasks" / "CE-1-t.md").write_bytes(TASK_C0.replace("state: open", "state: open\nbody_sha: abc").encode("utf-8"))
+    assert reds(e, "G-D15")[0] == "tasks/CE-1-t.md: line 11, byte 5: control byte 0x1b"
+
+
+@pytest.mark.criterion("AC-251")
+def test_g_d15_a_doc_write_and_every_record_write_refuse_a_new_control_byte(tmp_path):
+    e = _g_d15_engine(tmp_path)
+    before = (tmp_path / "HANDOFF.md").read_bytes()
+    with pytest.raises(Refusal, match=r"would make HANDOFF.md fail G-D15: line \d+, byte \d+: control byte 0x01.*nothing was written"):
+        _set(e, "- a \x01 byte")
+    assert (tmp_path / "HANDOFF.md").read_bytes() == before
+    fields = {"title": "t", "pri": "LATER", "state": "open", "created": dt.date(2026, 10, 8)}
+    with pytest.raises(Refusal, match=r"would carry a control byte \(0x1b, line 10, byte 5\)"):
+        e.store.new("task", fields, "body\x1b here", **W)
+    assert not list(tmp_path.glob("tasks/*.md"))
+    rel = _stamped(tmp_path, "DEC-1", "clean body\n")
+    n = (tmp_path / rel).read_bytes()
+    with pytest.raises(Refusal, match="would carry a control byte"):
+        e.store.amend("DEC-1", "an amendment with a \x07 bell", **W)
+    with pytest.raises(Refusal, match="would carry a control byte"):
+        e.store.correct("DEC-1", "clean", "ins\x02ert", **W)
+    assert (tmp_path / rel).read_bytes() == n
+    # a record that already holds one is not stuck: a clean amendment is taken
+    _stamped(tmp_path, "DEC-2", "old \x01 byte\n")
+    e.store.amend("DEC-2", "a clean amendment", **W)
+    assert reds(e, "G-D15") == []
+
+
+@pytest.mark.criterion("AC-251")
+def test_g_d15_off_silences_it(tmp_path):
+    e = _g_d15_engine(tmp_path, off=["G-D15"])
+    (tmp_path / "docs" / "a.md").write_bytes(b"x\x01\n")
+    assert [f for f in e.lint() if f.guard == "G-D15"] == []
+
+
+@pytest.mark.criterion("AC-251")
+def test_g_d15_flags_exactly_the_c0_bytes_and_del_less_tab_lf_cr():
+    from context_engine import okf
+
+    flagged = {b for b in range(256) if okf.control_hits(bytes([b]))}
+    assert flagged == {*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), 0x7F}
+    assert okf.control_hits(b"ab\ncd\x01e\n\x1f") == [(2, 3, 0x01), (3, 1, 0x1F)]  # line and byte in the line, from 1

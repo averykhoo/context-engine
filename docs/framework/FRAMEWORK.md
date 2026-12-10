@@ -2698,8 +2698,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   deleted but not staged, which git still lists, counts as gone, as it will once committed.
   A current record's prose cites only ids of the configured series that name a record (or an
   alias of one), and a `<id> § <heading>` names a section its target has: a `#` heading, a
-  paragraph led at column 0 by a bold span opening with a number (`**5. Title.** ...`), or a
-  top-level ordered item (`5. Title`, where it starts a list or follows a blank line, a heading,
+  paragraph led at column 0 by a bold span opening with a number, a `§` before it allowed
+  (`**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`, where it starts a list or follows a blank line, a heading,
   another item or an indented line), by its text or its number; nothing indented, and no number or bold span
   inside a prose line, is a section; inline code, fences,
   blockquotes, history notes and a task's `## Log` are not read. A stamped text is never edited,
@@ -2835,6 +2835,17 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   `index.md` (G-D11's), the charter and other non-record docs, what a path points
   at, and `stale_after`'s value (G-D4's). *Why: a profile that writes a key its spec defines in another
   shape is read wrongly by every other OKF consumer.*
+- **G-D15:** no C0 control byte and no DEL (0x00-0x08, 0x0B, 0x0C, 0x0E-0x1F, 0x7F) in a routed doc or a
+  record file, read as bytes; TAB, LF and CR are text and bytes 0x80 and up (UTF-8) are never touched. One failure
+  per file names the first byte's line, its place in the line and its hex, and how many more; the fix is
+  one edit. In a stamped decision or story body whose `body_sha` matches, where no operation removes a byte (a
+  `record waive` takes only G-D3, and a byte cannot be quoted as its text), it is a notice, not red, printed by
+  every plain `lint` and by orient; every record write refuses a new control byte, so the set never grows. A
+  frontmatter, a task, question, baton or pause body, and a doc stay red. Not checked: files outside `[[routes]]`
+  and the record directories (a `.md` outside any route and a code file's docstring are read only once routed),
+  non-`.md` files under a routed directory, C1 controls (U+0080 to U+009F), and an amendment's bytes (only the
+  body above `## Amendments` is hash-pinned). *Why: an invisible byte left by a tool breaks diffs and greps and
+  is found by no reader.*
 - **Record schema** (reported as `schema`): every record has its kind's required keys, enum
   values and types (`[kinds.*]` in config), and `status` uses only `draft`, `stable` or
   `deprecated` (§9.3.1).

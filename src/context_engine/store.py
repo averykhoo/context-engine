@@ -780,7 +780,13 @@ class Store:
             raise Refusal(f"{self._rel(path)} {msg}{more}", remedy)
 
     def _write(self, path: Path, doc: okf.Document) -> None:
-        self._put(path, doc.render().encode("utf-8"))
+        data = doc.render().encode("utf-8")
+        hits = okf.control_hits(data)
+        if hits and len(hits) > len(okf.control_hits(path.read_bytes() if path.is_file() else b"")):
+            line, col, val = hits[0]
+            raise Refusal(f"{self._rel(path)} would carry a control byte (0x{val:02x}, line {line}, byte {col}): no record write adds one (G-D15)",
+                          "delete it or write a space; paste the text without it (an editor shows it as ^A or a box)")
+        self._put(path, data)
 
     def _put(self, path: Path, data: bytes) -> None:
         tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")

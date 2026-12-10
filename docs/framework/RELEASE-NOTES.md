@@ -15,6 +15,16 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **Lint G-D15 fails a C0 control byte or DEL in a routed doc or a record.** TAB, LF and CR pass, and so do UTF-8
+  bytes. One red per file names the first byte's line, place and hex. In a stamped decision or story body whose
+  hash matches, where no operation can remove a byte, it is a notice that every plain `lint` and orient print, not
+  a red; every record write refuses a new control byte. Not a contract change. FRAMEWORK §8.3 G-D15; CE-247.
+
+- **G-D3 reads a `**§N ...**` bold lead as section N.** A paragraph led at column 0 by a bold span opening with `§`
+  and a number is that section, as `**N. ...**` is, so `<id> § N` finds it. The `record waive` runbook step 1 now
+  says what these notes say: a citation of a section its target really lacks is waived, not amended. Not a contract
+  change, and no upgrade step (it only clears reds). FRAMEWORK §8.3 G-D3; CE-250.
+
 - **Committed actors name the model by a normalized display name, not the API id.** The engine derives
   `<harness>/<name>` from `CE_ACTOR` at write time by a mechanical rule (claude-code/claude-opus-5-5 is committed as
   claude-code/opus-5.5), and keeps the exact id in uncommitted state; lint accepts both forms, so history is not
