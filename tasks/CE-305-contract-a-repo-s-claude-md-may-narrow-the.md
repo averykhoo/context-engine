@@ -27,3 +27,5 @@ The last part of DEC-324, left when CE-216 closed: the contract gains a line say
 - tasks/ASK-37-actor-strings-put-model-ids-into-committed.md (option B)
 
 ## Log
+
+- 2026-12-10b (claude-code/sonnet-5.5): The contract Gate paragraph for CE-306's route (framework 0.7) stays with this task / ASK-67; CE-306's owner questions are ASK-72 and ASK-73.

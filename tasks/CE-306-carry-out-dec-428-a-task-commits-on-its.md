@@ -29,3 +29,5 @@ Carry out DEC-428 (owner, 2026-12-10b): a task is complete on its tests (the tar
 - DEC-428, DEC-405, `src/context_engine/gate.py::check_commit`, CLAUDE.md § Gate
 
 ## Log
+
+- 2026-12-10b (claude-code/sonnet-5.5): ASK-72 (owner-only CLAUDE.md § Gate edit, diff in the body) and ASK-73 (may the close accept --tests, default keeps whole gate) filed 2026-12-10, board only.
