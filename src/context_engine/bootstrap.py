@@ -140,31 +140,65 @@ def gate_placeholders() -> list[str]:
 
 def hook_settings(root: Path) -> str:
     """``.claude/settings.local.json`` holding one ``SessionStart`` hook that runs ``orient`` on
-    every source (startup, resume, clear, compact). The interpreter is the one running init, which
-    is the engine's own; both paths are absolute and quoted, so the command needs no PATH entry, no
-    environment variable. It runs under bash and cmd.exe (tested), not PowerShell (a quoted program
-    needs `&` there); which shell Claude Code runs hooks in on Windows is not documented
-    (docs/evidence/claude-code-hooks-2026-10-13.md), so that is a probe owed on a live session."""
-    command = f'"{Path(sys.executable).as_posix()}" -m context_engine --root "{Path(root).resolve().as_posix()}" orient'
-    return json.dumps({"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": command}]}]}}, indent=2) + "\n"
+    every source (startup, resume, clear, compact), in exec form: the program in ``command`` and
+    its arguments in ``args``, so no shell runs it and nothing is quoted. The interpreter is the
+    one running init, which is the engine's own; both paths are absolute, so the hook needs no PATH
+    entry, no environment variable. A shell-form line fails where Claude Code runs it in PowerShell
+    (it does when it cannot find Git Bash, and a quoted program is a parse error there), and
+    ``"shell": "bash"`` is refused then; exec form works either way, as probed 2026-12-10
+    (docs/evidence/hook-shell-windows-2026-12-10.md)."""
+    hook = {
+        "type": "command",
+        "command": Path(sys.executable).as_posix(),
+        "args": ["-m", "context_engine", "--root", Path(root).resolve().as_posix(), "orient"],
+    }
+    return json.dumps({"hooks": {"SessionStart": [{"hooks": [hook]}]}}, indent=2) + "\n"
 
 
-def _hook_state(doc: object, want: str) -> tuple[str, str]:
+def hook_line(hook: dict) -> str:
+    """One display line for a hook: an exec-form hook as its program and arguments (each quoted
+    when it holds a space), a shell-form hook as its ``command``."""
+    args = hook.get("args")
+    if not isinstance(args, list):
+        return str(hook.get("command", ""))
+    q = lambda w: f'"{w}"' if " " in str(w) else str(w)  # noqa: E731
+    return " ".join(q(w) for w in [hook.get("command", ""), *args])
+
+
+def hook_exec_form(hook: dict) -> str:
+    """The hook as the one-line JSON object an owner puts in ``SessionStart``'s ``hooks`` (exec
+    form: ``command`` plus ``args``, which no shell parses), for a refusal's remedy: a one-line
+    command rendering would be shell form, which init judges stale again."""
+    return json.dumps({k: hook[k] for k in ("type", "command", "args") if k in hook})
+
+
+def _runs_orient(hook: dict) -> bool:
+    """Whether a hook runs the engine's orient, in either spelling: ``context_engine`` then
+    ``orient`` in a shell-form ``command``, or in an exec-form ``args``."""
+    c, args = hook.get("command", ""), hook.get("args")
+    text = " ".join(str(a) for a in args) if isinstance(args, list) else c
+    return isinstance(text, str) and "context_engine" in text and "orient" in text
+
+
+def _hook_state(doc: object, want: dict) -> tuple[str, str]:
     """``("ours", "")`` when the settings hold this repo's orient hook exactly: an entry with no
-    matcher running the very command init writes for this machine and root (whitespace aside);
-    ``("stale", <command>)`` when they hold another command running the engine's orient (a moved
-    repo, a rebuilt interpreter), which init must not take for the hook; else ``("none", "")``."""
+    matcher whose hook is in exec form with the very ``command`` and ``args`` init writes for this
+    machine and root; ``("stale", <line>)`` when they hold another hook running the engine's orient
+    (a moved repo, a rebuilt interpreter, an earlier init's shell-form line), which init must not
+    take for the hook; else ``("none", "")``."""
     stale = ""
     try:
         for entry in doc["hooks"]["SessionStart"]:  # type: ignore[index]
             for h in entry.get("hooks", []):
-                c = h.get("command", "")
-                if not isinstance(c, str):
+                if not isinstance(h, dict) or not isinstance(h.get("command", ""), str):
                     continue
-                if c.split() == want.split() and entry.get("matcher", "") in ("", "*"):
+                if h.get("command") == want["command"] and h.get("args") == want["args"] and not h.get("shell") and entry.get("matcher", "") in ("", "*"):
                     return "ours", ""
-                if "context_engine" in c and "orient" in c:
-                    stale = stale or c
+                if _runs_orient(h):
+                    line = hook_line(h)
+                    if "args" not in h and "shell" not in h and line.startswith('"'):
+                        line += " (a shell-form line, which Claude Code runs in PowerShell when it cannot find Git Bash, where it fails)"
+                    stale = stale or line
     except (KeyError, TypeError, AttributeError):
         pass
     return ("stale", stale) if stale else ("none", "")
@@ -208,12 +242,12 @@ def merged_settings(root: Path, old: str) -> str | None:
         raise Refusal(f"{SETTINGS} is not JSON init can merge into ({e}), so it was left untouched", remedy) from None
     if isinstance(doc, dict) and doc.get("disableAllHooks") is True:
         raise Refusal(f"{SETTINGS} sets disableAllHooks, so no hook would run, and it was left untouched", "the owner turned hooks off: run init with --skip-settings, and run orient by hand at session start")
-    want = hook_entry(root)["hooks"][0]["command"]
+    want = hook_entry(root)["hooks"][0]
     state, other = _hook_state(doc, want)
     if state == "ours":
         return None
     if state == "stale":
-        raise Refusal(f"{SETTINGS} holds a SessionStart hook running the engine's orient with another command ({other}), so it was left untouched", f"have the owner replace that command with the one for this machine and this repo: {want}; or run init with --skip-settings")
+        raise Refusal(f"{SETTINGS} holds a SessionStart hook running the engine's orient with another command ({other}), so it was left untouched", f"have the owner replace that hook with the exec-form one for this machine and this repo (kit README § Hook): {hook_exec_form(want)}; or run init with --skip-settings")
     hooks = doc.get("hooks", {}) if isinstance(doc, dict) else None
     starts = hooks.get("SessionStart", []) if isinstance(hooks, dict) else None
     if not isinstance(starts, list):
@@ -620,12 +654,12 @@ def _skip_label(root: Path) -> tuple[str, bool]:
         return by_hand, False
     if isinstance(doc, dict) and doc.get("disableAllHooks") is True:
         return "--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start", False
-    want = hook_entry(root)["hooks"][0]["command"]
+    want = hook_entry(root)["hooks"][0]
     state, other = _hook_state(doc, want)
     if state == "ours":
         return "holds the orient hook", True
     if state == "stale":
-        return f"--skip-settings: its orient hook runs another command ({other}): have the owner replace it with {want}", False
+        return f"--skip-settings: its orient hook runs another command ({other}): have the owner replace it with the exec-form hook {hook_exec_form(want)}", False
     return by_hand, False
 
 
@@ -757,7 +791,7 @@ def _write(root: Path, rel: str, text: str, seen: dict[str, str], done: list[str
 def mcp_add_command() -> str:
     """The ``claude mcp add`` that registers this engine's MCP server for the repo Claude Code is
     started in (kit README § 1, DEC-155): the interpreter is the one running now, the engine's own,
-    quoted as ``hook_settings`` quotes it. Not checked: that ``claude`` is on PATH, or that the
+    quoted because it may hold a space (``hook_settings`` quotes nothing: it uses exec form). Not checked: that ``claude`` is on PATH, or that the
     command was run."""
     return f'claude mcp add --scope local context-engine -- "{Path(sys.executable).as_posix()}" -m context_engine.mcp'
 

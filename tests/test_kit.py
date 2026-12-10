@@ -231,7 +231,7 @@ def test_the_kit_readme_tells_an_existing_repo_to_type_its_bundle_readme():
         assert f"`{name}`" in three, f"§ 3 names {name} as exempt, as store.py::RESERVED_MD does"
 
 
-def _hook_command(root: Path) -> str:
+def _hook(root: Path) -> dict:
     import json
 
     doc = json.loads((root / B.SETTINGS).read_text(encoding="utf-8"))
@@ -239,7 +239,7 @@ def _hook_command(root: Path) -> str:
     assert "matcher" not in entry, "no matcher: startup, resume, clear and compact all run it"
     [hook] = entry["hooks"]
     assert hook["type"] == "command"
-    return hook["command"]
+    return hook
 
 
 @pytest.mark.criterion("AC-57")
@@ -250,25 +250,58 @@ def test_init_writes_the_bootloader_the_contract_and_the_hook(tmp_path):
     claude = (tmp_path / "CLAUDE.md").read_text(encoding="utf-8")
     assert claude == f"# {tmp_path.name}: contract\n\n" + (B.KIT / B.BOOTLOADER).read_text(encoding="utf-8")
     assert (tmp_path / B.CONTRACT_DEST).read_bytes() == (B.KIT / B.CONTRACT).read_bytes()
-    cmd = _hook_command(tmp_path)
-    assert cmd == f'"{Path(sys.executable).as_posix()}" -m context_engine --root "{tmp_path.resolve().as_posix()}" orient'
+    hook = _hook(tmp_path)
+    want = {"type": "command", "command": Path(sys.executable).as_posix(), "args": ["-m", "context_engine", "--root", tmp_path.resolve().as_posix(), "orient"]}
+    assert hook == want, "exec form: the program in command, its arguments in args, no shell key"
     assert (tmp_path / B.SETTINGS_IGNORE).read_text(encoding="utf-8") == "settings.local.json\n"
     for rel in (B.CONTRACT_DEST, B.SETTINGS, B.SETTINGS_IGNORE):
         assert rel in out.split("; skipped")[0], (rel, out)
 
 
 @pytest.mark.criterion("AC-57")
-def test_the_hook_command_runs_orient_through_a_shell(tmp_path):
-    """The command as Claude Code runs it: a shell line, from another directory, with no CE_ env."""
+def test_the_hook_runs_orient_with_no_shell(tmp_path):
+    """The hook as Claude Code runs it in exec form: no shell, from another directory, with no CE_ env."""
     import os
     import subprocess
 
     B.init(tmp_path, TASK)
     _fill_gate(tmp_path)  # else orient opens with a Contract section for the Gate stub (CE-71)
+    hook = _hook(tmp_path)
+    assert Path(hook["command"]).is_file(), "exec form needs a real program"
+    if os.name == "nt":
+        assert hook["command"].lower().endswith(".exe"), "on Windows exec form needs an .exe"
     env = {k: v for k, v in os.environ.items() if not k.startswith("CE_")}
-    r = subprocess.run(_hook_command(tmp_path), shell=True, capture_output=True, text=True, encoding="utf-8", cwd=tmp_path.parent, env=env, timeout=120)
+    r = subprocess.run([hook["command"], *hook["args"]], shell=False, capture_output=True, text=True, encoding="utf-8", cwd=tmp_path.parent, env=env, timeout=120)
     assert r.returncode == 0, r.stderr
     assert r.stdout.startswith("# orient (no session)") and "## Banner" in r.stdout and "Contract" not in r.stdout, r.stdout
+
+
+LEGACY_NOTE = " (a shell-form line, which Claude Code runs in PowerShell when it cannot find Git Bash, where it fails)"
+
+
+def _legacy_line(root: Path) -> str:
+    import sys
+
+    return f'"{Path(sys.executable).as_posix()}" -m context_engine --root "{Path(root).resolve().as_posix()}" orient'
+
+
+@pytest.mark.criterion("AC-57")
+def test_a_legacy_shell_form_hook_is_named_as_another_command(tmp_path):
+    """An earlier init's one-line hook for this very machine and root is a shell-form line, which
+    fails under PowerShell: init does not take it for the hook, and names the exec-form entry."""
+    import json
+
+    legacy = _legacy_line(tmp_path)
+    text = json.dumps({"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": legacy}]}]}})
+    p = _settings(tmp_path, text)
+    new = B.hook_exec_form(B.hook_entry(tmp_path)["hooks"][0])
+    for flags in ({}, {"merge_settings": True}):
+        with pytest.raises(Refusal, match="holds a SessionStart hook running the engine's orient with another command") as e:
+            B.init(tmp_path, TASK, **flags)
+        assert new in e.value.remedy and LEGACY_NOTE in e.value.message, (e.value.message, e.value.remedy)
+    assert p.read_bytes() == text.encode()
+    out = B.init(tmp_path, TASK, skip_settings=True)
+    assert f"its orient hook runs another command ({legacy}{LEGACY_NOTE}): have the owner replace it with the exec-form hook {new})" in out, out
 
 
 @pytest.mark.criterion("AC-57")
@@ -380,20 +413,24 @@ def test_merge_settings_refuses_what_it_cannot_merge_into_and_leaves_it_untouche
 
 
 @pytest.mark.criterion("AC-57")
-@pytest.mark.parametrize("matcher", [None, "compact"])
+@pytest.mark.parametrize("matcher", [None, "compact", "root"])
 def test_an_orient_hook_with_another_command_is_never_taken_for_this_repos(tmp_path, matcher):
     import json
 
     gone = '"C:/gone/python.exe" -m context_engine --root "C:/elsewhere" orient'
     entry = {"hooks": [{"type": "command", "command": gone}]}
-    if matcher:  # this repo's own command, but only on compaction
-        entry = {"matcher": matcher, "hooks": [{"type": "command", "command": B.hook_entry(tmp_path)["hooks"][0]["command"]}]}
+    if matcher == "root":  # this repo's python, but another --root, in exec form
+        other = dict(B.hook_entry(tmp_path)["hooks"][0])
+        other["args"] = [*other["args"][:3], "C:/elsewhere", "orient"]
+        entry = {"hooks": [other]}
+    elif matcher:  # this repo's own hook, but only on compaction
+        entry = {"matcher": matcher, "hooks": [B.hook_entry(tmp_path)["hooks"][0]]}
     text = json.dumps({"hooks": {"SessionStart": [entry]}})
     p = _settings(tmp_path, text)
     for flags in ({}, {"merge_settings": True}):
         with pytest.raises(Refusal, match="holds a SessionStart hook running the engine's orient with another command") as e:
             B.init(tmp_path, TASK, **flags)
-        assert B.hook_entry(tmp_path)["hooks"][0]["command"] in e.value.remedy and "--skip-settings" in e.value.remedy
+        assert B.hook_exec_form(B.hook_entry(tmp_path)["hooks"][0]) in e.value.remedy and "--skip-settings" in e.value.remedy
     assert p.read_bytes() == text.encode()
 
 
@@ -535,7 +572,7 @@ def test_skip_settings_says_the_hook_is_there_when_it_is_and_never_refuses(tmp_p
     hooked["hooks"]["SessionStart"] = [{"hooks": [{"type": "command", "command": gone}]}]
     (tmp_path / B.SETTINGS).write_text(json.dumps(hooked), encoding="utf-8")
     out = B.init(tmp_path, TASK, skip_settings=True)
-    assert f"its orient hook runs another command ({gone}): have the owner replace it with {B.hook_entry(tmp_path)['hooks'][0]['command']})" in out, out
+    assert f"its orient hook runs another command ({gone}{LEGACY_NOTE}): have the owner replace it with the exec-form hook {B.hook_exec_form(B.hook_entry(tmp_path)['hooks'][0])})" in out, out
     (tmp_path / B.SETTINGS).unlink()
     (tmp_path / B.SETTINGS).mkdir()
     assert by_hand in B.init(tmp_path, TASK, skip_settings=True), "a settings path init cannot read is never a crash under --skip-settings"
