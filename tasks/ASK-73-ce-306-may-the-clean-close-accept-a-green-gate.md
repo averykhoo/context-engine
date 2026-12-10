@@ -10,7 +10,7 @@ source: session 2026-12-10b
 created: 2026-12-10
 moved: 2026-12-10b
 updated: 2026-12-10b
-last_asked:
+last_asked: 2026-12-10b
 ---
 
 **Context:** Since CE-306 a session's commits cost minutes (a `gate run --tests` run), but the clean close (procedures § Clean close steps 2 and 7) still runs the whole gate: 931-6620 s measured 2026-12-10 (typically 1800-3900 s). DEC-428 says the full gate runs "only at the end, or if ... tests alone don't inspire confidence". "The end" may mean each session's close or only the push; the words do not say, and accepting a `--tests` run at the close loosens a guard, so the plan keeps the whole gate there and CE-306 lands unchanged. Plan and rulings: `.scratch/board-2026-12-10b/later-ce306/plan.md`, `.scratch/board-2026-12-10b/later-ce306/rulings.md`.

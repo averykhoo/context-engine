@@ -10,7 +10,7 @@ source: session 2026-12-10b
 created: 2026-12-10
 moved: 2026-12-10b
 updated: 2026-12-10b
-last_asked:
+last_asked: 2026-12-10b
 ---
 
 **Context:** CE-306 carries out DEC-428 and its amendment ("I agree with the existence of a commit gate but 1 hour is a bit much"): `context-engine gate run --tests <ids>` records a targeted run (the changed code's tests plus the readers, minutes; 135-251 s measured for readers runs, against 931-6620 s for the whole gate, 2026-12-10), and `commit` accepts it for a code path. The engine, tests and runbooks land without CLAUDE.md, and `--require code` keeps meaning the whole gate, so the current CLAUDE.md § Gate stays true as written; it just does not mention the new route, so a session reading only CLAUDE.md would still run the whole gate before every commit. Only the owner edits CLAUDE.md (ASK-71 precedent). The proposed change touches only the lines after the command line of § Gate's first paragraph; the first backticked span stays `<interpreter> -m pytest -q` because tests/test_ci.py::test_the_workflow_installs_dev_and_runs_exactly_the_gate reads it. Plan and rulings: `.scratch/board-2026-12-10b/later-ce306/plan.md`, `.scratch/board-2026-12-10b/later-ce306/rulings.md`. The diff, in full:

@@ -7,10 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-10b · kind: open
+## 2026-12-10b · kind: close
 
-- **opened:** 2026-12-10T09:19:38+08:00 by claude-code/claude-opus-5-5
 - **continues:** 2026-12-10a
+- **rows:** CE-300, CE-252, CE-216, CE-260, CE-306, CE-250, CE-247, CE-210, CE-221, CE-212, CE-244,
+  CE-213, CE-208, CE-293, CE-283 (closed); CE-301 (to NOW, partly built); CE-305, CE-307 (new);
+  ASK-71..73 (new); INV-279 (new); DEC-424..429 (new)
+- **receipts:**
+  - guards: 2722 passed
+  - read: orient, the board, task records of each worked task
+  - asked: ASK-71, ASK-72, ASK-73 raised in chat
+  - spoken: 1: DEC-428
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner-asked board run: 15 tasks built, verified by an independent opus verifier, committed by
+    path and closed
+  - DEC-428 owner's words (by owner): "I agree with the existence of a commit gate but 1 hour is a
+    bit much"; built as CE-306 (gate run --tests); the push keeps the whole gate plus Linux
+  - Push gate green on 3e76d45: local 2722 passed, Linux passed (run 20261211T053707-2674); nothing
+    pushed
+  - Agent calls: CE-301 promoted to NOW to keep G-W5 green; INV-279 (CE-208 mutant survives); CE-307
+    filed for CE-213's file::symbol half
+  - Owner: review PROVISIONAL DEC-424..427, DEC-429; answer ASK-67..73 (ASK-72/73: CLAUDE.md gate
+    wording, close gate)
+  - Owner: OK to push the unpushed commits (gate green on 3e76d45); still owed ASK-113
+    audio-workspace, ASK-49 adhoc
+- **Still owed:**
+  - nothing
 - **start head:** 3790cd4ae800e4715f7f85c64d19787b14fe8375
 
 ---
