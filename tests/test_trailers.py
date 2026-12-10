@@ -247,12 +247,21 @@ def test_a_human_actors_commit_claims_no_co_author(mrepo):
     ("us.anthropic.claude-sonnet-4-5-20250929-v1:0", "Claude Sonnet 4.5"),
     ("claude-opus-4-1@20250805", "Claude Opus 4.1"),
     ("opus", "Claude Opus"),
+    ("opus-5.5", "Claude Opus 5.5"),
+    ("sonnet-4.5", "Claude Sonnet 4.5"),
+    ("3.5-haiku", "Claude 3.5 Haiku"),
+    ("fable-5.2", "Claude Fable 5.2"),
     ("claude-x9z", "Claude"),
     ("gpt-5", None),
     ("test", None),
 ])
 def test_a_model_id_reads_as_its_name(model, name):
     assert C.model_name(model) == name
+
+
+def test_the_co_author_reads_either_actor_form():
+    """DEC-324: a committed actor names the model as `opus-5.5`, an API id as `claude-opus-5-5`; both read as one co-author."""
+    assert C.co_author("claude-code/opus-5.5") == C.co_author("claude-code/claude-opus-5-5") == OPUS
 
 
 def test_the_co_author_comes_from_the_flag_then_the_model_then_the_env_then_the_actor(monkeypatch):

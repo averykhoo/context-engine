@@ -27,3 +27,4 @@ The SessionStart orient hook failed in every plain `claude -p` launch in CE-258:
 
 - 2026-12-06b (claude-code/claude-opus-5-5): rerank: G-4, G-6: the orient hook fails silently in a plain CLI launch in every repo init writes it to
 - 2026-12-10b (claude-code/claude-sonnet-5-5): escalated: planner->fable: plugin goes stale on Windows beside a legacy quoted shell-form hook (b, narrowed); init keeps legacy hook stale, no rewrite (a); reword AC-57/AC-145 via criterion set
+- 2026-12-10b (claude-code/claude-sonnet-5-5): 443ef7e: init exec-form hook (bootstrap.py, tests/test_kit.py). Left uncommitted, not in this task's path list: plugin/scripts/ce-engine, tests/test_plugin.py, kit/README.md, REGISTER.md (INV-31), docs/criteria.md (AC-57/AC-145), docs/evidence/hook-shell-windows-2026-12-10.md. Task stays open until they land.

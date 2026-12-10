@@ -98,7 +98,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import okf
+from . import actors, okf
 from .errors import Refusal
 
 TITLE_MAX = 72
@@ -434,11 +434,10 @@ def model_name(model: str) -> str | None:
     ``Claude 3.5 Haiku``, ``claude-opus-4`` ``Claude Opus 4``, an alias (``opus``) ``Claude Opus``.
     A date, a ``[1m]`` context suffix, a ``@<date>`` or ``-v1:0`` version and a provider prefix
     (``us.anthropic.``) are dropped; an id with any other part reads as plain ``Claude``. None
-    for a model that is not Claude's."""
-    m = re.sub(r"\[[^\]]*\]$", "", model.strip().lower()).split("@")[0]
-    m = m[m.index("claude-"):] if "claude-" in m else m
-    tokens = [t for t in re.split(r"[-_]", m) if t]
-    if tokens[:1] and tokens[0] in CLAUDE_ALIASES:
+    for a model that is not Claude's. It reads either form (DEC-171, DEC-324): the API id and the
+    committed name (``opus-5.5`` is ``Claude Opus 5.5``, ``3.5-haiku`` ``Claude 3.5 Haiku``)."""
+    tokens = actors.model_tokens(model, keep_claude=True)
+    if tokens[:1] != ["claude"] and any(t in CLAUDE_ALIASES for t in tokens):
         tokens = ["claude", *tokens]
     if tokens[:1] != ["claude"]:
         return None

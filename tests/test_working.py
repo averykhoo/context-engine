@@ -3137,17 +3137,21 @@ def test_session_start_warns_when_the_op_log_signs_this_agent_another_way(eng):
     def start(actor):
         return o.call(eng, ops.Caller(None, actor))[1]
 
-    assert "warning" not in start("claude-code/claude-opus-5-5")  # the first spelling
+    assert "warning" not in start("claude-code/claude-opus-5-5")  # the first spelling (committed as `claude-code/opus-5.5`, DEC-324)
     assert "warning" not in start("claude-code/claude-opus-5-5")  # the same spelling again
-    for other in ("claude-code/opus-5.5", "claude-code/Opus", "claude-code/opus_5_5"):
+    for same in ("claude-code/opus-5.5", "claude-code/Opus-5_5", "claude-code/claude-opus-5-5-20260101"):
+        assert "warning" not in start(same), same  # the same committed form: no drift
+    eng.session_start(actor="claude-code/claude-opus-5-5")  # a line in the old form, as history holds them (a direct call keeps its actor)
+    assert eng.actor_spellings("claude-code/opus-5.5") == []  # history in the old form is not drift
+    for other in ("claude-code/Opus", "claude-code/opus"):
         out = start(other)
-        assert "\nwarning: the op log already signs this agent as `claude-code/claude-opus-5-5` (2 op lines)" in out, out  # most used first
-        assert f"not `{other}`; unless this is another model, set CE_ACTOR=claude-code/claude-opus-5-5" in out, out
+        assert "\nwarning: the op log already signs this agent as `claude-code/opus-5.5` (" in out, out  # the committed form, most used first
+        assert "unless this is another model, set CE_ACTOR to this model's id (it is committed as `claude-code/opus-5.5`" in out, out
     for unrelated in ("claude-code/claude-sonnet-5", "other-harness/claude-opus-5-5", "human:avery"):
         assert "warning" not in start(unrelated), unrelated
     assert same_agent("claude-code/opus", "claude-code/claude-opus-5-5") and not same_agent("claude-code/opus", "claude-code/opus2")
     assert not same_agent("claude-code/opus-55", "claude-code/opus-5-5")
-    assert eng.actor_spellings("claude-code/opus-5.5")[0] == ("claude-code/claude-opus-5-5", 2)  # most used first
+    assert eng.actor_spellings("claude-code/opus")[0][0] == "claude-code/opus-5.5"  # most used first
 
 
 # -- abandoning a stale stub (CE-124, DEC-69 amending DEC-29) ------------------------------------
@@ -3401,7 +3405,7 @@ def test_ask_decide_closes_the_question_with_a_provisional_agent_decision_never_
     assert dec.doc.get("actor") == "agent (test)" and dec.doc.get("decision_status") == "PROVISIONAL"
     assert dec.doc.get("refs") == [q.id, src.id] and dec.doc.get("answers") is None
     assert f"Derived from: {src.id}." in dec.doc.body
-    assert f"## Second opinion\n\nclaude-code/claude-fable-5-5, 2026-10-08, verbatim:\n\n{OPINION}\n" in dec.doc.body
+    assert f"## Second opinion\n\nclaude-code/fable-5.5, 2026-10-08, verbatim:\n\n{OPINION}\n" in dec.doc.body
     qq = eng.store.get(q.id)
     assert qq.doc.get("state") == "closed" and qq.doc.get("status") == "deprecated" and qq.doc.get("answered") is None
     assert qq.doc.get("agent_decided") == {"on": TODAY, "session": key, "decision": dec.id}

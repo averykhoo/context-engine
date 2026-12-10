@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from . import actors
 from . import bootstrap
 from . import gate as G
 from . import guards as GD
@@ -68,13 +69,17 @@ class Op:
         (FRAMEWORK §5.5 rule 4: at a milestone, after every write, or only a pause's) is made
         once, by path, with its op log lines, and its reply says what the commit did. A dry run
         writes nothing, so it takes no batch: the batch's lock would create the lock file (CE-98).
-        The caller's lane (CE-126) is checked first, before any read or write, and set on the
+        The caller's actor is normalized first (DEC-324, ``actors.committed_actor``); what a direct
+        ``Engine`` call is given is kept as given. The caller's lane (CE-126) is checked next, before any read or write, and set on the
         Store: every op line it writes carries it, and its commits take only its lane's lines."""
         c.lane = check_lane(c.lane)
         if c.lane and self.name in COORDINATOR_ONLY:
             raise Refusal(f"{self.name} is the coordinator's, but it was called with agent lane {c.lane}",
                           "a lane is a subagent's; the session's start, close, pause and pause record are the coordinator's: "
                           "unset CE_AGENT (or drop --agent, or the MCP `agent` parameter)")
+        exact = c.actor or ""
+        if c.actor:  # DEC-324: every committed record names the model by its normalized name; the exact id is kept uncommitted
+            c.actor = actors.committed_actor(c.actor)
         if self.engine:
             target.store.lane = c.lane
         if not (self.write and self.engine) or kw.get("dry_run") or kw.get("apply") is False:  # `apply=False`: a dry run (`record migrate`)
@@ -84,6 +89,7 @@ class Op:
         try:
             with store.batch():
                 code, text = self.fn(target, c, **kw)
+                actors.remember_exact(store, c.session or "", c.lane, exact, c.actor or "")
         except Refusal as r:
             # refused after a write: what it wrote is committed too (the op log at HEAD must not
             # lag the files it names), and the refusal says what became of it
@@ -136,7 +142,7 @@ def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") 
     if other:  # CE-122: one agent keeps one spelling, so a query for it finds all its lines
         known = ", ".join(f"`{a}` ({n} op line{'s' if n != 1 else ''})" for a, n in other[:3])
         out += (f"\nwarning: the op log already signs this agent as {known}, not `{c.actor}`; unless this is another model, "
-                f"set CE_ACTOR={other[0][0]} (or pass --actor) for this session's writes")
+                f"set CE_ACTOR to this model's id (it is committed as `{other[0][0]}`; or pass --actor) for this session's writes")
     if warn := getattr(e, "publish_warning", ""):  # CE-28: the question index is best effort
         out += f"\n{warn}"
     return 0, out

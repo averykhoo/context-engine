@@ -9,7 +9,7 @@ goals: [G-6]
 source: session 2026-11-10a
 created: 2026-11-10
 moved: 2026-12-10a
-updated: 2026-12-10a
+updated: 2026-12-10b
 ---
 
 Carry out DEC-324 (owner, answering ASK-37 with option D): committed records name an agent's model by a normalized display name, not its API id.
@@ -36,3 +36,4 @@ Carry out DEC-324 (owner, answering ASK-37 with option D): committed records nam
 - 2026-11-17b (claude-code/claude-opus-5-5): 2026-11-17 feedback F9 (adhoc AD-112 item 9, audio-workspace entry 8, adhoc ledger): one agent signs CE_ACTOR six ways; CE-122 warns, normalisation is this task (DEC-324); evidence docs/evidence/engine-feedback-2026-11-17.md
 - 2026-12-06k (claude-code/claude-opus-5-5): Feedback aw15 (engine-feedback-2026-12-06): three actor spellings in use; session start should store the canonical form. The trailer miss came from the versionless actor claude-code/opus; residual: persist a per-session co-author, since CE_CO_AUTHOR does not survive between commands.
 - 2026-12-10a (claude-code/claude-opus-5-5): rerank: NEXT. EC1, the open 6.5 coverage row: owner DEC-324 is still unbuilt, records still carry API ids.
+- 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: close CE-216 and file a contract task (deps ASK-67); normalize harness-form opinion_by/ruled_by/actor only; normalize in Op.call

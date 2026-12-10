@@ -34,6 +34,7 @@ from . import okf
 from . import review as R
 from . import bootstrap as K  # the kit: its block markers, kit block and contract (G-D0)
 from . import commit as C
+from .actors import committed_actor
 from . import xrepo
 from . import gate as GATE
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
@@ -110,7 +111,8 @@ def actor_model(actor: str) -> tuple[str, str] | None:
     """An agent actor's (harness, model) in one spelling (CE-122): lowercase, `.` and `_` read as
     `-`, a leading `claude-` dropped from the model, so `claude-code/claude-opus-5-5`,
     `claude-code/Opus-5.5` and `claude-code/opus-5_5` are one agent. None for a `human:` or
-    `process:` actor, which is the owner's or a tool's own spelling."""
+    `process:` actor, which is the owner's or a tool's own spelling. DEC-324's committed form
+    (`claude-code/opus-5.5`) reads as the same agent as its API id."""
     if actor.startswith(("human:", "process:")) or "/" not in actor:
         return None
     harness, model = actor.split("/", 1)
@@ -413,7 +415,7 @@ class Engine:
             except ValueError:
                 continue
             a = o.get("actor") if isinstance(o, dict) else None
-            if isinstance(a, str) and a != actor:
+            if isinstance(a, str) and a != actor and committed_actor(a) != committed_actor(actor):  # history in the old form is not drift (DEC-324)
                 counts[a] = counts.get(a, 0) + 1
         return sorted(((a, n) for a, n in counts.items() if same_agent(a, actor)), key=lambda x: (-x[1], x[0]))
 
@@ -2209,7 +2211,7 @@ class Engine:
         """The decision ``ask_answer`` writes for ``rid``, as (fields, body), or the refusal of
         what it refuses in the owner's words, the ruling and G-I3. ``ask_answered`` calls it too,
         before it writes its question."""
-        ruling, ruled_by = ruling.strip("\n"), ruled_by.strip()
+        ruling, ruled_by = ruling.strip("\n"), committed_actor(ruled_by.strip())
         if not words.strip():
             raise Refusal("no owner words", "pass the owner's answer verbatim" + ("; for a delegated ruling, the words in which the owner delegated it" if ruling.strip() else ""))
         if bool(ruling.strip()) != bool(ruled_by):
@@ -2291,7 +2293,7 @@ class Engine:
         really are a one-off permission."""
         self._check(session, actor)
         self._is_question(rid)
-        ruled_by = ruled_by.strip()
+        ruled_by = committed_actor(ruled_by.strip())  # DEC-324: a `<harness>/<model>` ruler is committed by its normalized name
         overturn = self._overturned(rid)
         if overturn and grant:
             raise Refusal(f"a grant on {rid}, which an agent decided: a grant mints no decision, so it cannot overturn one",
@@ -2433,7 +2435,7 @@ class Engine:
             raise Refusal(f"{actor!r} is not an agent actor, so its call cannot be recorded as an agent decision",
                           f"an owner's answer is `ask answer {rid}`; an agent passes its own actor, `<harness>/<model-id>`")
         by = f"agent ({actor.split('/', 1)[1]})"  # never owner-shaped: `agent (...)` is neither `owner`, `human:<id>` nor `owner asked`
-        title, why, opinion, opinion_by = title.strip(), why.replace("\r\n", "\n").strip(), opinion.replace("\r\n", "\n").strip(), opinion_by.strip()
+        title, why, opinion, opinion_by = title.strip(), why.replace("\r\n", "\n").strip(), opinion.replace("\r\n", "\n").strip(), committed_actor(opinion_by.strip())  # DEC-324, only a `<harness>/<model>` value
         if not title:
             raise Refusal(f"a decision closing {rid} with no title", "name the decision with `--title`")
         if not why:
@@ -2763,6 +2765,9 @@ class Engine:
             raise Refusal("an empty body", "pass the owner's words verbatim (for a story) or the decision and its reason")
         fields: dict[str, Any] = {"title": title}
         fields.update({key: coerce(k, key, v) for key, v in raw.items()})
+        for key in ("actor", G.RULED_BY):  # DEC-324: an agent named `<harness>/<model>` is committed by its normalized name
+            if isinstance(fields.get(key), str):
+                fields[key] = committed_actor(fields[key])
         for key in k.required:
             if key not in fields and k.types.get(key) == "date":
                 fields[key] = self.today()

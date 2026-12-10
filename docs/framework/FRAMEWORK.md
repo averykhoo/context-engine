@@ -188,7 +188,7 @@ trace ([why](principles-why.md#p3-stable-ids)).
 **P4. Provenance on anything that can go stale.** Because: a claim with no author, date or source
 cannot be weighed, so the next reader either trusts it blindly or pays to find it out again
 ([why](principles-why.md#p4-provenance)). Each such claim carries:
-- **who:** the actor vocabulary in §6.5, with the model id for agents;
+- **who:** the actor vocabulary in §6.5, with the model's normalized name for agents;
 - **when:** a date or session key;
 - **how it is known:** READ / REASONED / UNVERIFIED. Finding out how a claim is known is part of
   the work, not overhead.
@@ -990,7 +990,7 @@ into the flat directory once the schema carries `state` (§11.4).
   granted question never reopens either, and a follow-up is a new question citing it.
   **An agent's decision** is `ask.decide(id, why, title, sources, opinion, opinion_by)`, for a
   question the triage (below) finds derivable. It refuses, before anything is written: a caller
-  that is not an agent (its decision's `actor` is `agent (<model-id>)`, derived from the caller's,
+  that is not an agent (its decision's `actor` is `agent (<model>)`, derived from the caller's,
   never `owner` or `owner asked`); an empty title, reasoning or opinion; no `sources`, an id that
   is no record or charter goal, or none owner-authored (a live story, an owner decision that
   stands, a charter goal); an opinion by the owner; a `## ` heading line in the reasoning or the
@@ -1468,7 +1468,7 @@ checked against them. The steps in order: `procedures.md` § Pause; picking the 
 
 ### 6.5 Decision recording
 
-**Actor vocabulary:** `owner` · `agent (<model-id>)` · `owner + agent` · `owner asked`
+**Actor vocabulary:** `owner` · `agent (<model>)` · `owner + agent` · `owner asked`
 (the owner requested it and the agent chose how) · `owner reported + agent` (the owner
 reported a problem and the agent decided the fix).
 - **`unrecorded`**, only on an imported entry whose log names no one: explicit and visible in
@@ -1478,7 +1478,13 @@ reported a problem and the agent decided the fix).
   decide what (goals, priorities, a feature area). Other humans' stories are recorded under
   their own id; conflicts go to the owner. The "who decides" test (P8) routes a question to the
   right human. A single-owner repo may keep the bare word `owner`.
-- The model id matters: "survives model changes" is otherwise untestable.
+- The model matters: "survives model changes" is otherwise untestable. A committed actor names it
+  by its normalized display name, `<harness>/<model>` (`claude-code/opus-5.5`): the engine derives
+  it at write time from the model id in `CE_ACTOR`, never from a table: lowercased, from `claude-`
+  on, split on `-`, `_` and `.`, a leading `claude`, a date (8 digits), `v1:0` and `latest` dropped,
+  runs of 1-2 digits joined by `.`, the rest by `-`. The exact id stays in the clone's uncommitted
+  state (`.context/actors.jsonl`); history keeps the ids it was written with, and a trial groups by
+  the committed form, which maps old and new alike.
 - **A ruling made on the owner's delegation** (the owner said "you decide", and an agent or
   another human made the call) is not the owner's decision. It is `actor: owner asked`, and
   `ruled_by:` names who ruled (never `owner`). Its text holds the owner's delegating words,
@@ -1488,12 +1494,12 @@ reported a problem and the agent decided the fix).
   this shape when given a ruling and who made it; `record.new` refuses a decision that breaks it,
   and so does lint (G-I3, §8.1). A delegated ruling stamped `actor: owner`, or quoted as the
   owner's words, would become frozen owner intent that no amendment can take back.
-- **A triage decision** (§5.3) is the agent's own call: `actor: agent (<model-id>)`,
+- **A triage decision** (§5.3) is the agent's own call: `actor: agent (<model>)`,
   `decision_status: PROVISIONAL`, and never `owner asked`, since a standing instruction to
   triage is not a delegation of this ruling, so it has no `ruled_by`. Its text holds the call and
   its why, then a line `Derived from: <ids>` naming the records it follows from (which `refs`
   lists too, with the question's `ASK-n` where one is open). A derivable one ends in a
-  `## Second opinion` section, led by `<model-id>, <date>, verbatim:` and quoting the arbiter
+  `## Second opinion` section, led by `<model>, <date>, verbatim:` and quoting the arbiter
   whole. All of it is written when the decision is created, above `## Amendments`, so `body_sha`
   covers it: the quote is provenance, and a copy in scratch is no record (P10).
 
@@ -1520,7 +1526,7 @@ creates: [S-4]                    # amends: / retires: likewise
 tasks: [T-96]
 tags: [working-state]
 answers: ASK-12                   # set by `ask answer` when the decision answers a question
-ruled_by: agent (<model-id>)      # only on a ruling made on the owner's delegation (above)
+ruled_by: agent (<model>)         # only on a ruling made on the owner's delegation (above)
 reopen_if:                        # REJECTED only: what would justify reopening it
 generated: { by: claude-code/<model-id>, at: 2026-10-08T14:02:00Z }  # OKF; kept if written by hand, never written by the engine (§9.3)
 verified: ...                     # optional: the owner explicitly endorsed it; shape not settled (§9.3)
