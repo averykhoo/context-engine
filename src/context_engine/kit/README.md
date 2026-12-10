@@ -444,6 +444,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `types`; `context-engine record migrate superseded_by`, then `--apply`; a bundle-root index.md with
   `okf_version: "0.3"` in each bundle directory. Until 0.7 lint
   stays green without them, and orient names what is left.
+- From `f4fac3b` (2026-12-11), G-D15 fails a C0 control byte or DEL in a routed doc or a record: run lint and
+  remove each byte it names (TAB, LF, CR and UTF-8 pass; a stamped decision or story body is a notice, not a red).
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
   numbered paragraph lead or a top-level ordered item is a section, so lint again first. From
   `319971a` (2026-11-17), `context-engine record waive <id> G-D3 "<exact text>" --reason "<why>"`

@@ -19,6 +19,8 @@ component, procedure, guard and operation.
   bytes. One red per file names the first byte's line, place and hex. In a stamped decision or story body whose
   hash matches, where no operation can remove a byte, it is a notice that every plain `lint` and orient print, not
   a red; every record write refuses a new control byte. Not a contract change. FRAMEWORK §8.3 G-D15; CE-247.
+  **Upgrade (at f4fac3b):** run `context-engine lint`; for each G-D15 red remove the byte it names (an editor's
+  hex view, or rewrite the line); a stamped body's notice needs no edit.
 
 - **G-D3 reads a `**§N ...**` bold lead as section N.** A paragraph led at column 0 by a bold span opening with `§`
   and a number is that section, as `**N. ...**` is, so `<id> § N` finds it. The `record waive` runbook step 1 now
