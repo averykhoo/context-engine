@@ -120,3 +120,10 @@ def run_workers(root: Path, jobs: list[list[str]]) -> None:
 @pytest.fixture
 def workers():
     return run_workers
+
+
+def _pause_record(eng, paused, actor="claude-code/test"):
+    """An open pause record of session ``paused``, written at the store (no git needed). `session pause`
+    refuses a session without one (CE-293), so a test that pauses writes this first."""
+    return eng.store.new("pause", {"title": "half-built", "session": paused, "state": "open", "created": "2026-10-08", "branch": "main", "resume_step": "run the gate",
+                                   "uncommitted": [], "evidence": "none", "deferred": []}, "**In flight:** x\n\n**Resume step:** y\n", session=paused, actor=actor)

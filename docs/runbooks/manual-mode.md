@@ -71,7 +71,7 @@ These hold for every operation below. The per-operation sections only list what 
 | **New records** | Frontmatter, the closing `---`, one blank line, the body, one final newline. `deps: []` is written even when empty. | One shape for every record keeps hand-written and engine-written files identical. |
 | **Bump `updated`** | On every write to a board item (task or question), set `updated: <session key>`. | It is how a reader sees a record was touched this session without reading the op log. |
 | **Log the operation** | Append one line to `docs/ledger/ops.jsonl` (format below). | The op log is the audit trail: who changed which keys, in which session. G-W7 reads it. |
-| **Commit the write** | At a milestone, commit the op log with every path its uncommitted lines name, by path and at once; every other write stays uncommitted and goes into the next commit. The milestones (`[engine] commit = "milestones"`, the default): task close; record new, amend, retire and confirm; decision supersede; ask answer; baton add; pause open; session close, session pause and session abandon; banner set. The uncommitted lines are those `git diff HEAD -- docs/ledger/ops.jsonl` adds; if git has never seen the op log, every line. Leave out a named path git ignores, or one that is gone and git never knew. `git add -- <paths git has never seen>`, then `git commit --only -m "engine: <op> <id>, <op> <id>" --trailer "Session: <key>" --trailer "Co-Authored-By: <name> <email>" -- docs/ledger/ops.jsonl <paths>` (with many paths, `--pathspec-from-file`; this operation's own `<op> <id>` first; a task close and a pause take the titles their sections give). The two `--trailer`s make one last paragraph, which is where git reads trailers (two `-m`s would split them); `<name> <email>` is the `Co-Authored-By:` value § context-engine commit resolves for the last writer of the lines committed (`CE_CO_AUTHOR`, else the actor's model), and with an actor that has no `/` (a person) leave that `--trailer` out. Take only your session's lines (their `session` is your key) of your lane (their `lane` is your `CE_AGENT`; a line with no `lane` is the coordinator's; a session close, session pause or pause record takes every lane of its session), plus another session's or lane's line naming a path you commit (that file holds its write), every decision's line when you commit the decision index (it is generated from all of them), and a line that does not parse; for those add `-m "Also carries <n> op log lines left uncommitted by session <key>, with the files they name."` before the trailer. Leave every other line uncommitted, and say whose and how many you left. With none left, commit the op log as it is; with some left, the op log you commit is HEAD's plus the lines you take, built in a temporary index: `GIT_INDEX_FILE=<tmp> git read-tree HEAD`, then with the same variable `git add -- <paths>`, `git update-index --add --cacheinfo 100644,<blob>,docs/ledger/ops.jsonl` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's op log plus the lines you take>`, and `git commit -F <message file>`, the file holding the same message, its last paragraph the `Session:` and `Co-Authored-By:` lines; then, without it, `git reset -q HEAD -- docs/ledger/ops.jsonl <paths>`. Never rewrite the working op log. The orientation note (`[working] handoff`, HANDOFF.md) is the one file that goes as less than the working file: when the lines you take name it and every one of them is `banner.set`, HEAD has it, and `git diff HEAD -- HANDOFF.md` changes lines outside the banner (a hand edit, maybe another session's), commit HEAD's note with the new banner in it, built in the temporary index: `git update-index --add --cacheinfo 100644,<blob>,HANDOFF.md` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's HANDOFF.md with its banner section replaced by the working one, in HEAD's line endings>`, and add HANDOFF.md to the `git reset`; the hand edits stay uncommitted for their author to commit by path, a note given by path to your own commit goes whole, and say `HANDOFF.md: its banner only`. Taking every line, whoever wrote it, is the sweep, for a session known dead (§ context-engine commit). Your own commits take the same lines and files with them (§ context-engine commit). Never `--no-verify`; if the commit fails, `git rm -q --cached` what you added. Do not commit during a merge, rebase, cherry-pick, revert or bisect, on a detached HEAD, with `GIT_DIR` or `GIT_INDEX_FILE` set, before `context.toml` is tracked, while the op log lacks lines HEAD has, or while a record it would carry does not parse (a hand edit in progress): commit when that is fixed. The engine does all this itself and says `not committed: <why>` in the reply of a write it would have committed, when it cannot. With `"every-write"` every write operation commits; with `"off"` the engine commits only a pause and says nothing, and the session commits no later than its close or pause (an older `context.toml` saying `true` means `"milestones"`, and `false` means `"off"`). | Lint reads the op log and the records together (G-W7), so a record committed without its line fails lint on a clean checkout. By path, so what another session staged or left untracked stays as it was. At milestones, because what they commit is costly to lose or must be at HEAD now, while a write left uncommitted costs little to lose: the next commit carries it, whoever makes it (FRAMEWORK §5.5 rule 4). |
+| **Commit the write** | At a milestone, commit the op log with every path its uncommitted lines name, by path and at once; every other write stays uncommitted and goes into the next commit. The milestones (`[engine] commit = "milestones"`, the default): task close; record new, amend, retire and confirm; decision supersede; ask answer; ask comment; baton add; pause open; session close, session pause and session abandon; banner set. The uncommitted lines are those `git diff HEAD -- docs/ledger/ops.jsonl` adds; if git has never seen the op log, every line. Leave out a named path git ignores, or one that is gone and git never knew. `git add -- <paths git has never seen>`, then `git commit --only -m "engine: <op> <id>, <op> <id>" --trailer "Session: <key>" --trailer "Co-Authored-By: <name> <email>" -- docs/ledger/ops.jsonl <paths>` (with many paths, `--pathspec-from-file`; this operation's own `<op> <id>` first; a task close and a pause take the titles their sections give). The two `--trailer`s make one last paragraph, which is where git reads trailers (two `-m`s would split them); `<name> <email>` is the `Co-Authored-By:` value § context-engine commit resolves for the last writer of the lines committed (`CE_CO_AUTHOR`, else the actor's model), and with an actor that has no `/` (a person) leave that `--trailer` out. Take only your session's lines (their `session` is your key) of your lane (their `lane` is your `CE_AGENT`; a line with no `lane` is the coordinator's; a session close, session pause or pause record takes every lane of its session), plus another session's or lane's line naming a path you commit (that file holds its write), every decision's line when you commit the decision index (it is generated from all of them), and a line that does not parse; for those add `-m "Also carries <n> op log lines left uncommitted by session <key>, with the files they name."` before the trailer. Leave every other line uncommitted, and say whose and how many you left. With none left, commit the op log as it is; with some left, the op log you commit is HEAD's plus the lines you take, built in a temporary index: `GIT_INDEX_FILE=<tmp> git read-tree HEAD`, then with the same variable `git add -- <paths>`, `git update-index --add --cacheinfo 100644,<blob>,docs/ledger/ops.jsonl` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's op log plus the lines you take>`, and `git commit -F <message file>`, the file holding the same message, its last paragraph the `Session:` and `Co-Authored-By:` lines; then, without it, `git reset -q HEAD -- docs/ledger/ops.jsonl <paths>`. Never rewrite the working op log. The orientation note (`[working] handoff`, HANDOFF.md) is the one file that goes as less than the working file: when the lines you take name it and every one of them is `banner.set`, HEAD has it, and `git diff HEAD -- HANDOFF.md` changes lines outside the banner (a hand edit, maybe another session's), commit HEAD's note with the new banner in it, built in the temporary index: `git update-index --add --cacheinfo 100644,<blob>,HANDOFF.md` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's HANDOFF.md with its banner section replaced by the working one, in HEAD's line endings>`, and add HANDOFF.md to the `git reset`; the hand edits stay uncommitted for their author to commit by path, a note given by path to your own commit goes whole, and say `HANDOFF.md: its banner only`. Taking every line, whoever wrote it, is the sweep, for a session known dead (§ context-engine commit). Your own commits take the same lines and files with them (§ context-engine commit). Never `--no-verify`; if the commit fails, `git rm -q --cached` what you added. Do not commit during a merge, rebase, cherry-pick, revert or bisect, on a detached HEAD, with `GIT_DIR` or `GIT_INDEX_FILE` set, before `context.toml` is tracked, while the op log lacks lines HEAD has, or while a record it would carry does not parse (a hand edit in progress): commit when that is fixed. The engine does all this itself and says `not committed: <why>` in the reply of a write it would have committed, when it cannot. With `"every-write"` every write operation commits; with `"off"` the engine commits only a pause and says nothing, and the session commits no later than its close or pause (an older `context.toml` saying `true` means `"milestones"`, and `false` means `"off"`). | Lint reads the op log and the records together (G-W7), so a record committed without its line fails lint on a clean checkout. By path, so what another session staged or left untracked stays as it was. At milestones, because what they commit is costly to lose or must be at HEAD now, while a write left uncommitted costs little to lose: the next commit carries it, whoever makes it (FRAMEWORK §5.5 rule 4). |
 | **Engine-owned keys** | Never hand-edit `type`, `id` or `body_sha` on an existing record. | Ids are never reused or renumbered (P3). `body_sha` pins an owner's words (G-D10). |
 
 **Op log line**, one JSON object per line, UTF-8, `\n` endings:
@@ -374,6 +374,11 @@ refusal: a close once everything asked for is done is legitimate, and the next N
 owner's pick, so the close only makes sure the owner hears of it.
 
 ### context-engine session pause
+
+Refused unless this session has an open pause record of its own (§ context-engine pause open): open it
+first, so the paused session can be resumed. A session paused with no pause record by an engine
+before this check can be neither closed nor followed: a fresh session, not linked to it, carries its
+close and names the stranded key in its summary.
 
 1. As for close step 1. You need `rows` and `deferred` (the steps skipped: gate, commit, ...).
 2. Replace the stub with:
@@ -1064,7 +1069,9 @@ is one no other write hands out, so the citation is right before the record exis
 
 1. Pick the kind: task (`<prefix>-n`, `PRJ-n` say) or question (`ASK-n`; prefer `context-engine ask new`).
 2. The brief is at most 120 characters. Every named dep must exist. The tier's cap must have room
-   (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first.
+   (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
+   (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
+   would fail (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
 3. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a
@@ -1374,7 +1381,9 @@ if it is missing (at the end if there is no Log), so the Log stays last. Never `
 result's `## Design review` as in `task promote`, and do not write it while a check fails. On a
 closed item, never `## Kill bar`: its close judged it (comment the correction, or reopen the
 item and run again). On a question, never `## Grant`: it holds owner words that only § ask
-answer's one-off permission writes (comment instead).
+answer's one-off permission writes (comment instead). The text may add no citation that lint G-D3
+would fail (a record id or `<id> § <heading>` that names nothing; a closed item's section aside);
+another repo's id goes in backticks.
 
 **Why:** the `## Traps` and `## Read first` sections are replaced as they get better. The Log is history, so it is only
 ever appended to.
@@ -1503,6 +1512,34 @@ or demoted to LATER.
 
 **Why:** "later" is not an answer. The question stays open, and the clock restarts (FRAMEWORK
 §5.3).
+
+### context-engine ask comment
+
+The owner spoke on an open question without answering it ("A, but not yet"). The question must be open
+and the words non-empty. Take the words verbatim (CRLF read as LF, outer blank lines stripped), and in
+the question's body add the entry under `## Owner words` at level 2, creating the section above
+`## Log` if it is missing (the Log stays last):
+
+```
+- <key> (<date>), the owner's words, verbatim (recorded by <actor>):
+
+  > <line 1 of the words>
+  >
+  > <line 2>
+```
+
+Quote every line, a blank one as `  >`, so no line of theirs opens a part or a heading and a record id in
+them is not a citation. Refuse if adding the section would change any other part of the question
+(the parts of its body: a question that writes its parts as `#` level-1 headings would read the section
+into its last part; rewrite them at level 2 first). Set `last_asked: <key>` as `ask later` does, append
+`- <key> (<actor>): owner words recorded under ## Owner words (sha256 <first 12 hex of the words' hash>); still open`
+to the Log, and leave `state: open`. `task section` refuses `## Owner words` on a question, so the words are only
+ever appended. A later `ask answer` quotes the final answer as always and adds one line citing
+`<id> § Owner words`.
+
+**Why:** a partial answer is owner intent, so it is recorded verbatim at once (FRAMEWORK §6.2), but it is not
+an answer, so the question stays open (§5.3). It is a milestone (§5.5 rule 4): the words exist in one transcript
+until committed.
 
 ### context-engine ask answer
 
@@ -1654,7 +1691,7 @@ blocks waits.
 
 ### context-engine baton add
 
-New `BATON-n` in `docs/working/`: `title` (first line of the step, cut to 100 characters, never
+New `BATON-n` in `docs/working/`: `title` (first line of the step, cut at a word to fit 100 characters, ending `...`, never
 refused), `session: <key>`, `state: open`, `created: <today>`, `why` (`''` if none given). Body:
 `<step>` + blank line + `**Why skipped:** <why or "not given">`.
 
@@ -1683,7 +1720,7 @@ Over MCP this is the tool `mcp__context-engine__hk_expire_batons`, not `baton_ex
 
 Housekeeping: actor `process:housekeep` unless the caller gives one. For every open baton or
 pause from a session with 2 or more closes/pauses after it:
-1. new task at LATER, titled `Expired <id>: <title>` (cut to 120 characters), `source: <id>`,
+1. new task at LATER, titled `Expired <id>: <title>` (cut at a word to fit 120 characters, ending `...`), `source: <id>`,
    body: the task body template with its first line replaced by
    `Expired <id> from session <s>: <title>. Converted by housekeeping (G-W3); read <path>.`
    No cap check: LATER has none.
@@ -1700,7 +1737,7 @@ blocking orientation (G-W3).
    included (`git status --porcelain=v1 --untracked-files=all`; for a rename take the new path),
    from git itself. Leave out the op log and every path its uncommitted lines name: step 3
    commits them.
-2. New `PAUSE-n`: `title` (first line of what was in flight, cut to 100 characters), `session`, `state: open`, `created`,
+2. New `PAUSE-n`: `title` (first line of what was in flight, cut at a word to fit 100 characters, ending `...`), `session`, `state: open`, `created`,
    `branch`, `uncommitted: [...]`, `resume_step`, `evidence` (or `none`), `deferred: [...]`. Body:
    `**In flight:** ...` + blank line + `**Resume step:** ...`.
 3. Commit that file with the op log, at once: `git add -- <path>`, then
@@ -2882,6 +2919,12 @@ id and the run id, and return. The run holds the lock until it ends. A run is fi
 lines are in the ledger; a process that is gone with no line for a command is **abandoned**: it
 recorded nothing, counts for nothing, and the gate is run again. Never read a green from anything
 but a ledger line.
+Each detached start first deletes the files of old runs: a run whose state is `finished` or
+`refused`, or `running` with its process gone or not holding the lock (abandoned), whose newest file
+is older than 7 days, always keeping the newest 3 such non-running runs of any age (what `gate
+status` shows): `<ledger dir>/<id>.out`, then `<ledger dir>/detached/<id>.json`; an `<id>.out` with
+no state file, older than 7 days; and a `<ledger dir>/detached/*.tmp` older than 7 days (a younger one
+may be a live child's state write). Never a running run's.
 
 **Why:** a `--tests` line is keyed on the whole `require` scope, as a whole run is, so it tested exactly the code committed; it is never in `scopes` under the scope's own name, so it can never stand in for the whole gate a push and a close need. A recorded result is what lets the next commit skip a re-run, and a run whose files
 moved under it tested nothing nameable for those ids; the ids that did not move were tested
@@ -2895,7 +2938,7 @@ never saw would read green for code it did not run. A later commit with the same
 leaves out (records, prose), which the local gate's readers and lint test, so the check ran on exactly that code and is
 not re-run. In a gate with no readers a records-only push therefore runs neither the local tests nor the
 Linux check: lint and the CI verdict still owed cover the records, and adding readers closes that. A detached run lets the caller's job end at "started" instead
-of idling, and its result is only a ledger line, so a killed run can never read green. A gate run is out of the MCP's scope (FRAMEWORK §8.0.2). One run per working tree: two runs at
+of idling, and its result is only a ledger line, so a killed run can never read green. The state files are ignored and only grow, and a finished run's result is its ledger line, so its files hold nothing the ledger lacks. A gate run is out of the MCP's scope (FRAMEWORK §8.0.2). One run per working tree: two runs at
 once share the CPU and a concurrent run's file writes move the ids (INCONSISTENT rows); a git
 worktree is its own tree (G-V3).
 

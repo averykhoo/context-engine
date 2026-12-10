@@ -1953,3 +1953,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the engine cannot know which tests cover a `src` change without a per-repo map or a naming convention (a kit schema change for every adopter, or wrong for repos that do not follow it)
 - **control:** reduce: the verifier agent, and the close's and the push's whole gate, which a targeted run never makes green
 - **from:** CE-306, session 2026-12-10b
+
+## INV-278: a hand edit to an owner's words under `## Owner words` on an open question passes lint
+
+- **affects:** owners relying on `ask comment` keeping their partial answers verbatim
+- **why not eliminated:** a question is an unstamped board item, so no hash of the words is checked at rest; a guard needs a field in the question kind (`[kinds.*]` and the kit template), which reaches every installed repo
+- **control:** reduce: `ask comment` is a milestone, so each entry is in a commit of its own (a hand edit shows in `git log -p` on the item), its Log line carries the words' hash, and `ask answer` cites the section from a stamped decision
+- **from:** CE-208, session 2026-12-10b

@@ -16,6 +16,7 @@ import pytest
 from context_engine import __version__
 from context_engine import bootstrap as K
 from context_engine import ledger as L
+from context_engine import guards as G
 from context_engine import okf
 from context_engine.cli import main
 from context_engine.config import from_dict
@@ -23,7 +24,7 @@ from context_engine.errors import Refusal
 from context_engine.guards import ask_options
 from context_engine.working import Engine, status_paths
 
-from conftest import ASK_BODY, _toml
+from conftest import ASK_BODY, _pause_record, _toml
 
 ACTOR = "claude-code/test"
 TODAY = dt.date(2026, 10, 8)
@@ -210,6 +211,7 @@ def test_a_follow_up_session_names_the_closed_one_and_never_reopens_it(eng, caps
     entry = eng.read_ledger().get(key)
     assert entry.kind == "close" and entry.field("follows") == "2026-10-07b" and entry.field("rows") == "CE-1 (fixed)"
     assert eng.read_ledger().get("2026-10-07b").text == closed
+    _pause_record(eng, other)
     eng.session_pause(other, actor=ACTOR, rows="x", deferred="y")
     assert eng.read_ledger().get(other).field("follows") is None  # only a follow-up carries it
 
@@ -228,8 +230,34 @@ def test_follows_lines_join_a_wrapped_digest_line():
 @pytest.mark.criterion("AC-123")
 def test_a_paused_follow_up_keeps_its_follows_line(eng):
     key = eng.session_start(actor=ACTOR, follows="2026-10-07a")
+    _pause_record(eng, key)
     eng.session_pause(key, actor=ACTOR, rows="x", deferred="y")
     assert eng.read_ledger().get(key).field("follows") == "2026-10-07a"
+
+
+def test_session_pause_refuses_a_session_with_no_pause_record(eng):
+    """CE-293: a pause with no open record of its own can be neither resumed nor closed nor followed,
+    so it is refused before anything is written."""
+    key = started(eng)
+    other = started(eng)
+    _pause_record(eng, other)  # another session's open record does not count
+    resumed = _pause_record(eng, key)
+    eng.pause_resume(resumed.id, **kw(other))  # nor does its own, once resumed
+    assert eng.store.get(resumed.id).doc.get("state") != "open"
+    before = ((eng.root / "ledger.md").read_bytes(), (eng.root / "ops.jsonl").read_bytes())
+    with pytest.raises(Refusal, match="no open pause record of its own") as exc:
+        eng.session_pause(key, actor=ACTOR, rows="x", deferred="y")
+    assert "pause open" in exc.value.remedy
+    assert ((eng.root / "ledger.md").read_bytes(), (eng.root / "ops.jsonl").read_bytes()) == before
+    _pause_record(eng, key)
+    eng.session_pause(key, actor=ACTOR, rows="x", deferred="y")
+    assert eng.read_ledger().get(key).kind == "pause"
+
+
+def _paused(e) -> str:
+    key = e.session_start(actor=ACTOR)
+    _pause_record(e, key)
+    return e.session_pause(key, actor=ACTOR, rows="x", deferred="y")
 
 
 def _abandoned(e) -> str:
@@ -245,7 +273,7 @@ def _abandoned(e) -> str:
      "pass the key of a closed session, as its `## <key> · kind: close` heading in ledger.md shows it"),
     (lambda e: e.session_start(actor=ACTOR), "", "session {k} is `kind: open`, not closed, so there is nothing to follow up",
      "it is still open: work in it if it is yours, or wait for its close"),
-    (lambda e: e.session_pause(e.session_start(actor=ACTOR), actor=ACTOR, rows="x", deferred="y"), "2026-10-08a",
+    (_paused, "2026-10-08a",
      "session {k} is `kind: pause`, not closed, so there is nothing to follow up",
      "resume its pause record instead (`pause resume <id>`, orient lists it)"),
     (_abandoned, "", "session {k} is `kind: abandoned`, not closed, so there is nothing to follow up",
@@ -286,6 +314,7 @@ def test_a_session_that_continues_the_conversation_links_back_and_orient_reads_t
     seen = eng.orient(other)
     assert f"- {nxt}, opened " in seen and f"; continues {key}" in seen, seen
     assert f"## Last close {key}: what it closed with\n- thread: 2026-10-07b > {key}\n- rows: none\n" in seen, seen
+    _pause_record(eng, nxt)
     eng.session_pause(nxt, actor=ACTOR, rows="x", deferred="y")
     assert eng.read_ledger().get(nxt).field("continues") == key  # a pause keeps the link
     before = (eng.root / "ledger.md").read_bytes()
@@ -435,6 +464,7 @@ def test_close_refuses_rows_that_do_not_say_how_a_named_task_ended(eng):
     assert guards(eng, "G-W6") == []
     paused = started(eng)
     eng.session_tasks([one], **kw(paused))
+    _pause_record(eng, paused)
     eng.session_pause(paused, actor=ACTOR, rows="x", deferred="y")
     assert eng.read_ledger().get(paused).field(L.TASKS) == one
 
@@ -597,7 +627,7 @@ ASK_MISREAD = [
     _ask(options=("**A:** Normalise on read.", "", "**B:** Normalise on write.")),  # options as bold labels
     _ask(options=("**A. Normalise on read.**", "**B. Normalise on write.**")),  # a whole option in bold
     _ask(context="\nLog: the run printed both outputs side by side."),  # a prose `Log:` line ended the body
-    _ask(context="\nQuestion: which parser wins was first asked in CE-12."),  # a prose `Question:` line took the context
+    _ask(context="\nQuestion: which parser wins was first asked in `CE-12`, another repo's."),  # a prose `Question:` line took the context
     _ask(rec="\nA.\nBackground: every reader then sees one form, so nothing is normalised twice."),  # and the reasoning
     ASK_PLAIN_LOG,  # in a body of plain labels too
     _ask(options=("**Pick one**", "- A. Normalise on read.", "- B. Normalise on write.")),  # a bold intro above the list is no option
@@ -804,6 +834,7 @@ def test_close_refuses_while_an_overdue_question_is_unraised(eng):
 @pytest.mark.criterion("AC-11")
 def test_pause_writes_a_pause_entry(eng):
     key = started(eng)
+    _pause_record(eng, key)
     eng.session_pause(key, actor=ACTOR, rows="CE-2", deferred="the gate; the commit")
     entry = eng.read_ledger().get(key)
     assert entry.kind == "pause" and entry.field("deferred") == "the gate; the commit"
@@ -1514,8 +1545,9 @@ def test_promote_respects_the_tier_caps_and_dep_resolves_ids(eng):
     key = started(eng)
     a = task(eng, key, pri="NOW")
     b = task(eng, key)
-    with pytest.raises(Refusal, match="NOW already holds 1"):
+    with pytest.raises(Refusal, match="NOW already holds 1") as exc:
         eng.promote(b.id, "NOW", **kw(key))
+    assert "`task promote <id> LATER`" in exc.value.remedy  # CE-244
     eng.promote(a.id, "NEXT", **kw(key))
     eng.promote(b.id, "NOW", **kw(key))
     assert eng.store.get(b.id).doc.get("moved") == key
@@ -1535,6 +1567,217 @@ def test_comment_section_and_show_slice_the_body(eng):
     assert "showing 5 of 7 log entries" in out and out.index("note 6") < out.index("note 2")
     assert "note 1" not in out
     assert eng.show(rec.id, section="Traps").endswith("- mind the gap\n")
+
+
+def _g_d3_engine(root, off):
+    (root / "context.toml").write_text(_toml({**CONFIG, "guards": {"off": ["G-D9", *off]}}), encoding="utf-8")
+    return Engine(root, today=lambda: TODAY)
+
+
+def test_task_new_refuses_a_body_citing_an_id_that_is_no_record(eng):
+    """CE-213: the write-time twin of G-D3 for a board item: refused before any byte, so the next milestone cannot commit lint red."""
+    key = started(eng)
+    before = (eng.root / "ops.jsonl").read_bytes()
+    with pytest.raises(Refusal, match="ASK-99") as exc:
+        task(eng, key, body="Waits for ASK-99.\n\n## Log\n")
+    assert "backticks" in exc.value.remedy and "Nothing was written" in exc.value.remedy
+    assert (eng.root / "ops.jsonl").read_bytes() == before and not list(eng.store.records("task"))
+    task(eng, key, "Quoted", body="Another repo's `ASK-99`.\n\n> and ASK-98 in a quote\n\n## Log\n")
+    held = eng.store.reserve("task", 1, **kw(key))[0]
+    task(eng, key, "Reserved", body=f"Waits for {held}.\n")
+    [theirs] = eng.store.reserve("task", 1, session="2026-10-12e", actor=ACTOR)
+    with pytest.raises(Refusal, match=theirs):
+        task(eng, key, "Theirs", body=f"Waits for {theirs}.\n")
+    off = _g_d3_engine(eng.root, ["G-D3"])
+    task(off, key, "Off", body="Waits for ASK-99.\n")
+    assert [f for f in off.lint() if f.guard == "G-D3"] == []  # off, so lint does not read it either
+
+
+def test_task_new_lets_a_body_cite_its_own_auto_allocated_id(eng):
+    """CE-213: lint passes a body naming the record it sits in, so the twin allows the id `store.new` will take, not only a given `--id`."""
+    key = started(eng)
+    first = task(eng, key, "First")
+    pre, num = first.id.rsplit("-", 1)
+    nxt = f"{pre}-{int(num) + 1}"
+    second = task(eng, key, "Second", body=f"This is {nxt}.\n")
+    assert second.id == nxt
+    with pytest.raises(Refusal, match=f"{pre}-99"):
+        task(eng, key, "Third", body=f"Not {pre}-99.\n")
+
+
+def test_ask_new_refuses_the_same_citation(eng):
+    key = started(eng)
+    with pytest.raises(Refusal, match="ASK-99"):
+        eng.ask_new("Q?", body=ASK_BODY.replace("the shorter way round.", "the shorter way round, see ASK-99."), **kw(key))
+    assert not list(eng.store.records("question"))
+
+
+def test_task_section_refuses_only_the_citation_it_adds(eng):
+    key = started(eng)
+    off = _g_d3_engine(eng.root, ["G-D3"])
+    old = task(off, key, "Old red", body="Waits for ASK-99.\n\n## Traps\n\n## Log\n")
+    shut = task(off, key, "Shut", body="Waits for ASK-98.\n\n## Traps\n\n## Log\n")
+    off.close(shut.id, msg="done", **kw(key))
+    on = Engine(_g_d3_engine(eng.root, []).root, today=lambda: TODAY)
+    on.section(old.id, "Traps", "- nothing cited", **kw(key))  # the old red is lint's, not this write's
+    with pytest.raises(Refusal, match="CE-99"):
+        on.section(old.id, "Traps", "- needs CE-99", **kw(key))
+    with pytest.raises(Refusal, match=re.escape("CE-1 § No such heading")):
+        on.section(old.id, "Traps", "- see CE-1 § No such heading", **kw(key))
+    on.section(shut.id, "Traps", "- needs CE-99", **kw(key))  # lint skips a closed item
+    assert "needs CE-99" not in on.store.get(old.id).doc.body
+
+
+def test_task_comment_with_a_bare_foreign_id_is_taken_and_lint_stays_green(eng):
+    """CE-213: record ids only: G-D3 skips the Log, so a comment cannot make it red (file::symbol spans are CE-307's)."""
+    key = started(eng)
+    rec = task(eng, key)
+    eng.comment(rec.id, "the other repo's ASK-99 is untouched", **kw(key))
+    assert [f for f in eng.lint() if f.guard == "G-D3"] == []
+
+
+def _ask_body(level):
+    h = "#" * level
+    return (f"{h} Question\n\nwhich way?\n\n{h} Context\n\na fixture's question.\n\n{h} Options\n\n- A. this way\n- B. that way\n\n"
+            f"{h} Recommendation\n\nA, since it is the shorter way round.\n\n## Log\n")
+
+
+OWNER_TEXT = "A, but not yet.\n\n## not a heading of yours\nsee ASK-99\n**Recommendation:** x"
+
+
+def test_ask_comment_records_the_owners_words_verbatim_and_leaves_the_question_open(eng):
+    """CE-208: the words sit byte-exact inside a blockquote, so none of their lines opens a part, ends the section or cites a record."""
+    key = started(eng)
+    q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
+    out = eng.ask_comment(q.id, "\r\n" + OWNER_TEXT.replace("\n", "\r\n") + "\r\n", **kw(key))
+    rec = eng.store.get(q.id)
+    section = okf.get_section(rec.doc.body, "Owner words")
+    quote = "\n".join("  > " + ln if ln else "  >" for ln in OWNER_TEXT.split("\n"))
+    assert section == f"- {key} (2026-10-08), the owner's words, verbatim (recorded by {ACTOR}):\n\n{quote}"
+    assert rec.doc.get("state") == "open" and rec.doc.get("last_asked") == key  # re-stamped, as ask later does
+    assert rec.doc.body.index("## Owner words") < rec.doc.body.index("## Log")
+    sha = okf.body_sha(OWNER_TEXT).split(":", 1)[1][:12]
+    assert f"owner words recorded under ## Owner words (sha256 {sha}); still open" in rec.doc.body and "still open" in out
+    assert [f for f in eng.lint() if f.guard in ("G-D3", "G-W4")] == []
+    eng.ask_comment(q.id, "and B for the second part", **kw(key))
+    assert okf.get_section(eng.store.get(q.id).doc.body, "Owner words").count("the owner's words, verbatim") == 2
+    assert json.loads((eng.root / "ops.jsonl").read_text(encoding="utf-8").splitlines()[-1])["op"] == "ask.comment"
+
+
+@pytest.mark.parametrize("level", [2, 3])
+def test_ask_comment_leaves_every_other_part_as_it_was(eng, level):
+    key = started(eng)
+    for body in (ASK_BODY, _ask_body(level)):
+        q = eng.ask_new("Which way?", body=body, **kw(key))
+        before, problems = G.ask_parts(eng.store.get(q.id).doc.body), G.ask_problems(eng.store.get(q.id).doc.body)
+        eng.ask_comment(q.id, OWNER_TEXT, **kw(key))
+        after = G.ask_parts(eng.store.get(q.id).doc.body)
+        assert {k: v for k, v in after.items() if k != "owner words"} == before and "owner words" in after
+        assert G.ask_problems(eng.store.get(q.id).doc.body) == problems
+
+
+def test_ask_comment_refuses_a_question_whose_parts_are_level_one_headings(eng):
+    key = started(eng)
+    q = eng.ask_new("Which way?", body=_ask_body(1), **kw(key))
+    before = (eng.root / "ops.jsonl").read_bytes()
+    with pytest.raises(Refusal, match="would change the part") as exc:
+        eng.ask_comment(q.id, OWNER_TEXT, **kw(key))
+    assert "level 2" in exc.value.remedy and (eng.root / "ops.jsonl").read_bytes() == before
+    assert "Owner words" not in eng.store.get(q.id).doc.body
+
+
+def test_ask_comment_refuses_a_closed_question_a_task_and_empty_words(eng):
+    key = started(eng)
+    q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
+    t = task(eng, key)
+    with pytest.raises(Refusal, match="no owner words"):
+        eng.ask_comment(q.id, " \n ", **kw(key))
+    with pytest.raises(Refusal, match="not an owner question"):
+        eng.ask_comment(t.id, "w", **kw(key))
+    eng.ask_answer(q.id, "A", title="A it is", **kw(key))
+    with pytest.raises(Refusal, match="is not open") as exc:
+        eng.ask_comment(q.id, "w", **kw(key))
+    assert "record amend" in exc.value.remedy
+
+
+def test_ask_comment_takes_its_words_one_way_through_the_cli(eng, capsys, tmp_path):
+    key = started(eng)
+    q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
+    base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key]
+    words = tmp_path / "words.md"
+    words.write_text("A, but not yet\n\nsecond line\n", encoding="utf-8")
+    assert main([*base, "ask", "comment", q.id, "--file", str(words)]) == 0, capsys.readouterr().err
+    assert "  > second line" in okf.get_section(eng.store.get(q.id).doc.body, "Owner words")
+    capsys.readouterr()
+    assert main([*base, "ask", "comment", q.id, "inline words"]) == 0, capsys.readouterr().err
+    n = okf.get_section(eng.store.get(q.id).doc.body, "Owner words").count("verbatim")
+    assert main([*base, "ask", "comment", q.id, "both", "--file", str(words)]) == 2  # CE-73: the words one way
+    assert main([*base, "ask", "comment", q.id]) == 2
+    assert okf.get_section(eng.store.get(q.id).doc.body, "Owner words").count("verbatim") == n
+
+
+def test_section_refuses_owner_words_on_a_question(eng):
+    key = started(eng)
+    q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
+    with pytest.raises(Refusal, match="only `ask comment` appends"):
+        eng.section(q.id, "Owner words", "forged", **kw(key))
+    t = task(eng, key)
+    eng.section(t.id, "Owner words", "a task may hold the heading", **kw(key))
+
+
+def test_ask_answer_cites_the_earlier_owner_words(eng):
+    key = started(eng)
+    plain = eng.ask_new("Plain?", body=ASK_BODY, **kw(key))
+    eng.ask_answer(plain.id, "blue", title="Blue", **kw(key))
+    first = next(eng.store.records("decision"))
+    assert first.doc.body.lstrip("\n") == f'Owner, answering {plain.id}: *"blue"*\n'  # no comment, the old form byte for byte
+    q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
+    eng.ask_comment(q.id, "A, but not yet", **kw(key))
+    eng.ask_comment(q.id, "B is out", **kw(key))
+    eng.ask_answer(q.id, "A now", title="A now", **kw(key))
+    dec = [r for r in eng.store.records("decision") if r.doc.get("answers") == q.id][0]
+    assert f"{q.id} § Owner words (2 entries, {key})." in dec.doc.body
+    assert dec.doc.body.lstrip("\n").startswith(f'Owner, answering {q.id}: *"A now"*\n\nEarlier owner words')
+    assert [f for f in eng.lint() if f.guard in ("G-D3", "G-I3")] == []
+    r = eng.ask_new("Delegated?", body=ASK_BODY, **kw(key))
+    eng.ask_comment(r.id, "you decide, mostly", **kw(key))
+    eng.ask_answer(r.id, "you decide", title="Delegated", ruling="B", ruled_by=ACTOR, **kw(key))
+    d2 = [x for x in eng.store.records("decision") if x.doc.get("answers") == r.id][0]
+    assert f"{r.id} § Owner words" in d2.doc.body and d2.doc.body.index("§ Owner words") < d2.doc.body.index("## Ruling")
+    assert [f for f in eng.lint() if f.guard in ("G-D3", "G-I3")] == []
+
+
+def test_ask_answer_cites_earlier_words_after_a_multi_line_quote_never_inside_it(eng):
+    """CE-208: owner words over several lines (`ask answer --file`) stay one whole quote; the
+    engine's citation follows its closing `"*`, in both the plain and the delegated form."""
+    key = started(eng)
+    words = "line one of the answer\n\nline two of the answer"
+    q = eng.ask_new("Which way?", body=ASK_BODY, **kw(key))
+    eng.ask_comment(q.id, "A, but not yet", **kw(key))
+    eng.ask_answer(q.id, words, title="Two lines", **kw(key))
+    dec = [r for r in eng.store.records("decision") if r.doc.get("answers") == q.id][0]
+    assert dec.doc.body.lstrip("\n").startswith(f'Owner, answering {q.id}: *"{words}"*\n\nEarlier owner words on {q.id}')
+    r = eng.ask_new("Delegated?", body=ASK_BODY, **kw(key))
+    eng.ask_comment(r.id, "you decide, mostly", **kw(key))
+    eng.ask_answer(r.id, words, title="Delegated", ruling="B", ruled_by=ACTOR, **kw(key))
+    d2 = [x for x in eng.store.records("decision") if x.doc.get("answers") == r.id][0]
+    assert d2.doc.body.lstrip("\n").startswith(f'Owner, answering {r.id} by delegating the ruling to {ACTOR}: *"{words}"*\n\nEarlier owner words on {r.id}')
+    assert d2.doc.body.index("§ Owner words") < d2.doc.body.index("## Ruling")
+    assert [f for f in eng.lint() if f.guard in ("G-D3", "G-I3")] == []
+
+
+def test_show_leaves_a_body_that_names_placeholder_unchanged(eng):
+    """CE-212: `show` sets the shown Log directly, so a body naming PLACEHOLDER reads back whole."""
+    key = started(eng)
+    rec = task(eng, key)
+    eng.section(rec.id, "Traps", "- `guards.py::ASK_PLACEHOLDER_RE` and the bare word PLACEHOLDER", **kw(key))
+    for i in range(7):
+        eng.comment(rec.id, f"note {i}", **kw(key))
+    out = eng.show(rec.id)
+    assert out.count("guards.py::ASK_PLACEHOLDER_RE") == 1 and out.count("the bare word PLACEHOLDER") == 1
+    assert "showing 5 of 7 log entries" in out and out.index("note 6") < out.index("note 2")
+    empty = task(eng, key, "Quiet")
+    assert eng.show(empty.id).rstrip().endswith("## Log")
 
 
 # -- owner questions -----------------------------------------------------------------------
@@ -1915,11 +2158,6 @@ def test_pause_open_records_branch_and_dirty_paths_from_git_and_commits_only_its
     assert rec.id in out and re.search(r"; committed [0-9a-f]{7,}$", out), out
 
 
-def _pause_record(eng, paused):
-    return eng.store.new("pause", {"title": "half-built", "session": paused, "state": "open", "created": TODAY.isoformat(), "branch": "main", "resume_step": "run the gate",
-                                   "uncommitted": [], "evidence": "none", "deferred": []}, "**In flight:** x\n\n**Resume step:** y\n", session=paused, actor=ACTOR)
-
-
 @pytest.mark.criterion("AC-156")
 def test_pause_resume_names_the_paused_sessions_open_tasks_this_session_has_not_named(eng):
     """CE-152: the reply names the paused session's tasks still open that the resumer has not named
@@ -1944,8 +2182,8 @@ def test_pause_resume_says_nothing_more_when_the_paused_session_named_no_tasks(e
     """CE-152: no tasks line, a session resuming its own pause, a paused session with no ledger entry,
     and a paused session whose every task the resumer named or closed: the plain reply, no error."""
     paused = started(eng)
-    eng.session_pause(paused, actor=ACTOR, rows="x", deferred="y")
     rec = _pause_record(eng, paused)
+    eng.session_pause(paused, actor=ACTOR, rows="x", deferred="y")
     key = started(eng)
     assert eng.pause_resume(rec.id, **kw(key)) == f"{rec.id}: resumed by {key}"  # no tasks line
 
@@ -1960,8 +2198,8 @@ def test_pause_resume_says_nothing_more_when_the_paused_session_named_no_tasks(e
     done = task(eng, other, "Done").id
     eng.session_tasks([done], **kw(other))
     eng.close(done, msg="done", **kw(other))
-    eng.session_pause(other, actor=ACTOR, rows="x", deferred="y")
     last = _pause_record(eng, other)
+    eng.session_pause(other, actor=ACTOR, rows="x", deferred="y")
     assert eng.pause_resume(last.id, **kw(key)) == f"{last.id}: resumed by {key}"  # every task closed
 
 
@@ -2036,6 +2274,61 @@ def test_a_baton_older_than_two_sessions_fails_lint_and_housekeeping_files_a_tas
     made = eng.store.get("CE-1")
     assert made.doc.get("source") == "BTN-1" and made.doc.get("state") == "open"
     assert [f for f in eng.lint() if f.guard == "G-W3"] == []
+
+
+WORDS150 = " ".join(f"word{i:02d}" for i in range(22))  # 153 characters, every word 6 long
+
+
+def _cut_at_a_word(title, step, limit):
+    assert len(title) <= limit and title.endswith("...")
+    head = title[:-3]
+    assert step.startswith(head) and step[len(head)] == " "  # the cut falls at a word end
+
+
+def test_baton_and_pause_titles_cut_at_a_word_with_an_ellipsis(eng):
+    """CE-244: a long step is cut at a word and says so, not through one (DEC-68: mechanical)."""
+    root = eng.root
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "config", "user.email", "t@example.com")
+    _git(root, "config", "user.name", "t")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "base")
+    key = started(eng)
+    eng.baton_add(WORDS150, "", **kw(key))
+    _cut_at_a_word(eng.store.get("BTN-1").doc.get("title"), WORDS150, 100)
+    eng.baton_add("a short step", "", **kw(key))
+    assert eng.store.get("BTN-2").doc.get("title") == "a short step"
+    eng.pause_open(WORDS150, "run the gate", **kw(key))
+    _cut_at_a_word(next(eng.store.records("pause")).doc.get("title"), WORDS150, 100)
+
+
+def test_an_expired_batons_task_title_is_cut_at_a_word(eng):
+    k1 = started(eng)
+    long_title = WORDS150  # a hand-written baton can hold a title the engine would have cut at 100
+    eng.store.new("baton", {"title": long_title, "session": k1, "state": "open", "created": TODAY.isoformat(), "why": ""}, "step\n", session=k1, actor=ACTOR)
+    eng.session_close(k1, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    for _ in range(2):
+        k = started(eng)
+        eng.session_close(k, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    k3 = started(eng)
+    assert eng.expire_batons(session=k3) == "expired 1: BTN-1->CE-1"
+    made = eng.store.get("CE-1").doc.get("title")
+    assert made.startswith("Expired BTN-1: word00") and len(made) <= 120 and made.endswith("...")
+    _cut_at_a_word(made, f"Expired BTN-1: {long_title}", 120)
+
+
+def test_the_brief_refusal_says_how_much_to_cut(eng):
+    """CE-244: `new` and `set` both name the excess and quote where the cap falls."""
+    key = started(eng)
+    brief = "".join(chr(97 + i % 26) for i in range(143))
+    with pytest.raises(Refusal) as new_exc:
+        task(eng, key, brief=brief)
+    rec = task(eng, key)
+    with pytest.raises(Refusal) as set_exc:
+        eng.set(rec.id, {"brief": brief}, **kw(key))
+    for exc in (new_exc, set_exc):
+        assert "23 over the cap of 120" in exc.value.message
+        assert "cut at least 23" in exc.value.remedy and f'"...{brief[90:120]}"' in exc.value.remedy and "constraint" in exc.value.remedy
 
 
 def test_baton_done_needs_evidence(eng):
@@ -2739,6 +3032,7 @@ def test_more_than_two_pauses_in_a_row_fail_lint(eng):
     for n in range(3):
         assert guards(eng, "G-W2") == []
         key = started(eng)
+        _pause_record(eng, key)
         eng.session_pause(key, actor=ACTOR, rows="x", deferred="the gate")
     assert "3 consecutive pause entries" in guards(eng, "G-W2")[0].message
 

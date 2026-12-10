@@ -164,7 +164,7 @@ def session_tasks(e: Engine, c: Caller, ids: list[str] | None = None) -> tuple[i
 
 @op(write=True)
 def session_pause(e: Engine, c: Caller, rows: str, deferred: str) -> tuple[int, str]:
-    """Pause: write a pause entry instead of a clean close; `deferred` names what was skipped."""
+    """Pause: write a pause entry instead of a clean close; `deferred` names what was skipped. Refused unless this session has an open pause record of its own: run `pause open` first, so the paused session can be resumed."""
     return 0, e.session_pause(c.session, actor=c.actor, rows=rows, deferred=deferred)
 
 
@@ -326,6 +326,12 @@ def ask_new(e: Engine, c: Caller, title: str, pri: str = "NEXT", brief: str = ""
 def ask_raised(e: Engine, c: Caller, ids: list[str]) -> tuple[int, str]:
     """Record that these questions were raised in chat this session."""
     return 0, e.ask_raised(ids, **c.kw)
+
+
+@op(write=True)
+def ask_comment(e: Engine, c: Caller, id: str, words: str) -> tuple[int, str]:
+    """The owner spoke on a question without answering it: record their words verbatim, blockquoted and dated, under the question's `## Owner words`, and leave it open (it counts as asked this session, as `ask later` does). `ask answer` later cites them. Not for an answer: that closes it (`ask answer`)."""
+    return 0, e.ask_comment(id, words, **c.kw)
 
 
 @op(write=True)

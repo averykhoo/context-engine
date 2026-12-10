@@ -49,6 +49,7 @@ CALLS = {
     "ask_new": (["Q", "--pri", "LATER", "--brief", "b", "--blocks", "CE-1", "--body", "x", "--id", "ASK-8", "--answered", "w", "--decision-title", "D", "--ruling", "r", "--ruled-by", "claude-code/fable"], {"title": "Q", "pri": "LATER", "brief": "b", "blocks": ["CE-1"], "body": "x", "id": "ASK-8", "answered": "w", "decision_title": "D", "ruling": "r", "ruled_by": "claude-code/fable"}),
     "ask_raised": (["ASK-1", "ASK-2,ASK-3"], {"ids": ["ASK-1", "ASK-2", "ASK-3"]}),
     "ask_later": (["ASK-1"], {"id": "ASK-1"}),
+    "ask_comment": (["ASK-1", "w"], {"id": "ASK-1", "words": "w"}),
     "ask_answer": (["ASK-1", "the words", "--title", "T", "--ruling", "r", "--ruled-by", "claude-code/fable"], {"id": "ASK-1", "words": "the words", "title": "T", "ruling": "r", "ruled_by": "claude-code/fable"}),
     "ask_decide": (["ASK-1", "the why", "--title", "T", "--from", "US-1, DEC-2", "--opinion", "o", "--opinion-by", "claude-code/fable"], {"id": "ASK-1", "why": "the why", "title": "T", "sources": ["US-1", "DEC-2"], "opinion": "o", "opinion_by": "claude-code/fable"}),
     "baton_list": ([], {}),
@@ -220,6 +221,7 @@ def test_every_write_in_a_session_returns_one_line(root):
     w("ask_raised", ids=["ASK-1"])
     w("hk_stamp_asked")
     w("ask_later", id="ASK-1")
+    w("ask_comment", id="ASK-1", words="not yet: A, maybe")
     w("ask_answer", id="ASK-1", words="this way", title="This way")
     w("record_new", kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
     w("record_amend", id="DEC-2", text="widened", speaker="owner")  # DEC-2 is the owner's own: an agent amends it only with the owner's words (CE-286), which the close digest quotes

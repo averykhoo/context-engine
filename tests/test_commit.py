@@ -557,7 +557,7 @@ MILESTONE_CONFIG["working"] = {**CONFIG["working"], "baton_max_age": 0}  # 0: ex
 # DEC-36's milestones: a task's close, the owner-words writes, a hand-off (baton, pause) and the
 # session's own close or pause; and the banner, which a clean close writes after the session's
 # close (CE-55's call: DEC-36 names it in neither list). Every other write stays uncommitted until the next commit.
-MILESTONES = {"task_close", "ask_answer", "ask_decide", "record_new", "record_amend", "record_retire", "record_confirm", "decision_supersede",
+MILESTONES = {"task_close", "ask_answer", "ask_comment", "ask_decide", "record_new", "record_amend", "record_retire", "record_confirm", "decision_supersede",
               "baton_add", "pause_open", "session_close", "session_pause", "session_abandon", "banner_set", "hk_close"}
 OWNER = {"actor": "owner", "story_status": "live"}
 
@@ -628,6 +628,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     w("ask_new", title="Which way?", body=ASK_BODY)
     w("ask_raised", ids=["ASK-1"])
     w("ask_later", id="ASK-1")
+    w("ask_comment", id="ASK-1", words="not yet: A, maybe")  # CE-208: the owner's partial answer is a milestone
     w("ask_answer", id="ASK-1", words="this way", title="This way")
     w("record_new", kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
     w("record_amend", id="DEC-2", text="widened", speaker="owner")  # DEC-2 is the owner's own: an agent amends it only with the owner's words (CE-286), which the close digest quotes
@@ -678,6 +679,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     w("session_close", rows="CE-1, CE-2", summary=["built it", f"ASK-2 decided by the agent as {agent_dec} (overturn: ask answer ASK-2)", "1 accepted silently by the arbiter (DEC-3)", 'DEC-2 owner words: "widened"'], guards="gate 3 passed", read="board", asked="ASK-3")  # no `ask raised`
     w("session_start")
     w("hk_stamp_asked")  # last_asked from that receipt (CE-6): not a milestone
+    w("pause_open", in_flight="half done", resume="finish it")  # CE-293: a pause needs its record first
     w("session_pause", rows="none", deferred="everything")
     dead = ops.Caller(actor=ACTOR)
     run(mrepo, "session_start", dead)

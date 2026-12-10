@@ -11,7 +11,7 @@ import pytest
 from context_engine import ledger as L
 from context_engine.working import Engine
 
-from conftest import _toml
+from conftest import _pause_record, _toml
 from test_working import ACTOR, CONFIG, LEDGER, NOTE, TODAY, receipts
 
 
@@ -55,6 +55,7 @@ def test_start_records_head_and_close_and_pause_keep_it(eng):
     a, b = eng.session_start(actor=ACTOR), eng.session_start(actor=ACTOR)
     assert eng.read_ledger().get(a).field(L.START_HEAD) == head
     eng.session_close(a, actor=ACTOR, rows="none", summary=["did things"], receipts=receipts())
+    _pause_record(eng, b)
     eng.session_pause(b, actor=ACTOR, rows="none", deferred="the gate")
     led = eng.read_ledger()
     assert (led.get(a).kind, led.get(a).field(L.START_HEAD)) == ("close", head)

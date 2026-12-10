@@ -20,7 +20,7 @@ from context_engine.errors import Refusal
 from context_engine.mcp import server
 from context_engine.working import Engine
 
-from conftest import _toml
+from conftest import _pause_record, _toml
 from test_commit import _template, files_at, git, head, mrepo, repo, run, start  # noqa: F401 (fixtures)
 from test_working import ACTOR, CONFIG, LEDGER, NOTE, TODAY
 
@@ -149,6 +149,7 @@ def test_the_session_close_and_pause_take_every_lane(mrepo, end):
     if end == "close":
         _, reply = run(mrepo, "session_close", c, rows="CE-1, CE-2", summary=["built it"], guards="gate 3 passed", read="board")
     else:
+        _pause_record(Engine(mrepo, today=lambda: TODAY), c.session)
         _, reply = run(mrepo, "session_pause", c, rows="CE-1, CE-2", deferred="everything")
     assert f"; committed {head(mrepo)}" in reply and "left uncommitted" not in reply, reply
     assert task_file(mrepo, "CE-2") in files_at(mrepo)

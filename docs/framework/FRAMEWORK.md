@@ -970,10 +970,14 @@ into the flat directory once the schema carries `state` (§11.4).
   answer, which overturns it.
   `ask answer` likewise refuses a question that already carries `answered:`, so no question is
   answered by two decisions; the remedies name the decision that stands now, following `superseded_by`.
+- **Partial owner words** go through `ask.comment`, never `ask.answer`: they are recorded verbatim at once and
+  leave the question open.
 - **Operations:** `ask.new` refuses a body that lacks the context, two options or the
   recommendation with its reasoning (or the exemption that stands for it; a template placeholder
   counts as nothing), and G-W4 re-checks every open question's stored body; `ask.raised([ids])` stamps `last_asked` and writes the `asked:`
-  receipt; `ask.later(id)` re-stamps without answering; `ask.answer(id, words, title)` records
+  receipt; `ask.later(id)` re-stamps without answering; `ask.comment(id, words)` records the owner's partial
+  answer verbatim, blockquoted and dated, under the question's `## Owner words` (level 2, above the Log), re-stamps
+  and never closes it, and `ask.answer` then cites the section; `ask.answer(id, words, title)` records
   the words verbatim as a decision with `actor: owner` under the given title, closes the question, and reports which
   tasks it unblocked. **An answer that delegates the ruling** ("you decide") is the owner's answer
   too, but the ruling is not their words: `ask.answer(id, words, title, ruling, ruled_by)` quotes
@@ -1087,7 +1091,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      carries `Closes: <id>` (§6.10) and the close's optional message body, which holds the
      `Sabotage:` and receipt lines a finished task's commit carries;
    - **owner words:** a story or decision recorded (`record.new`), amended, retired or
-     superseded, a story confirmed (`record.confirm`), and a question answered (`ask.answer`):
+     superseded, a story confirmed (`record.confirm`), a question answered (`ask.answer`), and the owner's partial answer on one (`ask.comment`):
      until committed they exist in one working tree and one transcript (§6.2);
    - **a hand-off:** a baton (`baton.add`) or a pause (`pause.open`), which the next session
      must find whatever happens to this one;
@@ -1456,7 +1460,8 @@ cannot be recovered:
 replacement, runbook filing.
 
 **With the engine:** items 2 and 3 are `session.pause(rows, deferred)` plus `pause.open(...)`,
-which captures the branch and uncommitted paths itself. Both are milestones, so each commits
+which captures the branch and uncommitted paths itself; `session.pause` refuses a session with no
+open pause record of its own, so the two never come apart. Both are milestones, so each commits
 its writes by path, with any earlier writes still uncommitted (§5.5 rule 4); the pause commits
 whatever the commit policy. The pause entry keeps the stub's `tasks:` line (§6.2 item 7), and
 the resuming session names those tasks again with `session.tasks(ids)`, so its own close is
@@ -2571,7 +2576,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Batons and pauses | `baton.add`, `baton.done`, `pause.open`, `pause.resume` (§5.4) |
 | Banner | `banner.show`; `banner.set(text, seen)` (§5.5) |
 | Tasks | `list(state, pri, label)`, `show(id, section, head)`, `new`, `import(path, kind)`, `set`, `promote`, `dep`, `comment`, `touch`, `close(msg, body)`, `reopen`, `section(id, name, text)` |
-| Owner questions | `ask.new`, `ask.raised`, `ask.later`, `ask.answer` (§5.3) |
+| Owner questions | `ask.new`, `ask.raised`, `ask.later`, `ask.comment`, `ask.answer` (§5.3) |
 | Ids | `id.reserve(kind, count)`: holds the next ids of a board or append-only kind's series for the session, before a batch of records that cite each other is written; each is then written with `task.new`, `ask.new` or `record.new` `id` (P3, G-D2) |
 | Intent and record | `record.new(kind, ...)`, `record.amend`, `record.stamp`, `record.correct`, `record.waive` (for every append-only kind); `record.retire`, `record.confirm` (stories, §3.2); `decision.supersede`, `.set`, `.link`, `.relink`, `.find`, `.show`, `.index` (the listing, a read), `.import`; `why(target)` (§6.5) |
 | Criteria | `criterion.new(text, source, status, under, id)`: one row appended to the criteria table under the heading `under`; `criterion.set(id, status, text, source)`: cells of one row rewritten in place. Every other byte of the doc is unchanged; `tested` or `manual` is refused unless G-T2 finds a claim, and a source G-T6 would fail is refused (§3.3, §6.2 step 3) |

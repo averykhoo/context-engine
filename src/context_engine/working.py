@@ -155,6 +155,11 @@ BANNER_RANK, LAST_CLOSE_RANK = 3, 4
 # The `housekeeping:` receipt a one-call close checks its entry's prose with before `hk run close`
 # writes (CE-195): as wide as a real one at up to 99 writes (`hk run close: 2 writes, 3 op log lines`)
 HK_RECEIPT_STANDIN = "hk run close: 00 writes, 00 op log lines"
+# The remedy for a board item's citation (CE-213): the item is not stamped, so nothing was written and a rewrite is free.
+BOARD_CITES_REMEDY = ("lint G-D3 would fail it, and the next milestone would commit it red: put an id of another repo in backticks "
+                      "(`` `ASK-32` ``) saying which repo, or in a blockquote; cite an id of this repo only once it exists or this session "
+                      "reserved it (`id reserve`, then `--id`). Nothing was written")
+
 # The remedy of the write-time twin of G-D3's record citations (CE-183, DEC-205 to DEC-209)
 CITES_REMEDY = ("the text is stamped and never edited, so lint G-D3 would fail it for good: put an id of another repo in backticks "
                 "(`` `ASK-32` ``), saying which repo in the words around it, since G-D3 does not read inline code (in an owner's quote that is "
@@ -168,6 +173,7 @@ CITES_REMEDY = ("the text is stamped and never edited, so lint G-D3 would fail i
 # GRANT_RE reads them, into the question's own `## Grant` section, and `answered: {on, session, grant}`
 # holds that section's okf.body_sha; it mints no decision. G-W4 checks the hash at rest.
 GRANT = "Grant"
+OWNER_WORDS = "Owner words"  # CE-208: the section `ask comment` appends the owner's partial answer to
 GRANT_RE = re.compile(r'Owner, granting (?P<id>\S+): \*"(?P<words>.*)"\*', re.DOTALL)
 A_GRANT = "a one-off grant"  # what `_answered_by` names for a grant, where an answer names its decision
 
@@ -240,6 +246,13 @@ def _short(text: str, limit: int) -> str:
         return line
     cut = line[: limit - 3].rsplit(" ", 1)[0].rstrip(" ,;:")
     return (cut or line[: limit - 3]) + "..."
+
+
+def _brief_refusal(brief: str) -> Refusal:
+    """The refusal for a brief over ``BRIEF_MAX``: how far over, and where the cap falls (CE-244)."""
+    over = len(brief) - BRIEF_MAX
+    return Refusal(f"the brief is {len(brief)} characters, {over} over the cap of {BRIEF_MAX}",
+                   f"cut at least {over} characters: the cap ends it at \"...{brief[max(BRIEF_MAX - 30, 0):BRIEF_MAX]}\"; a brief is a constraint, not a summary")
 
 
 def _one(items) -> str:
@@ -981,11 +994,16 @@ class Engine:
     @_milestone
     def session_pause(self, key: str, *, actor: str, rows: str, deferred: str) -> str:
         """A three-line ``kind: pause`` entry over the stub (FRAMEWORK §6.4, AC-11). Its commit
-        takes every lane of the session (CE-126): a subagent's lines left uncommitted go with it."""
+        takes every lane of the session (CE-126): a subagent's lines left uncommitted go with it.
+        Refused unless the session has an open pause record of its own (``pause_open`` first, CE-293):
+        a paused session with none can be neither resumed nor closed nor followed."""
         self.store.commit_every_lane = True
         self._check(key, actor)
         if not rows.strip() or not deferred.strip():
             raise Refusal("a pause needs both `rows` (the items touched) and `deferred` (the steps skipped)", "name the items touched and the steps deferred (the gate, the commit, ...)")
+        if self.w.pause and not any(r.doc.get("session") == key and r.doc.get("state") == "open" for r in self.store.heads(self.w.pause)):
+            raise Refusal(f"{key} has no open pause record of its own, so a pause could not be resumed (CE-293)",
+                          "run `pause open --in-flight ... --resume ...` first (procedures § Pause: the pause record, then the ledger entry); nothing was written")
         self._finalise(key, actor, lambda e: L.render_pause(key, rows, deferred, e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES)), "session.pause")
         return f"session {key} paused: ledger entry written"
 
@@ -1007,7 +1025,7 @@ class Engine:
             return
         holders = [r.id for r in self._open_board() if r.doc.get("pri") == pri and r.id != exclude]
         if len(holders) >= cap:
-            raise Refusal(f"{pri} already holds {len(holders)} of {cap} ({_one(holders)})", f"demote one with `promote <id> LATER` first")
+            raise Refusal(f"{pri} already holds {len(holders)} of {cap} ({_one(holders)})", f"demote one with `task promote <id> LATER` first")
 
     def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True) -> Record:
         """File a board item with the next free id, or with ``rid`` when an import keeps a number
@@ -1016,14 +1034,18 @@ class Engine:
         G-I1's write-time twin, CE-99); ``goals=None`` skips that check, for housekeeping, which
         makes no judgement call (an expired baton's task is then G-I1's to flag). ``capped=False``
         skips the tier cap, for an item closed before the operation returns (an answered question,
-        CE-111): it never holds a place in its tier."""
+        CE-111): it never holds a place in its tier.
+
+        Refused, before the write, a body citing a record id or `<id> § <heading>` that lint G-D3 would
+        fail (``guards.new_text_refs``, CE-213); off with G-D3. Not checked: `file::symbol` spans
+        (CE-307), and the `## Log`, which lint skips."""
         self._check(session, actor)
         if kind not in self._board():
             raise Refusal(f"{kind!r} is not a board kind", f"use one of {', '.join(self._board())}")
         if goals is not None:
             self._task_goal_check(kind, goals)
         if len(brief) > BRIEF_MAX:
-            raise Refusal(f"the brief is {len(brief)} characters", f"cut it to {BRIEF_MAX}: a constraint, not a summary")
+            raise _brief_refusal(brief)
         for d in deps or []:
             self.store.find(d)
         if capped:
@@ -1037,6 +1059,10 @@ class Engine:
         fields.update(source=f"session {session}", created=self.today(), moved=session, updated=session)
         fields.update(extra or {})
         text = body if body.strip() else TASK_BODY.format(summary=title + ".")
+        if "G-D3" not in self.store.config.guards.off:  # CE-213: what lint G-D3 would fail in the body, refused before the write
+            k = self.store.config.kind(kind)
+            own = rid.strip() or f"{k.prefix}-{max(self.store.ids_in_use(k) | self.store._numbers(k, self.store.reserved_ids(k)), default=0) + 1}"  # the id `store.new` will take
+            self._board_cites_refuse(f"{kind} body", G.new_text_refs(self, text, self._cite_allow(session, own)))
         if rid:
             k = self.store.config.kind(kind)
             if not k.id_re.match(rid.strip()):
@@ -1155,7 +1181,7 @@ class Engine:
         if owned:
             raise Refusal(f"`{owned[0]}` is changed by an operation", f"use {BOARD_OWNED[owned[0]]}")
         if "brief" in raw and len(raw["brief"]) > BRIEF_MAX:
-            raise Refusal(f"the brief is {len(raw['brief'])} characters", f"cut it to {BRIEF_MAX}")
+            raise _brief_refusal(raw["brief"])
         kind = self.store.config.kind_for_id(rid)
         changes = {k: coerce(kind, k, v) for k, v in raw.items()}
         self._stale_after_check(changes, can_unset=True)
@@ -1218,6 +1244,9 @@ class Engine:
         return f"{rid}: deps [{', '.join(map(str, rec.doc.get('deps')))}]"
 
     def comment(self, rid: str, text: str, *, session: str, actor: str, mechanical: bool = False) -> str:
+        """Append a dated entry to ``## Log``. Not checked: record ids (G-D3 skips the Log, so the
+        comment cannot make HEAD lint-red through them, CE-213) and `file::symbol` spans, which
+        `[guards] links` reads in the Log too (CE-307)."""
         self._check(session, actor)
         if not text.strip():
             raise Refusal("empty comment", "say what happened")
@@ -2059,10 +2088,15 @@ class Engine:
         return out + ["run `hk run start`"] if out else []
 
     def section(self, rid: str, name: str, text: str, *, session: str, actor: str) -> str:
-        """Replace one named body section (`section.set`, FRAMEWORK §8.0.2)."""
+        """Replace one named body section (`section.set`, FRAMEWORK §8.0.2). Refused: a citation the
+        new text adds that lint G-D3 would fail (``guards.added_refs``, CE-213), unless G-D3 is off
+        or the item is closed (lint skips it). Not checked: `file::symbol` spans (CE-307)."""
         self._check(session, actor)
         if name == "Log":
             raise Refusal("## Log is appended to, never replaced", "use `comment`")
+        if name == OWNER_WORDS and self.w.question and self.store.config.kind_for_id(rid).name == self.w.question:  # CE-208
+            raise Refusal(f"`## {OWNER_WORDS}` on a question holds the owner's words, which only `ask comment` appends, and they are never replaced",
+                          f"record more words with `ask comment {rid}`; a note of yours goes in `task comment {rid}`")
         if name == GRANT and self.w.question and self.store.config.kind_for_id(rid).name == self.w.question:  # CE-190
             raise Refusal(f"`## {GRANT}` on a question holds the owner's words of a one-off permission, which only `ask answer --grant` writes, and they are never edited",
                           f"a note goes in `task comment {rid}`; a new grant is a new question (`ask new ... --answered-file <words.md> --grant`)")
@@ -2070,7 +2104,10 @@ class Engine:
         def check(rec: Record) -> None:
             if name == KILL_BAR and rec.doc.get("state") == "closed":  # CE-108: the bar was judged at close
                 raise Refusal(f"{rid} is closed, and its `## {KILL_BAR}` was judged by its close's verdict", f"a bar is not rewritten after its verdict: `task comment {rid}` with the correction, or reopen it and run again")
-            self._review_ready_at_now(rec, okf.set_section(rec.doc.body, name, text), rec.doc.get("review"))
+            after = okf.set_section(rec.doc.body, name, text)
+            self._review_ready_at_now(rec, after, rec.doc.get("review"))
+            if "G-D3" not in self.store.config.guards.off and rec.doc.get("status") != "deprecated":  # CE-213; lint skips a closed item
+                self._board_cites_refuse(f"`## {name}` of {rid}", G.added_refs(self, rec.doc.body, after, self._cite_allow(session)))
 
         self._board_set(rid, {}, session=session, actor=actor, body=lambda b: okf.set_section(b, name, text), check=check, op="section")
         return f"{rid}: ## {name} replaced"
@@ -2120,7 +2157,7 @@ class Engine:
             entries = re.split(r"\n(?=- )", log.strip()) if log.strip() else []
             shown = entries[::-1][: head or None]
             note = f"showing {len(shown)} of {len(entries)} log entries, newest first (head=0 for all)\n" if len(shown) < len(entries) else ""
-            body = okf.set_section(body, "Log", "PLACEHOLDER").replace("PLACEHOLDER", note + "\n".join(shown) if entries else "")
+            body = okf.set_section(body, "Log", (note + "\n".join(shown)) if entries else "")
         return top + body
 
     # -- owner questions (FRAMEWORK §5.3) -----------------------------------------------
@@ -2219,11 +2256,20 @@ class Engine:
             raise Refusal(f"{given} without {missing}: a ruling made on the owner's delegation is recorded with both (FRAMEWORK §5.3)",
                           f"pass the ruling (`--ruling` or `--ruling-file`) and who made it (`--ruled-by`: the agent that ruled, or your own actor `{actor}` if you did), with the owner's delegating words as the words; for the owner's own answer, pass neither")
         fields: dict[str, Any] = {"title": title, "actor": "owner", "decided": self.today(), "session": session, D.STATUS_KEY: self._born_status({"actor": "owner"}), "answers": rid}
-        body = f'Owner, answering {rid}: *"{words.strip()}"*\n'
+        quote = f'Owner, answering {rid}: *"{words.strip()}"*'
+        body = f"{quote}\n"
         if ruled_by:  # the ruler's call, not the owner's: PROVISIONAL until `decision accept` (CE-187)
             fields = {**fields, "actor": G.DELEGATED_ACTOR, G.RULED_BY: ruled_by, D.STATUS_KEY: D.PROVISIONAL}
-            body = (f'Owner, answering {rid} by delegating the ruling to {ruled_by}: *"{words.strip()}"*\n\n'
+            quote = f'Owner, answering {rid} by delegating the ruling to {ruled_by}: *"{words.strip()}"*'
+            body = (f"{quote}\n\n"
                     f"## Ruling\n\nRuled by {ruled_by} on the owner's delegation; only the quote above is the owner's words.\n\n{ruling}\n")
+        said = okf.get_section(self.store.get(rid).doc.body, OWNER_WORDS) if ID_RE.fullmatch(rid) else None
+        if said:  # CE-208: the decision cites the words `ask comment` recorded while the question was open
+            who = _one(dict.fromkeys(re.findall(r"^- (\S+) \(", said, re.MULTILINE)))
+            n = len(re.findall(r"^- \S+ \(", said, re.MULTILINE))
+            # after the whole quote, never inside it: the owner's words may run over several lines (`--file`)
+            head, tail = quote, body[len(quote) + 1:]
+            body = f"{head}\n\nEarlier owner words on {rid}, recorded while it was open: {rid} § {OWNER_WORDS} ({n} {'entry' if n == 1 else 'entries'}, {who}).\n{tail}"
         if amends := G.amendments_in_new_text(body):  # whatever `[guards] off` says (CE-147)
             raise Refusal(f"the decision answering {rid} {amends}",
                           "neither the owner's words nor the ruling holds a `## Amendments` line; once the decision exists, a later note goes in with `record amend <id> \"<text>\"`")
@@ -2272,6 +2318,46 @@ class Engine:
         self._is_question(rid)
         self._board_set(rid, {"last_asked": session}, session=session, actor=actor, body=self._log_line(session, actor, "owner said later; still open"), op="ask.later")
         return f"{rid}: deferred by the owner, last_asked {session}, still open"
+
+    @_milestone
+    def ask_comment(self, rid: str, words: str, *, session: str, actor: str) -> str:
+        """The owner spoke on a question without answering it (CE-208): their ``words`` go verbatim,
+        as a blockquoted, dated entry, under `## Owner words` (level 2, above the Log, so the
+        Log stays last), and the question stays open. A milestone: the words are costly to lose.
+        Like `ask later` it re-stamps `last_asked` (the question was in front of the owner), and
+        the one-line Log entry carries the hash of the words as written. Refused: a question not
+        open, empty words, and a body whose other parts the new section would change
+        (``guards.ask_parts``: a question that writes its parts as `#` headings would read the
+        level-2 section into its last part). `ask answer` then cites the section from its decision.
+
+        Not checked: a hand edit to an entry under `## Owner words` (the item is unstamped; git
+        history and the hash in the Log line are what show it, INV-278), and that the words
+        belong to this question."""
+        self._check(session, actor)
+        self._is_question(rid)
+        text = words.replace("\r\n", "\n").strip()
+        if not text:
+            raise Refusal("no owner words", "pass the owner's words verbatim, as the argument or with `--file`")
+        if self.store.get(rid).doc.get("state") != "open":
+            raise Refusal(f"{rid} is not open", f"an answered question's further words go through its decision (`record amend <DEC-n> --speaker owner`); one an agent decided is overturned with `ask answer {rid}`")
+        sha = okf.body_sha(text).split(":", 1)[1][:12]
+        quote = "\n".join("  > " + ln if ln else "  >" for ln in text.split("\n"))
+        entry = f"- {session} ({self.today()}), the owner's words, verbatim (recorded by {actor}):\n\n{quote}"
+
+        def body(b: str) -> str:
+            current = okf.get_section(b, OWNER_WORDS)
+            b = okf.set_section(b, OWNER_WORDS, (current + "\n\n" if current else "") + entry)
+            return self._log_line(session, actor, f"owner words recorded under ## {OWNER_WORDS} (sha256 {sha}); still open")(b)
+
+        def check(rec: Record) -> None:
+            before, after = G.ask_parts(rec.doc.body), G.ask_parts(body(rec.doc.body))
+            moved = [p for p in before if p != OWNER_WORDS.lower() and before[p] != after.get(p)]
+            if moved:
+                raise Refusal(f"a `## {OWNER_WORDS}` section would change the part `{moved[0]}` of {rid}, which this question writes at level 1 (`#`)",
+                              f"rewrite its parts at level 2 (`task section {rid} ...`, or `## `/bold labels), then record the words; nothing was written")
+
+        self._board_set(rid, {"last_asked": session}, session=session, actor=actor, body=body, check=check, op="ask.comment")
+        return f"{rid}: the owner's words recorded under ## {OWNER_WORDS}, last_asked {session}, still open"
 
     @_milestone
     def ask_answer(self, rid: str, words: str, *, title: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False, session: str, actor: str) -> str:
@@ -2549,7 +2635,7 @@ class Engine:
         self._check(session, actor)
         if not step.strip():
             raise Refusal("an empty baton", "name the skipped step")
-        title = step.strip().splitlines()[0][:100]
+        title = _short(step, 100)
         fields = {"title": title, "session": session, "state": "open", "created": self.today(), "why": why.strip()}
         rec = self.store.new(self._role("baton"), fields, f"{step.strip()}\n\n**Why skipped:** {why.strip() or 'not given'}\n", session=session, actor=actor)
         return f"{rec.id}: baton added for the next session"
@@ -2684,7 +2770,7 @@ class Engine:
             if path not in carried:
                 dirty.append(path)
         fields = {
-            "title": in_flight.strip().splitlines()[0][:100],
+            "title": _short(in_flight, 100),
             "session": session,
             "state": "open",
             "created": self.today(),
@@ -2746,7 +2832,7 @@ class Engine:
                 made.append((f"baton expire {r.id}", f"{r.id}->a new LATER task"))
                 continue
             body = TASK_BODY.format(summary=f"Expired {r.id} from session {r.doc.get('session')}: {r.doc.get('title')}. Converted by housekeeping (G-W3); read {r.path.relative_to(self.root).as_posix()}.")
-            task = self.store.new(self._role("task"), {"title": f"Expired {r.id}: {r.doc.get('title')}"[:120], "pri": "LATER", "state": "open", "deps": [], "source": r.id, "created": self.today(), "moved": session, "updated": session}, body, session=session, actor=actor, mechanical=True)
+            task = self.store.new(self._role("task"), {"title": _short(f"Expired {r.id}: {r.doc.get('title')}", 120), "pri": "LATER", "state": "open", "deps": [], "source": r.id, "created": self.today(), "moved": session, "updated": session}, body, session=session, actor=actor, mechanical=True)
             self._end(r.id, "baton" if r.kind.name == self.w.baton else "pause", "expired", {"expired_to": task.id}, session=session, actor=actor, op="hk.expire_batons", mechanical=True)
             made.append((f"baton expire {r.id}", f"{r.id}->{task.id}"))
         return made, []
@@ -2847,6 +2933,12 @@ class Engine:
         allow = {own} if own else set()
         allow |= {rid for rid, s in self.store.reserved_ids().items() if s == session}
         return frozenset(allow)
+
+    @staticmethod
+    def _board_cites_refuse(what: str, bad: list[str]) -> None:
+        """The refusal of a board item's citation lint G-D3 would fail (CE-213); the item is not stamped, so it says so."""
+        if bad:
+            raise Refusal(f"the {what} cites {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), BOARD_CITES_REMEDY)
 
     @staticmethod
     def _cites_refuse(what: str, bad: list[str]) -> None:

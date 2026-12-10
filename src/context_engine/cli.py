@@ -205,6 +205,10 @@ def build() -> argparse.ArgumentParser:
     ar.add_argument("ids", nargs="+", help="the question ids, comma- or space-separated")
     al = _sub(a, "later", "the owner deferred the question: stop it counting as overdue for now")
     al.add_argument("id", help="the question's id")
+    ac = _sub(a, "comment", "the owner spoke on the question without answering it: record their words verbatim under its ## Owner words, and leave it open")
+    ac.add_argument("id", help="the question's id")
+    ac.add_argument("words", nargs="?", help="the owner's words, verbatim (or --file)")
+    ac.add_argument("--file", type=Path, help="read the owner's words from a file (they keep their line breaks)")
     aa = _sub(a, "answer", "record the owner's answer, verbatim, as a decision titled --title (or, with --grant, as a one-off permission that mints no decision), and close the question")
     aa.add_argument("id", help="the question's id")
     aa.add_argument("words", nargs="?", help="the owner's words, verbatim (or --file)")
@@ -416,7 +420,7 @@ CLI_OPS = {
     ("lint", None): "lint",
     ("plan", "check"): "plan_check",
     **{("task", v): f"task_{v}" for v in ("new", "import", "set", "promote", "dep", "comment", "touch", "close", "reopen", "section", "list", "show")},
-    **{("ask", v): f"ask_{v}" for v in ("new", "raised", "later", "answer", "decide")},
+    **{("ask", v): f"ask_{v}" for v in ("new", "raised", "later", "comment", "answer", "decide")},
     ("id", "reserve"): "id_reserve",
     ("baton", "list"): "baton_list",
     ("baton", "add"): "baton_add",
@@ -495,13 +499,13 @@ def _params(args: argparse.Namespace) -> dict:
     if words and not a.get("see") and (a[words] is None) == (a.get("file") is None):  # CE-73: the words come one way, exactly
         raise Refusal(f"`{args.group} {a['op']}` got its {words} {'both as an argument and with --file' if a[words] is not None else 'neither as an argument nor with --file'}", f"give the {words} one way: as the argument, or written to a file and passed with --file")
     if a.get("file") is not None:
-        into = {("record", "retire"): "why", ("record", "new"): "body", ("ask", "answer"): "words", ("ask", "decide"): "why", ("record", "confirm"): "words"}.get((args.group, a.get("op")), "text")
+        into = {("record", "retire"): "why", ("record", "new"): "body", ("ask", "answer"): "words", ("ask", "comment"): "words", ("ask", "decide"): "why", ("record", "confirm"): "words"}.get((args.group, a.get("op")), "text")
         a[into] = _read(a["file"])
     return a
 
 
 # (group, verb) -> the optional positional that --file stands in for (CE-73)
-WORDS = {("record", "amend"): "text", ("ask", "answer"): "words", ("ask", "decide"): "why", ("record", "confirm"): "words"}
+WORDS = {("record", "amend"): "text", ("ask", "answer"): "words", ("ask", "comment"): "words", ("ask", "decide"): "why", ("record", "confirm"): "words"}
 
 
 def _parse(argv: list[str] | None) -> argparse.Namespace:

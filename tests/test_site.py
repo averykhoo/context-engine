@@ -55,7 +55,7 @@ def _records(e: Engine) -> Engine:
     question, and bodies that name ids, a URL, an id the site does not hold, and markup and `&`
     that must stay text."""
     e.new("task", "Build the parser", pri="NOW", brief="no new dependency", **W)
-    e.new("task", "Pin the parser", pri="NEXT", body="Follows CE-1 and DEC-2; see https://example.org/spec.\n\n## Log\n", **W)
+    e.new("task", "Pin the parser", pri="NEXT", **W)
     e.new("task", "Done already", **W)
     e.close("CE-3", "done in abc1234", **W)
     e.ask_new("Which way?", body=ASK_BODY, **W)
@@ -63,6 +63,7 @@ def _records(e: Engine) -> Engine:
         fields = {"actor": "owner", "decision_status": status, **({"tags": tags} if tags else {})}
         e.record_new("decision", title, f"The owner said {title.lower()}, for CE-1; not AC-9.\n", fields, **W)
     e.supersede("DEC-2", "DEC-3", **W)
+    e.section("CE-2", "Traps", "Follows CE-1 and DEC-2; see https://example.org/spec.", **W)  # CE-213: a body cites only records that exist, so it is written once they do
     e.record_new("decision", "No way", "The owner said no: <script>alert(1)</script> & DEC-1 stays; a <b> & c.\n", {"actor": "owner", "decision_status": "REJECTED"}, **W)
     e.record_new("story", "Parse it", "The owner: parse it, as DEC-1 says.\n", {"actor": "owner", "story_status": "live"}, **W)
     return e
