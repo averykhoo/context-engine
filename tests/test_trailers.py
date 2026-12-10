@@ -255,10 +255,12 @@ def test_a_human_actors_commit_claims_no_co_author(mrepo):
     ("gpt-5", None),
     ("test", None),
 ])
+@pytest.mark.criterion("AC-248")
 def test_a_model_id_reads_as_its_name(model, name):
     assert C.model_name(model) == name
 
 
+@pytest.mark.criterion("AC-248")
 def test_the_co_author_reads_either_actor_form():
     """DEC-324: a committed actor names the model as `opus-5.5`, an API id as `claude-opus-5-5`; both read as one co-author."""
     assert C.co_author("claude-code/opus-5.5") == C.co_author("claude-code/claude-opus-5-5") == OPUS

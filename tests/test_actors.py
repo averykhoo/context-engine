@@ -34,16 +34,19 @@ EXAMPLES = [
 ]
 
 
+@pytest.mark.criterion("AC-246")
 @pytest.mark.parametrize("given, committed", CENSUS + EXAMPLES)
 def test_an_api_id_commits_as_its_normalized_name(given, committed):
     assert actors.committed_actor(given) == committed
 
 
+@pytest.mark.criterion("AC-246")
 def test_a_model_with_a_suffix_or_version_drops_it():
     assert actors.committed_model("claude-opus-5-5[1m]") == "opus-5.5"
     assert actors.committed_model("claude-opus-4-1@20250805") == "opus-4.1"
 
 
+@pytest.mark.criterion("AC-246")
 def test_the_committed_form_is_a_fixed_point_and_old_and_new_meet():
     for given, _ in CENSUS + EXAMPLES:
         once = actors.committed_actor(given)
@@ -52,6 +55,7 @@ def test_the_committed_form_is_a_fixed_point_and_old_and_new_meet():
             == actors.committed_actor("claude-code/Opus-5_5") == "claude-code/opus-5.5")
 
 
+@pytest.mark.criterion("AC-246")
 @pytest.mark.parametrize("actor", ["human:avery", "human:Claude-Opus-5-5", "process:housekeep", "owner", "owner asked", "agent (reconstructed from claude-opus-5-5/x)", "opus", ""])
 def test_people_and_tools_keep_their_actor(actor):
     assert actors.committed_actor(actor) == actor
@@ -65,6 +69,7 @@ def _tree_text(root) -> dict[str, str]:
     return out
 
 
+@pytest.mark.criterion("AC-246")
 def test_every_engine_write_commits_the_normalized_actor(mrepo):
     """Through `Op.call`, as the CLI and the MCP server run it: nothing committed or written to the
     repo's records carries the API id."""
@@ -85,6 +90,7 @@ def test_every_engine_write_commits_the_normalized_actor(mrepo):
     assert git(mrepo, "grep", "-n", "claude-opus-5-5", "HEAD", check=False) == ""
 
 
+@pytest.mark.criterion("AC-247")
 def test_the_exact_id_stays_in_uncommitted_state(mrepo):
     c = ops.Caller(actor="claude-code/claude-opus-5-5")
     run(mrepo, "session_start", c)
@@ -103,6 +109,7 @@ def test_the_exact_id_stays_in_uncommitted_state(mrepo):
     assert len(actors.exact_ids(mrepo, e.store.config)) == 1  # nothing to remember for a committed-shaped actor
 
 
+@pytest.mark.criterion("AC-246")
 def test_explicit_agent_actors_are_normalized(mrepo):
     c = ops.Caller(actor="claude-code/claude-opus-5-5")
     run(mrepo, "session_start", c)
@@ -119,6 +126,7 @@ def _tree_text_all(root) -> str:
     return "".join(_tree_text(root).values())
 
 
+@pytest.mark.criterion("AC-249")
 def test_lint_accepts_both_actor_forms(mrepo):
     """History keeps `claude-code/claude-opus-5-5`; new records carry `claude-code/opus-5.5`: both lint clean."""
     e = Engine(mrepo, today=lambda: TODAY)
@@ -136,6 +144,7 @@ def test_lint_accepts_both_actor_forms(mrepo):
     assert [str(f) for f in Engine(mrepo, today=lambda: TODAY).lint() if "G-W5" not in str(f)] == [x for x in base if "G-W5" not in x]
 
 
+@pytest.mark.criterion("AC-246")
 def test_an_answered_ask_normalizes_its_ruler(mrepo):
     """`ask_answered` (and `ask_answer`) write `ruled_by` into a decision's front matter and body."""
     from conftest import ASK_BODY
