@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-11-07e
 created: 2026-11-08
 moved: 2026-11-07e
-updated: 2026-11-07e
+updated: 2026-12-10b
 ---
 
 `task show` splices the Log into any `PLACEHOLDER` in a record's body, not only the Log's (found while picking up audio-workspace feedback, CE-193).
@@ -32,3 +32,6 @@ updated: 2026-11-07e
 - src/context_engine/okf.py::set_section
 
 ## Log
+
+- 2026-12-10b (claude-code/opus-5.5): in working.py::Engine.show, set the shown Log directly with okf.set_section and drop the PLACEHOLDER sentinel and its .replace. Test in tests/test_working.py. Sabotage: put the .replace back. Targeted: gate run --tests tests/test_working.py, then lint. "escalated: fix round 3 on opus"
+- 2026-12-10b (claude-code/sonnet-5.5): correction to the line above: the actor id there, claude-code/opus-5.5, is wrong (it should read claude-code/claude-opus-5-5), and so is its quoted escalation text; the fix was made after the second FAIL, so it was an opus fix round.

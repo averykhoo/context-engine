@@ -1507,3 +1507,131 @@ def test_the_cli_and_a_detached_run_pass_the_tests_through(repo, capsys, monkeyp
     assert G.run(repo, g, tests=["tests/test_x.py", "tests"], detach=True)[0] == 0
     (argv,) = seen
     assert argv[argv.index("gate"):argv.index("--run-id")] == ["gate", "run", "--tests", "tests/test_x.py", "tests"]
+
+
+# -- pruning the detached run's files (CE-283) -------------------------------------------------
+
+
+def _old_run(d, rid, state="finished", age=8 * 86400.0, **extra):
+    """A detached run's state file and `.out`, both aged by `age` seconds."""
+    import time
+    from context_engine import gate_detach as D
+
+    D.write_state(d, rid, {"id": rid, "state": state, **extra})
+    out = d / f"{rid}.out"
+    out.write_text("x", encoding="utf-8")
+    for p in (D.state_path(d, rid), out):
+        os.utime(p, (time.time() - age, time.time() - age))
+
+
+def test_prune_deletes_old_finished_refused_and_abandoned_runs_beyond_the_newest_shown_and_never_a_running_one(tmp_path):
+    from context_engine import gate_detach as D
+    from context_engine.lock import RunLock
+
+    d = tmp_path / "gate"
+    d.mkdir()
+    old = ["20260100T000000-bbb1"] + [f"20260101T0000{i:02d}-aaa{i}" for i in range(5)] + ["20260102T000000-bbb0"]
+    _old_run(d, old[0], "running", pid=os.getpid())  # abandoned: it holds no lock
+    for rid in old[1:6]:
+        _old_run(d, rid)
+    _old_run(d, old[6], "refused")
+    young = "20260101T000002-eee0"
+    _old_run(d, young, age=86400.0)
+    live = "20260104T000000-ddd0"
+    _old_run(d, live, "running", pid=os.getpid())
+    with RunLock(d / "run.lock", f"session s, run {live}"):
+        before = D.lines(d)
+        gone = D.prune(d)
+        after = D.lines(d)
+    assert D.state_path(d, live).is_file() and (d / f"{live}.out").is_file()
+    kept_new = sorted(old + [young])[-D.SHOWN:]
+    expect = sorted(r for r in old + [young] if r not in kept_new and r != young)
+    assert sorted(gone) == expect and old[0] in gone and young not in gone
+    for rid in old + [young]:
+        present = rid not in gone
+        assert D.state_path(d, rid).exists() is present and (d / f"{rid}.out").exists() is present
+    assert after == before
+
+
+def test_prune_deletes_an_old_orphan_out_and_a_stale_tmp_and_keeps_a_young_orphan_and_a_foreign_file(tmp_path):
+    import time
+    from context_engine import gate_detach as D
+
+    d = tmp_path / "gate"
+    (d / D.DIR).mkdir(parents=True)
+    old = time.time() - 8 * 86400
+    files = {
+        d / "20260101T000000-abcd.out": old,
+        d / "20260102T000000-abce.out": time.time(),  # a child mid-start
+        d / "notes.out": old,
+        d / D.DIR / "x.tmp": old,
+        d / D.DIR / "20260103T000000-abcf.tmp": time.time(),  # a child's write_state, before its os.replace
+    }
+    for p, t in files.items():
+        p.write_text("x", encoding="utf-8")
+        os.utime(p, (t, t))
+    D.prune(d)
+    assert [p.name for p in files if p.exists()] == ["20260102T000000-abce.out", "notes.out", "20260103T000000-abcf.tmp"]
+
+
+def test_a_detached_start_prunes_old_runs_first(repo):
+    from context_engine import gate_detach as D
+
+    g = gate_of(repo, command=OK)
+    ledger_dir = repo / ".context" / "gate"
+    ids = [f"20260101T0000{i:02d}-aaa{i}" for i in range(4)]
+    ledger_dir.mkdir(parents=True)
+    (ledger_dir / ".gitignore").write_text("*\n", encoding="utf-8")
+    for rid in ids:
+        _old_run(ledger_dir, rid)
+    rid, pid = _detach(repo, g)
+    try:
+        D.wait(ledger_dir, rid, 60, poll=0.2)
+    finally:
+        _kill_tree(pid)
+    left = sorted(s["id"] for s, _ in D.runs(ledger_dir))
+    assert left == sorted(ids[1:] + [rid]) and not (ledger_dir / f"{ids[0]}.out").exists()
+
+
+def test_prune_never_raises_when_a_file_cannot_be_deleted(tmp_path, monkeypatch):
+    from context_engine import gate_detach as D
+
+    d = tmp_path / "gate"
+    d.mkdir()
+    ids = [f"20260101T0000{i:02d}-aaa{i}" for i in range(6)]
+    for rid in ids:
+        _old_run(d, rid)
+    from pathlib import Path
+
+    real = Path.unlink
+
+    def unlink(self, *a, **k):
+        if self.name == f"{ids[0]}.out":
+            raise PermissionError("held")
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    gone = D.prune(d)
+    assert gone == ids[1:3] and (d / f"{ids[0]}.out").exists()
+
+
+def test_prune_rechecks_a_run_before_deleting_it(tmp_path, monkeypatch):
+    from context_engine import gate_detach as D
+
+    d = tmp_path / "gate"
+    d.mkdir()
+    ids = [f"20260101T0000{i:02d}-aaa{i}" for i in range(5)]
+    for rid in ids:
+        _old_run(d, rid)
+    real = D.classify
+    seen: set = set()
+
+    def classify(ledger_dir, st):  # abandoned on the first look, running when it is looked at again
+        if st["id"] in seen:
+            return "running"
+        seen.add(st["id"])
+        return real(ledger_dir, st)
+
+    monkeypatch.setattr(D, "classify", classify)
+    assert D.prune(d) == []
+    assert all(D.state_path(d, r).is_file() for r in ids)

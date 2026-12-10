@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-11-07e
 created: 2026-11-08
 moved: 2026-11-07e
-updated: 2026-11-17b
+updated: 2026-12-10b
 ---
 
 `ask comment`: record an owner's partial answer to a question verbatim, as a milestone, leaving the question open (audio-workspace feedback item 4).
@@ -38,3 +38,4 @@ updated: 2026-11-17b
 ## Log
 
 - 2026-11-17b (claude-code/claude-opus-5-5): 2026-11-17 feedback F4 (adhoc AD-112 item 4, audio-workspace entry 4): no way to record an owner's partial answer; still open, unchanged at 5d806f7; evidence docs/evidence/engine-feedback-2026-11-17.md
+- 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: ask comment re-stamps last_asked like ask later; owner words guarded by git history and a sha in the Log line, not lint

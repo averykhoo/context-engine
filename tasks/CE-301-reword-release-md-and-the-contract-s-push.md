@@ -3,13 +3,13 @@ type: Task
 id: CE-301
 title: "Reword release.md and the contract's push sentence for DEC-417: a release is its own session, its tag pushed while open on an older pushed green commit"
 brief: Kit contract wording waits for the next contract version bump (DEC-394); runbook copies stay byte-equal
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-3, G-7]
 source: session 2026-12-08c
 created: 2026-12-08
-moved: 2026-12-08c
+moved: 2026-12-10b
 updated: 2026-12-10b
 ---
 

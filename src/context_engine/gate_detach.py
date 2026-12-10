@@ -14,6 +14,13 @@ window and in its own process group (Windows: ``CREATE_BREAKAWAY_FROM_JOB`` too,
 it where the job forbids breakaway; POSIX: its own session), its output in ``<id>.out``. The
 session and actor reach it through its arguments from the caller's environment, never from a file.
 ``spike/ce-279-detach/FINDINGS.md`` is the measurement that such a child outlives the tool call.
+
+**Pruning (CE-283).** Each detached start (``spawn``, in the parent) first runs ``prune``: it deletes
+the ``<id>.out`` and ``detached/<id>.json`` of runs that are not running (finished, refused or
+abandoned) and whose newest file is older than ``PRUNE_AGE``, beyond the newest ``SHOWN`` of them
+(what ``gate status`` shows). A run that is running is never deleted: it is re-classified right
+before its files go. A finished run's result is its ledger row, so its files hold nothing the
+ledger lacks.
 """
 
 from __future__ import annotations
@@ -21,6 +28,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -32,6 +40,9 @@ from .lock import holder_of, is_held
 DIR = "detached"  # in the run ledger's directory: gitignored, in no scope id
 START_WAIT = 15.0  # how long the caller waits for the child to say it runs, or was refused
 POLL = 2.0  # `gate wait`'s poll
+SHOWN = 3  # the newest non-running runs `gate status` shows, and `prune` therefore keeps
+PRUNE_AGE = 7 * 86400.0  # seconds: a non-running run's files older than this may go
+_MINTED = re.compile(r"^\d{8}T\d{6}-[0-9a-f]{4}$")  # what `mint` makes: no other file in the ledger dir is touched
 WIN_FLAGS = 0x00000200 | 0x08000000  # CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
 WIN_BREAKAWAY = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB
 
@@ -122,7 +133,56 @@ def runs(ledger_dir: Path) -> list[tuple[dict, str]]:
     return out
 
 
-def lines(ledger_dir: Path, keep: int = 3) -> list[str]:
+def _newest(*paths: Path) -> float:
+    ts = []
+    for p in paths:
+        try:
+            ts.append(p.stat().st_mtime)
+        except OSError:
+            pass
+    return max(ts, default=0.0)
+
+
+def prune(ledger_dir: Path, keep: int = SHOWN, age: float = PRUNE_AGE, now: float | None = None) -> list[str]:
+    """Delete the files of old runs that are not running: the ids whose files went. Never a running
+    run's; never the newest ``keep`` non-running ones (what ``lines`` shows); only those whose newest
+    file is older than ``age`` seconds. Never raises on a file it cannot delete."""
+    now = time.time() if now is None else now
+    gone: list[str] = []
+    rest = [r for r in runs(ledger_dir) if r[1] != "running"]
+    for st, _ in rest[:-keep] if keep > 0 else rest:
+        rid = str(st["id"])
+        path = state_path(ledger_dir, rid)
+        out = ledger_dir / f"{rid}.out"
+        if now - _newest(path, out) <= age:
+            continue
+        if classify(ledger_dir, read_state(path) or st) == "running":  # it may have started or been rewritten since `runs`
+            continue
+        try:
+            out.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
+        except OSError:  # Windows: a handle still open
+            continue
+        gone.append(rid)
+    try:
+        for o in ledger_dir.glob("*.out"):
+            if _MINTED.match(o.stem) and not state_path(ledger_dir, o.stem).exists() and now - _newest(o) > age:
+                try:
+                    o.unlink()
+                except OSError:
+                    continue
+        for t in (ledger_dir / DIR).glob("*.tmp"):
+            if now - _newest(t) > age:
+                try:
+                    t.unlink()
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return gone
+
+
+def lines(ledger_dir: Path, keep: int = SHOWN) -> list[str]:
     """What ``gate status`` says of detached runs: every live one, and the newest ``keep`` of the rest."""
     every = runs(ledger_dir)
     shown = [r for r in every if r[1] == "running"] + [r for r in every if r[1] != "running"][-keep:]
@@ -142,6 +202,10 @@ def lines(ledger_dir: Path, keep: int = 3) -> list[str]:
 def spawn(root: Path, ledger_dir: Path, argv: list[str], run_id: str, wait: float = START_WAIT) -> tuple[int, str]:
     """Start the child ``argv`` detached and wait until it says it runs, or was refused, or ended."""
     (ledger_dir / DIR).mkdir(parents=True, exist_ok=True)
+    try:
+        prune(ledger_dir)  # in the parent, before the child holds the lock; never stops a run from starting
+    except Exception:  # a malformed state file (a ValueError on its pid) is no reason not to start
+        pass
     out = ledger_dir / f"{run_id}.out"
     kw: dict = {"cwd": root, "stdin": subprocess.DEVNULL, "stderr": subprocess.STDOUT, "close_fds": True}
     with open(out, "wb") as f:
