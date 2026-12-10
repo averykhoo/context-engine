@@ -1,5 +1,7 @@
 # Framework coverage map, 2026-12-10b (CE-252)
 
+FROZEN 2026-12-10 (session 2026-12-10b): CE-252 closed; below, the plan as it stood
+
 ACTIVE-PLAN while CE-252 is open; freeze it when CE-252 closes.
 
 Supersedes `docs/evidence/framework-coverage-2026-11-07e.md`, which stays frozen and unedited;
