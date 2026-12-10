@@ -4,13 +4,15 @@ id: CE-210
 title: "fan-out.md: the harness can refuse a write-capable agent's Write; the on-return check binds every delegation (audio-workspace item 9)"
 brief: "Kit runbook: edit the kit copy and this repo's copy together (byte-equal gate)"
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
+moved: 2026-12-10b
 updated: 2026-12-10b
+status: deprecated
+closed: 2026-12-10b
 ---
 
 fan-out.md: say the harness can refuse a write-capable agent's Write, and make the on-return check a step of every delegation (audio-workspace feedback item 9).
@@ -36,3 +38,4 @@ fan-out.md: say the harness can refuse a write-capable agent's Write, and make t
 - 2026-11-17b (claude-code/claude-opus-5-5): 2026-11-17 feedback F10 (adhoc AD-112 item 10, audio-workspace entry 9): the harness can refuse a write-capable agent's Write; still open; evidence docs/evidence/engine-feedback-2026-11-17.md
 - 2026-12-06k (claude-code/claude-opus-5-5): Feedback ZK2 (zanzibar 2026-12-06), duplicate of aw9: the harness refused a reader's report file; every sighting (aw, zanzibar, acoustic-condition-metric) names it report.md. Hypothesis: the harness refuses report-like names; collation.md wrote fine.
 - 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: option A, fit fan-out.md in 150 lines by rewording, B only if a rule would be lost
+- 2026-12-10b (claude-code/sonnet-5.5): closed: built and verified; see commits f219be7 f4fac3b 390370e 40c72d0
