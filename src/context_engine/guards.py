@@ -2435,7 +2435,7 @@ def coverage_sources(e: Engine) -> tuple[list[Failure], dict[str, list[Owned]] |
 # an operation enforces (`ENFORCED`) and the operations the engine registers (`ops.OPS`). It is
 # printed on demand, never stored, so it cannot go stale.
 STATUS_RULES = (
-    ("built", "a guard `context-engine lint` reports or an operation enforces (`ENFORCED`), or an operation the engine registers"),
+    ("built", "a guard `context-engine lint` reports or an operation enforces (`ENFORCED`), or an operation the engine registers, or the coverage map's row marks it `(built)` (an open item naming it is a refinement: listed in Board, not counted)"),
     ("deferred", "the coverage map's row says DEFERRED; its note is the row's reason, with what un-defers it"),
     ("prose-only", "the coverage map's row says PROSE-ONLY: a rule, no tool; its note is where the rule lives"),
     ("open work", "an open board item owns it: the map row's item, or one that names it"),
@@ -2475,12 +2475,15 @@ def framework_status(e: Engine) -> tuple[str, dict[str, list[ItemStatus]]]:
     operation enforces (`ENFORCED`), or an operation the engine registers, is built; else the
     newest map's DEFERRED or PROSE-ONLY row says so (an open board item does not outrank it,
     DEC-286); else an open board item that owns it (the item the map row's class names, or any
-    naming it as G-D12 reads a mention) makes it open work; else a closed one makes it done; else
+    naming it as G-D12 reads a mention) makes it open work, unless the row's class carries `(built)`,
+    which the map's word makes built whatever open item names it (an open refinement does not keep a
+    built element open; the mark is checked before DEFERRED, and a row has one class); else a closed one makes it done; else
     a map row alone leaves it map only, and nothing at all unowned. Refused while G-D12's own
     config, spec or maps are off or broken (its failure is the reason). Built at read time and
     never stored, so it needs no guard that it is current (DEC-115).
 
-    Not checked: whether a closed item built what it names (a close is the board's word, as
+    Not checked: whether a `(built)` mark is true (it is the map's word, as DEFERRED is), whether
+    the row's home item is closed, whether a closed item built what it names (a close is the board's word, as
     G-D12 takes a mention as ownership), what an open item does with it (a passing mention reads
     as open work), whether a registered operation does what the spec says, the operations
     §8.0.2 writes bare (`list`, `.set`), and whether an old map row's class still holds (a later
@@ -2552,6 +2555,9 @@ def _item_status(item: Owned, rows: dict[str, dict[str, str]], board: list[tuple
         return ItemStatus(item, "built", board_cell, f"{home} enforces it ({crit})")
     if item.cls == "operation" and _registered(item.key):
         return ItemStatus(item, "built", board_cell, f"the engine registers it (`{item.key.replace('.', '_')}`)")
+    if "(BUILT)" in cls:
+        where = (row or {}).get("Home", "").strip()
+        return ItemStatus(item, "built", board_cell, "the coverage map marks it built" + (f": {where}" if where and where.lower() != "none" else ""))
     if cls.startswith("DEFERRED"):
         return ItemStatus(item, "deferred", board_cell, (row or {}).get("Reason", ""))
     if cls.startswith("PROSE-ONLY"):
@@ -2585,6 +2591,7 @@ def render_status(e: Engine) -> str:
     for cls, heading, _ in STATUS_TABLES:
         counts = {n: sum(1 for r in by_cls[cls] if r.status == n) for n in names}
         totals.append(f"{heading.split(' (')[0].lower()} {len(by_cls[cls])}: " + ", ".join(f"{n} {c}" for n, c in counts.items() if c))
+    left = [r.item.key for cls, _, _ in STATUS_TABLES for r in by_cls[cls] if r.status in ("open work", "map only", "unowned")]
     out = [
         "# Framework build status",
         "",
@@ -2592,6 +2599,8 @@ def render_status(e: Engine) -> str:
         "`context-engine lint` reports; printed on demand, never stored, so never stale.",
         "",
         "Totals: " + "; ".join(totals) + ".",
+        "",
+        f"Not yet built, deferred or prose-only ({len(left)}): " + (", ".join(left) if left else "none"),
         "",
         "Each item's status is the first of these that holds:",
         *(f"- **{n}**: {why}" for n, why in STATUS_RULES),

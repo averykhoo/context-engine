@@ -52,6 +52,7 @@ def status_repo(tmp_path):
     e.close(gone.id, "done in abc124", **W)
     for i in range(6):  # CE-4 to CE-9: six open items naming G-D27, over the five a row lists
         e.new("task", f"mention {i}", body="Touches G-D27.", **W)
+    e.new("task", "refine Component A", body="Refines Component A.", **W)  # CE-10, open: a refinement of a row marked (built)
     return e
 
 
@@ -75,13 +76,14 @@ def test_coverage_gives_each_spec_item_the_first_status_that_holds(tmp_path):
     assert got["Component D"] == ("deferred", "none", 'trigger "the first law" not hit. Un-defer: the first law.')
     assert got["G-D20"] == ("deferred", "none", 'trigger "the suite is large" not hit')
     assert got["Component E"] == ("prose-only", "none", "`CLAUDE.md` § Rules")
-    # the row's item open, or any open item naming it: open work, even when the row's item closed
+    # an unmarked row: the row's item open, or any open item naming it: open work, even when the row's item closed
     assert got["§6.1"] == ("open work", "map: CE-1 (open); open: CE-1", "")
     assert got["Component B"] == ("open work", "map: CE-2 (closed); open: CE-1", "")
     assert got["§6.2"] == ("open work", "open: CE-1", "")
     assert got["G-D25"] == ("open work", "open: CE-1", "")
     # only closed items: done, from the row's item or from a closed item naming it
-    assert got["Component A"] == ("done", "map: CE-2 (closed)", "")
+    # a row marked (built) reads built whatever open item names it: a refinement does not reopen it
+    assert got["Component A"] == ("built", "map: CE-2 (closed); open: CE-10", "the coverage map marks it built: `a.py`")
     assert got["Component C"] == ("done", "closed: CE-2", "")
     assert got["§6.3"] == ("done", "closed: CE-2", "")
     assert got["G-D26"] == ("done", "closed: CE-3", "")
@@ -109,7 +111,14 @@ def test_coverage_prints_the_totals_the_rules_and_a_table_per_class_and_stores_n
     assert files(tmp_path) == before  # read on demand: no file is written or appended to, so none can go stale
     assert ops.OPS["coverage"].write is False
     assert "the newest coverage map (maps/coverage-2026-10-12.md)" in text
-    assert "Totals: components 21: deferred 1, prose-only 1, open work 1, done 2, map only 1, unowned 15;" in text
+    assert "Totals: components 21: built 1, deferred 1, prose-only 1, open work 1, done 1, map only 1, unowned 15;" in text
+    assert "or the coverage map's row marks it `(built)`" in text
+    left = next(l for l in text.splitlines() if l.startswith("Not yet built, deferred or prose-only ("))
+    n = int(left.split("(")[1].split(")")[0])
+    # open work + map only + unowned over the four classes; Component A (built) is not on it
+    assert n == len(left.split("): ")[1].split(", ")) == 1 + 1 + 15 + sum(
+        1 for c, rs in G.framework_status(e)[1].items() if c != "component" for r in rs if r.status in ("open work", "map only", "unowned"))
+    assert "Component B" in left and "Component F" in left and "G-D25" in left and "Component A" not in left
     assert "- **built**: a guard `context-engine lint` reports" in text
     assert "| § | Procedure | Status | Board | Note |" in text
     assert "| §6.1 | Procedure 6.1 | open work | map: CE-1 (open); open: CE-1 |  |" in text

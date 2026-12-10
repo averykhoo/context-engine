@@ -15,6 +15,16 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **Committed actors name the model by a normalized display name, not the API id.** The engine derives
+  `<harness>/<name>` from `CE_ACTOR` at write time by a mechanical rule (claude-code/claude-opus-5-5 is committed as
+  claude-code/opus-5.5), and keeps the exact id in uncommitted state; lint accepts both forms, so history is not
+  rewritten. Not a contract change: the contract line letting a repo's CLAUDE.md narrow the form waits for 0.7.
+  FRAMEWORK §6.5; DEC-324, DEC-427; CE-216.
+
+- **`coverage` reads a map row marked `(built)` as built and lists what is not yet built.** An open item naming a
+  built element is a refinement, shown in Board, not counted; the text prints, after the totals, every item not
+  built, deferred or prose-only. Not a contract change. FRAMEWORK §8.3 G-D12; DEC-424; CE-252.
+
 - **A gate longer than an agent can wait runs detached; push checks are keyed on the commit.** `gate run --detach`
   returns `run <id>`, and `gate status` or `gate wait <id>` reads it; a killed run leaves no row and reads ABANDONED.
   `[gate.push.<name>]` declares a check of the commit (`{rev}` in its command), and `gate run --push` runs the local gate
