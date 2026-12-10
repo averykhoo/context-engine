@@ -202,26 +202,34 @@ and is a no-op when the hook is there. By hand, add this entry, keeping every ot
 {
   "hooks": {
     "SessionStart": [
-      {"hooks": [{"type": "command", "command": "\"<engine-python>\" -m context_engine --root \"<repo root>\" orient"}]}
+      {"hooks": [{"type": "command", "command": "<engine-python>", "args": ["-m", "context_engine", "--root", "<repo root>", "orient"]}]}
     ]
   }
 }
 ```
 
-Both paths are absolute, with forward slashes. The command runs under bash and cmd.exe; under
-PowerShell a quoted program needs `& ` in front. A failing `SessionStart` hook is silent (Claude
+Both paths are absolute, with forward slashes. The hook runs with no shell (`args` is present: the
+program in `command`, its arguments in `args`, nothing quoted), because Claude Code on Windows runs
+a shell-form hook in Git Bash only when it finds it and otherwise in PowerShell, where a quoted
+program line fails and `"shell": "bash"` is refused (probed 2026-12-10,
+`docs/evidence/hook-shell-windows-2026-12-10.md` in the engine repo). An earlier init's one-line
+hook (`"command": "\"<engine-python>\" -m context_engine ... orient"`) is that shell form: `init`
+names it as running orient with another command; have the owner replace it with this entry. A failing `SessionStart` hook is silent (Claude
 Code shows its error to the user only, and the session goes on), so the contract keeps the
 by-hand fallback: no orient output in the context means run `orient` and tell the owner.
 
 The Claude Code plugin (next section) carries the same hook with no machine paths in the repo:
 with it, run `init --skip-settings`, which then writes no hook. A hook init wrote earlier stays in
 charge: the plugin's stays quiet in a repo whose settings already run orient, so orient never runs
-twice. It stays quiet only beside a hook that can run on this machine: one whose program is a file
+twice. It stays quiet only beside a hook that can run on this machine: one whose program (its `command`, with `args` or without) is a file
 here (a bare name: on `PATH`) and whose `--root`, when it names one, is this repo; a program or
 `--root` naming a variable (`$CLAUDE_PROJECT_DIR`) or starting with `~` is not judged, since the
 hook's shell expands it. A stale one (another machine's path in a committed `.claude/settings.json`,
 a moved repo or interpreter) would fail silently, so beside only stale ones the plugin runs orient,
-its first line naming the settings file and why that hook cannot run: fix or remove that hook.
+its first line naming the settings file and why that hook cannot run: fix or remove that hook. On
+Windows (the launcher asks `uname`) it also takes an earlier init's quoted shell-form line, with no
+`shell` key, for stale, since PowerShell cannot parse it: orient may then appear twice where Claude
+Code does find Git Bash, and the fix is the exec-form entry above.
 
 ## Claude Code plugin
 

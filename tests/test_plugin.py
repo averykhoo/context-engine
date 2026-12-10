@@ -186,6 +186,15 @@ def test_orient_never_runs_twice_beside_a_settings_hook(tmp_path):
     assert p.returncode == 0 and p.stdout == b"", p
 
 
+def _fake_uname(tmp_path: Path, answer: str) -> str:
+    """A PATH with a `uname` answering `answer` first (the launcher asks it which OS it runs on)."""
+    fake = tmp_path / f"fakebin-{answer}"
+    fake.mkdir(exist_ok=True)
+    (fake / "uname").write_text(f"#!/bin/sh\necho {answer}\n", encoding="utf-8", newline="\n")
+    (fake / "uname").chmod(0o755)
+    return os.pathsep.join([str(fake), os.environ["PATH"]])
+
+
 def _hook_json(command: str) -> str:
     return json.dumps({"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": command}]}]}}, indent=2)
 
@@ -234,13 +243,82 @@ def test_beside_only_a_stale_settings_hook_the_plugin_runs_orient_and_names_it(t
         "~/no-such-env-ce146/bin/python -m context_engine orient",
     ):
         (root / B.SETTINGS).write_text(_hook_json(command), encoding="utf-8")
-        p = _run(_argv(_hook(), root), cwd=tmp_path)
+        p = _run(_argv(_hook(), root), cwd=tmp_path, PATH=_fake_uname(tmp_path, "Linux"))  # CE-260: on Windows a quoted shell line is stale
         assert p.returncode == 0 and p.stdout == b"", (command, p)
     # a bare program name is looked up on PATH, as the hook's shell would
     exe = Path(sys.executable)
     (root / B.SETTINGS).write_text(_hook_json(f"{exe.stem} -m context_engine orient"), encoding="utf-8")
-    p = _run(_argv(_hook(), root), cwd=tmp_path, PATH=os.pathsep.join([str(exe.parent), os.environ["PATH"]]))
+    p = _run(_argv(_hook(), root), cwd=tmp_path, PATH=os.pathsep.join([str(exe.parent), _fake_uname(tmp_path, "Linux")]))
     assert p.returncode == 0 and p.stdout == b"", p
+
+
+def _hook_json_exec(command: str, args: list[str], *, args_first: bool = False) -> str:
+    hook = {"type": "command", "command": command, "args": args}
+    if args_first:
+        hook = {"type": "command", "args": args, "command": command}
+    return json.dumps({"hooks": {"SessionStart": [{"hooks": [hook]}]}}, indent=2)
+
+
+@pytest.mark.criterion("AC-145")
+def test_exec_form_settings_hooks_are_judged_like_shell_form_ones(tmp_path):
+    """An exec-form hook (`command` + `args`, init's form) is judged by its program and the --root in
+    its args: stale ones are named with the same first line, runnable ones leave the plugin quiet,
+    whichever key comes first."""
+    root = _framework_repo(tmp_path / "repo")
+    other = tmp_path / "other"
+    other.mkdir()
+    (root / ".claude").mkdir()
+    py, gone = Path(sys.executable).as_posix(), (tmp_path / "gone" / "python").as_posix()
+    settings = root / B.SETTINGS
+    stale = [
+        (gone, ["-m", "context_engine", "--root", root.as_posix(), "orient"], f"its program {gone} is not a file on this machine"),
+        (py, ["-m", "context_engine", "--root", other.as_posix(), "orient"], f"its --root {other.as_posix()} is not this repo"),
+        (py, ["-m", "context_engine", f"--root={other.as_posix()}", "orient"], f"its --root {other.as_posix()} is not this repo"),
+    ]
+    for command, args, why in stale:
+        settings.write_text(_hook_json_exec(command, args), encoding="utf-8")
+        p = _run(_argv(_hook(), root), cwd=tmp_path)
+        first, _, rest = _out(p).partition("\n")
+        assert p.returncode == 0 and first == (
+            f"context-engine plugin: the SessionStart hook in .claude/settings.local.json runs the engine's orient, but {why}; "
+            "a failing SessionStart hook is silent, so the plugin runs orient instead: have the owner fix or remove that hook (kit README § Hook)."
+        ), (command, args, p)
+        assert rest.startswith("# orient"), rest
+    for args_first in (False, True):
+        for args in (["-m", "context_engine", "--root", root.as_posix(), "orient"], ["-m", "context_engine", f"--root={root.as_posix()}", "orient"]):
+            settings.write_text(_hook_json_exec(py, args, args_first=args_first), encoding="utf-8")
+            p = _run(_argv(_hook(), root), cwd=tmp_path)
+            assert p.returncode == 0 and p.stdout == b"", (args, args_first, p)
+    # a program with a space in its path is one word in exec form
+    settings.write_text(_hook_json_exec(gone + " x", ["-m", "context_engine", "orient"]), encoding="utf-8")
+    assert f"its program {gone} x is not a file" in _out(_run(_argv(_hook(), root), cwd=tmp_path))
+
+
+@pytest.mark.criterion("AC-145")
+def test_a_legacy_shell_form_hook_is_stale_on_windows_only(tmp_path):
+    """CE-260: an earlier init's quoted one-line hook fails where Claude Code runs it in PowerShell,
+    so on Windows (uname MINGW, faked here) the plugin runs orient beside it and says so; on Linux
+    it stays quiet beside it; a hook with an explicit `shell` is the owner's choice, judged as ever."""
+    root = _framework_repo(tmp_path / "repo")
+    (root / ".claude").mkdir()
+    py = Path(sys.executable).as_posix()
+    line = f'"{py}" -m context_engine --root "{root.as_posix()}" orient'
+    settings = root / B.SETTINGS
+    win_path, linux_path = _fake_uname(tmp_path, "MINGW64_NT-10.0"), _fake_uname(tmp_path, "Linux")
+    settings.write_text(_hook_json(line), encoding="utf-8")
+    p = _run(_argv(_hook(), root), cwd=tmp_path, PATH=win_path)
+    first, _, rest = _out(p).partition("\n")
+    assert p.returncode == 0 and "it is a shell-form line with a quoted program" in first, p
+    assert "orient may appear twice" in first and "init's exec-form entry" in first and rest.startswith("# orient"), p
+    for variant in (line, f"& {line}"):  # a leading & is PowerShell syntax: runnable there
+        settings.write_text(_hook_json(variant), encoding="utf-8")
+        p = _run(_argv(_hook(), root), cwd=tmp_path, PATH=win_path)
+        assert (p.stdout == b"") == variant.startswith("&"), (variant, p)
+    hook = {"type": "command", "command": line, "shell": "bash"}
+    settings.write_text(json.dumps({"hooks": {"SessionStart": [{"hooks": [hook]}]}}), encoding="utf-8")
+    assert _run(_argv(_hook(), root), cwd=tmp_path, PATH=win_path).stdout == b"", "an explicit shell is the owner's choice"
+    settings.write_text(_hook_json(line), encoding="utf-8")
+    assert _run(_argv(_hook(), root), cwd=tmp_path, PATH=linux_path).stdout == b"", "on Linux the same hook runs in bash: quiet"
 
 
 def test_the_launcher_hands_the_engine_a_clean_git_environment(tmp_path):
