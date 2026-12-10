@@ -4,13 +4,15 @@ id: CE-250
 title: 'G-D3: read a **§N bold lead as section N'
 brief: "found by audio-workspace's upgrade: 2 waivers cover correct citations"
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-11-19b
 created: 2026-11-19
-moved: 2026-11-19b
+moved: 2026-12-10b
 updated: 2026-12-10b
+status: deprecated
+closed: 2026-12-10b
 ---
 
 G-D3: read a `**§N ...**` bold lead as section N
@@ -28,3 +30,4 @@ Fix: accept an optional `§` between `**` and the number; sabotage it against bo
 
 - 2026-12-06k (claude-code/claude-opus-5-5): Feedback aw14 (engine-feedback-2026-12-06): BOLD_SECTION_RE (guards.py) still needs a digit right after **, so a **§2 lead is missed. Also reword manual-mode.md § record waive step 1 (both byte-equal copies): the release notes are right that an amendment cannot fix an append-only body.
 - 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: no open call touches CE-250; built as planned (BOLD_SECTION_RE allows a § outside head, waive step 1 reworded)
+- 2026-12-10b (claude-code/sonnet-5.5): closed: built and verified; see commits f219be7 f4fac3b 390370e 40c72d0
