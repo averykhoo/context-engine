@@ -128,6 +128,27 @@ def test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate(where):
     assert "never hard-coded" in fan and "never reads green" in fan
 
 
+@pytest.mark.criterion("AC-252")
+@pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"])
+def test_fan_out_says_any_agents_write_can_be_refused_and_every_return_is_checked(where):
+    """CE-210: a write-capable agent has been refused its Write mid-run, so persisting is not guaranteed by the agent's
+    type, and the check of the persist file on return binds every delegation, not only an agent that had trouble."""
+    delegating = _section(" ".join((where / "fan-out.md").read_text(encoding="utf-8").split()), "## Delegating reading and auditing", "## Watchers")
+    assert "(not `Explore`), and the harness can refuse even its Write mid-run" in delegating
+    assert "**On return from every delegation,** check the file exists and is not short" in delegating
+
+
+@pytest.mark.criterion("AC-253")
+@pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"])
+def test_fan_out_says_never_message_a_running_workflow_agent(where):
+    """CE-221: a message to a running workflow agent started duplicate work, so its input goes by file; the rule sits in
+    the Workflows section, the last of the file."""
+    flat = " ".join((where / "fan-out.md").read_text(encoding="utf-8").split())
+    workflows = flat[flat.index("## Workflows"):]
+    assert "**Never message a running workflow agent:** a message to one has started duplicate work" in workflows
+    assert "Hand it input by file: write it where its prompt told it to read, or pass it to the next run" in workflows
+
+
 @pytest.mark.criterion("AC-245")
 @pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"])
 def test_a_release_is_its_own_session_that_tags_an_older_pushed_green_commit(where):

@@ -18,9 +18,8 @@ and cheaper models, for one) are in its `CLAUDE.md`.
 
 - **The coordinator sends an agent** for every check, lookup or verification, however small
   (FRAMEWORK §6.6); only trivial bookkeeping (one engine op, `git status`) stays inline.
-- **Inside a task agent, the test is:** would doing it inline flood the agent's context with
-  file contents? Then delegate it and take back a table. A lookup whose file and symbol are
-  already known is done inline there.
+- **Inside a task agent, ask:** would doing it inline flood the agent's context with file contents?
+  Then delegate it and take back a table. A lookup of a known file and symbol is done inline there.
 - **The prompt names** the question, the verdict form (`file::symbol` evidence, never file
   dumps), the one file the agent persists to, and a task agent's lane (`CE_AGENT=<task id>`).
 - **Give an agent a type, not a model:** each type names its own model (FRAMEWORK §6.6), so no
@@ -28,16 +27,16 @@ and cheaper models, for one) are in its `CLAUDE.md`.
   on the most tier, an arbiter).
 - **Persist incrementally, one file per agent:** each finding is appended as it lands, not
   buffered to the end, so an agent that dies leaves a partial result; two agents on one file lose
-  work. Only an agent that can write files can persist (not `Explore`).
-- **On return,** check the file exists and is not short; if it is, write the returned report to
-  it before doing anything else with it.
+  work. Only an agent that can write files can persist (not `Explore`), and the harness can
+  refuse even its Write mid-run.
+- **On return from every delegation,** check the file exists and is not short; if it is, write
+  the returned report to it before doing anything else with it.
 - **An agent that delegates waits for its own agents** before it hands back: an agent left
   running in the background can die with its parent's return, its report unwritten.
-- **A report is evidence, not a finding.** What heads for a record, a commit or a golden is
-  checked by a verifier: another agent than the one that did the work, persisting like any
-  other. The coordinator reads the verifier's report, not the files, and makes the final call.
-  Reports that contradict each other are reconciled, never averaged. Agents audit; the session
-  decides and deletes.
+- **A report is evidence, not a finding.** What heads for a record, a commit or a golden is checked
+  by a verifier, another agent than the worker, persisting like any other. The coordinator makes the
+  final call, reading the verifier's report, not the files. Contradicting reports are reconciled,
+  never averaged. Agents audit; the session decides and deletes.
 - **The verifier is a skeptic by default:** after a build or a review, it tries to refute each
   claim or finding before the session acts on any, which removes false findings cheaply.
 - **Clean up:** the session deletes the run's scratch files once their conclusions are in tracked
@@ -117,8 +116,7 @@ call that is the owner's becomes a question, not a ruling.
 
 ## Worktrees for parallel builders
 
-- One worktree and one branch per builder; the task agent merges, and a verifier agent checks
-  the merge.
+- One worktree and one branch per builder; the task agent merges and a verifier checks the merge.
 - **Create each worktree from current main,** not `origin/main`, which can be many commits behind
   the last push; a stale base is rebased before any edit.
 - **Gitignored inputs (models, data, fixtures) are absent in a worktree:** point the env vars that
@@ -148,3 +146,5 @@ call that is the owner's becomes a question, not a ruling.
 - A workflow cannot express a dependency on another run, or on a board item's `deps`. The
   coordinator sequences runs: it launches the dependent one only after the earlier is reviewed and
   committed, and passes the output by file.
+- **Never message a running workflow agent:** a message to one has started duplicate work. Hand it
+  input by file: write it where its prompt told it to read, or pass it to the next run.

@@ -2,14 +2,14 @@
 type: Task
 id: CE-247
 title: Lint fails C0 control bytes in routed docs and records
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-2]
 source: session 2026-11-17b
 created: 2026-11-17
-moved: 2026-11-17b
-updated: 2026-11-17b
+moved: 2026-12-10b
+updated: 2026-12-10b
 ---
 
 Lint fails C0 control bytes in routed docs and records.
@@ -27,3 +27,5 @@ adhoc-microphone-array (AD-112 item 26): C0 control bytes in tracked docs pass l
 - guards.py (the doc guards), store.py::Store._validate
 
 ## Log
+
+- 2026-12-10b (claude-code/sonnet-5.5): builds G-D15 (control bytes in routed docs and records); escalated: planner->fable: C for stamped append-only bodies (DEC-429), DEL included, routes and records only
