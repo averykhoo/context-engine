@@ -4,13 +4,15 @@ id: CE-293
 title: 'session pause without a pause record strands the session: close and --follows refuse it'
 brief: One command must not leave a session that can be neither closed nor followed
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-2]
 source: session 2026-12-06k
 created: 2026-12-06
-moved: 2026-12-06k
+moved: 2026-12-10b
 updated: 2026-12-10b
+status: deprecated
+closed: 2026-12-10b
 ---
 
 session pause without a pause record strands the session: close and --follows refuse it (audio-workspace 16)
@@ -26,3 +28,5 @@ Engine.session_pause (working.py) writes only the ledger entry; the pause record
 ## Log
 
 - 2026-12-10b (claude-code/sonnet-5.5): escalated: planner->fable: already-stranded sessions left as they are in code; one runbook sentence names the workaround
+- 2026-12-10b (claude-code/sonnet-5.5): closed: built and verified; code in b36114b
+  residual risk: none
