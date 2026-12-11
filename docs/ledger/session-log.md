@@ -7,10 +7,35 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-11a · kind: open
+## 2026-12-11a · kind: close
 
-- **opened:** 2026-12-11T12:47:21+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-10b
+- **rows:** ASK-67, ASK-70, ASK-71, ASK-72 (answered: DEC-433, DEC-432, DEC-431, DEC-430); DEC-434
+  (new, owner); DEC-422..427, DEC-429 (accepted); ASK-68, ASK-69, ASK-73 (owner words, open); CE-298
+  (to NOW); CE-301 (to HOLD); CE-275, CE-257, CE-193 (to NEXT); CE-226, CE-287 (to SOMEDAY)
+- **receipts:**
+  - guards: lint green; readers 913 passed; code not run (no code changed)
+  - read: orient; ASK-67..73; DEC-422..429; CE-182; CE-224
+  - asked: ASK-73, ASK-68, ASK-69 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+  - pushed: c6c9feb: 98 commits of 2026-12-10b, pushed after its close on a green gate run --push
+  - ci: c6c9feb: green, gate 48711913287 and pages 48711913352
+- **summary** (the owner digest):
+  - Pushed c6c9feb (98 commits) on the owner's OK; CI green: gate 48711913287, pages 48711913352
+  - Owner answers recorded: ASK-72 okay (DEC-430, CLAUDE.md § Gate edited to fit its caps), ASK-71
+    hold (DEC-431), ASK-70 okay (DEC-432), ASK-67 yes (DEC-433); calls DEC-422..427, 429 accepted
+    (DEC-434)
+  - 0.7 epic planned (.scratch/2026-12-11a/contract-07/plan.md): no source split; per-rule why in
+    contract-why.md, an expand on the site
+  - ASK-73: fable recommends a close that states its gate tier (whole/targeted/red), whole gate kept
+    for push (.scratch/2026-12-11a/ask73-fable.md)
+  - Rerank 2026-12-11a verified PASS and applied; coverage reports 0 unbuilt: the milestone looks
+    done (owner's call)
+  - Owner: rule on ASK-73, the 0.7 plan's 4 calls, milestone done and the next one, ASK-68 and
+    ASK-69 (context given in chat)
+- **Still owed:**
+  - Owner: ASK-73 ruling; 0.7 plan calls; milestone done?; ASK-68, ASK-69
 - **start head:** c6c9feb814dfc1a76af66501f9439a0d10fc23f0
 
 ---
