@@ -7,10 +7,32 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-11b · kind: open
+## 2026-12-11b · kind: close
 
-- **opened:** 2026-12-11T18:09:57+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-11a
+- **rows:** ASK-73 (answered: DEC-435); DEC-436, DEC-437 (new, owner); ASK-68, ASK-69 (owner words,
+  open); CE-308, CE-309 (new); CE-297 (to NOW); CE-298 (to NEXT, after CE-309); US-30..33 (new,
+  owner, from adopter feedback); CE-310..322, ASK-74 (new); CE-193 (picked up, open)
+- **receipts:**
+  - guards: not run: no code changed; lint green
+  - read: orient; CE-193; feedback files of audio-workspace, adhoc, zanzibar, intervals,
+    python-peass
+  - asked: ASK-74, ASK-68, ASK-69 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - Owner answers recorded: ASK-73 yes (DEC-435), 0.7 plan calls okay (DEC-436), milestone reviewed
+    before done, then 1.0 after 0.7 (DEC-437, CE-308)
+  - CE-309 filed from fable's settled design (docs/evidence/close-gate-tier-design-2026-12-11.md);
+    order CE-297 (NOW) > CE-309 > CE-298, an agent call
+  - Feedback pick-up from 5 adopting repos (python-peass new): owner words as US-30..33; 13 tasks
+    CE-310..322, ASK-74, 8 comments; verified first
+  - Owner: answer ASK-68 (zanzibar backup) and ASK-69 (CE-224 trial), context given in chat; ASK-74
+    (strike/redact a stamped slip)
+  - Unpushed: the commits of 2026-12-11a and 2026-12-11b (records and CLAUDE.md only); push on the
+    owner's OK
+- **Still owed:**
+  - Owner: ASK-68, ASK-69, ASK-74; push OK
 - **start head:** bf6ac8f276b0addd7a8b1f142bd1b189c7cd6563
 
 ---

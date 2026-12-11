@@ -10,7 +10,7 @@ source: session 2026-12-11b
 created: 2026-12-11
 moved: 2026-12-11b
 updated: 2026-12-11b
-last_asked:
+last_asked: 2026-12-11b
 ---
 
 **Context:** The zanzibar feedback (entry '2026-12-07: digest text written by session close is not checked against the repo's id format') reports a stamped digest with a run-together id. Stamped records are append-only and DEC-13 allows only bracketed insertions to correct one, so the slip stays in the text for good. The id-shape refusal task (US-31) prevents new slips but does not fix a stamped one. Source: zanzibar docs/context-engine-feedback.md.
