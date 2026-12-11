@@ -9,8 +9,8 @@ deps: []
 source: session 2026-12-10a
 created: 2026-12-10
 moved: 2026-12-10a
-updated: 2026-12-10a
-last_asked: 2026-12-10a
+updated: 2026-12-11a
+last_asked: 2026-12-11a
 ---
 
 **Context:** CE-182 is the deletion of the CE-167 rehearsal clones and, later, the zanzibar backup. It serves no goal: it is machine cleanup. The 2026-12-10a rerank moved it to SOMEDAY.
@@ -21,3 +21,13 @@ last_asked: 2026-12-10a
 3. Do its zanzibar-backup half by hand once, then close it.
 
 **Recommendation:** Option 1. If the disk space matters, option 3.
+
+## Owner words
+
+- 2026-12-11a (2026-12-11), the owner's words, verbatim (recorded by claude-code/opus-5.5):
+
+  > 68 what is this backup?
+
+## Log
+
+- 2026-12-11a (claude-code/opus-5.5): owner words recorded under ## Owner words (sha256 ee9b8958ef4b); still open
