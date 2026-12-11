@@ -3,14 +3,14 @@ type: Task
 id: CE-298
 title: Clean close step 7 runs the readers without the agent remembering when no push follows (AC-223)
 brief: 'US-25 2026-11-30a: the agent should not think about the readers run; DEC-413'
-pri: LATER
+pri: NOW
 state: open
 deps: [CE-267]
 goals: [G-3]
 source: session 2026-12-07a
 created: 2026-12-07
-moved: 2026-12-07a
-updated: 2026-12-07a
+moved: 2026-12-11a
+updated: 2026-12-11a
 ---
 
 Clean close step 7 runs the readers without the agent remembering when no push follows (AC-223).
@@ -24,3 +24,5 @@ Clean close step 7 runs the readers without the agent remembering when no push f
 - none yet
 
 ## Log
+
+- 2026-12-11a (claude-code/opus-5.5): rerank: to NOW: dep CE-267 closed, AC-223 open; US-25, the close runs the readers by tool (G-3); workable today while the 0.7 plan waits on the owner

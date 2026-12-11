@@ -3,14 +3,14 @@ type: Task
 id: CE-275
 title: Board shows only open deps; promote and rerank keep a task out of NEXT while an open dep sits below NEXT, epics excepted (DEC-374)
 brief: task list prints closed deps as if blocking (CE-28, CE-17); enforce DEC-374 at promote/rerank
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-3, G-7]
 source: session 2026-12-05b
 created: 2026-12-05
-moved: 2026-12-05b
-updated: 2026-12-05b
+moved: 2026-12-11a
+updated: 2026-12-11a
 ---
 
 Board shows only open deps; promote and rerank keep a task out of NEXT while an open dep sits below NEXT, epics excepted (DEC-374).
@@ -24,3 +24,5 @@ Board shows only open deps; promote and rerank keep a task out of NEXT while an 
 - none yet
 
 ## Log
+
+- 2026-12-11a (claude-code/opus-5.5): rerank: to NEXT: DEC-374, task list prints closed deps as blocking, misleading every rerank (G-3)

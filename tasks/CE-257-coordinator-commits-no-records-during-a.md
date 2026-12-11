@@ -2,14 +2,14 @@
 type: Task
 id: CE-257
 title: Coordinator commits no records during a workflow; the commit step writes the message from the final diff after PASS
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-1]
 source: session 2026-11-26a
 created: 2026-11-26
-moved: 2026-11-26a
-updated: 2026-11-27a
+moved: 2026-12-11a
+updated: 2026-12-11a
 ---
 
 Stop the coordinator's bookkeeping from failing verifier rounds (owner, DEC-356: "Okay to the 2nd point").
@@ -36,3 +36,4 @@ In run wf_d9db9b98-34e (session 2026-11-25a), CE-253's three FAIL rounds were al
 - 2026-11-26c (claude-code/claude-opus-5-5): 2026-11-26c: the trap struck three times in one session: context-engine commit took every uncommitted op line under the session key, so a builder's criterion.new lines rode on the coordinator's record commit (8fd2d22: AC-213 with DEC-358; 324ce70: AC-214..216 with CE-262). A workflow's agents write under the coordinator's session key, so rule 1 must cover the commit step's op lines too, or commit should take only the op lines naming a path it carries.
 - 2026-11-27a (claude-code/claude-opus-5-5): 8e8e8e0: CE-259, CE-257: owner go-ahead and rule 3 (DEC-357)
 - 2026-11-27a (claude-code/claude-opus-5-5): f934abb: CE-257: the op-line sweep struck three times in 2026-11-26c
+- 2026-12-11a (claude-code/opus-5.5): rerank: to NEXT: DEC-356/357, verifier rounds failed on coordinator bookkeeping (~28M cached re-reads in one run) (G-1)
