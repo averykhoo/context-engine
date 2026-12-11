@@ -53,9 +53,9 @@ OKF reserves `status`: use `state`, `decision_status`, `story_status`, `charter_
 
 `<interpreter> -m pytest -q` from the repo root; it runs `context-engine lint` on this repo's records too (AC-23). Run it
 as `context-engine gate run` (CE-78: `[gate]` in `context.toml`), which records the result against the `code` scope's
-content id. Before a commit touching `src/` or `tests/`, `context-engine gate status --require code` says if
-the whole gate is left; after a hand edit to a file the scope excludes, `--require code+readers` (`gate run --readers`).
-`context-engine commit` refuses a code path until `code` is green; `tests/conftest.py` fails other tests that read them.
+content id. A commit touching `src/` or `tests/` needs `gate run --tests <changed tests>` green (plus the readers,
+minutes; DEC-428, CE-306) or a whole run; the whole gate runs at a batch's end, before a push, and when a change outgrows
+its tests. After a hand edit outside the scope, `gate run --readers`; `tests/conftest.py` fails tests that read them.
 Every push runs the whole gate, and so does CI (`.github/workflows/gate.yml`, CE-10): a clean checkout, Python 3.12 (the
 `requires-python` floor), `pip install -e ".[dev]"`, then the gate; `tests/test_ci.py` keeps the workflow in step with
 this section and `pyproject.toml`. A red CI run is a red gate; without CI, run those two commands in a fresh 3.12 env.
