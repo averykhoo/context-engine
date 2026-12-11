@@ -3,14 +3,14 @@ type: Task
 id: CE-297
 title: 'src/context_engine/REGISTER.md stales the code gate: every task close with an INV entry forces a full gate'
 brief: 'Options (CE-267 lead): exclude it and add its readers, leave it, or move it out of src/'
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-3]
 source: session 2026-12-06l
 created: 2026-12-07
-moved: 2026-12-06l
-updated: 2026-12-06l
+moved: 2026-12-11b
+updated: 2026-12-11b
 ---
 
 src/context_engine/REGISTER.md stales the code gate: every task close with an INV entry forces a full gate.
@@ -24,3 +24,5 @@ src/context_engine/REGISTER.md stales the code gate: every task close with an IN
 - none yet
 
 ## Log
+
+- 2026-12-11b (claude-code/opus-5.5): rerank: to NOW, first of CE-297 > CE-309 > CE-298: REGISTER.md is in the code scope, so CE-309's tier check needs it settled (design § 6); G-3

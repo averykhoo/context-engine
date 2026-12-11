@@ -3,14 +3,14 @@ type: Task
 id: CE-298
 title: Clean close step 7 runs the readers without the agent remembering when no push follows (AC-223)
 brief: 'US-25 2026-11-30a: the agent should not think about the readers run; DEC-413'
-pri: NOW
+pri: NEXT
 state: open
-deps: [CE-267]
+deps: [CE-267, CE-309]
 goals: [G-3]
 source: session 2026-12-07a
 created: 2026-12-07
-moved: 2026-12-11a
-updated: 2026-12-11a
+moved: 2026-12-11b
+updated: 2026-12-11b
 ---
 
 Clean close step 7 runs the readers without the agent remembering when no push follows (AC-223).
@@ -26,3 +26,4 @@ Clean close step 7 runs the readers without the agent remembering when no push f
 ## Log
 
 - 2026-12-11a (claude-code/opus-5.5): rerank: to NOW: dep CE-267 closed, AC-223 open; US-25, the close runs the readers by tool (G-3); workable today while the 0.7 plan waits on the owner
+- 2026-12-11b (claude-code/opus-5.5): rerank: to NEXT behind CE-297 and CE-309 (fable's order, docs/evidence/close-gate-tier-design-2026-12-11.md § 6: step 7 settles on CE-309's tier rule); G-3
