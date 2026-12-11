@@ -6,8 +6,10 @@ tasks: [CE-252]
 actor: claude-code/claude-sonnet-5-5
 decided: 2026-12-10
 session: 2026-12-10b
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:4481cc12355d33ee542bf86c3943dab037090407c6a6385eaf1ad8f5701dbbfb
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-434
 ---
 
 Exit criterion 1 asks if each framework element is built, prose-only or deferred. An open refinement item that names an element already built does not keep the element open. This reads the criterion in its own words and does not change the milestone. Agent call (planner claude-opus-5-5, reader claude-fable-5-2), cheap to undo (a later map, or a one-line revert in `guards.py::_item_status`).

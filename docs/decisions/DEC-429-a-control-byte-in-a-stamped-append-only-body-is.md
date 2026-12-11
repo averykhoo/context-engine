@@ -3,12 +3,14 @@ type: Decision
 id: DEC-429
 title: A control byte in a stamped append-only body is noticed, not failed; record writes refuse it (narrows DEC-347 for G-D15)
 actor: agent (claude-sonnet-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [DEC-347]
 tasks: [CE-247]
 decided: 2026-12-10
 session: 2026-12-10b
 body_sha: sha256:b4af24bb77ca661b2a2feba229687dc78c5bd54461cbba0bb261212b5353957c
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-434
 ---
 
 An agent's call under P8 (cheap to undo: a record write and a guard), ruled by claude-code/claude-fable-5-2 for CE-247's planner of session 2026-12-10b (escalated: planner->fable), built by claude-sonnet-5-5. Not owner words; PROVISIONAL until the owner reviews it.

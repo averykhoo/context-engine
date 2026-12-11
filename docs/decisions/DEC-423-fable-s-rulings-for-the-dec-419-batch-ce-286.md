@@ -5,8 +5,10 @@ title: "Fable's rulings for the DEC-419 batch: CE-286 grandfathers by an op-line
 actor: claude-code/claude-opus-5-5
 decided: 2026-12-09
 session: 2026-12-09b
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:7eca1caa4d8498d5cf903ec092258a577a1662f3379d9d5a4e9f105b20feedea
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-434
 ---
 
 Fable's rulings on the planner's open calls for the DEC-419 batch (.scratch/ce-237-related/fable-rulings.md), as built in CE-286 and CE-296:

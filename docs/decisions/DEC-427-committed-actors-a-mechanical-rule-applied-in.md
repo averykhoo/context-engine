@@ -7,8 +7,10 @@ tasks: [CE-216]
 refs: [DEC-324, DEC-171]
 decided: 2026-12-10
 session: 2026-12-10b
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:4462651a9ea2737c22aaa4cab3abbd4489b1f1ff503c03d6984a4b939921f732
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-434
 ---
 
 How CE-216 carried out DEC-324, the build's own calls. Agent calls, PROVISIONAL until the owner reviews them; each is cheap to undo (local code and a record write).

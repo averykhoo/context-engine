@@ -5,8 +5,10 @@ title: 'CE-278/CE-286 builder calls: G-D10 carries the new checks, --see on any 
 actor: claude-code/claude-sonnet-5-5
 decided: 2026-12-09
 session: 2026-12-09b
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:284fcc1b45ccb8e56ee18a226cfda23074a5f1559bd93c5556d2f85e6f9fc19c
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-434
 ---
 
 Builder calls made while building CE-278 and CE-286 (lane C, .scratch/ce-237-related/lane-c.md), recorded after the fact:
