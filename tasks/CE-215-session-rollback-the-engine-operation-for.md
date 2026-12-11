@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-11-07e
 created: 2026-11-08
 moved: 2026-11-07e
-updated: 2026-12-06g
+updated: 2026-12-11b
 ---
 
 Filed by CE-18's builder (session 2026-11-07e, 2026-11-08). The engine operation for FRAMEWORK §6.13 (Rollback and close), DEFERRED by CE-18's build-or-defer decision: the procedure is designed (FRAMEWORK §6.13) and done by hand (`docs/runbooks/procedures.md` § Rollback and close, plugin skill `rollback-and-close`, its git recipe pinned by `tests/test_rollback_recipe.py`). Un-defer: the first rollback done by hand, or the owner asks.
@@ -36,3 +36,4 @@ Build sketch (from CE-18's planner; not yet design-reviewed):
 ## Log
 
 - 2026-11-07e (claude-code/claude-opus-5-5): Deferred by DEC-322 (build-or-defer); the design's calls are DEC-323. Both PROVISIONAL, agent's.
+- 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (intervals, '2026-12-10 · decision supersede takes OLD then NEW'): the undo for a swapped decision supersede is this general rollback; no separate op filed. The age check is CE-315.

@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-06e
 created: 2026-11-06
 moved: 2026-12-11a
-updated: 2026-12-11a
+updated: 2026-12-11b
 ---
 
 Pick up audio-workspace's context-engine feedback: `C:/Users/user/PycharmProjects/audio-workspace/docs/context-engine-feedback.md` (one entry per item, newest last). From 2026-11-06e, audio-workspace's `CLAUDE.md` tells its sessions to add entries there, so the file keeps growing. Read it whole, take every entry since the last pick-up into records here (a task, a comment on an existing one, or owner words through intake), and record in this item's Log which entry numbers were taken. Do not edit the entries there: the file's header says fixes are marked here.
@@ -49,3 +49,4 @@ The adhoc trial's feedback was taken in already (CE-7; frozen copy `docs/evidenc
 - 2026-11-17b (claude-code/claude-opus-5-5): re-tier 2026-11-17b (agent's call, owner: 'let's handle that now'): CE-238 NOW; CE-239, CE-240, CE-241, CE-237 (owner-held on its 8 questions) NEXT; trials CE-224, CE-226, CE-227 to LATER. Filing verifier's notes on the frozen evidence doc: its F31/F33 action cells say NOW/NEXT where the filed tiers differed (now as intended); F15/F18 went unfiled because their tasks are closed, not because fable said wait; F22's new part (record 'no CI' once, push skips the watcher) is unfiled; F21's severity and adhoc hazard 3 carry fable's judgement unmarked.
 - 2026-12-06k (claude-code/claude-opus-5-5): Pick-up 2026-12-06k: all four feedback files (engine-feedback-2026-12-06). Next: audio-workspace entry 17; adhoc after heading '2026-12-06: build verdict-critical code on opus'; zanzibar after '2026-12-06: a repo lint still reads the frozen pre-engine ledger'; intervals has none. Filed 4 tasks; woven into CE-210, CE-214, CE-216, CE-222, CE-249, CE-250, CE-267; owner rulings DEC-410..412.
 - 2026-12-11a (claude-code/opus-5.5): rerank: to NEXT: adopter feedback (G-6) should feed the 0.7 plan before it freezes
+- 2026-12-11b (claude-code/sonnet-5.5): pick-up 2026-12-11b: filed CE-310..CE-322 (13 tasks) and ASK-74 (strike/redact); comments on CE-309, CE-297, CE-220, CE-215, CE-249, CE-280, CE-274, CE-307; next pick-up starts: audio-workspace entry 19; adhoc after '2026-12-06: build verdict-critical code on opus'; zanzibar after '2026-12-10: criterion set cannot choose which marker file is the claimant'; intervals after '2026-12-10 · decision supersede takes OLD then NEW'; python-peass after '2026-12-07: what the adoption review and its fix ran into (engine pin 9062e76)'. Sources now include python-peass (and intervals has a file).

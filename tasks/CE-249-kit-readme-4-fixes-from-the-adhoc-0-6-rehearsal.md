@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-19a
 created: 2026-11-19
 moved: 2026-11-20d
-updated: 2026-12-06k
+updated: 2026-12-11b
 ---
 
 Kit README § 4 fixes from the adhoc 0.6 rehearsal (CE-241)
@@ -34,3 +34,4 @@ Before audio-workspace's upgrade, at least 1 and 4.
 - 2026-11-19b (claude-code/claude-opus-5-5): audio-workspace's upgrade (2026-11-19, .scratch/ce241-audio/log.md, verify.md) confirmed items 3 (orient cuts the 19b close's owed lines at a 33-line banner), 4, 5 (a 2nd copy of the ref sat in the banner) and 6; items 1 and 2 did not arise. New gaps: (a) manual-mode record waive step 1 says waive only text no amendment could correct, while RELEASE-NOTES 319971a says waive a citation of a section the target lacks; make them agree. (b) the G-W6 hazard note names only 15b, but the newest close 19a also failed the kit default. (c) section 4 has no step to sweep repo prose made stale by the upgrade (bin/README.md and bin/decisionIds.mjs said the engine generates the decision index; HANDOFF.md's kit intro). (d) F31 in docs/evidence/engine-feedback-2026-11-17.md wrongly calls D-284 section 2/3 mis-citations (CE-250).
 - 2026-11-20d (claude-code/claude-opus-5-5): rerank: items 1, 4 done in 6c7a373 and both upgrades are past; the rest blocks no upgrade and moves no milestone exit criterion (G-6)
 - 2026-12-06k (claude-code/claude-opus-5-5): Feedback ZK1b and ZK3 (engine-feedback-2026-12-06): add kit README § 4 adoption lines: point repo gate scripts at the engine's gate status (records excluded), and grep the repo's own scripts for the frozen ledger path and the old asked: convention.
+- 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (python-peass, 2026-12-07 adoption review, bullet 3): adopt does not say to commit via context-engine commit; kit README fix.

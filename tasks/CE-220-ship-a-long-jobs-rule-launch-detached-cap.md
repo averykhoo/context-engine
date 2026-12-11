@@ -9,7 +9,7 @@ goals: [G-6]
 source: session 2026-11-10b
 created: 2026-11-10
 moved: 2026-11-10b
-updated: 2026-11-10b
+updated: 2026-12-11b
 ---
 
 Ship a rule for long-running jobs in the kit (adhoc's layer-2 note, pasted by the owner 2026-11-10; audit: .scratch/adhoc-feedback-2026-11-10/audit.md items 7 and 8).
@@ -20,3 +20,7 @@ Ship a rule for long-running jobs in the kit (adhoc's layer-2 note, pasted by th
 - A detached or login shell can resolve a different tool on PATH. In adhoc, `bash -l` picked up pixi's pdftotext, which would have silently rewritten committed text (its AD-75). Pin, by path or version, every tool whose output is committed, and record which one ran.
 
 Changes: kit/docs/runbooks/fan-out.md (a "Long jobs" part under Watchers; the docs/runbooks copy stays byte-equal, LF), and FRAMEWORK §6.6 in place. CE-110 holds the owner's global-file half; this item is the half that ships.
+
+## Log
+
+- 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (intervals, '2026-12-07: the harness stops a background command after 2 hours'): the harness stops a background command at the 7200000 ms cap; a CORE-MATH run was lost and the CI watcher stopped before its verdict. What worked: detach, then a re-armed bounded waiter. Owner words US-33 (2-hour background cap). 0.7: fan-out.md Long gates only.

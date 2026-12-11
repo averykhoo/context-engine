@@ -34,3 +34,4 @@ Order (design § 6): after CE-297 (REGISTER.md is in `code`), before CE-298.
 ## Log
 
 - 2026-12-11b (claude-code/opus-5.5): rerank: to NEXT, second of CE-297 > CE-309 > CE-298 (DEC-435); G-3
+- 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (zanzibar, '2026-12-07: record commits and the gate's freshness keys fight over sequencing', recurred 2026-12-11): owner principle US-32, a repo's gate should not cover the engine's record commits. Case study for this task; residual is CE-313.

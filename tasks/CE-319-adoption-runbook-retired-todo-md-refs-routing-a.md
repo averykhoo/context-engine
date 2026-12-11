@@ -1,0 +1,28 @@
+---
+type: Task
+id: CE-319
+title: 'Adoption runbook: retired TODO.md refs, routing a history doc'
+brief: Adopt runbook and its kit copy stay byte-equal
+pri: LATER
+state: open
+deps: []
+goals: [G-4]
+source: session 2026-12-11b
+created: 2026-12-11
+moved: 2026-12-11b
+updated: 2026-12-11b
+---
+
+Adoption runbook: retired TODO.md refs, routing a history doc
+
+Adoption has no step for references to a retired file (a TODO.md) or for routing a history doc.
+Source: python-peass feedback, bullet 6.
+Fix: add the step to the adopt runbook and its kit copy (kept byte-equal by the gate).
+
+## Traps
+
+## Read first
+
+- python-peass docs/context-engine-feedback.md, 2026-12-07 adoption review, bullet 6
+
+## Log

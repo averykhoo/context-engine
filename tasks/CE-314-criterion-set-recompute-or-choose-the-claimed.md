@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-314
+title: 'criterion set: recompute or choose the Claimed-by cell (--claimed-by)'
+brief: Add --claimed-by or recompute the Claimed-by cell
+pri: LATER
+state: open
+deps: []
+goals: [G-2]
+source: session 2026-12-11b
+created: 2026-12-11
+moved: 2026-12-11b
+updated: 2026-12-11b
+---
+
+criterion set: recompute or choose the Claimed-by cell (--claimed-by)
+
+`criterion set` cannot choose which marker file is the claimant, so a criterion claimed in two files gets the wrong Claimed-by cell.
+Source: zanzibar feedback, entry '2026-12-10: criterion set cannot choose which marker file is the claimant'.
+Verified: `criteria.py::CLAIMED_BY` only; no --claimed-by flag exists; no task covers it.
+Fix sketch: a --claimed-by option, or recompute the cell from the markers.
+
+## Traps
+
+## Read first
+
+- graph-reachability-zanzibar-index docs/context-engine-feedback.md, '2026-12-10: criterion set cannot choose which marker file is the claimant'
+
+## Log

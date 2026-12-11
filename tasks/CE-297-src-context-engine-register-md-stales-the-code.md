@@ -26,3 +26,4 @@ src/context_engine/REGISTER.md stales the code gate: every task close with an IN
 ## Log
 
 - 2026-12-11b (claude-code/opus-5.5): rerank: to NOW, first of CE-297 > CE-309 > CE-298: REGISTER.md is in the code scope, so CE-309's tier check needs it settled (design § 6); G-3
+- 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (zanzibar, '2026-12-07: record commits and the gate's freshness keys fight over sequencing'): case study of record commits fighting a repo's gate freshness keys; owner words US-32. See CE-313.

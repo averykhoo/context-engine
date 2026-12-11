@@ -9,7 +9,7 @@ goals: [G-6]
 source: session 2026-12-10b
 created: 2026-12-11
 moved: 2026-12-10b
-updated: 2026-12-10b
+updated: 2026-12-11b
 ---
 
 Follow-up of CE-213 (fable's ruling, planner->fable): the `file::symbol` half of G-D3 at write time.
@@ -21,3 +21,4 @@ Options to weigh: refuse only a symbol whose file exists but lacks the word; a w
 ## Log
 
 - 2026-12-10b (claude-code/sonnet-5.5): Trap, from verify-1: working.py::Engine.section uses guards.py::added_refs, which tracks failures by line number; on an item that already fails G-D3, a section write that shifts lines below the old failure reports it as new and refuses the write. Only reaches items already lint-red; the fix is to compare by cited text, not line.
+- 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b: CE-312 (id-shape refusal at write time, US-31) is the record-id side of the same guard; zanzibar's slip was a run-together id, not a bad file::symbol cite.
