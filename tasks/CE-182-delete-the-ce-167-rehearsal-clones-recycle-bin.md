@@ -3,14 +3,16 @@ type: Task
 id: CE-182
 title: Delete the CE-167 rehearsal clones (Recycle Bin over its cap) and, later, the zanzibar backup
 pri: SOMEDAY
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-11-04a
 created: 2026-11-04
-moved: 2026-12-10a
-updated: 2026-12-10a
+moved: 2026-12-12a
+updated: 2026-12-12a
 brief: 'DLL half done (DEC-346); check .dll-trash is gone; zanzibar backup: keep ce167_import.py, transcribe salvage, delete'
+status: deprecated
+closed: 2026-12-12a
 ---
 
 Delete the CE-167 rehearsal clones (Recycle Bin over its cap) and, later, the zanzibar backup.
@@ -34,3 +36,5 @@ Delete the CE-167 rehearsal clones (Recycle Bin over its cap) and, later, the za
 - 2026-11-14c (claude-code/claude-opus-5-5): 2026-11-14c (DEC-346): the DLL half is done. The 35 locked names were moved (renaming a loaded DLL is allowed) into C:/Users/user/.dll-trash, 35 files in numbered subfolders; ce11-rehearsal and ce167-rehearsal are deleted. HKCU RunOnce value 'ce182-dll-trash' runs 'rd /s /q C:\Users\user\.dll-trash' at the next logon; if a conda Python has a DLL loaded by then, the folder stays (harmless: 0 bytes of its own). Left on this item: the zanzibar backup (keep one copy of tools/ce167_import.py; transcribe its salvage first).
 - 2026-11-16a (claude-code/claude-opus-5-5): 303f42b: linked DEC-346 (the DLL cleanup call) and logged the move to .dll-trash
 - 2026-12-10a (claude-code/claude-opus-5-5): rerank: SOMEDAY. Serves no goal (machine cleanup); owner asked whether to retire it.
+- 2026-12-12a (claude-code/sonnet-5.5): closed: ce167_import.py kept as tracked evidence (sha a11f78be... verified); zanzibar backup sent to Recycle Bin, confirmed gone; .dll-trash already gone
+  residual risk: none
