@@ -1967,3 +1967,17 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** no test pins the delegated form's exact bytes, only startswith
 - **control:** reduce: pin the delegated decision body byte-for-byte in a later test
 - **from:** CE-208, session 2026-12-10b
+
+## INV-280: a hand-written tier-less close hides debt from the whole-gate count because G-W6 accepts it
+
+- **affects:** owner
+- **why not eliminated:** the count stops at a tier-less close; making tier-less closes red would break pre-tier history
+- **control:** reduce: orient shows the count and last whole-green id each session
+- **from:** CE-309, session 2026-12-12c
+
+## INV-281: a code scope that holds the records refuses every not run close, as engine milestone commits carry the Session trailer and touch the scope
+
+- **affects:** adopters who set require to a records-holding scope
+- **why not eliminated:** the kit default require is off; this repo's scope avoids it after CE-297
+- **control:** reduce: the refusal names the fix (close targeted or whole)
+- **from:** CE-309, session 2026-12-12c

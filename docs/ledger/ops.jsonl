@@ -3332,3 +3332,5 @@
 {"at": "2026-12-12T17:30:41+08:00", "session": "2026-12-12c", "actor": "claude-code/sonnet-5.5", "op": "criterion.set", "id": "AC-263", "path": "docs/criteria.md", "fields": ["status"], "mechanical": false}
 {"at": "2026-12-12T17:30:42+08:00", "session": "2026-12-12c", "actor": "claude-code/sonnet-5.5", "op": "criterion.set", "id": "AC-264", "path": "docs/criteria.md", "fields": ["status"], "mechanical": false}
 {"at": "2026-12-12T17:30:42+08:00", "session": "2026-12-12c", "actor": "claude-code/sonnet-5.5", "op": "criterion.set", "id": "AC-265", "path": "docs/criteria.md", "fields": ["status"], "mechanical": false}
+{"at": "2026-12-12T17:38:35+08:00", "session": "2026-12-12c", "actor": "claude-code/sonnet-5.5", "op": "register.append", "id": "CE-309", "path": "src/context_engine/REGISTER.md", "fields": ["INV-280", "INV-281"], "mechanical": false}
+{"at": "2026-12-12T17:38:35+08:00", "session": "2026-12-12c", "actor": "claude-code/sonnet-5.5", "op": "close", "id": "CE-309", "path": "tasks/CE-309-session-close-checks-a-stated-gate-tier-against.md", "fields": ["state", "status", "closed", "moved", "updated", "body"], "mechanical": false}
