@@ -3,14 +3,14 @@ type: Task
 id: CE-309
 title: session close checks a stated gate tier against the run ledger; orient shows the tier and closes since the last whole-green
 brief: 'DEC-435: close needs what a commit needs and states its tier; push keeps the whole gate'
-pri: NEXT
+pri: NOW
 state: open
 deps: [CE-297]
 goals: [G-3]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-11b
-updated: 2026-12-11b
+moved: 2026-12-12a
+updated: 2026-12-12a
 ---
 
 `session close` checks a stated gate tier against the run ledger; orient shows the tier and the closes since the last whole-green.

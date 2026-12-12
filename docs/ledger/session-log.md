@@ -7,10 +7,30 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-12a · kind: open
+## 2026-12-12a · kind: close
 
-- **opened:** 2026-12-12T11:12:34+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-11b
+- **rows:** CE-297 (closed, 1137896); CE-182 (closed); CE-224 (closed, inconclusive); ASK-68,
+  ASK-69, ASK-74 (answered: DEC-439..441); DEC-438 (new, PROVISIONAL); CE-323 (new); AC-254..257
+  (planned); CE-309 (to NOW)
+- **receipts:**
+  - guards: 948 passed (gate run --readers); gate run --tests tests/test_review.py 997 passed; lint
+    clean; whole gate runs at the push
+  - read: orient, task show CE-297, the lead's and verifier's reports
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+- **summary** (the owner digest):
+  - CE-297 built and verified (opus PASS): REGISTER.md leaves the code scope, 7 readers added;
+    DEC-438 (agent call, fable-ruled) awaits review; CE-323 filed
+  - Owner answers: ASK-68 (DEC-439), ASK-69 (DEC-440), ASK-74 (DEC-441), all as recommended; push
+    OK'd
+  - CE-182 done: ce167_import.py tracked as evidence (sha matches), zanzibar backup sent to the
+    Recycle Bin, .dll-trash gone; CE-224 closed inconclusive
+  - Drafted planned criteria AC-254..257 for US-30..33 (lint G-T1 was red from the 2026-12-11b
+    pick-up)
+  - Next: CE-309 in NOW; push of 2026-12-11a..2026-12-12a follows this close
+- **Still owed:**
+  - Owner: review DEC-438 (CE-297's call)
 - **start head:** 15542caacbf2d1c2825cd07d4b841a22b7319e94
 
 ---
