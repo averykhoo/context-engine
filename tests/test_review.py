@@ -600,11 +600,17 @@ def test_register_show_engine_reads_the_packaged_register(eng, capsys):
 @pytest.mark.criterion("AC-29")
 def test_orient_points_at_the_engine_register_in_a_foreign_repo_only(eng):
     e, key = eng
-    n = len(R.entries(R.packaged().read_text(encoding="utf-8")))
     out = e.orient(key)
-    assert f"## Engine register\nEngine register ({context_engine.__version__}): {n} residual risks, `context-engine register show --engine`" in out
+    assert f"## Engine register\nEngine register ({context_engine.__version__}): `context-engine register show --engine`" in out
     assert len(out.encode()) <= e.w.orient_max_bytes
     assert "## Engine register" not in Engine(REPO).orient()  # the engine's own repo is not foreign
+
+
+def test_the_engines_register_is_outside_the_code_scope_so_a_close_filing_a_residual_keeps_code_covered():
+    from context_engine import config
+    cfg = config.load(REPO)
+    assert cfg.working.register == "src/context_engine/REGISTER.md"
+    assert not cfg.gate.scopes[cfg.gate.require].matches(cfg.working.register)
 
 
 def test_register_show_without_a_register_refuses_with_its_remedy(tmp_path):

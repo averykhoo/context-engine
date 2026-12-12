@@ -1609,14 +1609,16 @@ class Engine:
         return f"{rid}: retired in {rel} ({note}); kept so its id is never reused"
 
     def _engine_register_line(self) -> str | None:
-        """Orient's pointer at the engine's register, in a repo that is not the engine's own."""
+        """Orient's pointer at the engine's register, in a repo that is not the engine's own.
+
+        It never reads the file (only stats it), so orient does not depend on the register's content
+        and the register can stay outside the `code` gate scope (CE-297)."""
         pkg = R.packaged()
         if not pkg.exists():
             return None
         if self.w.register and (self.root / self.w.register).resolve() == pkg.resolve():
             return None
-        n = len(R.entries(pkg.read_bytes().decode("utf-8")))
-        return f"Engine register ({__version__}): {n} residual risks, `context-engine register show --engine`"
+        return f"Engine register ({__version__}): `context-engine register show --engine`"
 
     def lint_review(self) -> list[Failure]:
         """G-W12: an open NOW item above the threshold has a valid design review. G-W13: every

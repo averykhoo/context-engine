@@ -109,8 +109,11 @@ command = ["{python}", "tools/linux_gate.py", "{rev}"]
 # readers; the readers part is about 780 of 2400 tests (was 726; the 44 ids run in about 60 s), under
 # the half of the suite where a parts split (CE-273 open call 2) would be the better shape. Lint G-V5
 # keeps every test in this scope.
+# REGISTER.md ([working] register, package data) left the scope on 2026-12-12 (CE-297): a task close filing a
+# residual no longer stales code. MEASURED 2026-12-12a by the scope guard over the whole suite: 70 tests opened or
+# listed it, 63 only through orient's engine-register line, which now only stats it; the 7 left are readers.
 [gate.scopes.code]
-exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "CLAUDE.md"]
+exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "CLAUDE.md", "src/context_engine/REGISTER.md"]
 readers = [
     "tests/test_repo_records.py::test_this_repos_records_pass_lint",
     "tests/test_okf.py::test_every_record_in_this_repo_round_trips_byte_identical",
@@ -170,6 +173,14 @@ readers = [
     "tests/test_trailers.py::test_no_documented_commit_message_puts_session_outside_the_last_paragraph",
     "tests/test_version.py::test_the_spec_names_the_framework_version_the_engine_implements",
     "tests/test_working.py::test_the_runbook_pause_commit_carries_the_same_trailer",
+    # the engine's register, outside `code` since CE-297: each test below opens it or lists src/context_engine/
+    "tests/test_config.py::test_every_guard_id_a_lint_failure_carries_is_in_lint_ids",  # lists src/context_engine/
+    "tests/test_kit.py::test_the_wheel_carries_every_kit_file",  # copies src/
+    "tests/test_okf_pin.py::test_every_okf_key_the_engine_writes_is_reviewed",  # lists src/context_engine/
+    "tests/test_review.py::test_g_w13_fails_a_retired_heading_and_a_retired_line_that_disagree",
+    "tests/test_review.py::test_register_show_engine_reads_the_packaged_register",
+    "tests/test_review.py::test_register_show_prints_the_heading_as_written_the_retired_and_merged_lines_and_the_count",
+    "tests/test_review.py::test_this_repos_register_and_the_packaged_one_read_every_entry",
 ]
 
 [gate.scopes.all]   # every file: a green run here is the whole gate on exactly this tree
