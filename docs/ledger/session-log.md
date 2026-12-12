@@ -7,10 +7,23 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-12d · kind: open
+## 2026-12-12d · kind: close
 
-- **opened:** 2026-12-12T22:15:39+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-12c
+- **rows:** US-36 (new, owner); CE-325 (new, NEXT); AC-266 (planned)
+- **receipts:**
+  - guards: not run: records only; lint: clean; whole gate last green at g1/code:cf1b913e7daf3144
+    (commit d1b4a91, 2026-12-12T13:30:44+08:00)
+  - read: manual-mode.md section sizes
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Owner asked to split manual-mode.md (~59.5k tokens) so a subagent reads only what it needs:
+    US-36, CE-325 at NEXT with five options costed; recommended E, one file per operation linked
+    directly (~2.6k per fallback, 96% less)
+- **Still owed:**
+  - Owner: pick the CE-325 option (E recommended); push OK for CE-309 and CE-324 after the release
+    note and whole gate
 - **start head:** 809e106f69151c44b761e009401406d754910793
 
 ---

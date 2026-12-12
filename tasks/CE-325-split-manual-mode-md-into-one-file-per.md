@@ -1,0 +1,42 @@
+---
+type: Task
+id: CE-325
+title: Split manual-mode.md into one file per operation, linked directly; a stitched copy is generated (US-36)
+brief: 'Option E: per-op files + 1.5k common part, lint split by guard family; ~2.6k per fallback vs 59.5k'
+pri: NEXT
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-12-12d
+created: 2026-12-12
+moved: 2026-12-12d
+updated: 2026-12-12d
+---
+
+Split `manual-mode.md` so an agent sent to do one operation by hand reads only that operation's section, not the whole runbook. Owner words: US-36.
+
+## Measured (2026-12-12d, bytes/4, `.scratch/2026-12-12d/mm-split/model.py`)
+
+The runbook is ~59.5k tokens: a common part of ~5.3k (intro, "When the engine and this runbook disagree", "When the MCP tools are missing", "What every write does") and 90 operation sections. The largest: lint 7.3k (its guard list), orient 3.1k, session close 2.9k, task close 2.2k, decision import 1.8k, decision accept 1.7k, gate run 1.6k, commit 1.6k. Today a fallback read loads the whole file: the Read tool takes it from the top.
+
+Options, cost of one by-hand fallback (mean over the operations each role uses; roles: coordinator, builder, reader, verifier, housekeeper):
+
+| Option | Tokens per fallback |
+|---|---|
+| A. One file (today) | 59.5k |
+| B. One file per command group (16) + common part | 7.8k to 13.8k, mean 11.4k |
+| C. One bundle per agent role + common part | 7.8k to 26.9k per bundle (a role reads its whole bundle) |
+| D. One file per operation + common part + an index | mean 8.7k |
+| E. One file per operation, linked directly from procedures.md and the agent prompt, common part cut to ~1.5k of what every write needs | mean 2.6k (96% less than A) |
+
+If every agent preloaded its manual at start instead (a typical session: 1 coordinator, 2 builders, 2 readers, 2 verifiers, 0.3 housekeeper): A 434k tokens a session, C 139k. Preloading is the wrong model either way: the runbook is a fallback, read when the engine errs.
+
+## Recommendation: E
+
+- Source of truth: one file per operation, `docs/runbooks/manual-mode/<group>-<op>.md` (kit copies byte-equal), each with its own **Why**; one short `common.md` (hashes, session keys, record kinds, the disagree rule).
+- Split `lint`'s guard list by guard family (G-D, G-W, G-T, G-V, G-I, G-R) so a lint fallback loads ~1k, not 7.3k.
+- `manual-mode.md` stays as a generated, stitched file for people and the site (the owner's earlier stitched-files idea, DEC-436 context); a gate test keeps it equal to the concatenation, so nothing is edited twice.
+- procedures.md rows link to the per-op file, not an anchor; the coordinator names the file when it delegates a by-hand step, so a subagent opens one file.
+- The gate test that every subcommand has a section with a **Why** moves to the per-op files.
+
+Cost to do: ~90 files plus the kit copies, the procedures links, the runbook tests, the kit file list and the adopters' upgrade (one note in the release notes). Check against CE-323/0.7 timing: the kit's file layout changes, so ship it in a release, not mid-release.
