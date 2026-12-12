@@ -3,7 +3,7 @@ type: Task
 id: CE-323
 title: "Kit template: exclude the adopter's register (docs/invariants.md) from the example code gate scope"
 brief: prefer the template example over a lint guard; a guard turns adopters red (DEC-438)
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-3]

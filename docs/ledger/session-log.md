@@ -7,10 +7,36 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-12c · kind: open
+## 2026-12-12c · kind: close
 
-- **opened:** 2026-12-12T15:02:20+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-12b
+- **rows:** CE-309 (closed, 1f63fb4); CE-324 (closed, 1090a1b); DEC-442, DEC-443, DEC-444 (new,
+  owner); DEC-438 (accepted); DEC-445 (new, PROVISIONAL, fable ruling); US-35 (new, owner); AC-259
+  (tested); AC-260..265 (tested); CE-323 (to NOW); CE-193 (to LATER); CE-280, CE-317 (commented)
+- **receipts:**
+  - guards: targeted: 1142 passed in 797.88s (gate run --tests tests/test_banner_cites.py
+    tests/test_kit.py tests/test_runbook.py); lint: clean; whole gate last green at
+    g1/code:cf1b913e7daf3144 (commit d1b4a91, 2026-12-12T13:30:44+08:00)
+  - read: CE-309 and CE-324 lead and verifier reports, python-peass feedback
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: set
+- **summary** (the owner digest):
+  - CE-309 built and verified: closes state their gate tier, checked against the run ledger; past 5
+    closes without a whole gate the engine nags, never forces (DEC-443); fable: the nag writes no
+    baton
+  - CE-324 built and verified: lint G-W14 fails a banner line naming a closed board item (DEC-444);
+    this repo's banner fixed (9 lines); fable: a closed task cited as provenance is red too
+    (DEC-445)
+  - Adopters red under G-W14 when they update: adhoc 4 lines, audio-workspace 1, intervals 2;
+    zanzibar and python-peass clean
+  - Owner: DEC-438 accepted (DEC-442), CE-323 now NOW so the register fix reaches the adopters;
+    python-peass MCP-notice feedback on CE-280 and CE-317
+  - Unpushed: CE-309 and CE-324; the whole gate, the Linux gate and CE-309's RELEASE-NOTES 0.6 entry
+    are owed before a push
+- **Still owed:**
+  - Owner: review DEC-445 (closed task cited as provenance is red) and CE-309's fable call (the nag
+    writes no baton)
+  - Before a push: CE-309 RELEASE-NOTES entry, whole gate, gate run --push
 - **start head:** a89b010251b8ef4a2f531a04ce1f06fd1a84abd4
 
 ---

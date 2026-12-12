@@ -330,7 +330,7 @@ back through the digest (FRAMEWORK §3.3).
 | AC-256 | Session close and session start leave a repo's own gate fresh: the engine checks receipts and id shapes itself, so a repo need not run its docs checks over the engine's record commits (CE-313) | US-32 | planned |
 | AC-257 | The kit's long-jobs rule states the harness's 2-hour cap on a background command and says to launch longer jobs detached (CE-220) | US-33 | planned |
 | AC-258 | context-engine upgrade moves an adopting repo to a newer engine ref: it shows what will change first (the dry run), refuses on a dirty tree, replaces the kit files, runs lint and the gate, and rolls back the pin and env when they go red | US-34 | planned |
-| AC-259 | Lint names every banner line that cites a closed task, ask, pause or baton, and the kit says the banner carries no board state | US-35 | planned |
+| AC-259 | Lint names every banner line that cites a closed task, ask, pause or baton, and the kit says the banner carries no board state | US-35 | tested |
 
 ## Criterion write op (CE-42)
 
