@@ -323,7 +323,8 @@ The engine makes them one commit; by hand, commit them together at the end.
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is
    `banner: set`. If the banner's key is this session's (you did § context-engine banner set
    before the close), the receipt is `banner: set` too. Otherwise the receipt is `banner: kept
-   <the banner's key now>`; with no `## Banner (<key>)` heading at all, stop: the first close
+   <the banner's key now>`, and in either of those two cases stop if the kept banner names a closed item
+   (G-W14, as § context-engine banner set's step 4: pass the banner without those lines); with no `## Banner (<key>)` heading at all, stop: the first close
    writes the first banner (`--seen none`). And stop if no `kind: close` entry in the ledger
    says `banner: set` or `banner: kept <the banner's key now>`: the banner predates the receipt
    and may still hold lines orient now generates, so cut it to its durable lines and write it
@@ -780,8 +781,10 @@ first bullet's check that every record parses.
   with the same risk text and that task in `from:`; every register entry has `affects`, `why not
   eliminated`, `control` and `from` lines; no two entries share an id or a number. *Why: the register is
   what is handed over, so a residual missing from it is a risk nobody downstream is told about.*
-- **G-W14**: a banner line names no closed board item, ask, pause or baton. *Why: a banner that
-  cites a closed item sends the next reader to work that is done.*
+- **G-W14**: a banner line names no closed board item, ask, pause or baton: an id whose prefix is a
+  board, baton or pause kind and whose record has a `state` other than `open`. Decisions, stories, open
+  items, ids of no record and ids of another repo's prefix pass. *Why: a banner line naming an item
+  goes stale the moment the item closes, and orient generates the board.*
 - **G-R1**: every `[[routes]]` path in `context.toml` exists, unless the route says
   `optional = true`. *Why: a routing table that points at a moved file sends every reader to
   a file that is not there.*
@@ -2086,7 +2089,9 @@ orientation note), the hash is `none`.
    orientation note) on the orientation note as it would be. If the new text adds a failure the stored note does not
    already have (match them by guard and message, numbers aside), stop: write nothing, and fix the
    text as the failure's remedy says. A failure already there is lint's to report, not this
-   write's.
+   write's. Also G-W14, on the whole new text, not only on what it adds: for each id in it whose prefix is
+   a board, baton or pause kind and whose record exists with a `state` other than `open`, stop: write
+   nothing; drop the line or rewrite it without the id (cite the decision instead).
 5. Say how many lines the old banner had and the new one has. When the old one had 10 or more and
    the new one has fewer than half as many, warn: the lost lines may hold durable facts, which
    belong in a tracked doc. When orient would cut the new banner at its cap, say so.

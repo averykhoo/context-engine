@@ -796,7 +796,9 @@ Drift ids are `DR`, to avoid colliding with decision ids.
 records, because a hand-written copy goes stale the moment a record moves: the board's NOW and
 NEXT, the questions to raise, the open sessions, the upstream and push state (`Upstream`), a CI verdict owed on the last push, and
 the last close's rows, digest and still-owed lines (`Last close`, read from the ledger). A
-banner line that restates one of them is a second copy to rewrite at every close.
+banner line that restates one of them is a second copy to rewrite at every close. Nor does it hold any board
+item's state: a line naming a task, question, baton or pause record that is closed fails G-W14
+(§8.4); cite the decision that holds the rule instead.
 
 **Read on demand.** `orient()` prints the banner (§6.1), so a cold session often needs nothing
 else. The `read:` receipt records whether the orientation note was read (§6.3).
@@ -809,7 +811,7 @@ banner to `session.close(banner=..., seen=...)`, or writes it with `banner.set(t
 Either refuses if the banner changed since this session last saw it. A banner is kept only once
 a close has written it (`banner: set`): one from before this rule may still copy what orient
 generates, so a repo's first close under it cuts the banner, and both the close and G-W1 refuse
-`kept` until then. Not checked: that a kept
+`kept` until then. Not checked, beyond G-W14's closed items: that a kept
 line is still true (the closer's judgement; fewer hand-written lines make it a small one).
 
 **Caps:** the stacking check first; then lines, bytes and line width as backstops. A line cap
@@ -2941,6 +2943,12 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   hand edit.
 - **G-W13:** every residual of a closed item carrying `review` is in the register with that task
   in `from:`; every register entry has its four lines; no two entries share an id or a number (§7.4).
+- **G-W14:** no banner line names a board item (§5.2: a task or an owner question), a baton or a
+  pause record (§5.4) that is not open. Ids are resolved against this repo's own kinds and records,
+  so an id of another repo, or of no record, is skipped; decisions and stories cited as provenance
+  pass, and so do open items. `banner.set` and `session.close` refuse such a banner before any
+  write, and so does a close that would keep one. Not checked: id ranges, aliases,
+  a foreign id that matches a local one. `[guards] off` can switch it off.
 
 ### 8.5 Verification-state guards
 - **G-V1 (run ledger):** every gate run is recorded, in a gitignored run ledger, against the

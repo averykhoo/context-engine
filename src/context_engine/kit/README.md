@@ -159,7 +159,8 @@ Then:
    first session.
 4. The first clean close (FRAMEWORK §6.3): `session close ... --banner-file <banner.md> --seen
    none` (`banner show` says `no banner yet`, hash `none`), which also writes the `## Banner
-   (<key>)` heading, with the repo's durable lines only (FRAMEWORK §5.1): a close without a
+   (<key>)` heading, with the repo's durable lines only (FRAMEWORK §5.1) and no task, question,
+   baton or pause ids (lint fails a line naming a closed one, G-W14): a close without a
    banner is refused until the first one exists, and later closes keep it unless a durable line
    changes. The close is a milestone, so the engine has committed it with every write before
    it; commit anything else the close changed with `context-engine commit <paths> -m
@@ -487,6 +488,10 @@ listed here. A lint failure not listed names its own remedy (step 3).
   150 lines and 12500 bytes: raise the `fan-out.md` route's `max_lines` and `max_bytes` in
   `context.toml` to the kit template's, or G-D1 fails on the upgraded copy. A check of the commit
   on CI's platform may be declared as `[gate.push.<name>]` (gate.md).
+- From the commit that added G-W14 (2026-12-12), lint fails a banner line naming a closed task, question,
+  baton or pause (G-W14), and `banner set` and `session close` refuse one: `banner show`,
+  drop each such line or cite the decision instead of the item, `banner set` (or the close's
+  `--banner-file`).
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),

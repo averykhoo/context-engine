@@ -759,6 +759,7 @@ class Engine:
             if b is None:
                 raise Refusal(f"{self.w.handoff} has no banner yet, and the first close writes it (G-W1)",
                               f"pass the banner's durable lines: `session close ... --banner-file <banner.md> --seen {L.NO_BANNER}`")
+            self._refuse_banner_cites(b.text, "the banner kept by this close", f"pass the banner without those lines: `session close ... --banner-file <banner.md> --seen {b.sha}`")  # G-W14 (CE-324): a close writes no entry lint then fails
             if b.key == key:  # written this session, by `banner set` before the close
                 receipts["banner"] = L.BANNER_SET
             elif not self._banner_cut([e for e in self.read_ledger().entries if e.kind == "close"], b.key):
@@ -786,7 +787,7 @@ class Engine:
             out += f"; WARNING: {WHOLE_GATE_OWED} ({gc.count} code closes, whole_gate_every {self.w.whole_gate_every}); say so in the owner digest" if gc.owed_line else ""
             out += f"; WARNING: {gc.warn}" if gc.warn else ""
         if banner:
-            out += "; " + self.banner_set(banner, seen, session=key, actor=actor)
+            out += "; " + self.banner_set(banner, seen, session=key, actor=actor, cites=False)  # G-W14 was checked before the writes; lint reports a cite housekeeping closed since
         elif receipts.get("banner"):
             out += f"; banner {receipts['banner']}"
         named = ID_RE.findall(self.read_ledger().get(key).field(L.TASKS) or "")
@@ -4599,7 +4600,7 @@ class Engine:
 
     # -- banner (FRAMEWORK §5.5 rule 2) -------------------------------------------------
 
-    def _banner_note(self, text: str, seen_hash: str, session: str) -> tuple[str, L.Banner | None]:
+    def _banner_note(self, text: str, seen_hash: str, session: str, *, cites: bool = True) -> tuple[str, L.Banner | None]:
         """The orientation note with ``text`` as its banner, and the banner it replaces; refused,
         writing nothing, for an empty text, a ``seen_hash`` that is not the banner's now, or a
         note lint would fail (CE-63). `banner set` and `session close --banner` both use it."""
@@ -4611,17 +4612,28 @@ class Engine:
         if (now.sha if now else L.NO_BANNER) != seen_hash:
             where = f"now {now.sha}, key {now.key}" if now else f"there is no banner yet, so pass --seen {L.NO_BANNER}"
             raise Refusal(f"the banner changed since you read it ({where})", "re-read it with `banner show`, merge, and pass the new hash")
+        if cites:  # the close checks it up front and skips it after its housekeeping, which may have expired a cited baton or pause
+            self._refuse_banner_cites(text, "this banner", "drop each such line or rewrite it without the id (cite the decision that holds the rule), keep durable lines only, then pass the banner again")  # G-W14 (CE-324, DEC-444)
         new_note = L.replace_banner(note, session, text)
         self._refuse_prose(path, new_note, "this banner")  # CE-63: refuse what lint would fail, before writing
         return new_note, now
 
+    def _refuse_banner_cites(self, text: str, what: str, remedy: str) -> None:
+        """G-W14 (CE-324, DEC-444): refuse, writing nothing, a banner ``text`` with a line naming a closed
+        task, question, baton or pause. Checked on the whole text, not only on what it adds (unlike
+        ``_refuse_prose``): a stale line carried over from the old banner is refused too. Silent while
+        `[guards] off` names G-W14."""
+        if bad := G.banner_closed_cites(self, text):
+            lines = "; ".join(f"banner line {k}: {', '.join(f'{i} ({s})' for i, s in hits)}" for k, hits in bad)
+            raise Refusal(f"{what} names closed board items, which lint fails (G-W14): {lines}", f"{remedy}; nothing was written")
+
     @_milestone
-    def banner_set(self, text: str, seen_hash: str, *, session: str, actor: str) -> str:
+    def banner_set(self, text: str, seen_hash: str, *, session: str, actor: str, cites: bool = True) -> str:
         """Replace the banner only if it is unchanged since ``seen_hash`` was read (AC-16)."""
         self._check(session, actor)
         path = self._path("handoff")
         with self.store.lock():
-            new_note, now = self._banner_note(text, seen_hash, session)
+            new_note, now = self._banner_note(text, seen_hash, session, cites=cites)
             path.parent.mkdir(parents=True, exist_ok=True)
             self.store.write_text(path, new_note)
             self.store.log("banner.set", session, path, session, actor, ["banner"])
@@ -5280,7 +5292,7 @@ class Engine:
         return any((e.receipt("banner") or "").split() in ([L.BANNER_SET], [L.BANNER_KEPT, key]) for e in closes)
 
     def lint_working(self) -> list[Failure]:
-        """G-W1 to G-W6 and G-W11 on the stored files, then G-W12 and G-W13 (``lint_review``): the banner
+        """G-W1 to G-W6 and G-W11 on the stored files, then G-W12 and G-W13 (``lint_review``), and G-W14 (the banner names no closed board item, ``guards.banner_cites``): the banner
         key against the newest close, unless that close says it kept this banner (G-W1, CE-195); the run of pauses since the last close (G-W2); carried
         batons and pause records by age (G-W3); stale `kind: open` stubs (G-W11,
         ``_stale_stub_failures``); each board item's ``state`` against its OKF
@@ -5338,6 +5350,7 @@ class Engine:
                 if self._age(led, r.doc.get("session")) >= self.w.baton_max_age:
                     out.append(Failure("G-W3", r.path.relative_to(self.root).as_posix(), f"{r.id} from {r.doc.get('session')} has outlived {self.w.baton_max_age} sessions", "do it and mark it done, or let housekeeping turn it into a task (`baton expire`)"))
             out += self._stale_stub_failures(led)
+        out += G.banner_cites(self)  # G-W14, whenever [working] handoff is set (ledger or not)
         if self.w.board:
             open_ = []
             for r in self.board_heads():

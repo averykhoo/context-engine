@@ -2046,7 +2046,7 @@ def stale_rest(e: Engine, rel: str, text: str) -> list[Failure]:
     owner question as still open (the line says open, raise, unanswered, pending, awaiting, waits on
     or outstanding, and not `answered`) is red.
 
-    Not checked: the banner (rewritten at every close, from the board), other wordings of "next"
+    Not checked: the banner (G-W14 reads its closed items), other wordings of "next"
     or "open" (the wording is free text: this is a tripwire, not a parser), blockquotes and
     `*HISTORY —*` lines (history), and ids of kinds off the board."""
     task, question = e.w.task, e.w.question
@@ -2071,6 +2071,66 @@ def stale_rest(e: Engine, rel: str, text: str) -> list[Failure]:
                 out.append(Failure("G-D8", rel, f"line {n}: names {rid} as open, but {rid} was answered",
                                    f"rewrite the line as what is true now (`task show {rid}` gives the answer and its decision), or drop it"))
     return out
+
+
+# -- G-W14 a banner names no closed board item ------------------------------------------
+
+BANNER_CITE_REMEDY = (
+    "drop the line, or rewrite it without the id (cite the decision that holds the rule instead): the banner keeps "
+    "durable lines only, and orient shows the board; write it with `banner set --seen <hash from banner show> "
+    "--file <banner.md>` or the close's `--banner-file` (procedures § Clean close, step 3)"
+)
+BANNER_ID_RE = re.compile(r"\b[A-Z]+-\d+\b")  # working.py::ID_RE, the form `parked_deps` reads
+
+
+def banner_closed_cites(e: Engine, text: str) -> list[tuple[int, list[tuple[str, str]]]]:
+    """G-W14 (CE-324, DEC-444): for each line of a banner ``text`` (1-based), the ``(id, state)`` pairs
+    it names that are not open, in order of first appearance. Only ids of a `[working] board`, baton or
+    pause kind count; decisions, stories and the like cited as provenance never do, and nor does an open
+    item. An id is read against this repo's own kinds and records: a prefix no kind has, or an id with no
+    record, is skipped. [] while `[guards] off` names G-W14.
+
+    Not checked: an id range (`IV-1..IV-22` reads its two ends), an alias (an old id), an id of another
+    repo whose prefix this one also uses and whose number exists here (read as the local item)."""
+    cfg = e.store.config
+    if "G-W14" in cfg.guards.off:
+        return []
+    kinds = {k for k in (*e.w.board, e.w.baton, e.w.pause) if k}
+    out: list[tuple[int, list[tuple[str, str]]]] = []
+    for n, line in enumerate(text.replace("\r\n", "\n").split("\n"), 1):
+        hits: list[tuple[str, str]] = []
+        for rid in dict.fromkeys(BANNER_ID_RE.findall(line)):
+            try:
+                if cfg.kind_for_id(rid).name not in kinds:
+                    continue
+                state = e.store.get(rid).doc.get("state")
+            except Refusal:
+                continue
+            if state != "open":
+                hits.append((rid, str(state)))
+        if hits:
+            out.append((n, hits))
+    return out
+
+
+def banner_cites(e: Engine) -> list[Failure]:
+    """G-W14 on the stored banner: one failure per banner line naming a closed task, question, baton or
+    pause, with its line number in the orientation note. Silent without `[working] handoff` or a banner."""
+    if not e.w.handoff:
+        return []
+    path = e.root / e.w.handoff
+    if not path.exists():
+        return []
+    note = path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+    b = L.find_banner(note)
+    if b is None:
+        return []
+    section = note[b.start : b.end]
+    first = note[: b.start].count("\n") + 1 + section[: max(section.find(b.text), 0)].count("\n")  # the file line of banner line 1
+    return [
+        Failure("G-W14", e.w.handoff, f"line {first + k - 1}: names {', '.join(f'{i} ({s})' for i, s in hits)}: a banner holds no board state", BANNER_CITE_REMEDY)
+        for k, hits in banner_closed_cites(e, b.text)
+    ]
 
 
 # -- G-D9 provenance on tuned values -----------------------------------------------------
