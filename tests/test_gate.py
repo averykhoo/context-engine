@@ -454,7 +454,7 @@ def test_a_close_s_own_writes_leave_step_2_s_run_covering_the_code_and_a_code_ch
     e, key = _engine(repo)
     assert G.run(repo, g, session=key, actor=ACTOR)[0] == 0  # step 2's gate
     assert G.status(repo, g, require="code+readers")[0] == 0  # step 2's run covered the readers too
-    e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "gate 3 passed", "read": "board only"})
+    e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
     e.banner_set("- my banner", e.banner().sha, session=key, actor=ACTOR)  # step 3
     code, text = G.status(repo, g, require="code")
     assert code == 0 and "code: covered" in text and "all: NOT covered" in text, text  # all moved: the close did write
@@ -501,7 +501,7 @@ def test_a_close_stales_only_the_parts_that_read_its_writes_and_stale_re_runs_ju
     e, key = _engine(repo)
     assert G.run(repo, g, session=key, actor=ACTOR)[0] == 0  # step 2's gate: every part
     assert G.status(repo, g, require="code+parts")[0] == 0
-    e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "gate 3 passed", "read": "board only"})
+    e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
     e.banner_set("- my banner", e.banner().sha, session=key, actor=ACTOR)  # step 3: HANDOFF.md
     code, text = G.status(repo, g, require="code")
     assert code == 0 and "code: covered" in text, text  # the code is covered: docs's row recorded the code id too

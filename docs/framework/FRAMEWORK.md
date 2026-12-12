@@ -1378,7 +1378,14 @@ numbered for citation (the order is below):
        why): the gate's test baseline is read from this receipt, so unless `[working]
        gate_receipt` is `''` (its default is a pass count, or `not run` opening the receipt or
        said of the gate, so "lint not run" is no gate result), `session.close` refuses a
-       `guards:` receipt that does not match it and lint fails the newest close (G-W6);
+       `guards:` receipt that does not match it and lint fails the newest close (G-W6). Where
+       `[gate] require` is set the receipt opens with its **tier**: `whole`, `targeted` (a
+       `--tests` run), `red`, `partial` or `not run`; `session.close` refuses a tier the run ledger
+       does not bear out on the scope's id, and `not run` after a commit of the session in the
+       scope, and wants a `red` or `partial` close's Still owed line and open `whole gate` baton
+       first. The engine appends the last whole-green id, for blame, and past `[working]
+       whole_gate_every` code closes with no `whole` one it writes a `whole gate owed` Still
+       owed line and orient says so: a nag, never a refusal or a baton;
      - `read:` what was read to start work (e.g. `board only` / `board + note`), which
        **measures how cheap orientation is (job 3)**;
      - `asked:` naming every open question at NOW or NEXT and every overdue one (the engine
@@ -1423,7 +1430,8 @@ numbered for citation (the order is below):
 7. **Prove this close with lint and the gate's status,** then commit by path whatever the engine
    did not (`context-engine commit <paths> -m ...`, which takes any write still uncommitted, with
    its op line, §5.5 rule 4). Since the gate run in item 2's receipt, the close has written only
-   records, which lie outside the code scope, so that run still covers the code (§8.5 G-V1): a
+   records, which lie outside the code scope, so that run still covers the code, for either tier
+   (§8.5 G-V1; the whole gate stays for the push): a
    second test run is needed only when `gate status` says the scope's id moved, and a repo
    without `[gate] require` runs lint alone: a commit of only records and prose never needs the
    test command (§8.0). The scope's readers read those records, so where
@@ -2884,7 +2892,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   pass count, or a statement that the gate was not run; `''` checks nothing), and a `rows:` line
   that names every id of the newest close's `tasks:` line (the tasks the owner asked for, §6.2
   item 7). The engine checks `asked:` and the named tasks when the entry is written; the lint
-  re-checks `guards:`, `read:`, `rows:` and the named tasks in the stored files.
+  re-checks `guards:`, `read:`, `rows:` and the named tasks in the stored files. A `red:` or
+  `partial:` receipt needs only its first clause; the pattern is read on the text after `whole:`
+  or `targeted:`; the tier's truth against the run ledger is checked at the close only.
 - **G-W7:** every record kind's tool-owned frontmatter is changed only by the tool; `moved` is
   consistent with the session-stamped op log. The lint checks each board item's `moved`,
   `updated`, `closed` and `last_asked` against the session of the newest logged operation that
@@ -2943,7 +2953,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   code's tests and the readers, on the same id, also lets that commit through when it names every changed
   test file: a task completes on its tests, in minutes; it is held apart from the scope's own
   coverage, so it never stands in for the whole gate, which runs at a batch's end, before every push, and
-  whenever the change outgrows its tests. **An exclusion fails open** (an
+  whenever the change outgrows its tests. A close states its tier (§6.3 item 2), a targeted one never
+  stands in for the push, and the nag for a whole gate never refuses. **An exclusion fails open** (an
   excluded file can no longer make a green run stale), so it is verified by a guard, never a
   survey alone: a test that reads an excluded path fails unless the scope names it as a
   **reader**. The readers are a part of their own, keyed on every file: after a hand edit outside

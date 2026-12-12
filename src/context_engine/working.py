@@ -155,6 +155,10 @@ BANNER_RANK, LAST_CLOSE_RANK = 3, 4
 # The `housekeeping:` receipt a one-call close checks its entry's prose with before `hk run close`
 # writes (CE-195): as wide as a real one at up to 99 writes (`hk run close: 2 writes, 3 op log lines`)
 HK_RECEIPT_STANDIN = "hk run close: 00 writes, 00 op log lines"
+# CE-309 (DEC-435, DEC-443): a baton titled with WHOLE_GATE is a red or partial close's debt, marked done by a `whole` close;
+# the engine's own nag (never a baton, DEC-443's ruling) opens its Still owed line with WHOLE_GATE_OWED
+WHOLE_GATE = "whole gate"
+WHOLE_GATE_OWED = "whole gate owed"
 # The remedy for a board item's citation (CE-213): the item is not stamped, so nothing was written and a rewrite is free.
 BOARD_CITES_REMEDY = ("lint G-D3 would fail it, and the next milestone would commit it red: put an id of another repo in backticks "
                       "(`` `ASK-32` ``) saying which repo, or in a blockquote; cite an id of this repo only once it exists or this session "
@@ -292,6 +296,17 @@ def _same_words(a: okf.Document, b: okf.Document) -> bool:
         return okf.typed_sha(a.body) == okf.typed_sha(b.body)
     except ValueError:
         return False  # a broken `corrected:` line: G-D10 reports it
+
+
+class CloseGate(NamedTuple):
+    """What ``Engine._close_gate`` decided about a close's gate tier (CE-309)."""
+
+    tier: str
+    guards: str  # the receipt as written: with the engine's last whole-green phrase
+    owed_line: str  # the engine-written `whole gate owed` Still owed line, or ''
+    count: int
+    warn: str
+    green_id: str
 
 
 class Engine:
@@ -455,7 +470,7 @@ class Engine:
             self.store.write_text(path, led.render())
             self.store.log(op, key, path, key, actor, ["kind"])
 
-    def _gate_receipt_problem(self, guards: str) -> str | None:
+    def _gate_receipt_problem(self, guards: str) -> str | None:  # noqa: C901
         """What is wrong with a close's ``guards:`` receipt under ``[working] gate_receipt`` (CE-123):
         a receipt that does not match carries no gate pass count and says nothing of the gate not
         being run, so the gate's baseline cannot be read from it (gate.md § Test baselines). On by
@@ -463,12 +478,114 @@ class Engine:
         run` counts only when it opens the receipt or is said of the gate in the same clause, so
         "lint not run" is no gate result (CE-165, DEC-288); ``''`` is off.
 
-        Not checked: whether the count or the `not run` is true, or is the gate's and not some
-        other suite's (INV-86)."""
+        Tier-aware (CE-309), so `session close` and lint G-W6 at rest agree: after a `whole:` or `targeted:`
+        tier the pattern is applied to the text after it; a `red:` or `partial:` receipt carries no pass
+        count, so it needs only its first clause (the failing tests, or why the gate was not run); `not run`
+        and a receipt with no tier are read as before.
+
+        Not checked here: whether the tier or the `not run` is true (`_close_gate` checks that against the
+        run ledger, at the close only), or is the gate's and not some other suite's (INV-86)."""
         pattern = self.w.gate_receipt
+        t = L.tier(guards)
+        if t in ("red", "partial"):
+            return None if L.first_clause(guards) else f"the `{t}:` receipt names nothing after its tier"
+        if t in ("whole", "targeted"):
+            guards = L.tier_rest(guards)
         if not pattern or re.search(pattern, guards):
             return None
         return f"the `guards` receipt has no gate result: it does not match [working] gate_receipt ({pattern!r})"
+
+    def _session_scope_files(self, key: str, scope: GATE.Scope) -> list[tuple[str, str]]:
+        """``(sha, path)`` for each file of ``scope`` that a commit with `Session: <key>` in its trailer touched
+        (CE-309), newest commit first; [] with no git history.
+
+        Not checked: commits on another branch, or whose trailer is not in the last paragraph."""
+        out = L._git(self.root, "log", "-F", f"--grep=Session: {key}", "--name-only",
+                     "--format=%x1e%h%x1f%(trailers:key=Session,valueonly,separator=%x2C)%x1f", "HEAD")
+        hits: list[tuple[str, str]] = []
+        for chunk in (out or "").split("\x1e"):
+            parts = chunk.split("\x1f")
+            if len(parts) != 3 or key not in [x.strip() for x in parts[1].split(",")]:
+                continue
+            hits += [(parts[0].strip(), f) for f in parts[2].splitlines() if f.strip() and scope.matches(f.strip())]
+        return hits
+
+    def _close_gate(self, key: str, guards: str, owed: list[str]) -> CloseGate | None:
+        """A close's gate tier, checked against the run ledger before any write (CE-309, DEC-435, DEC-443).
+        None (as before) unless `[working] gate_receipt` and `[gate] require` are both set.
+
+        The `guards` receipt must open with a tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`) that the
+        run ledger bears out on the `require` scope's id now (`gate.py::tier_here`; `partial` is the ledger saying
+        none); `not run` is refused when a commit with this session's trailer touched that scope; `red` and
+        `partial` need a Still owed line holding the receipt's first clause and an open `whole gate` baton of this
+        session. The engine writes the last whole-green id at the end of the receipt (the receipt may not).
+        The count of code closes (`ledger.py::code_closes`) never refuses a close: at or past `[working]
+        whole_gate_every` a close that is not `whole` gets an engine-written `whole gate owed` Still owed line
+        (no baton: DEC-443 nags, the owner turned down forcing).
+
+        Not checked: the `require` scope only, never its readers; whether a targeted run's tests were the right
+        ones; the count reads the ledger outside the lock, so a close landing between this and `_finalise`
+        is not counted in this one; and uncommitted scope files, which are only warned of."""
+        gate = self.store.config.gate
+        if not self.w.gate_receipt or not gate.require:
+            return None
+        t = L.tier(guards)
+        if t is None:
+            raise Refusal("the `guards` receipt opens with no gate tier (CE-309)",
+                          f"open it with `whole:`, `targeted:`, `red:`, `partial:` or `not run`; `context-engine gate status --require {gate.require}` says which run covers the code")
+        if L.GREEN_PHRASE in guards:
+            raise Refusal(f"the `guards` receipt carries `{L.GREEN_PHRASE}`, which the engine writes", "drop it")
+        rows = GATE.read_rows(self.root / gate.ledger)
+        scope = gate.scopes[gate.require]
+        here = GATE.scope_id(self.root, scope, GATE.listing(self.root, gate))
+        warn = ""
+        if t == "not run":
+            if hit := self._session_scope_files(key, scope):
+                raise Refusal(f"the close says `not run`, but {hit[0][1]} (commit {hit[0][0]}) of this session is in the `{scope.name}` scope",
+                              "run `context-engine gate run --tests <its tests>` and close `targeted: ...`, or close `partial: not run, <why>` with its Still owed line and `whole gate` baton")
+            if dirty := GATE._dirty_in(self.root, scope):
+                warn = f"{scope.name} has uncommitted changes ({', '.join(dirty[:3])}{' ...' if len(dirty) > 3 else ''}) that the close says nothing of: say so in the owner digest if they are this session's"
+        else:
+            true = GATE.tier_here(rows, gate, scope.name, here)
+            if (t if t != "partial" else "none") != true:
+                fix = {"whole": "open it `whole:`",
+                       "targeted": "open it `targeted:` (a --tests run covers it; the whole gate has not)",
+                       "red": "open it `red: <the failing tests>`, with its Still owed line and `whole gate` baton, or fix and re-run",
+                       "none": f"run `context-engine gate run --tests <tests>` or `context-engine gate run`, or close `partial: not run on the current code, <why>`"}[true]
+                raise Refusal(f"the receipt says `{t}`, but the run ledger says `{true}` on {here}", fix)
+            if t in ("red", "partial"):
+                clause = L.first_clause(guards)
+                if not any(clause in " ".join(o.split()) for o in owed):
+                    raise Refusal(f"a `{t}` close has no Still owed line holding its first clause",
+                                  f'add `--owed "{clause}"` and `context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"`')
+                if self.w.baton and not any(r.kind.name == self.w.baton and r.doc.get("session") == key and str(r.doc.get("title", "")).startswith(WHOLE_GATE) for r in self._carried()):
+                    raise Refusal(f"a `{t}` close has no open `{WHOLE_GATE}` baton of this session",
+                                  f'`context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"` before the close')
+        green = GATE.last_whole_green(rows, gate, scope.name)
+        phrase = L.green_phrase(green["id"], green["head"], green["started"]) if green else (L.carried_green(self.read_ledger()) or L.green_phrase("unknown"))
+        green_id = here if t == "whole" else (green or {}).get("id", "unknown")
+        n, stop, whole = L.code_closes(self.read_ledger())
+        count = 0 if t == "whole" else n + (t in L.CODE_TIERS)
+        every = self.w.whole_gate_every
+        nag = every > 0 and count >= every and t != "whole"
+        line = ""
+        if nag:
+            since = f"the last whole-green close was {stop}" if whole else f"the newest close with no tier was {stop}" if stop else "no whole-green close is on record"
+            line = f"{WHOLE_GATE_OWED}: {count} code closes since the last whole-green close ({since}), at or past [working] whole_gate_every = {every}: run `context-engine gate run --detach`, then close `whole`"
+        return CloseGate(t, guards.rstrip(" ;.") + phrase, line, count, warn, green_id)
+
+    def _close_batons(self, gc: CloseGate, key: str, actor: str) -> str:
+        """After a `whole` close's entry is written: every open baton titled `whole gate` (a red or partial
+        close's debt) is done, with the whole-green id as evidence (CE-309). A close of any other tier does
+        nothing here: the nag is a Still owed line, never a baton (DEC-443).
+
+        Not checked: a baton of another session titled `whole gate` that was not a close's debt."""
+        if gc.tier != "whole" or not self.w.baton:
+            return ""
+        done = [r.id for r in self._carried() if r.kind.name == self.w.baton and str(r.doc.get("title", "")).startswith(WHOLE_GATE)]
+        for rid in done:
+            self._end(rid, "baton", "done", {"done": key, "evidence": f"whole gate green at {gc.green_id} (close {key})"}, session=key, actor=actor, op="baton.done")
+        return f"; whole gate green: {_one(done)} done" if done else ""
 
     @_milestone
     def session_close(self, key: str, *, actor: str, rows: str, summary: list[str], receipts: dict[str, str], owed: list[str] | None = None,
@@ -521,6 +638,12 @@ class Engine:
         with any other word (`none raised: ASK-30 ...`) names none, so it satisfies no NOW/NEXT or
         overdue question.
 
+        Where `[gate] require` is set, the `guards` receipt opens with its gate tier and the engine checks it
+        against the run ledger before any write, appends the last whole-green id, and (past `[working]
+        whole_gate_every` code closes with no `whole` one) writes the `whole gate owed` Still owed line, which
+        never refuses the close (``_close_gate``; CE-309, DEC-435, DEC-443); a `whole` close marks every
+        open `whole gate` baton done (``_close_batons``).
+
         Not checked: whether the banner kept still holds only true lines (judgement: a durable
         line that went false is the closer's to rewrite); the grants' quotes once the entry is
         written (the questions hold the hashed words).
@@ -540,6 +663,10 @@ class Engine:
         if bad := self._gate_receipt_problem(" ".join(receipts["guards"].split())):
             raise Refusal(bad, f"put the gate's own result line in it (its pass count, e.g. `1112 passed`), or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt in {CONFIG_NAME} to its result line ('' turns the check off; CE-123, CE-192)")
         receipts = dict(receipts)
+        gc = self._close_gate(key, " ".join(receipts["guards"].split()), [*(owed or [])])  # CE-309: the tier, before any write
+        if gc:
+            receipts["guards"] = gc.guards
+            owed = [*(owed or []), *([gc.owed_line] if gc.owed_line else [])]
         if (receipts.get("pushed") or "").strip():  # CE-176, DEC-238: before any write
             receipts["pushed"] = self._pushed_receipt(receipts["pushed"])
         if (receipts.get("ci") or "").strip():  # CE-267: before any write
@@ -654,6 +781,10 @@ class Engine:
             receipts["housekeeping"] = done.splitlines()[-1].split("; no model", 1)[0]
         self._finalise(key, actor, render, "session.close", check)
         out = f"session {key} closed: ledger entry written ({len(summary)}-line summary)"
+        if gc:
+            out += self._close_batons(gc, key, actor)
+            out += f"; WARNING: {WHOLE_GATE_OWED} ({gc.count} code closes, whole_gate_every {self.w.whole_gate_every}); say so in the owner digest" if gc.owed_line else ""
+            out += f"; WARNING: {gc.warn}" if gc.warn else ""
         if banner:
             out += "; " + self.banner_set(banner, seen, session=key, actor=actor)
         elif receipts.get("banner"):
@@ -4637,6 +4768,27 @@ class Engine:
         out = [f"- rows: {entry.field('rows') or 'none'}"]
         out += [f"- digest: {s}" for s in L.items(entry, "summary")]
         out += [f"- still owed: {s}" for s in L.items(entry, "Still owed")]
+        if line := self._gate_line(led, entry):
+            out.append(line)
+        return out
+
+    def _gate_line(self, led: L.Ledger, entry: L.Entry) -> str | None:
+        """Orient's `- gate:` line for a closed session (CE-309, DEC-443): its tier, the code closes since the
+        last whole-green close, that id, and, at or past `[working] whole_gate_every`, that the whole gate is
+        owed. None for a close with no tier.
+
+        Not checked: the run ledger (orient never hashes the tree, FRAMEWORK §8.5)."""
+        guards = entry.receipt("guards")
+        t = L.tier(guards)
+        if not t:
+            return None
+        n, stop, whole = L.code_closes(led, upto=entry.key)
+        m = L.GREEN_RE.search(" ".join((guards or "").split()))
+        green = f"{m.group('id')}" + (f" (commit {m.group('head')})" if m.group("head") else "") if m else "none on record"
+        out = f"- gate: closed {t}; {n} code closes since the last whole-green close ({stop or 'none'}); whole gate last green at {green}"
+        every = self.w.whole_gate_every
+        if every and n >= every:
+            out += f"; WHOLE GATE OWED (whole_gate_every = {every}): run `context-engine gate run --detach`, then close `whole`"
         return out
 
     def last_active(self, keys: list[str]) -> dict[str, tuple[str, str]]:
@@ -5176,7 +5328,7 @@ class Engine:
                     if not last.receipt(name):
                         out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}) has no `{name}:` receipt", "receipts are written by `session close`; add the missing line"))
                 if last.receipt("guards") and (bad := self._gate_receipt_problem(last.receipt("guards"))):
-                    out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}): {bad}", "add the gate's pass count to the `guards:` line, or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt to its result line ('' turns the check off)"))
+                    out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}): {bad}", "add the gate's pass count to the `guards:` line, or say the gate was not run and why, or open it with its tier; or, for a gate that prints no pass count, fit [working] gate_receipt to its result line ('' turns the check off)"))
                 if not last.field("rows"):
                     out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}) has no `rows:` line", "name the items the session touched"))
                 elif unsaid := self._unsaid_tasks(last.field(L.TASKS), last.field("rows")):  # CE-112, DEC-128

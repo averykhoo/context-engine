@@ -80,6 +80,7 @@ criteria = "docs/criteria.md"               # `decision link` checks a criterion
 archive = "docs/archive"                    # `doc archive` with no --to (FRAMEWORK §7.3, CE-27); none archived yet
 review_triggers = ["record-kind", "guard", "write-op", "git-loss", "long-lived", "shipped"]  # FRAMEWORK §5.2's threshold, one value per clause
 gate_receipt = '(?i)\d+ passed|passed \d+|^\s*not run\b|\bgate\b[^;,.]*?\bnot run\b|gate status'   # a close's `guards:` receipt names the gate's pass count, says the gate was not run (opening it, or of the gate: CE-165), or quotes `gate status` (CE-123; the baseline is read from it, gate.md)
+whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since the last `whole` one before every close and orient nag that the whole gate is owed; nothing is refused (CE-309, DEC-443); 0 is off; provenance: JUDGEMENT, CE-309 design §3 and DEC-443 (nag, never refuse); wrong if it nags on routine small-task days, or a red first seen at a push traces past five closes
 
 # The scoped gate (FRAMEWORK §8.5 G-V1, CE-78): `context-engine gate run` runs the gate and records
 # its result against each scope's content id; `context-engine commit` refuses a path in `require`'s
@@ -311,7 +312,7 @@ path = "docs/runbooks/gate.md"
 mode = "replaced only through the kit copy (AC-37), LIVING"
 note = "running the gate so its result is true, and the test baselines"
 max_lines = 90     # G-D1; provenance: MEASURED 2026-10-13c, the longest method runbook 70 lines, plus room for a few rows; wrong if a method step is left out to stay under it
-max_bytes = 8000   # G-D1; provenance: MEASURED 2026-10-13c, the largest 4897 bytes, plus the same room; wrong as above
+max_bytes = 10800  # G-D1; provenance: MEASURED 2026-12-12c, 8568 bytes with the close tiers (CE-309; was 7964 on 2026-12-12), plus about a quarter; wrong as above
 max_width = 100    # G-D1; provenance: JUDGEMENT 2026-10-13c, the prose wrap of the other runbooks; wrong if wrapping splits a command mid-line
 
 [[routes]]

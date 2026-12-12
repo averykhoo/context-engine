@@ -35,7 +35,7 @@ LINT_IDS = (
     "schema", "G-D0", "G-D1", "G-D2", "G-D3", "G-D4", "G-D5", "G-D6", "G-D7", "G-D8", "G-D9", "G-D10", "G-D11", "G-D12", "G-D13", "G-D14", "G-D15", "G-R1",
     "G-I1", "G-I2", "G-I3", "G-I4", "G-T1", "G-T2", "G-T3", "G-T6",
     "G-V5",
-    "G-W1", "G-W2", "G-W3", "G-W4", "G-W5", "G-W6", "G-W7", "G-W9", "G-W11", "G-W12", "G-W13",
+    "G-W1", "G-W2", "G-W3", "G-W4", "G-W5", "G-W6", "G-W7", "G-W9", "G-W11", "G-W12", "G-W13", "G-W14",
 )
 
 
@@ -89,6 +89,7 @@ class Working:
     archive: str = ""  # the archive directory `doc archive` moves a doc into when given none (FRAMEWORK §7.3, CE-27); its README.md is the redirect table
     question_index: str = ""  # the cross-repo owner-question index, an absolute path or one starting `~` (FRAMEWORK §5.6, CE-28); '' is off: nothing is written or read outside the repo
     gate_receipt: str = GATE_RECEIPT  # a regex the close's `guards:` receipt must match: a gate pass count, or a statement that the gate was not run (CE-123); on by default (DEC-162), '' is off (DEC-223, supersedes DEC-107)
+    whole_gate_every: int = 5  # CE-309 (DEC-435, DEC-443): past this many code closes (`targeted`, `red`, `partial`) since the last `whole` one, every close and orient nag that the whole gate is owed; nothing is refused; 0 is off
 
 
 # [working] keys that still load but nothing reads (CE-185, DEC-160): the kit's template leaves
@@ -290,6 +291,8 @@ def from_dict(raw: dict) -> Config:
             re.compile(w["gate_receipt"])
         except re.error as err:
             raise Refusal(f"[working] `gate_receipt` is not a regular expression ({err})", "fix the pattern: a close's `guards:` receipt must match it (the kit's names a pass count or `not run`)") from None
+    if w.get("whole_gate_every", 0) < 0:
+        raise Refusal(f"[working] `whole_gate_every` is {w['whole_gate_every']}", "give a count of code closes (5), or 0 to turn the nag off")
     qi = w.get("question_index", "")
     if qi and not (os.path.isabs(os.path.expanduser(qi)) and (os.path.isabs(qi) or qi.startswith("~"))):
         raise Refusal(f"[working] `question_index` is {qi!r}, a path inside the repo, where it would be committed", "give an absolute path or one starting `~`, e.g. `~/.claude/owner-questions.md`, or '' to turn the index off (FRAMEWORK §5.6)")

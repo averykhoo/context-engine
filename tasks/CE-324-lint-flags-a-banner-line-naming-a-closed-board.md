@@ -3,7 +3,7 @@ type: Task
 id: CE-324
 title: Lint flags a banner line naming a closed board item; the banner holds no task state (US-35)
 brief: Warn on a closed item cited in the banner; provenance cites stay allowed; warn vs red is the owner's
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
@@ -18,3 +18,7 @@ US-35 (owner 2026-12-12c): banners in adopting repos go stale where they name ta
 Census 2026-12-12c (ids cited in each HANDOFF.md `## Banner`): adhoc 12 of its tasks, 17 decisions and a pause record; audio-workspace 5 tasks; intervals 4 task ids (one of them `CE-263`, theirs) and an ask; zanzibar none; python-peass none; this repo CE-182 (closed 2026-12-12a, so its banner line is now stale) plus 9 CE ids cited as provenance.
 
 Proposal: lint (a G-W rule) and `session close --banner` warn when a banner line names a board item (task, ask, pause, baton) that is closed, and refuse a banner line whose content is that item's state; citing a decision or a task as provenance for a rule stays allowed. Decide warn vs red with the owner (existing adopters would go red). Also the kit README / contract banner line says so in plain words.
+
+## Log
+
+- 2026-12-12c (claude-code/sonnet-5.5): escalated: planner->fable, 2 calls. Rulings PROVISIONAL (ruled_by fable arbiter): (1) closed task cited anywhere in a banner line is red (G-W14); (2) session close refuses too. Plan: .scratch/2026-12-12c/ce324/plan.md; rulings: fable-rulings.md. Lint id G-W14.

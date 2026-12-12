@@ -67,6 +67,13 @@ names every changed test file the commit carries, so a task completes on its tes
 that those tests passed on exactly these files, not that they were the right tests (the selection is the
 agent's: the verifier, the close's and the push's whole gate are the backstop).
 
+**A close's tier** (CE-309, DEC-435, DEC-443): ``session close`` under ``[gate] require`` asks the run ledger what
+covers the ``require`` scope's id now (``tier_here``): `whole` (the whole gate), `targeted` (a ``--tests`` run: no
+gate with parts), `red` (the newest run on that id failed) or none (a close then says `partial`, or `not run` when
+no commit of its session touched the scope). The claim must match; ``last_whole_green`` is the id the engine writes
+at the end of the receipt, for blame. Never a refusal for how many closes ran without a whole one: past
+``[working] whole_gate_every`` the close and orient nag.
+
 **One gate run per working tree** (G-V3, CE-135). ``gate run`` holds an OS lock on ``run.lock`` in
 the run ledger's directory (``lock.py::RunLock``) from its first command to its last row, every
 part of ``[gate.parts]`` under the one hold, ``--stale``'s plan included. A second run in the same
@@ -436,11 +443,45 @@ def _tests_rows(rows: list[dict], key: str, here: str) -> list[dict]:
 def tests_covering(rows: list[dict], gate: Gate, key: str, here: str) -> dict | None:
     """The newest targeted (``--tests``) row whose ``tested`` names scope ``key`` at id ``here``, if it passed
     with the command configured now; else None (CE-306). Like ``covering``: a pass then a fail on the same
-    files is red, and another command proves nothing. It is for a commit only: no status, close or push
-    check asks it."""
+    files is red, and another command proves nothing. It is for a commit and a close's tier only (``tier_here``,
+    CE-309): no status or push check asks it."""
     seen = _tests_rows(rows, key, here)
     if seen and seen[-1]["status"] == PASSED and list(seen[-1].get("command", [])) == list(gate.command):
         return seen[-1]
+    return None
+
+
+def tier_here(rows: list[dict], gate: Gate, key: str, here: str) -> str:
+    """The gate tier the run ledger bears out for scope ``key`` at id ``here`` (CE-309, DEC-435): `whole` when
+    the whole gate covers it; else `targeted` when a passing ``--tests`` run does (only a gate with no parts);
+    else `red` when the newest PASSED or FAILED row on that id (a whole run's ``scopes``, or a targeted run's
+    ``tested``) is FAILED; else `none`.
+
+    Not checked: that a targeted run's tests were the right ones (the selection is the agent's)."""
+    if covered(rows, gate, key, here)[0]:
+        return "whole"
+    if not gate.parts and tests_covering(rows, gate, key, here):
+        return "targeted"
+    last = None
+    for r in rows:
+        if r.get("status") in (PASSED, FAILED) and (r.get("scopes", {}).get(key) == here or (r.get("tested") or {}).get(key) == here):
+            last = r
+    return "red" if last and last["status"] == FAILED else "none"
+
+
+def last_whole_green(rows: list[dict], gate: Gate, key: str) -> dict | None:
+    """The newest scope id ``key`` that the whole gate covers (green with the command configured now), from the
+    ids the rows record under ``scopes[key]`` (never ``tested``): ``{"id", "head", "started"}``, the head and
+    start of the newest PASSED row naming it; None when the ledger holds none (CE-309: the blame baseline)."""
+    seen: list[str] = []
+    for r in reversed(rows):
+        i = r.get("scopes", {}).get(key)
+        if i and i not in seen:
+            seen.append(i)
+    for i in seen:
+        if covered(rows, gate, key, i)[0]:
+            hit = next((r for r in reversed(rows) if r.get("status") == PASSED and r.get("scopes", {}).get(key) == i), {})
+            return {"id": i, "head": str(hit.get("head") or hit.get("commit") or "")[:12], "started": str(hit.get("started") or "")}
     return None
 
 

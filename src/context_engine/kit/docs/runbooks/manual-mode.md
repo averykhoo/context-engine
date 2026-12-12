@@ -267,7 +267,10 @@ The engine makes them one commit; by hand, commit them together at the end.
    to start work). `asked`, `pushed`, `ci` and `Still owed` are optional; an empty `Still owed` is
    written as `nothing`. Unless `[working] gate_receipt` is `''`, the `guards` text must match it (by
    default the kit's pattern), joined onto one line: the gate's pass count (`1112 passed`), or
-   that it was not run and why.
+   that it was not run and why. Where `[gate] require` is set, it opens with its tier, lowercase:
+   `whole:`, `targeted:`, `red:`, `partial:` (each followed by text) or `not run`; the pattern is read
+   on the text after `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first
+   clause (up to the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
 3. Check the asked ids: the ids your `asked` text opens with (ids separated by commas, spaces, `and` or `..`, each
    optionally followed by one bracketed note, up to the first other word: `ASK-5, ASK-6 raised in chat` names both; a text that opens
    with any other word, `none raised: ASK-30 ...`, names none) **plus** those in the stub's
@@ -304,6 +307,17 @@ The engine makes them one commit; by hand, commit them together at the end.
    Then `ci`, if given (the verdict on the push orient lists as owed): as `pushed`, and its note opens
    with `green` or `red`, then the run's id or URL, or `by hand` where the repo has no CI
    (procedures § Push and CI, Without CI). Stop otherwise.
+   Then the tier, where `[gate] require` is set (the close tier): stop if the receipt opens with none. Read
+   `gate status --require <scope>`: covered is `whole`; a `--tests` line covering it (a gate with
+   no parts) is `targeted`; the newest run on the scope's id FAILED is `red`; else `partial`. Stop
+   unless the receipt's tier is that one. For `not run`, `git log -F --grep "Session: <key>"
+   --name-only` must list no path in the scope (stop otherwise: close `targeted` or `partial`). For
+   `red` and `partial`, a Still owed line must hold the receipt's first clause and an open `whole gate`
+   baton of this session must exist (`context-engine baton add "whole gate: <clause>" --why "<why>"`).
+   Then the count: `grep -n "  - guards:" <ledger>`, newest close first: count each `targeted`, `red`
+   or `partial`, skip `not run`, stop at the first `whole:` or tier-less one. The close itself counts
+   when it is not `whole` or `not run`. Nothing is refused for the count; at or past `[working]
+   whole_gate_every` (0 is off) see step 5a.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is
@@ -326,7 +340,7 @@ The engine makes them one commit; by hand, commit them together at the end.
 
    - **rows:** PRJ-8 (runbook written); STORY-11 (amended)
    - **receipts:**
-     - guards: `<gate>` green, N passed; context-engine lint: ...
+     - guards: whole: `<gate>` green, N passed; context-engine lint: ...; whole gate last green at g1/code:<16 hex> (commit <sha>, <when>)
      - read: ...
      - asked: none open
      - granted: ASK-9
@@ -350,6 +364,15 @@ The engine makes them one commit; by hand, commit them together at the end.
    A stub's `- **tasks:**` line goes next, after `follows` and above `rows` (a pause keeps it
    the same way).
    Op log: `session.close`, fields `["kind"]`.
+   With a tier, end the `guards` receipt with the phrase `; whole gate last green at <id> (commit
+   <sha>, <when>)`, copied from `gate status`'s covered line for the scope (the newest whole-green
+   id), else from the previous close's receipt, else `; whole gate last green at unknown`.
+5a. At or past `whole_gate_every` (the count of step 3, this close included, unless it is `whole`):
+   add the Still owed line `whole gate owed: <n> code closes since the last whole-green
+   close (...), at or past [working] whole_gate_every = <N>: run `context-engine gate run --detach`,
+   then close `whole``, and say so in the owner digest. No baton, nothing refused. A `whole` close:
+   `baton done <id> --evidence "whole gate green at <id> (close <key>)"` for each open baton whose
+   title starts `whole gate`.
 6. With a new banner, do § context-engine banner set's steps 2, 3 and 5, under your session
    key.
 7. Last, count the open board items and those at NOW, as the close leaves them (step 4 may have
@@ -757,6 +780,8 @@ first bullet's check that every record parses.
   with the same risk text and that task in `from:`; every register entry has `affects`, `why not
   eliminated`, `control` and `from` lines; no two entries share an id or a number. *Why: the register is
   what is handed over, so a residual missing from it is a risk nobody downstream is told about.*
+- **G-W14**: a banner line names no closed board item, ask, pause or baton. *Why: a banner that
+  cites a closed item sends the next reader to work that is done.*
 - **G-R1**: every `[[routes]]` path in `context.toml` exists, unless the route says
   `optional = true`. *Why: a routing table that points at a moved file sends every reader to
   a file that is not there.*

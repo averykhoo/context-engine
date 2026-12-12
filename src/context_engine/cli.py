@@ -70,7 +70,7 @@ def build() -> argparse.ArgumentParser:
     c = _sub(s, "close", "clean close in one call: close housekeeping, this session's ledger entry over its stub, and the banner only when given; one commit")
     c.add_argument("--rows", required=True, help="the items this session touched and how each ended, e.g. `CE-2 (closed); AC-10 (tested)`")
     c.add_argument("--summary", action="append", required=True, help="one line of the owner digest; repeat for each, 1 to 7 lines")
-    c.add_argument("--guards", required=True, help="receipt: the gate and lint results, verbatim (it must match [working] gate_receipt: by default the gate's pass count, e.g. `1112 passed`, or `not run`; '' turns that off)")
+    c.add_argument("--guards", required=True, help="receipt: where [gate] require is set it opens with the gate tier (`whole:`, `targeted:`, `red:`, `partial:` or `not run`), which the engine checks against the run ledger, and the engine appends the last whole-green id; then the gate and lint results, verbatim (they must match [working] gate_receipt: by default the gate's pass count, e.g. `1112 passed`, or `not run`; '' turns that off)")
     c.add_argument("--read", required=True, help="receipt: what was read to start work")
     c.add_argument("--asked", default="", help="receipt: the owner questions raised in chat, their ids first (`ASK-5, ASK-6 raised in chat`; `none ...` names none); must name each one at NOW or NEXT (default: those `ask raised` recorded)")
     c.add_argument("--pushed", default="", help="receipt: a push orient flagged as made while no session was open, `<sha>: what was pushed, and whether the gate ran first`; clears that flag")

@@ -399,3 +399,68 @@ def replace_banner(note: str, key: str, text: str) -> str:
     tail = norm[end:]
     out = norm[:start] + f"## Banner ({key})\n\n" + text.strip("\n") + "\n" + ("\n" if tail else "") + tail
     return out.replace("\n", newline) if newline != "\n" else out
+
+
+# -- a close's gate tier (CE-309, DEC-435, DEC-443) ----------------------------------------
+
+TIERS = ("whole", "targeted", "red", "partial", "not run")
+CODE_TIERS = ("targeted", "red", "partial")  # what the count counts: `not run` is skipped, `whole` stops it
+TIER_RE = re.compile(r"^(?:(?P<tier>whole|targeted|red|partial)[ ]*:[ ]*(?P<rest>\S.*)|(?P<nr>not run)\b.*)$")
+GREEN_PHRASE = "whole gate last green at"
+GREEN_RE = re.compile(r";\s*whole gate last green at (?P<id>\S+)(?: \(commit (?P<head>[^,()]*), (?P<started>[^()]*)\))?\s*$")
+
+
+def tier(receipt: str | None) -> str | None:
+    """The gate tier a `guards:` receipt opens with (``TIERS``), or None. Lowercase only, on the receipt
+    whitespace-collapsed; `whole gate ...` with no colon after `whole` is no tier (legacy receipts open so)."""
+    m = TIER_RE.match(" ".join((receipt or "").split()))
+    return None if not m else (m.group("tier") or "not run")
+
+
+def tier_rest(receipt: str | None) -> str:
+    """The text after ``<tier>:`` (the whole receipt, collapsed, for `not run` or no tier)."""
+    text = " ".join((receipt or "").split())
+    m = TIER_RE.match(text)
+    return m.group("rest") if m and m.group("rest") else text
+
+
+def first_clause(receipt: str | None) -> str:
+    """``tier_rest`` up to its first ``;``, whitespace-collapsed."""
+    return " ".join(tier_rest(receipt).split(";", 1)[0].split())
+
+
+def green_phrase(id: str, head: str = "", started: str = "") -> str:
+    """The text the engine appends to a tiered close's receipt: the last whole-green id, with its commit and time."""
+    if id == "unknown":
+        return f"; {GREEN_PHRASE} unknown"
+    return f"; {GREEN_PHRASE} {id} (commit {head}, {started})"
+
+
+def carried_green(led: Ledger) -> str | None:
+    """The phrase (``GREEN_RE`` match, verbatim) of the newest close whose `guards:` receipt carries one."""
+    for e in sorted((e for e in led.entries if e.kind == "close"), key=lambda e: key_order(e.key), reverse=True):
+        m = GREEN_RE.search(" ".join((e.receipt("guards") or "").split()))
+        if m:
+            return m.group(0)
+    return None
+
+
+def code_closes(led: Ledger, upto: str | None = None) -> tuple[int, str | None, bool]:
+    """``(n, key, whole)``: the closes since the last whole-green close, newest first (with ``upto``, only
+    keys at or before it). `not run` is skipped, ``CODE_TIERS`` add one; it stops at a `whole` close
+    (``whole`` True) or at a tier-less one (legacy, closed under the whole-gate rule; ``whole`` False), and
+    ``key`` is where it stopped (None: it ran out of closes).
+
+    Source is the session ledger, never the run ledger (gitignored, per checkout: gate.py's docstring)."""
+    n = 0
+    closes = sorted((e for e in led.entries if e.kind == "close" and (upto is None or key_order(e.key) <= key_order(upto))), key=lambda e: key_order(e.key), reverse=True)
+    for e in closes:
+        t = tier(e.receipt("guards"))
+        if t == "not run":
+            continue
+        if t == "whole":
+            return n, e.key, True
+        if t is None:
+            return n, e.key, False
+        n += 1
+    return n, None, False

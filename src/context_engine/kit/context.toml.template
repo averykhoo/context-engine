@@ -117,6 +117,7 @@ archive = "docs/archive"                    # where `doc archive` moves a doc wh
 review_triggers = ["record-kind", "guard", "write-op", "git-loss", "long-lived", "shipped"]  # the values a board item's `review:` may take: FRAMEWORK §5.2's design-review threshold, one per clause
 max_pauses = 2               # consecutive pause entries before lint asks for a clean close (G-W2); provenance: JUDGEMENT, engine default; wrong if real work routinely needs more
 gate_receipt = '(?i)\d+ passed|passed \d+|^\s*not run\b|\bgate\b[^;,.]*?\bnot run\b'   # a regex the close's `guards:` receipt must match: the gate's pass count, or "not run" and why, opening the receipt or said of the gate ("lint not run" is no gate result) (`session close` refuses, lint G-W6 fails the newest close); the engine's default too: set '' to turn it off; fit it to your gate's result line (pytest prints `N passed`)
+whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since the last `whole` one before every close and orient nag that the whole gate is owed; nothing is refused; 0 is off; provenance: JUDGEMENT, engine default (nag, never refuse); wrong if it nags on routine small-task days, or a red first seen at a push traces past five closes
 
 [working.caps]               # board tier caps: NOW holds exactly this many, others at most
 NOW = 1                      # provenance: JUDGEMENT, FRAMEWORK §5.2 (one thing at a time); wrong if the work never fits one item at a time
@@ -319,7 +320,7 @@ path = "docs/runbooks/gate.md"
 mode = "replaced, LIVING"
 note = "running the gate so its result is true, and the test baselines"
 max_lines = 90     # G-D1; provenance: JUDGEMENT, engine default (the kit's copy is about 55 lines); wrong if a method step is left out to stay under it
-max_bytes = 8000   # provenance: JUDGEMENT, engine default; wrong as above
+max_bytes = 10800  # provenance: JUDGEMENT, engine default (gate.md measured 8568 bytes with the close tiers, plus about a quarter); wrong as above
 max_width = 100    # provenance: JUDGEMENT, engine default (the runbooks' prose wrap); wrong if wrapping splits a command mid-line
 
 [[routes]]
