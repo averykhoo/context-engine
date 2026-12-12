@@ -4,13 +4,15 @@ id: CE-324
 title: Lint flags a banner line naming a closed board item; the banner holds no task state (US-35)
 brief: Lint G-W14 fails a banner line naming a closed task, ask, baton or pause (DEC-444); banner set/close refuse it
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-12c
 created: 2026-12-12
 moved: 2026-12-12c
 updated: 2026-12-12c
+status: deprecated
+closed: 2026-12-12c
 ---
 
 US-35 (owner 2026-12-12c): banners in adopting repos go stale where they name tasks. The rule exists (DEC-163; procedures § Clean close step 3: the banner holds durable lines only, never what orient generates) but nothing enforces it.
@@ -23,3 +25,4 @@ Proposal: lint (a G-W rule) and `session close --banner` warn when a banner line
 
 - 2026-12-12c (claude-code/sonnet-5.5): escalated: planner->fable, 2 calls. Rulings PROVISIONAL (ruled_by fable arbiter): (1) closed task cited anywhere in a banner line is red (G-W14); (2) session close refuses too. Plan: .scratch/2026-12-12c/ce324/plan.md; rulings: fable-rulings.md. Lint id G-W14.
 - 2026-12-12c (claude-code/sonnet-5.5): builds lint G-W14 (banner line naming a closed board item; red per DEC-444)
+- 2026-12-12c (claude-code/sonnet-5.5): closed: built 1090a1b per DEC-444/DEC-445; verifier PASS after fix round 1
