@@ -7,10 +7,22 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-12b · kind: open
+## 2026-12-12b · kind: close
 
-- **opened:** 2026-12-12T14:36:29+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-12a
+- **rows:** US-34 (new, owner); AC-258 (planned); CE-242 (commented)
+- **receipts:**
+  - guards: not run: records only; lint clean
+  - read: DEC-438, CE-309, CE-241, CE-242
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-01b
+  - ci: d1b4a91: green, gate 48941657806 and pages 48941657822
+- **summary** (the owner digest):
+  - Owner wish recorded as US-34: the engine updates an adopting repo safely and mostly
+    automatically; CE-242 (upgrade --dry-run) is its first step
+  - CI green on d1b4a91 (gate 48941657806, pages 48941657822)
+- **Still owed:**
+  - Owner: review DEC-438; say go on CE-309; when to schedule US-34 (CE-242 first)
 - **start head:** d1b4a91828e4fd92799be40dbd835e91d1a838d8
 
 ---

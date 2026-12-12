@@ -329,6 +329,7 @@ back through the digest (FRAMEWORK §3.3).
 | AC-255 | An id-shaped token that resolves to no record, or ids run together, in a session close, task comment, record new or ask answer text is refused before it is written, naming the token (CE-312) | US-31 | planned |
 | AC-256 | Session close and session start leave a repo's own gate fresh: the engine checks receipts and id shapes itself, so a repo need not run its docs checks over the engine's record commits (CE-313) | US-32 | planned |
 | AC-257 | The kit's long-jobs rule states the harness's 2-hour cap on a background command and says to launch longer jobs detached (CE-220) | US-33 | planned |
+| AC-258 | context-engine upgrade moves an adopting repo to a newer engine ref: it shows what will change first (the dry run), refuses on a dirty tree, replaces the kit files, runs lint and the gate, and rolls back the pin and env when they go red | US-34 | planned |
 
 ## Criterion write op (CE-42)
 

@@ -10,7 +10,7 @@ goals: [G-6, G-3]
 source: session 2026-11-17b
 created: 2026-11-17
 moved: 2026-11-17b
-updated: 2026-11-20d
+updated: 2026-12-12b
 ---
 
 context-engine upgrade --dry-run: what an upgrade from the pinned ref will ask, before it is done.
@@ -32,3 +32,5 @@ Specify it from CE-241's field evidence (both repos' upgrade Logs, and what CE-2
 - CE-241's Log; CE-240; src/context_engine/kit/README.md § 4
 
 ## Log
+
+- 2026-12-12b (claude-code/opus-5.5): US-34 (owner 2026-12-12b): upgrade safely and mostly automatically. This dry run is its first step; the applying half (replace kit, re-pin, lint+gate, roll back on red) is to be specified after it.
