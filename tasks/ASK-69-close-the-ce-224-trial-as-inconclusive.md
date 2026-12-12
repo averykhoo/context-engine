@@ -4,13 +4,16 @@ id: ASK-69
 title: Close the CE-224 trial as inconclusive?
 brief: Close as inconclusive
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-12-10a
 created: 2026-12-10
 moved: 2026-12-10a
-updated: 2026-12-11b
-last_asked: 2026-12-11b
+updated: 2026-12-12a
+last_asked: 2026-12-12a
+status: deprecated
+closed: 2026-12-12a
+answered: {on: 2026-12-12, session: 2026-12-12a, decision: DEC-440}
 ---
 
 **Context:** CE-224 is the DEC-327 trial of settled findings (FIX/CONTEST/ESCALATE) and a revert stop signal in fix rounds. In 4 runs, CONTEST and ESCALATE were never used. The 2026-12-10a rerank moved it to SOMEDAY.
@@ -35,3 +38,4 @@ last_asked: 2026-12-11b
 
 - 2026-12-11a (claude-code/opus-5.5): owner words recorded under ## Owner words (sha256 f48f1812e039); still open
 - 2026-12-11b (claude-code/opus-5.5): owner words recorded under ## Owner words (sha256 17126651dd26); still open
+- 2026-12-12a (claude-code/opus-5.5): answered by the owner: DEC-440
