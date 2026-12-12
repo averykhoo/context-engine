@@ -3,11 +3,13 @@ type: Decision
 id: DEC-438
 title: 'CE-297: the engine register leaves the code gate scope; orient drops its entry count'
 actor: claude-code/sonnet-5.5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-297]
 decided: 2026-12-12
 session: 2026-12-12a
 body_sha: sha256:b73dbc2ab9488ba41490577a965c022d7d59b17df655dbedcf9b3aba2ec0deb3
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-442
 ---
 
 Agent call under CE-297 (cheap to undo; an agent's call, not owner words). Two open calls from the

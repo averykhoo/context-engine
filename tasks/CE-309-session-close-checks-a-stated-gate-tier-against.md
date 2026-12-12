@@ -10,7 +10,7 @@ goals: [G-3]
 source: session 2026-12-11b
 created: 2026-12-11
 moved: 2026-12-12a
-updated: 2026-12-12a
+updated: 2026-12-12c
 ---
 
 `session close` checks a stated gate tier against the run ledger; orient shows the tier and the closes since the last whole-green.
@@ -35,3 +35,5 @@ Order (design § 6): after CE-297 (REGISTER.md is in `code`), before CE-298.
 
 - 2026-12-11b (claude-code/opus-5.5): rerank: to NEXT, second of CE-297 > CE-309 > CE-298 (DEC-435); G-3
 - 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (zanzibar, '2026-12-07: record commits and the gate's freshness keys fight over sequencing', recurred 2026-12-11): owner principle US-32, a repo's gate should not cover the engine's record commits. Case study for this task; residual is CE-313.
+- 2026-12-12c (claude-code/opus-5.5): DEC-443 (owner) changes acceptance 4: never refuse a close for reaching whole_gate_every; from then on orient and every close nag (Still owed line and whole-gate baton written by the engine) until a whole green. The owner's alternative, N closes then a 24h buffer before forcing, is noted; nag-only is the owner's stated lean ('that might be a better idea'). red/partial still need their Still owed line.
+- 2026-12-12c (claude-code/sonnet-5.5): escalated: planner->fable, 1 calls (nag baton: ruled (b) no baton for the count nag, PROVISIONAL; plan.md Rulings)
