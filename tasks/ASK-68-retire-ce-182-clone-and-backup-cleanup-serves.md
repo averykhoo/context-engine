@@ -4,13 +4,16 @@ id: ASK-68
 title: Retire CE-182 (clone and backup cleanup, serves no goal)?
 brief: Retire it
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-12-10a
 created: 2026-12-10
 moved: 2026-12-10a
-updated: 2026-12-11b
-last_asked: 2026-12-11b
+updated: 2026-12-12a
+last_asked: 2026-12-12a
+status: deprecated
+closed: 2026-12-12a
+answered: {on: 2026-12-12, session: 2026-12-12a, decision: DEC-439}
 ---
 
 **Context:** CE-182 is the deletion of the CE-167 rehearsal clones and, later, the zanzibar backup. It serves no goal: it is machine cleanup. The 2026-12-10a rerank moved it to SOMEDAY.
@@ -36,3 +39,4 @@ last_asked: 2026-12-11b
 
 - 2026-12-11a (claude-code/opus-5.5): owner words recorded under ## Owner words (sha256 ee9b8958ef4b); still open
 - 2026-12-11b (claude-code/opus-5.5): owner words recorded under ## Owner words (sha256 925bcf3cc72d); still open
+- 2026-12-12a (claude-code/opus-5.5): answered by the owner: DEC-439
