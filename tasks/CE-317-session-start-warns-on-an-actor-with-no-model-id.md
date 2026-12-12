@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-11b
 created: 2026-12-11
 moved: 2026-12-11b
-updated: 2026-12-11b
+updated: 2026-12-12c
 ---
 
 session start warns on an actor with no model id
@@ -27,3 +27,5 @@ Fix: warn, not refuse (CE-305/ASK-37 option B may narrow the actor to a role).
 - python-peass docs/context-engine-feedback.md, 2026-12-07 adoption review, bullet 2
 
 ## Log
+
+- 2026-12-12c (claude-code/opus-5.5): python-peass feedback 2026-12-12: the actor-mismatch warning on session start flips between claude-code/opus-5.5 and claude-code/claude-opus-5-5, since one op line becomes the signature; prefer the signature with more op lines, or name both.
