@@ -2,8 +2,8 @@
 type: Task
 id: CE-324
 title: Lint flags a banner line naming a closed board item; the banner holds no task state (US-35)
-brief: Warn on a closed item cited in the banner; provenance cites stay allowed; warn vs red is the owner's
-pri: NEXT
+brief: Lint G-W14 fails a banner line naming a closed task, ask, baton or pause (DEC-444); banner set/close refuse it
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
@@ -22,3 +22,4 @@ Proposal: lint (a G-W rule) and `session close --banner` warn when a banner line
 ## Log
 
 - 2026-12-12c (claude-code/sonnet-5.5): escalated: planner->fable, 2 calls. Rulings PROVISIONAL (ruled_by fable arbiter): (1) closed task cited anywhere in a banner line is red (G-W14); (2) session close refuses too. Plan: .scratch/2026-12-12c/ce324/plan.md; rulings: fable-rulings.md. Lint id G-W14.
+- 2026-12-12c (claude-code/sonnet-5.5): builds lint G-W14 (banner line naming a closed board item; red per DEC-444)
