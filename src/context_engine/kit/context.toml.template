@@ -319,7 +319,7 @@ component = "Gate runbook"
 path = "docs/runbooks/gate.md"
 mode = "replaced, LIVING"
 note = "running the gate so its result is true, and the test baselines"
-max_lines = 90     # G-D1; provenance: JUDGEMENT, engine default (the kit's copy is about 55 lines); wrong if a method step is left out to stay under it
+max_lines = 120    # G-D1; provenance: JUDGEMENT, engine default (the kit's copy is about 55 lines); raised from 90 on 2026-12-14a so the 10800 byte cap is reachable within it (119 lines x 100 wide); wrong if a method step is left out to stay under it
 max_bytes = 10800  # provenance: JUDGEMENT, engine default (gate.md measured 8568 bytes with the close tiers, plus about a quarter); wrong as above
 max_width = 100    # provenance: JUDGEMENT, engine default (the runbooks' prose wrap); wrong if wrapping splits a command mid-line
 

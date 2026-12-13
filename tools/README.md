@@ -44,6 +44,8 @@ listed, a row with no script, or a script that hard-codes a session key.
 | `sabotage_ce269_step3.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce28.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce3.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce309.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
+| `sabotage_ce324.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce33.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce38.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce42.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
