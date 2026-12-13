@@ -7,10 +7,22 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-13a · kind: open
+## 2026-12-13a · kind: close
 
-- **opened:** 2026-12-13T08:11:42+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-12d
+- **rows:** US-36 (amended, owner); CE-325 (commented: costed with overhead)
+- **receipts:**
+  - guards: not run: records only; lint: clean; whole gate last green at g1/code:cf1b913e7daf3144
+    (commit d1b4a91, 2026-12-12T13:30:44+08:00)
+  - read: claude -p context measurements
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - CE-325 re-costed with measured overhead and caching: per-op files cost ~39-51k per by-hand step
+    against 170k (delegating today's file) or 877k (reading it inline); subagents read the full
+    shared part
+- **Still owed:**
+  - Owner: confirm CE-325's option; push OK for CE-309 and CE-324
 - **start head:** 1a4a48c0108cae54ad2a5e23196ed4b1fa8090e5
 
 ---

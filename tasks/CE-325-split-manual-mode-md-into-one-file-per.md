@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-12d
 created: 2026-12-12
 moved: 2026-12-12d
-updated: 2026-12-12d
+updated: 2026-12-13a
 ---
 
 Split `manual-mode.md` so an agent sent to do one operation by hand reads only that operation's section, not the whole runbook. Owner words: US-36.
@@ -40,3 +40,7 @@ If every agent preloaded its manual at start instead (a typical session: 1 coord
 - The gate test that every subcommand has a section with a **Why** moves to the per-op files.
 
 Cost to do: ~90 files plus the kit copies, the procedures links, the runbook tests, the kit file list and the adopters' upgrade (one note in the release notes). Check against CE-323/0.7 timing: the kit's file layout changes, so ship it in a release, not mid-release.
+
+## Log
+
+- 2026-12-13a (claude-code/opus-5.5): Costed with overhead and caching (owner, US-36 amendment, 2026-12-13a). Measured 2026-12-13a with `claude -p --output-format json` (haiku) in this repo: a main session starts at 56.6k input tokens; `--agent context-engine:builder` 24.8k; reader 25.2k (system prompt, tools, CLAUDE.md files, memory). The owner's coordinator session was ~211k (their usage screenshot). Model, in base-token equivalents (cache write 1.25x, read 0.1x): coordinator 60 turns left and 6 cache expiries after the read; a subagent 10 turns, a 400-token prompt, a 500-token report; script `.scratch/2026-12-13a/ctx/cost.py`. Cost of one by-hand fallback: A one file: coordinator inline 877k, cold subagent 198k, warm subagent 170k. B per group plus full shared part: 168k / 90k / 61k. D per op plus full shared part plus index: 128k / 84k / 55k. E per op plus full shared part (6.6k read): 98k / 79k / 51k. E' per op plus a 1.5k shared part: 39k / 70k / 42k. A subagent's floor is ~37k warm and ~66k cold whatever it reads, so once the text is small the overhead dominates: inline beats a warm subagent below ~2.9k of text read, a cold one below ~5.2k. Result: per-op files win by 4x over today's best (delegating A) and 22x over reading A inline. Reading the full shared part costs only ~20% more than a slim one, so the subagent reads it (owner's point). Rule for the coordinator: do a small op by hand itself when the text it must read is under ~3k; delegate larger ones, preferably to an agent type already warm in cache.
