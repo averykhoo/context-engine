@@ -3354,3 +3354,4 @@
 {"at": "2026-12-13T08:13:12+08:00", "session": "2026-12-13a", "actor": "claude-code/opus-5.5", "op": "session.close", "id": "2026-12-13a", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
 {"at": "2026-12-13T09:31:11+08:00", "session": "2026-12-13b", "actor": "claude-code/opus-5.5", "op": "session.start", "id": "2026-12-13b", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
 {"at": "2026-12-13T09:33:28+08:00", "session": "2026-12-13b", "actor": "claude-code/opus-5.5", "op": "comment", "id": "CE-325", "path": "tasks/CE-325-split-manual-mode-md-into-one-file-per.md", "fields": ["updated", "body"], "mechanical": false}
+{"at": "2026-12-13T09:35:18+08:00", "session": "2026-12-13b", "actor": "claude-code/opus-5.5", "op": "session.close", "id": "2026-12-13b", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}

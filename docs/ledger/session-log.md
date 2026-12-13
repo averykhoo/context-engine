@@ -7,10 +7,21 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-13b · kind: open
+## 2026-12-13b · kind: close
 
-- **opened:** 2026-12-13T09:31:11+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-13a
+- **rows:** CE-325 (commented: lifecycle costed)
+- **receipts:**
+  - guards: not run: records only; lint: clean; whole gate last green at g1/code:cf1b913e7daf3144
+    (commit d1b4a91, 2026-12-12T13:30:44+08:00)
+  - read: orient; CE-325; .scratch/2026-12-13a/ctx/cost.py; session transcripts usage
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - CE-325 costed over a whole task: engine mode ~3.5M input-eq measured (CE-324); by hand adds 2.4M
+    with today's file, 0.93M with per-op files plus a clerk agent for the coordinator's ops
+- **Still owed:**
+  - Owner: confirm CE-325's option (E plus the clerk rule); push OK for CE-309 and CE-324
 - **start head:** 68f411371ed61024b42fb197d186aa3353945c47
 
 ---
