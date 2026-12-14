@@ -7,6 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-15a · kind: close
+
+- **rows:** none (questions only)
+- **receipts:**
+  - guards: not run: no code or record changed; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+  - ci: ea38b8c: green, gate 49183873434
+- **summary** (the owner digest):
+  - Owner asked how to stop agents filing duplicate tasks; proposed a near-duplicate check in task
+    new, awaiting the owner's pick (nothing recorded yet)
+  - Owner asked for the smallest useful embedding model; answered in chat
+  - CI green on ea38b8c (gate 49183873434, pages 49183873209)
+- **Still owed:**
+  - nothing
+- **start head:** ea38b8cec66bd65099c02eb116d7aeb8460e7759
+
+---
+
 ## 2026-12-14a · kind: close
 
 - **follows:** 2026-12-13b
