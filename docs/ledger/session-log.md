@@ -7,10 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-14a · kind: open
+## 2026-12-14a · kind: close
 
-- **opened:** 2026-12-14T07:09:20+08:00 by claude-code/opus-5.5
 - **follows:** 2026-12-13b
+- **rows:** CE-325 (decided: option E plus clerk rule, DEC-446)
+- **receipts:**
+  - guards: whole: gate PASSED (2795 passed in 1265.24s) on g1/code:870149530a828689; gate push
+    linux PASSED on commit 8887d495634d; lint: clean; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, CE-325, procedures.md § Clean close
+  - asked: none raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Owner confirmed CE-325 option E plus the clerk rule (DEC-446) and OK'd the push of CE-309 and
+    CE-324
+  - First push gate red on 5b98bde: tools/README.md missed sabotage_ce309/324.py; gate.md's 10800
+    byte cap was unreachable under its 90-line cap
+  - Fixed in 8887d49: scripts listed, gate.md max_lines 90 -> 120 in context.toml and the kit
+    template (agent's call, cheap to undo)
+  - Push gate green on 8887d49 (2795 passed; Linux green); push requested; CI verdict owed
+- **Still owed:**
+  - Push requested; CI verdict owed
 - **start head:** e76b38778648f02505ad5b5f006df0d156468820
 
 ---
