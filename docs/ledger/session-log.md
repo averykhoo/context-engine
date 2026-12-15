@@ -7,6 +7,31 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-15e · kind: close
+
+- **continues:** 2026-12-15d
+- **rows:** none (read-only)
+- **receipts:**
+  - guards: not run: read-only session, no code or records changed; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient; article in full; FRAMEWORK.md §0-§6 via reader agents
+  - asked: none raised
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Full read of the loop-engineering article: the first read holds, except 'close the loop'
+    (shipped-product feedback) and automerge (a goal with human-only classes)
+  - Framework-only: the intent layer, provenance, drift guards, session continuity, sabotage,
+    by-hand fallbacks; the article has none of them
+  - Merge analysis: no merge replaces its rules; 'independent evaluator' is a narrow umbrella (§6.6,
+    P14); backpressure should be a new rule, not a merge
+  - Notes: .scratch/loop-engineering/{article-full,framework-side}.md; nothing filed, owner to pick
+- **Still owed:**
+  - nothing
+- **start head:** 818d9ef06bb742797a1233ea9349e9b0ae6e014a
+
+---
+
 ## 2026-12-15d · kind: close
 
 - **rows:** none (read-only)
