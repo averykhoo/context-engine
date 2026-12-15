@@ -7,6 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-15d · kind: close
+
+- **rows:** none (read-only)
+- **receipts:**
+  - guards: not run: read-only session, no code or records changed; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient; FRAMEWORK.md, contract.md, CLAUDE.md via reader agent
+  - asked: none raised
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+  - ci: d2e65bd: green, gate 49451147428 + pages 49451147431
+- **summary** (the owner digest):
+  - Read-only: compared jonathannen.com 'principles of loop engineering' against FRAMEWORK.md
+  - Most of it is already covered (P1, P11, P14, §6.6); gaps: an in-flight cap, a manual stop for
+    all fan-out, an AAR that closes the loop
+  - Reader report: .scratch/loop-engineering/report.md; nothing filed, owner to pick takeaways
+- **Still owed:**
+  - nothing
+- **start head:** d2e65bd05e3cb0ad7a43ccc38cc977ddaf7fd8f1
+
+---
+
 ## 2026-12-15c · kind: close
 
 - **follows:** 2026-12-15b
