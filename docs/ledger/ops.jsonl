@@ -3370,3 +3370,4 @@
 {"at": "2026-12-15T10:50:19+08:00", "session": "2026-12-15c", "actor": "claude-code/opus-5.5", "op": "criterion.new", "id": "AC-267", "path": "docs/criteria.md", "fields": ["row"], "mechanical": false}
 {"at": "2026-12-15T10:50:20+08:00", "session": "2026-12-15c", "actor": "claude-code/opus-5.5", "op": "criterion.new", "id": "AC-268", "path": "docs/criteria.md", "fields": ["row"], "mechanical": false}
 {"at": "2026-12-15T10:50:20+08:00", "session": "2026-12-15c", "actor": "claude-code/opus-5.5", "op": "criterion.new", "id": "AC-269", "path": "docs/criteria.md", "fields": ["row"], "mechanical": false}
+{"at": "2026-12-15T10:55:26+08:00", "session": "2026-12-15c", "actor": "claude-code/opus-5.5", "op": "session.close", "id": "2026-12-15c", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}

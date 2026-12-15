@@ -7,10 +7,23 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-15c · kind: open
+## 2026-12-15c · kind: close
 
-- **opened:** 2026-12-15T10:50:11+08:00 by claude-code/opus-5.5
 - **follows:** 2026-12-15b
+- **rows:** CE-326 (criteria AC-267..269 drafted)
+- **receipts:**
+  - guards: whole: code covered (2795 passed, 8887d49); readers 960 passed; push linux covered;
+    whole gate last green at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+  - pushed: 0803eee: 1aa13c7..0803eee plus this close, push gate green on 0803eee
+- **summary** (the owner digest):
+  - First push gate red: US-37 had no criteria (G-T1, test_this_repos_records_pass_lint)
+  - Drafted AC-267..269 from US-37 in 0803eee; push gate green
+  - Owner OK'd the push; CI verdict owed
+- **Still owed:**
+  - nothing
 - **start head:** fce80e10825d6c9d3a896b9abddaad0f4848e6e9
 
 ---
