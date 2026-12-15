@@ -7,10 +7,23 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-15b · kind: open
+## 2026-12-15b · kind: close
 
-- **opened:** 2026-12-15T08:16:50+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-15a
+- **rows:** CE-326 (filed, LATER)
+- **receipts:**
+  - guards: not run: records only; lint green; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Owner asked for a guard against agents filing duplicate tasks; recorded as US-37
+  - Filed CE-326 at LATER: task new refuses a near-duplicate by TF-IDF over title, brief and body;
+    task find ranks matches
+  - Commits 1aa13c7 onward are unpushed
+- **Still owed:**
+  - nothing
 - **start head:** 1aa13c7b054950bf9e15b682c67be8c8f3d51a1b
 
 ---
