@@ -332,6 +332,9 @@ back through the digest (FRAMEWORK §3.3).
 | AC-258 | context-engine upgrade moves an adopting repo to a newer engine ref: it shows what will change first (the dry run), refuses on a dirty tree, replaces the kit files, runs lint and the gate, and rolls back the pin and env when they go red | US-34 | planned |
 | AC-259 | Lint names every banner line that cites a closed task, ask, pause or baton, and the kit says the banner carries no board state | US-35 | tested |
 | AC-266 | A by-hand fallback for one engine operation reads one per-operation runbook file and a short common part, not the whole manual-mode runbook; the stitched manual-mode.md is generated and a gate test keeps it equal | US-36 | planned |
+| AC-267 | task new refuses an item whose TF-IDF similarity to an open or recently closed board item, over title, brief and body, is above the threshold in context.toml, and names the matches with their scores | US-37 | planned |
+| AC-268 | task new files a flagged item only when it names the items it was compared to, and records them on the new item | US-37 | planned |
+| AC-269 | task find ranks board items by the same score, from the CLI and the MCP server | US-37 | planned |
 
 ## Criterion write op (CE-42)
 
