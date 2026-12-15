@@ -3362,3 +3362,5 @@
 {"at": "2026-12-14T08:15:40+08:00", "session": "2026-12-14a", "actor": "claude-code/opus-5.5", "op": "session.close", "id": "2026-12-14a", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
 {"at": "2026-12-15T07:18:59+08:00", "session": "2026-12-15a", "actor": "claude-code/opus-5.5", "op": "session.start", "id": "2026-12-15a", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
 {"at": "2026-12-15T07:19:38+08:00", "session": "2026-12-15a", "actor": "claude-code/opus-5.5", "op": "session.close", "id": "2026-12-15a", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
+{"at": "2026-12-15T08:16:51+08:00", "session": "2026-12-15b", "actor": "claude-code/opus-5.5", "op": "session.start", "id": "2026-12-15b", "path": "docs/ledger/session-log.md", "fields": ["kind"], "mechanical": false}
+{"at": "2026-12-15T08:17:05+08:00", "session": "2026-12-15b", "actor": "claude-code/opus-5.5", "op": "new", "id": "US-37", "path": "docs/stories/US-37-stop-agents-filing-duplicate-tasks.md", "fields": ["type", "id", "title", "actor", "story_status", "goals", "date", "body_sha"], "mechanical": false}
