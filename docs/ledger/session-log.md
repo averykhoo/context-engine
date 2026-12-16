@@ -7,10 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-16a · kind: open
+## 2026-12-16a · kind: close
 
-- **opened:** 2026-12-16T09:37:42+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-15e
+- **rows:** CE-327 (filed, LATER)
+- **receipts:**
+  - guards: not run: records and evidence only; lint clean, readers green
+    (g1/code+readers:2af96f7ad18d0952); whole gate last green at g1/code:870149530a828689 (commit
+    8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient; the claude-api skill's pricing; agent reports
+  - asked: none raised
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Loop-engineering notes kept in docs/evidence/loop-engineering-2026-12-15.md (4eb4387); raw
+    article left untracked, since the repo is public
+  - CE-327 filed at LATER: review the takeaways and the disagreements, the self-edited rules
+    (DEC-19) above all
+  - Token use for 2026-12-07..13, local transcripts, list price: 4.32B tokens, about $2,688;
+    opus-5-5 $1,960, adhoc-microphone-array $1,350
+  - Usage script and report in .scratch/token-usage/ (throwaway); not verified by a second agent
+- **Still owed:**
+  - nothing
 - **start head:** 339dc7df1d8a324c30a9f825d22ccfafa74db9e0
 
 ---
