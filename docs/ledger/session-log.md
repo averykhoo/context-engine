@@ -7,6 +7,25 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-16e · kind: close
+
+- **continues:** 2026-12-16d
+- **rows:** none
+- **receipts:**
+  - guards: not run: no change in this repo; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Filed adhoc's model trial: DEC-330 and AD-203 (adhoc commits 9b450c4, 78a939b, b394b9c); nothing
+    changed here
+- **Still owed:**
+  - nothing
+- **start head:** de272e4021851d7519707026b78ad48b007a1549
+
+---
+
 ## 2026-12-16d · kind: close
 
 - **continues:** 2026-12-16c
