@@ -7,6 +7,30 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-16b · kind: close
+
+- **continues:** 2026-12-16a
+- **rows:** none (read-only)
+- **receipts:**
+  - guards: not run: read-only measurement, nothing tracked changed; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient; agent report .scratch/token-usage/drill.md
+  - asked: none raised
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - adhoc opus $1,078 last week: 85% subagents with an explicit opus model (lead $369, builder $287,
+    verifier ~$217); main loop only $116
+  - Autocompact at 250K: about 3% off main-loop cost; main loops are 17% of spend, and the owner
+    already compacts by hand at ~211K
+  - The bigger levers: which subagents run opus, and subagent contexts over 250K ($246 across all
+    repos); no change made, the owner's call
+- **Still owed:**
+  - nothing
+- **start head:** 50659f248b4021f4847be899820ca8bac5628176
+
+---
+
 ## 2026-12-16a · kind: close
 
 - **continues:** 2026-12-15e
