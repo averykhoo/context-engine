@@ -7,6 +7,31 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-16d · kind: close
+
+- **continues:** 2026-12-16c
+- **rows:** none
+- **receipts:**
+  - guards: not run: read-only session, no code changed; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - adhoc builder compare (heuristic join, 68% linked): verdict code had too few sonnet builders to
+    compare; ~30% confidence
+  - Other building: sonnet 39% FAIL, about $2/task builder spend; opus 0/9 FAIL at 3-5x per task;
+    ~40% confidence
+  - Counting opus verifier reruns per FAIL narrows the gap; a randomised per-task model trial would
+    settle it
+  - Report in .scratch/builder-compare/ only (public repo); no change made in adhoc; owner to pick:
+    replay, side-by-side verifier trial, random builder trial
+- **Still owed:**
+  - nothing
+- **start head:** e1d915f7c08c3b26acbbd6efe469cf112d4b9d16
+
+---
+
 ## 2026-12-16c · kind: close
 
 - **continues:** 2026-12-16b
