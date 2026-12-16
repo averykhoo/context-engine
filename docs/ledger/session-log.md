@@ -7,6 +7,30 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-16c · kind: close
+
+- **continues:** 2026-12-16b
+- **rows:** none
+- **receipts:**
+  - guards: not run: read-only session, no code changed; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - adhoc opus scout: 81% ($744) of opus subagent cost was explicit per-call opus overriding sonnet
+    plugin defaults; 19% verifiers (opus by definition)
+  - Updating adhoc's engine/plugin changes nothing: same framework 0.6, identical agent model
+    defaults
+  - Sonnet could plausibly have done $102-385 of $920 (haiku judgements, unverified); leads ($369)
+    are the open question
+  - Report kept in .scratch/opus-scout/ only (public repo); no change made
+- **Still owed:**
+  - nothing
+- **start head:** eb05b6c20048092d7a29855eb6bda9ec8b4f95cb
+
+---
+
 ## 2026-12-16b · kind: close
 
 - **continues:** 2026-12-16a
