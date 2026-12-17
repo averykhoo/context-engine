@@ -7,6 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-17a · kind: close
+
+- **continues:** 2026-12-16e
+- **rows:** none
+- **receipts:**
+  - guards: not run: read-only check in adhoc; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Checked adhoc's Thue-Morse switch (DEC-333): the sequence and log logic are right;
+    scripts/thue_morse.py is untracked; --log rewrites the log as CRLF; the trap about the
+    predictable next pick is missing
+- **Still owed:**
+  - nothing
+- **start head:** 818c5329ea51a57412f2b15152e0df0af616d69d
+
+---
+
 ## 2026-12-16e · kind: close
 
 - **continues:** 2026-12-16d
