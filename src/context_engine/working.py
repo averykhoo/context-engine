@@ -120,6 +120,14 @@ def actor_model(actor: str) -> tuple[str, str] | None:
     return harness.lower(), model.removeprefix("claude-")
 
 
+def actor_lacks_model_id(actor: str) -> bool:
+    """True when the commit code would give this actor the bare `Claude <noreply@anthropic.com>` co-author (CE-317):
+    a Claude harness (`claude-code/agent`, `claude-code/test`) whose model part is no Claude model id. It asks
+    ``commit.co_author`` itself, so the warning fires exactly when that fallback does: not for `codex/assistant`
+    (no co-author), a real id, a role actor, or while `CE_CO_AUTHOR` sets another line."""
+    return C.co_author(actor, strict=False) == f"Claude <{C.ANTHROPIC}>"
+
+
 def same_agent(a: str, b: str) -> bool:
     """Two actor spellings that name one agent (CE-122): the same harness and model in
     ``actor_model``'s spelling, or one model a dash-prefix of the other (`opus` and `opus-5-5`,
@@ -314,6 +322,7 @@ class Engine:
         self.store = Store(root, config)
         self.root = self.store.root
         self.w = self.store.config.working
+        self.actor_warning = ""  # what the last `session_start` found wrong with the actor's model id (CE-317)
         self.publish_warning = ""  # what the last `session_start` could not write of the question index (xrepo.py, CE-28)
         self.today = today or dt.date.today
         self.now = now or (lambda: dt.datetime.now(dt.timezone.utc))  # an aware instant: what `stale_after` is compared with (G-D4, §9.3)
@@ -426,6 +435,8 @@ class Engine:
             path.parent.mkdir(parents=True, exist_ok=True)
             self.store.write_text(path, led.render())
             self.store.log("session.start", key, path, key, actor, ["kind"])
+        self.actor_warning = (f"warning: the actor `{actor}` names no model id, so this session's commits carry the co-author `Claude <noreply@anthropic.com>`; "
+                              "set CE_ACTOR to `<harness>/<model id>` (e.g. `claude-code/claude-opus-5-5`) for this session's writes") if actor_lacks_model_id(actor) else ""  # CE-317: a warning, never a refusal
         self.publish_warning = xrepo.publish(self, key)  # CE-28: best effort, outside the lock and the repo
         return key
 

@@ -200,7 +200,7 @@ def test_every_write_in_a_session_returns_one_line(root):
         assert "\n" not in text(r), (tool, text(r))
         return text(r)
 
-    key = w("session_start", actor=ACTOR).split()[1]
+    key = w("session_start", actor="claude-code/claude-opus-5-5").split()[1]
     w("task_new", title="First", pri="NOW", brief="b")
     w("task_new", title="Second", body="Summary.\n\n## Traps\n\n- none yet\n\n## Log\n")
     w("session_tasks", ids=["CE-1", "CE-2"])

@@ -3,14 +3,14 @@ type: Task
 id: CE-317
 title: session start warns on an actor with no model id
 brief: 'Warn, do not refuse: CE-305/ASK-37 may narrow actor to a role'
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-11b
-updated: 2026-12-12c
+moved: 2026-12-18a
+updated: 2026-12-18a
 ---
 
 session start warns on an actor with no model id

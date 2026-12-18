@@ -3500,6 +3500,54 @@ def test_session_start_warns_when_the_op_log_signs_this_agent_another_way(eng):
     assert eng.actor_spellings("claude-code/opus")[0][0] == "claude-code/opus-5.5"  # most used first
 
 
+def test_session_start_warning_names_every_spelling_tied_for_most_used(eng):
+    """CE-317 (python-peass feedback 2026-12-12): with one op line each, the warning's signature flipped on
+    sort order; the more-used spelling leads, and a tie names both."""
+    from context_engine import ops
+
+    o = ops.OPS["session_start"]
+    eng.session_start(actor="claude-code/opus")
+    eng.session_start(actor="claude-code/opus-5.5-fast")
+    out = o.call(eng, ops.Caller(None, "claude-code/opus-5.5"))[1]
+    assert "(it is committed as `claude-code/opus` or `claude-code/opus-5.5-fast`;" in out, out
+    eng.session_start(actor="claude-code/opus-5.5-fast")  # now one spelling leads
+    out = o.call(eng, ops.Caller(None, "claude-code/opus-5.5"))[1]
+    assert "(it is committed as `claude-code/opus-5.5-fast`;" in out and "or `claude-code/opus`" not in out, out
+    assert out.index("`claude-code/opus-5.5-fast` (") < out.index("`claude-code/opus` (")
+
+
+@pytest.mark.parametrize("actor,warns", [
+    ("claude-code/agent", True), ("claude-code/test", True), ("claude-code/agent2", True), ("claude-code/run-2026", True),
+    ("codex/assistant", False), ("gemini/gemini-pro", False), ("cursor/auto", False),
+    ("claude-code/claude-sonnet-5-5", False), ("claude-code/opus-5.5", False), ("claude-code/claude-opus-5-5", False),
+    ("claude-code/fable", False), ("claude-code/opus", False), ("codex/gpt-5", False),
+    ("human:avery", False), ("process:housekeep", False),
+])
+def test_session_start_warns_when_the_actor_names_no_model_id(eng, actor, warns, monkeypatch):
+    """CE-317: a model-less actor (`claude-code/agent`) gets the bare `Claude` co-author; warn, never refuse.
+    Real ids and the non-agent actors do not warn."""
+    from context_engine import ops
+
+    monkeypatch.delenv("CE_CO_AUTHOR", raising=False)
+    code, out = ops.OPS["session_start"].call(eng, ops.Caller(None, actor))
+    assert code == 0 and "opened" in out, out  # never a refusal
+    assert ("names no model id" in out) is warns, out
+    if warns:  # the consequence is what co_author returns, nothing else
+        assert ("warning: the actor `%s` names no model id, so this session's commits carry the co-author `Claude <noreply@anthropic.com>`; "
+                "set CE_ACTOR to `<harness>/<model id>` (e.g. `claude-code/claude-opus-5-5`) for this session's writes") % actor in out, out
+
+
+def test_actor_lacks_model_id_leaves_role_names_alone(monkeypatch):
+    from context_engine.working import actor_lacks_model_id
+
+    monkeypatch.delenv("CE_CO_AUTHOR", raising=False)
+
+    for role in ("owner", "hook", "engine", "human:x", "process:y"):
+        assert not actor_lacks_model_id(role), role  # no model slot: not an agent's `<harness>/<model>`
+    assert actor_lacks_model_id("claude-code/agent") and actor_lacks_model_id("claude-code/agent2")
+    assert not actor_lacks_model_id("codex/assistant") and not actor_lacks_model_id("gemini/gemini-pro")
+
+
 # -- abandoning a stale stub (CE-124, DEC-69 amending DEC-29) ------------------------------------
 
 
