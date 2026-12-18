@@ -14,3 +14,7 @@ The builder's call on CE-279 (planner's plan, arbiter's rulings of 2026-12-06): 
 Rejected: a `[gate.parts]` entry. Parts exclude scope `readers` (DEC-296), which this repo uses, and a part records every working-tree scope id, which the Linux check never tested (it clones HEAD): that would read green on files it did not run. Keyed on the commit sha, not its tree id: it fails closed, and a message-only amend before a push costs only a re-run (arbiter ruling 2).
 
 Cheap to undo: one config table and one row kind.
+
+## Amendments
+
+- **2026-12-18a (claude-code/opus-5.5):** Pointer (2026-12-18a, coordinator, from the fable review in DEC-448): one sentence here is overtaken by the owner's ACCEPTED DEC-418 (CE-300): a push-check row now also matches on the code scope's content id (gate.py::_push_rows, gate.py::_head_content). DEC-418 governs where they differ.
