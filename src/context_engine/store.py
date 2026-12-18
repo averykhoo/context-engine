@@ -491,8 +491,6 @@ class Store:
             if value is not None and str(value) not in allowed:
                 out.append((f"has {key} {value!r}", f"use one of {', '.join(allowed)}"))
         for key, want in kind.types.items():
-            if okf.DEPRECATED_SHAPES.get(key) == "list" and want == "path" and isinstance(doc.get(key), list):
-                continue  # read for one release, and noticed by G-D14 (CE-269)
             if _wrong_type(want, doc.get(key)):
                 hint = " (unquoted YYYY-MM-DD)" if want == "date" else ""
                 out.append((f"has {key} {doc.get(key)!r}, not a {want}", f"set `{key}` to a {want}{hint}"))

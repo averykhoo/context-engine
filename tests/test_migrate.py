@@ -50,7 +50,7 @@ def test_supersede_writes_the_replacements_file_name_and_stays_clean(eng):
     a, b = pair(eng)
     assert eng.store.get(a).doc.get("superseded_by") == eng.store.get(b).path.name == "D-2-new-way.md"
     assert eng.store.get(b).doc.get("supersedes") == [a]
-    assert g_d3(eng) == [] and [f for f in G.okf_keys(eng)] == [] and G.okf_notices(eng) == []
+    assert g_d3(eng) == [] and [f for f in G.okf_keys(eng)] == []
     assert eng.store.lint() == []
     assert any(a in line for line in eng.find(links_to=b)) and f"superseded_by: {b}" in eng.decision_show(a)  # a link reads as the id it names, not the file name
 
@@ -65,24 +65,21 @@ def test_the_path_type_is_a_string_with_no_space(eng):
 
 
 @pytest.mark.criterion("AC-227")
-def test_one_helper_reads_both_shapes():
+def test_one_helper_reads_the_path_and_the_bare_id_not_the_old_list():
     assert D.superseded_ids("D-2-new-way.md") == ["D-2"]
-    assert D.superseded_ids(["D-2", "D-3"]) == ["D-2", "D-3"]
+    assert D.superseded_ids(["D-2", "D-3"]) not in (["D-2", "D-3"], ["D-2"], ["D-3"])  # CE-271: the list is no longer read
     assert D.superseded_ids("D-2") == ["D-2"]
     assert D.superseded_ids(None) == [] and D.superseded_ids("") == []
     assert D.superseded_ids("nonsense") == ["nonsense"]  # comes back as given: G-D3 says it names no record
 
 
 @pytest.mark.criterion("AC-227")
-def test_the_old_list_shape_is_still_read_everywhere_and_orient_notices_it(eng):
+def test_the_old_list_shape_is_no_longer_read_it_is_red_at_framework_0_7(eng):
     a, b = pair(eng)
     listify(eng, a, b)
     assert eng.store.get(a).doc.get("superseded_by") == [b]
-    assert g_d3(eng) == [] and eng.store.lint() == []  # G-D3's mirror, the schema (type `path`) and G-D14 all take it
-    assert f"{a}" in "\n".join(G.okf_notices(eng)) and "record migrate superseded_by" in "\n".join(G.okf_notices(eng))
-    assert any(b in line for line in D.index_lines(eng.store.heads("decision"))) if hasattr(D, "index_lines") else True
-    with pytest.raises(Refusal, match="already superseded by D-2"):
-        eng.supersede(a, b, **W)
+    assert g_d3(eng) != [] and any(a in f.path or a in f.message for f in G.okf_keys(eng))  # CE-271: G-D3 and G-D14 both fail it
+    assert eng.store.lint() != []
 
 
 @pytest.mark.criterion("AC-227")
@@ -166,7 +163,7 @@ def test_migrate_dry_run_changes_no_byte_and_apply_rewrites_only_that_key(eng):
         assert eng.store.get(i).doc.body == bodies[i] and eng.store.get(i).doc.get("body_sha") == shas[i]
     new = ops(eng)[n:]
     assert [(x["op"], x["id"], x["fields"]) for x in new] == [("migrate", a, ["superseded_by"]), ("migrate", c, ["superseded_by"])]
-    assert eng.store.lint() == [] and G.okf_notices(eng) == []
+    assert eng.store.lint() == []
     assert eng.migrate("superseded_by", apply=True, session=W["session"], actor=W["actor"]).startswith("nothing to migrate")  # a second run
 
 

@@ -40,9 +40,6 @@ DEFINED_KEYS = {
 INDEX_KEYS = ("okf_version", "title", "description", "license")
 # Which config field types (config.py::FIELD_TYPES) can hold each shape
 CONFIG_FITS = {"str": ("str",), "path": ("path",), "list": ("list",), "instant": ("str",), "mapping": ()}
-# Shapes read and only noticed (orient) for one framework release: removed at framework 0.7 (CE-269, DEC-372).
-# key -> the old shape name a record or a config type used (a list-valued `superseded_by`)
-DEPRECATED_SHAPES = {"superseded_by": "list"}
 
 
 def shape_problem(key: str, value: Any) -> str | None:

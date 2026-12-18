@@ -216,8 +216,8 @@ def test_g_i2_reds_a_retire_made_or_undone_by_hand_and_a_story_link_that_resolve
     edit(chain, "docs/stories/US-3-words.md", "story_status: live", "story_status: retired")
     edit(chain, "docs/stories/US-3-words.md", "status: deprecated\n", "")
     assert reds(e, "G-I2") == ["docs/stories/US-3-words.md: US-3 was retired by `record retire` in session 2026-10-13a, but its frontmatter now says `status: `, not `deprecated`"]
-    edit(chain, "docs/stories/US-3-words.md", "story_status: retired", "story_status: retired\nstatus: deprecated\nsuperseded_by: [US-9]")
-    edit(chain, "docs/stories/US-2-words.md", "goals: [G2]", "goals: [G2]\nsuperseded_by: [US-1]\nsupersedes: [DEC-1]")
+    edit(chain, "docs/stories/US-3-words.md", "story_status: retired", "story_status: retired\nstatus: deprecated\nsuperseded_by: US-9")
+    edit(chain, "docs/stories/US-2-words.md", "goals: [G2]", "goals: [G2]\nsuperseded_by: US-1\nsupersedes: [DEC-1]")
     got = "\n".join(reds(e, "G-I2"))
     assert "US-3 `superseded_by` names US-9, which is not a story" in got and "US-2 `supersedes` names DEC-1, which is not a story" in got
     assert "US-2 has `superseded_by` but is `live`, not retired" in got
@@ -226,8 +226,8 @@ def test_g_i2_reds_a_retire_made_or_undone_by_hand_and_a_story_link_that_resolve
         "docs/stories/US-2-words.md: US-2 has `superseded_by` but is `live`, not retired",
         "docs/stories/US-3-words.md: US-3 `superseded_by` names US-9, which is not a story",
     ]
-    edit(chain, "docs/stories/US-2-words.md", "superseded_by: [US-1]\nsupersedes: [DEC-1]", "status: deprecated")  # deprecated, not retired
-    edit(chain, "docs/stories/US-3-words.md", "superseded_by: [US-9]\n", "")
+    edit(chain, "docs/stories/US-2-words.md", "superseded_by: US-1\nsupersedes: [DEC-1]", "status: deprecated")  # deprecated, not retired
+    edit(chain, "docs/stories/US-3-words.md", "superseded_by: US-9\n", "")
     assert reds(e, "G-I2") == ["docs/stories/US-2-words.md: US-2 is `status: deprecated` but `live`: only a retired story is deprecated, so readers would skip it as history"]
 
 

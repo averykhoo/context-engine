@@ -452,7 +452,7 @@ def linked(tmp_path) -> Engine:
 
 def rec(tmp_path, rid: str, **links) -> None:
     d = "decisions" if rid.startswith("DEC") else "stories"
-    lines = [f"{k}: [{', '.join(v)}]" for k, v in links.items()]
+    lines = [f"{k}: {v[0]}-x.md" if k == "superseded_by" else f"{k}: [{', '.join(v)}]" for k, v in links.items()]  # superseded_by is one file name, not a list (CE-271)
     write(tmp_path, f"{d}/{rid}-x.md", "\n".join(["---", f"id: {rid}", "title: x", *lines, "---", "", "body", ""]))
 
 

@@ -1,5 +1,5 @@
 """The OKF v0.3 pin and G-D14 (CE-269, DEC-372, AC-225): a key OKF defines keeps its shape, a
-list-valued `superseded_by` is read and only noticed for one release, and the engine states the
+list-valued `superseded_by` is red since framework 0.7 (CE-271), and the engine states the
 spec version it follows."""
 
 import datetime as dt
@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from context_engine import guards as G
 from context_engine import okf
 from context_engine.working import Engine
 
@@ -25,7 +26,7 @@ def _config(decision_types: dict | None = None) -> dict:
             "task": {"type": "Task", "prefix": "CE", "dir": "tasks", "mode": "replaced", "required": ["title", "pri", "state", "created"], **BOARD},
             "decision": {"type": "Decision", "prefix": "DEC", "dir": "decisions", "mode": "append-only", "required": ["title", "actor", "decided", "session", "decision_status"],
                          "enums": {"decision_status": ["BUILT", "PROVISIONAL", "SUPERSEDED", "REJECTED"]},
-                         "types": decision_types or {"decided": "date", "session": "key", "tags": "list", "supersedes": "list", "superseded_by": "list"}},
+                         "types": decision_types or {"decided": "date", "session": "key", "tags": "list", "supersedes": "list", "superseded_by": "path"}},
         },
         "working": {"ledger": "ledger.md", "handoff": "HANDOFF.md", "board": ["task"], "task": "task", "decision": "decision"},
     }
@@ -52,29 +53,19 @@ OLD = {1: "status: deprecated\nsuperseded_by: [DEC-2]\n", 2: "supersedes: [DEC-1
 
 
 @pytest.mark.criterion("AC-225")
-def test_a_list_valued_superseded_by_is_read_and_noticed_not_red(tmp_path):
-    e = _repo(tmp_path, OLD)
-    assert _reds(e) == []
-    notices = "\n".join(e.deprecated_config())
-    assert "decision.superseded_by" in notices and 'superseded_by = "path"' in notices, notices
-    assert "1 record(s) hold `superseded_by` as a list (DEC-1)" in notices and "record migrate superseded_by" in notices, notices
-    text = e.orient(S)
-    assert "## Deprecated config: tell the owner" in text and "record migrate superseded_by" in text, text
-
-
-@pytest.mark.criterion("AC-225")
-def test_with_the_window_emptied_the_old_shape_is_red_where_the_notice_was(tmp_path, monkeypatch):
-    e = _repo(tmp_path, OLD)
-    monkeypatch.setattr(okf, "DEPRECATED_SHAPES", {})
+def test_a_list_valued_superseded_by_is_red_since_0_7_and_no_longer_noticed(tmp_path):
+    """CE-271: the old list is not read, noticed or taken: G-D14 fails the config type and the record."""
+    e = _repo(tmp_path, OLD, _config({"decided": "date", "session": "key", "tags": "list", "supersedes": "list", "superseded_by": "list"}))
     reds = _reds(e)
     assert any(r.startswith("context.toml: [kinds.decision] types `superseded_by` as `list`") for r in reds), reds
     assert any(r.startswith("decisions/DEC-1-d.md: DEC-1: `superseded_by` is a list") for r in reds), reds
     assert e.deprecated_config() == []
+    assert not hasattr(G, "okf_notices") and not hasattr(okf, "DEPRECATED_SHAPES")
 
 
 @pytest.mark.criterion("AC-225")
 def test_a_config_type_that_cannot_hold_the_shape_is_red(tmp_path):
-    types = {"decided": "date", "session": "key", "tags": "str", "superseded_by": "list"}
+    types = {"decided": "date", "session": "key", "tags": "str", "superseded_by": "path"}
     reds = _reds(_repo(tmp_path, {}, _config(types)))
     assert reds == ["context.toml: [kinds.decision] types `tags` as `str`, but OKF v0.3 defines `tags` as a list"], reds
 

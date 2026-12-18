@@ -3477,7 +3477,7 @@ class Engine:
                     continue  # the schema check reports an unreadable record
                 if not (isinstance(value, list) and value or isinstance(value, str) and D._BARE_ID.match(value)):
                     continue
-                ids = D.superseded_ids(value)
+                ids = [str(v) for v in value] if isinstance(value, list) else D.superseded_ids(value)  # the one place the old list is still read (CE-271)
                 if len(ids) != 1:
                     raise Refusal(f"{rid} `{key}` names {len(ids)} records ({', '.join(ids)}), and an OKF v0.3 path names one replacement", by_hand)
                 ref = ids[0]
@@ -4291,7 +4291,6 @@ class Engine:
             out.append(f"- `[working] decision_index` is set, but the engine no longer writes a decision index (CE-185): "
                        f"delete the key from {CONFIG_NAME}" + (gone if stored else "")
                        + "; `context-engine decision index` prints the listing and `context-engine site build <dir>` publishes it")
-        out += G.okf_notices(self)  # OKF v0.3 shapes read for one more release (CE-269)
         out += G.control_notices(self)  # a control byte in a stamped body that no edit can remove (CE-247)
         return out
 

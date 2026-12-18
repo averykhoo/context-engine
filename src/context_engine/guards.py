@@ -962,19 +962,14 @@ def _is_file(p: Path | None) -> bool:
 # -- G-D14 the keys OKF v0.3 defines ----------------------------------------------------------
 
 
-def _okf_scan(e: Engine) -> tuple[list[Failure], list[str], dict[str, list[str]]]:
-    """(failures, config types a key in its deprecated shape, key -> ids of records holding it so)."""
+def _okf_scan(e: Engine) -> list[Failure]:
+    """G-D14's failures."""
     st = e.store
     out: list[Failure] = []
-    cfg: list[str] = []
-    recs: dict[str, list[str]] = {}
     for kind in st.config.kinds.values():
         for key, typ in kind.types.items():
             shape = okf.DEFINED_KEYS.get(key)
             if shape is None or typ in okf.CONFIG_FITS[shape]:
-                continue
-            if okf.DEPRECATED_SHAPES.get(key) == typ:
-                cfg.append(f"{kind.name}.{key}")
                 continue
             fits = " or ".join(f"`{t}`" for t in okf.CONFIG_FITS[shape]) or "no config type (a mapping)"
             out.append(Failure("G-D14", CONFIG_NAME, f"[kinds.{kind.name}] types `{key}` as `{typ}`, but OKF v0.3 defines `{key}` as a {shape}",
@@ -987,9 +982,6 @@ def _okf_scan(e: Engine) -> tuple[list[Failure], list[str], dict[str, list[str]]
             rid = st._id_of(kind, path) or path.name
             for key, shape in okf.DEFINED_KEYS.items():
                 value = doc.get(key)
-                if isinstance(value, list) and value and okf.DEPRECATED_SHAPES.get(key) == "list":
-                    recs.setdefault(key, []).append(rid)
-                    continue
                 problem = okf.shape_problem(key, value)
                 if problem:
                     out.append(Failure("G-D14", st._rel(path), f"{rid}: {problem}", f"write `{key}` as OKF v0.3 defines it (a {shape}; FRAMEWORK §9.3.1)"))
@@ -1005,37 +997,22 @@ def _okf_scan(e: Engine) -> tuple[list[Failure], list[str], dict[str, list[str]]
             got = doc.data["okf_version"]
             hint = f"quote it: `okf_version: \"{okf.SPEC_VERSION}\"` (an unquoted number is a float)" if not isinstance(got, str) else f"set `okf_version: \"{okf.SPEC_VERSION}\"`, the version this engine pins"
             out.append(Failure("G-D14", st._rel(idx), f"`okf_version` is {got!r}, but the engine pins OKF v{okf.SPEC_VERSION}", hint))
-    return out, cfg, recs
+    return out
 
 
 def okf_keys(e: Engine) -> list[Failure]:
     """G-D14 (CE-269, DEC-372): a key OKF v0.3 defines (`okf.DEFINED_KEYS`) holds the shape the spec
     gives it: each ``[kinds.<k>] types`` entry for such a key names a config type that can hold that
     shape, and each record's value for it has that shape (an absent, null, "" or [] value is fine; a
-    scalar or bare mapping where a list is defined is taken). A pair in ``okf.DEPRECATED_SHAPES`` (a
-    list-valued `superseded_by`) is read and only noticed (``okf_notices``) until framework 0.7.
+    scalar or bare mapping where a list is defined is taken). A list-valued `superseded_by`, or a config
+    type `list` for it, is red since framework 0.7 (CE-271); `record migrate superseded_by` rewrites it.
 
     A bundle directory's `index.md` that declares `okf_version` other than the pinned string is red (a missing
     one is not: OKF §11.2).
 
     Not checked: the other keys of an `index.md` (G-D11), the charter and other
     non-record docs, a path's target, and `stale_after`'s value (G-D4)."""
-    return _okf_scan(e)[0]
-
-
-def okf_notices(e: Engine) -> list[str]:
-    """Orient's lines for what G-D14 reads but will refuse at framework 0.7: a deprecated config type
-    and the records still in a deprecated shape. Empty when none (or when the window is emptied)."""
-    _, cfg, recs = _okf_scan(e)
-    out: list[str] = []
-    if cfg:
-        out.append(f"- `[kinds.*] types` holds an OKF v0.3 key in its old shape ({', '.join(cfg)}): set `superseded_by = \"path\"` "
-                   f"(kit README § 4, Steps by pin); lint turns red on the old type at framework 0.7 (CE-269)")
-    for key, ids in sorted(recs.items()):
-        shown = ", ".join(ids[:10]) + (f" and {len(ids) - 10} more" if len(ids) > 10 else "")
-        out.append(f"- {len(ids)} record(s) hold `{key}` as a list ({shown}): OKF v0.3 defines one path; run `context-engine record migrate {key}` "
-                   f"(a dry run), then `--apply`; lint turns red on them at framework 0.7 (CE-269)")
-    return out
+    return _okf_scan(e)
 
 
 MIRROR = {"supersedes": "superseded_by", "superseded_by": "supersedes"}

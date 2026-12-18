@@ -244,14 +244,12 @@ _BARE_ID = re.compile(r"^[A-Za-z]+-\d+$")
 
 
 def superseded_ids(value: Any) -> list[str]:
-    """The ids a `superseded_by` value names, in either shape (CE-269, DEC-372; the one read helper):
-    OKF v0.3's path (a str: the `<ID>` its file name leads with), the old list of ids (read for one
-    release, until framework 0.7), or a bare id str. Anything else comes back as given, so G-D3
-    reports it as naming no record."""
+    """The ids a `superseded_by` value names (CE-269, DEC-372; the one read helper): OKF v0.3's path (a
+    str: the `<ID>` its file name leads with) or a bare id str. The old list of ids is no longer read
+    (CE-271, framework 0.7): G-D14 fails it, and G-D3 reports it as naming no record, as does anything
+    else, which comes back as given."""
     if value is None or value == "":
         return []
-    if isinstance(value, (list, tuple)):
-        return [str(v) for v in value]
     text = str(value)
     if _BARE_ID.match(text):
         return [text]
