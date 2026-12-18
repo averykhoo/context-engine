@@ -3798,6 +3798,8 @@ def test_ask_decide_closes_the_question_with_a_provisional_agent_decision_never_
     assert f"{q.id} decided by the agent as {dec.id} (overturn: ask answer {q.id})" in out
     assert dec.doc.get("actor") == "agent (test)" and dec.doc.get("decision_status") == "PROVISIONAL"
     assert dec.doc.get("refs") == [q.id, src.id] and dec.doc.get("answers") is None
+    assert ("PROVISIONAL until it is reviewed, by the arbiter under FRAMEWORK §6.5's list (recorded as `accepted_by`, never as the owner's agreement) or by the owner" in dec.doc.body
+            and "until the owner confirms it" not in dec.doc.body)  # CE-302, DEC-394
     assert f"Derived from: {src.id}." in dec.doc.body
     assert f"## Second opinion\n\nclaude-code/fable-5.5, 2026-10-08, verbatim:\n\n{OPINION}\n" in dec.doc.body
     qq = eng.store.get(q.id)

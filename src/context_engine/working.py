@@ -2730,7 +2730,7 @@ class Engine:
         if stub is None or stub.kind != "open":
             raise Refusal(f"session {session} has no open ledger stub, where a decision writes its `decided:` line for the close to check", "run `session start` first and pass its key")
         today = self.today().isoformat()
-        body = (f"Agent decision closing {rid}, PROVISIONAL until the owner confirms it (`decision accept` on this decision) or overturns it (`ask answer {rid}`).\n\n"
+        body = (f"Agent decision closing {rid}, PROVISIONAL until it is reviewed, by the arbiter under FRAMEWORK §6.5's list (recorded as `accepted_by`, never as the owner's agreement) or by the owner (`decision accept` on this decision), or overturned (`ask answer {rid}`).\n\n"
                 f"{why}\n\nDerived from: {', '.join(sources)}.\n\n## Second opinion\n\n{opinion_by}, {today}, verbatim:\n\n{opinion}\n")
         if amends := G.amendments_in_new_text(body):  # the composed body, whatever its parts say or `[guards] off` names (CE-147)
             raise Refusal(f"the decision deciding {rid} {amends}", "the decision's own sections are written for it; a later note goes in with `record amend <id> \"<text>\"`")

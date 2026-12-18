@@ -156,6 +156,10 @@ handed back that was cheap to undo, spends that time, and the work waits while i
 agents decide what they may, say so where the owner will see it, and bring the owner only what is
 theirs, with the context to answer it in one reading.
 
+An agent's call stays PROVISIONAL until it is reviewed, by the arbiter under FRAMEWORK §6.5's list
+or by the owner. The arbiter's acceptance is recorded as `accepted_by`, never as the owner's
+agreement, so the owner still sees which calls were theirs.
+
 - **record:** zanzibar CLAUDE.md, Who decides (user instruction, 2026-09-12b): "The user does
   not read or write Lean proofs and is not going to."
 - **record:** audio-workspace docs/context-engine-feedback.md item 3 (2026-11-06): questions

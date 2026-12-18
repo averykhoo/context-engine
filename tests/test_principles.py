@@ -263,6 +263,12 @@ def test_every_why_section_says_how_its_reason_is_known_and_where_the_record_is(
         elif not re.search(r"^- \*\*record:\*\* \S", body, re.M):
             bad[n] = "has no `- **record:**` line"
     assert not bad, f"these why-file sections do not say how their reason is known, or where (P4, CE-254): {bad}"
+    # CE-302 (DEC-394): P8's why-section says an agent's call is reviewed by the arbiter or the owner, the arbiter's
+    # acceptance recorded as `accepted_by`, never as the owner's agreement (kept here: this test is a gate reader of the file)
+    text = _flat(WHY.read_text(encoding="utf-8"))
+    for said in ("until it is reviewed, by the arbiter under framework §6.5's list or by the owner", "`accepted_by`, never as the owner's agreement"):
+        assert said in text, f"principles-why.md P8 must say {said!r} (CE-302)"
+    assert "until the owner confirms" not in text
 
 
 def test_every_principle_links_its_own_why_section_after_one_because():

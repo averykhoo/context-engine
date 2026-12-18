@@ -10,7 +10,7 @@ goals: [G-3, G-7]
 source: session 2026-12-09a
 created: 2026-12-09
 moved: 2026-12-09a
-updated: 2026-12-09a
+updated: 2026-12-18a
 ---
 
 Reword the two texts that still say an agent's call stays PROVISIONAL until the owner confirms it, at the next contract version bump (DEC-394, DEC-389, DEC-390).
@@ -31,3 +31,7 @@ The owner ruled (DEC-394, "Okay to all recommendations" on the CE-237 r2 questio
 
 - DEC-342, DEC-389, DEC-390, DEC-394; .scratch/ce-237-r2/fable-rulings.md (O7)
 - docs/framework/principles-why.md (P8); src/context_engine/working.py (ask.decide)
+
+## Log
+
+- 2026-12-18a (claude-code/sonnet-5.5): code and docs halves landed (ask.decide body and log line text, principles-why P8, pinned by tests); the contract line (Decision status rule) remains for the 0.7 integration
