@@ -7,10 +7,37 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-18a · kind: open
+## 2026-12-18a · kind: close
 
-- **opened:** 2026-12-18T15:08:31+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-17a
+- **tasks:** CE-323, CE-310, CE-315, CE-317, CE-330, CE-308, CE-193
+- **rows:** CE-323 closed, CE-310 closed, CE-315 closed, CE-317 closed, CE-330 open (stopped at the
+  owner's read of the wording draft), CE-308 open (milestone review done, owner's call), CE-193 open
+  (pick-up done; CE-328, CE-329 filed), CE-331 opened
+- **receipts:**
+  - guards: targeted: gate run --tests per commit (CE-323..CE-317, CE-330 parts), readers PASSED 972
+    on g1/code+readers:72fc051c36194ffa; whole gate not run (owner: CPU needed by other agents);
+    whole gate last green at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, procedures.md § Clean close, agent reports in .scratch/2026-12-18a/
+  - asked: none (no open questions)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Built CE-323, CE-310, CE-315, CE-317 (opus verifier PASS each); whole gate not run (owner: CPU),
+    targeted runs only
+  - CE-330 0.7 bump to the owner checkpoint: runbook halves, contract-why scaffolding (CE-331),
+    wording draft docs/evidence/contract-0.7-wording-draft.md (verifier PASS round 3)
+  - Owner: DEC-447 do the bump now; DEC-448 accept what fable is confident of: DEC-323, 398-401, 445
+    accepted (DEC-398 amended to point at DEC-418)
+  - Milestone review (CE-308): criterion 1 and 2 met, NEARLY: 1.0 after 0.7; adopter census filed
+    CE-328 (gate a snapshot), CE-329 (task-unlink)
+  - 0 silent accepts; PROVISIONAL from this session: DEC-449 (init writes no bundle-root index.md),
+    DEC-450 (CE-330 run calls, fan-out cap 175)
+  - Owner: read the wording draft's 19 calls; DEC-262 (fable: leave for CE-280) and DEC-322 (fable:
+    amend un-defer trigger to after the CE-290 drill, accept)
+- **Still owed:**
+  - Owner: the 0.7 wording draft's 19 calls; DEC-262, DEC-322; CE-308 milestone call
+  - Whole gate and gate run --push before the next push (main is ~45 commits ahead of origin)
 - **start head:** a1a7613192855171a963dbfc15695d2e640814e8
 
 ---
