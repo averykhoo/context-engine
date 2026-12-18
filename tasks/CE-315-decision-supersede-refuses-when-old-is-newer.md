@@ -4,13 +4,15 @@ id: CE-315
 title: decision supersede refuses when OLD is newer than NEW (argument order)
 brief: Refuse OLD newer than NEW; undo is CE-215
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-2]
 source: session 2026-12-11b
 created: 2026-12-11
 moved: 2026-12-18a
 updated: 2026-12-18a
+status: deprecated
+closed: 2026-12-18a
 ---
 
 decision supersede refuses when OLD is newer than NEW (argument order)
@@ -27,3 +29,6 @@ Fix: refuse (or warn) when OLD is newer than NEW. The undo is the general rollba
 - intervals docs/context-engine-feedback.md, '2026-12-10 · decision supersede takes OLD then NEW'
 
 ## Log
+
+- 2026-12-18a (claude-code/sonnet-5.5): closed: done in 3d19a7c
+  residual risk: none
