@@ -4,13 +4,15 @@ id: CE-323
 title: "Kit template: exclude the adopter's register (docs/invariants.md) from the example code gate scope"
 brief: prefer the template example over a lint guard; a guard turns adopters red (DEC-438)
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-3]
 source: session 2026-12-12a
 created: 2026-12-12
-moved: 2026-12-12c
-updated: 2026-12-12c
+moved: 2026-12-18a
+updated: 2026-12-18a
+status: deprecated
+closed: 2026-12-18a
 ---
 
 Adopter kit template: the commented example `[gate.scopes.code] exclude` in
@@ -32,3 +34,4 @@ Check first: which readers an adopter's tests would need (the scope guard says).
 ## Log
 
 - 2026-12-12c (claude-code/opus-5.5): DEC-442 (owner): the fix must reach the other repos, some told to stop running the gate all the time; promoted to NEXT so it ships with CE-309 in the next kit release.
+- 2026-12-18a (claude-code/sonnet-5.5): closed: done in c371745
