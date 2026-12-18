@@ -25,6 +25,9 @@ and cheaper models, for one) are in its `CLAUDE.md`.
 - **Give an agent a type, not a model:** each type names its own model (FRAMEWORK §6.6), so no
   agent inherits its caller's; name a model only to leave the type's tier (a planner, a builder
   on the most tier, an arbiter).
+- **Every subagent starts as a type that leaves out the tools only the top level uses:** the
+  plugin's `context-engine:worker`, which its hooks pick (in a workflow, `agent(prompt, { agentType:
+  'context-engine:worker' })`); without the plugin, name such a type yourself.
 - **Persist incrementally, one file per agent:** each finding is appended as it lands, not
   buffered to the end, so an agent that dies leaves a partial result; two agents on one file lose
   work. Only an agent that can write files can persist (not `Explore`), and the harness can
