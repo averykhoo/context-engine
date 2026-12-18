@@ -771,6 +771,9 @@ def test_the_templates_commented_code_scope_parses_and_keeps_the_tests():
     code = g.scopes["code"]
     assert code.matches("tests/x.py") and code.matches("src/x.py")
     assert not code.matches("tasks/CE-1.md") and not code.matches("HANDOFF.md")
+    # CE-323: the default `[working] register` is outside the scope, or a residual-filing `task close` stales the gate
+    register = tomllib.loads((B.KIT / "context.toml.template").read_text(encoding="utf-8"))["working"]["register"]
+    assert register == "docs/invariants.md" and not code.matches(register)
 
 
 # -- G-V3: one gate run per working tree (CE-135) -------------------------------------------

@@ -185,10 +185,10 @@ readers = []
 
 # A code scope that leaves the records and prose out, so a task, story or docs edit needs lint and
 # no test run. Uncomment it and set `require = "code"` above. Keep `tests/**` in it: a test
-# is code, and lint G-V5 fails a required scope that leaves one out. A test that reads an excluded
+# is code, and lint G-V5 fails a required scope that leaves one out. The register (`[working] register`, default docs/invariants.md) is excluded too: a residual-filing `task close` writes it, and it would stale the gate; if you move the register, move this line. A test that reads an excluded
 # path goes in `readers`, never out of the scope. Verify every exclusion with the scope guard.
 # [gate.scopes.code]
-# exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "HANDOFF.md"]
+# exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/invariants.md", "HANDOFF.md"]
 # readers = []
 
 # A gate too long for one command is split into parts: each [gate.parts.<name>] has its own
