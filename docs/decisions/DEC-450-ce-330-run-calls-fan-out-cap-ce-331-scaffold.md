@@ -3,11 +3,13 @@ type: Decision
 id: DEC-450
 title: 'CE-330 run calls: fan-out cap, CE-331 scaffold task, opus fix round, draft committed before owner review'
 actor: agent (claude-code/claude-sonnet-5-5)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [CE-330, CE-331]
 decided: 2026-12-18
 session: 2026-12-18a
 body_sha: sha256:caa917b84814a042342abd6aa9e60e683976a900d170de55302896896e691bfe
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-451
 ---
 
 CE-330 run calls, made by the agent (PROVISIONAL, cheap to undo):

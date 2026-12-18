@@ -3,12 +3,14 @@ type: Decision
 id: DEC-322
 title: 'CE-18 build-or-defer: rollback and close is designed (FRAMEWORK 6.13) and done by hand; the engine operation session rollback is deferred to CE-215'
 actor: claude-code/claude-opus-5-5
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 tasks: [CE-18, CE-215]
 decided: 2026-11-08
 session: 2026-11-07e
 body_sha: sha256:20eb27b1362fe4a5cf4122d9df339d04da264179f7c10d100d613d08fe3e61a2
 refs: [ASK-59]
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-451
 ---
 
 An agent's call under P8 (cheap to undo: a deferred item can be promoted), made by CE-18's builder in session 2026-11-07e on 2026-11-08, following the CE-18 planner's design. Not owner words; PROVISIONAL until the owner reviews it.

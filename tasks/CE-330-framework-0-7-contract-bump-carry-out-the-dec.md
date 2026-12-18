@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-18a
 created: 2026-12-18
 moved: 2026-12-18a
-updated: 2026-12-18a
+updated: 2026-12-19a
 ---
 
 Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, DEC-447).
@@ -26,3 +26,6 @@ Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, 
 ## Log
 
 - 2026-12-18a (claude-code/sonnet-5.5): 2026-12-18a step log. Frozen plan 6577b05 (docs/evidence/contract-0.7-plan-2026-12-11.md; census: little had landed, CE-306/CE-309 done). Step 3 halves: CE-223 2757552 (closed 11d7780), CE-222 runbook a5b551a, CE-214 runbook 0257c23, CE-262 fan-out line 29411c9 (verifier PASS); CE-302 code/docs ebca995, CE-271 366cc57 + DEC-449 90d5f2b (PASS); CE-280 engine half a7466e5 (PASS). Step 5: CE-331 ed964d9, 1961c99, 750f02b (PASS, record cites fixed 3c80661). Step 6: wording draft 4ca005f, opus verifier PASS in round 3 (rounds 1-2 FAIL; round-2 fix escalated to opus). Owed: contract halves of CE-222/214/262/280/302/271/223 rows, step 7 integration (owner reads the draft first), step 4 CE-242 not started, RELEASE-NOTES 0.7, whole gate + push gate not run (CPU constraint).
+- 2026-12-19a (claude-code/opus-5.5): DEC-452 (owner) settles wording-draft call 19: contract-why.md is not strictly capped (raise or lift its caps), but every section needs a durable, greppable title or tag that returns just that chunk. Calls 1-18 still await the owner.
+- 2026-12-19a (claude-code/opus-5.5): DEC-453 (owner): add a contract rule at 0.7: comments and docstrings state the what and invariant in 2-3 lines and name the task or decision holding the why; incidents, dates and rejected options go in task comments. Repeat it in plugin/agents/builder.md. Evidence: .scratch/2026-12-19a/prose-census.md.
+- 2026-12-19a (claude-code/opus-5.5): Fable on DEC-450 (accepted under DEC-451): RELEASE-NOTES 0.7 and kit README § 4 owe an upgrade step for fan-out.md max_lines 150 -> 175 (adopters' G-D1 reds otherwise); fan-out.md is at 12260/12500 bytes, so the integration raises max_bytes too; its provenance note says 159 lines, the file is 162.
