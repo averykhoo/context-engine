@@ -4,13 +4,15 @@ id: CE-310
 title: Refuse a write whose CE_SESSION names a closed session; name the caller's open one
 brief: Refuse writes under a closed CE_SESSION; name the open one
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-2]
 source: session 2026-12-11b
 created: 2026-12-11
 moved: 2026-12-18a
 updated: 2026-12-18a
+status: deprecated
+closed: 2026-12-18a
 ---
 
 Refuse a write whose CE_SESSION names a closed session; name the caller's open one
@@ -29,3 +31,5 @@ Fix sketch: refuse, and name the caller's own open session.
 ## Log
 
 - 2026-12-18a (claude-code/sonnet-5.5): escalated: fix round after the 2nd verifier FAIL runs on opus (amend/correct test was vacuous)
+- 2026-12-18a (claude-code/sonnet-5.5): closed: done in b7a28ab
+  residual risk: none
