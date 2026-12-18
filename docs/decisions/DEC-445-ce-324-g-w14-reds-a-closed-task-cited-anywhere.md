@@ -6,8 +6,10 @@ actor: owner asked
 ruled_by: fable
 decided: 2026-12-12
 session: 2026-12-12c
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:8c8fd189416c60f01f022695e1573a77112bbcf7ddca97fc1fe69f4af2f0485e
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-448
 ---
 
 Owner, DEC-444: "Hmm just fail the lint we can fix it in the middle of whatever each repo is doing. And fail it starting now since anything we don't guard gets ignored"

@@ -5,8 +5,10 @@ title: 'CE-279: a check of the commit is a push check keyed on the commit, not a
 actor: claude-code/claude-opus-5-5
 decided: 2026-12-06
 session: 2026-12-06c
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 body_sha: sha256:00474cf2ff91247cef1993496d10126269e781f09b867df23366f823a807de35
+accepted_by: claude-code/opus-5.5
+covered_by: DEC-448
 ---
 
 The builder's call on CE-279 (planner's plan, arbiter's rulings of 2026-12-06): a check of the commit, such as this repo's Linux check (tools/linux_gate.py), is declared as `[gate.push.<name>]` with `{rev}` in its command, and its row is keyed on the commit it tested, never on scope ids (`scopes: {}`, `kind: push`).

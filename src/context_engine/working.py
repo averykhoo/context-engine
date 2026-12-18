@@ -3425,6 +3425,9 @@ class Engine:
                               f"supersede that one instead (`decision supersede {have[0]} {new}`), or link {new} with `decision link {new} {old} --rel relaxes`")
             if str(n.get(D.STATUS_KEY)) in ("SUPERSEDED", "REJECTED"):
                 raise Refusal(f"{new} is {n.get(D.STATUS_KEY)}, so it cannot replace anything", "supersede with a decision that stands, or record a new one first")
+            if G.key_order_id(old) > G.key_order_id(new):  # CE-315: ids are issued in order, so a higher number is the newer decision
+                raise Refusal(f"{old} is newer than {new}: the arguments look swapped (`decision supersede OLD NEW`, NEW replaces OLD)",
+                              f"`decision supersede {new} {old}` if {old} replaces {new}; to undo a supersede already made, use the rollback (CE-215)")
             o.set(D.STATUS_KEY, "SUPERSEDED")
             o.set("status", "deprecated")
             o.set("superseded_by", D.superseded_path(recs[new].path, recs[old].path))

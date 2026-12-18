@@ -2451,7 +2451,7 @@ decision index) and published (§ context-engine site build).
 `<new>` replaces `<old>`. Both must be decisions; `<new>` must not be SUPERSEDED or REJECTED
 itself, and must not already supersede `<old>`. Refuse when `<old>` is already superseded by another
 decision (OKF v0.3 `superseded_by` names one replacement): the remedy is to supersede that one
-instead, or link with `decision link <new> <old> --rel relaxes`. Re-read both files, then in one change:
+instead, or link with `decision link <new> <old> --rel relaxes`. Refuse when `<old>` is newer than `<new>` (a higher id number: the arguments look swapped); the remedy names the swapped order, and a supersede already made is undone by the general rollback, not a new operation. Re-read both files, then in one change:
 on `<old>` set `decision_status: SUPERSEDED`, `status: deprecated` and `superseded_by` to `<new>`'s
 file name (its path relative to `<old>`'s directory); on `<new>` add `<old>` to `supersedes`. Log one `supersede` line per file.
 

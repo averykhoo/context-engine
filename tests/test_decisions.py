@@ -163,6 +163,30 @@ def test_supersede_writes_both_directions_and_derives_okf_status(eng):
 
 
 @pytest.mark.criterion("AC-39")
+def test_supersede_refuses_old_newer_than_new_and_names_the_swap(eng):
+    """CE-315: `decision supersede OLD NEW` with the arguments swapped is refused whole, naming the right order."""
+    old, new = dec(eng, "Old way"), dec(eng, "New way")
+    before = [(x["op"], x.get("id")) for x in ops(eng)]
+    with pytest.raises(Refusal, match=rf"{new} is newer than {old}") as exc:
+        eng.supersede(new, old, **W)
+    assert f"decision supersede {old} {new}" in exc.value.remedy and "CE-215" in exc.value.remedy
+    assert [(x["op"], x.get("id")) for x in ops(eng)] == before  # nothing was written
+    assert eng.store.get(new).doc.get("decision_status") == "BUILT" and eng.store.get(old).doc.get("superseded_by") is None
+    assert eng.supersede(old, new, **W).startswith(f"{old}: SUPERSEDED by {new}")  # the right order still works
+
+
+@pytest.mark.criterion("AC-39")
+def test_supersede_order_compares_numbers_not_strings(eng):
+    """CE-315: D-9 is older than D-10 (a plain string compare says the reverse)."""
+    ids = [dec(eng, f"D{i}") for i in range(10)]
+    nine, ten = ids[8], ids[9]
+    assert (nine, ten) == ("D-9", "D-10")
+    with pytest.raises(Refusal, match=rf"{ten} is newer than {nine}"):
+        eng.supersede(ten, nine, **W)
+    assert eng.supersede(nine, ten, **W).startswith(f"{nine}: SUPERSEDED by {ten}")
+
+
+@pytest.mark.criterion("AC-39")
 def test_supersede_refuses_itself_a_repeat_and_a_dead_replacement(eng):
     a, b, c = dec(eng, "A"), dec(eng, "B"), dec(eng, "C", status="REJECTED")
     with pytest.raises(Refusal, match="itself"):
@@ -407,7 +431,7 @@ def test_lint_g_t3_fails_a_stored_code_link_that_names_no_code(eng):
 
 @pytest.mark.criterion("AC-47")
 def test_lint_g_t3_fails_a_current_decisions_code_link_that_no_longer_resolves(eng):
-    rid, gone = dec(eng), dec(eng, "Superseded")
+    gone, rid = dec(eng, "Superseded"), dec(eng)  # the replaced decision is the older (CE-315)
     eng.link(rid, "src/mod.py::Store.lint", **W)
     eng.link(rid, "src/mod.py", **W)
     eng.link(gone, "src/mod.py::Store", **W)

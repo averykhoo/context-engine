@@ -9,7 +9,7 @@ goals: [G-7]
 source: session 2026-12-06g
 created: 2026-12-06
 moved: 2026-12-06g
-updated: 2026-12-06i
+updated: 2026-12-18a
 ---
 
 Rollback runbook and FRAMEWORK 6.13: fable's amendments a to d
@@ -26,3 +26,4 @@ Files, then the gate, then records; the plan written to a file and named in a ba
 ## Log
 
 - 2026-12-06i (claude-code/claude-opus-5-5): DEC-409: the runbook names fable as the ruler on each deletion of a session-created file.
+- 2026-12-18a (claude-code/opus-5.5): DEC-323 ACCEPTED 2026-12-18a under DEC-448 (fable confident): that is the owner's ruling for 323; amendments a-d still land as amendments. DEC-322 stays PROVISIONAL pending the owner's call on its un-defer trigger.
