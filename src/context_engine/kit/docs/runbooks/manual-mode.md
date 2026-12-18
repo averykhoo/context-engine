@@ -2838,6 +2838,11 @@ It writes no op line: it changes no record. It commits whatever `[engine] commit
 refuses (exit 2) whenever it commits nothing, naming why (among them: nothing changed among
 the paths given). Its reply counts the files git committed.
 
+**Multi-line text goes through a file.** A commit message, owner words or a record body is written to a file
+(`commit -F`, `--file`, `--body-file`, or the harness's file-write tool) and read from it, never passed as a shell
+here-string: pick the shell first, then write for that shell. A PowerShell `@'...'@` typed in Bash is no
+here-string there, and the commit's whole message came out as `@`.
+
 **Every agent commit's message ends the same way,** through the engine or by hand (a builder in
 a worktree, a plain `git commit -o`): one last paragraph holding every trailer, `Session: <key>`
 with the others the harness or the task adds (`Co-Authored-By:`; `Closes: <id>` only where
