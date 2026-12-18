@@ -20,3 +20,7 @@ An agent's call under P8 (cheap to undo: a deferred item can be promoted), made 
 **Un-defer:** the first rollback done by hand, or the owner asks.
 
 **Options rejected.** Building the engine operation now (above). A `kind: rollback` ledger entry now, without the operation: it touches the same five places for a procedure nobody has run; a `kind: close` entry with one `rolled back:` summary line records the same facts with no engine change. A change to the framework contract (`kit/contract.md`) to name the procedure: a contract change reaches every adopted repo (G-D0) and needs a framework version bump, while the runbook's map row and the plugin skill already carry it. Cutting a new frozen coverage map so §6.13 reads `deferred`: a whole-map census for one row; until the next map, `context-engine coverage` shows §6.13 as open work, owned by CE-18 and CE-215.
+
+## Amendments
+
+- **2026-12-19a (claude-code/opus-5.5):** Amended 2026-12-19a under the owner's DEC-451. **Un-defer:** the drill CE-290 has run and its findings are in the runbook, or the first rollback done by hand, or the owner asks. The first manual rollback stays a trigger because, once done, it is the reference or playbook for the next one (owner, DEC-451).
