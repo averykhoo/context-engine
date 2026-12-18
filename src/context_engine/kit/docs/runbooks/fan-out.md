@@ -41,6 +41,13 @@ and cheaper models, for one) are in its `CLAUDE.md`.
   claim or finding before the session acts on any, which removes false findings cheaply.
 - **Clean up:** the session deletes the run's scratch files once their conclusions are in tracked
   files (P10), in the same session.
+- **A `.scratch/` sweep auditor** (read-only; its own report directory is left out of the sweep,
+  or it classifies its own work in progress) gives each item a class: DERIVABLE (a copy of a
+  tracked file, a backup, a cache, a gate log), SUPERSEDED (its conclusion is in a tracked file:
+  name the file, quote the line), SALVAGE (a finding found nowhere tracked: name the tracked file
+  it belongs in), KEEP (kept on purpose: its why and its delete-when named) or UNCLEAR (say what
+  would decide it). SALVAGE is the deliverable, not the bytes freed. The session deletes, never
+  the auditor, only DERIVABLE and SUPERSEDED, to the trash (recoverable), not `rm -rf`.
 
 ## Watchers
 
@@ -58,6 +65,8 @@ do it: haiku, or sonnet when it must read the logs.
   returns `finished` and `alive`; the loop starts the next watcher until `finished`.
 - **Confirm a terminal state twice, a minute apart** (process dead, run finished) before reporting
   it: one poll can race a start and report a live run dead. A watcher's own timeout is not a finish.
+- **A session that starts a long-lived process** (a dev server, a watcher, a background job, a
+  container) stops it before it ends, and names by name anything it leaves up.
 
 ## Long gates
 

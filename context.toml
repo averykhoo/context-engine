@@ -329,7 +329,7 @@ component = "Fan-out runbook"
 path = "docs/runbooks/fan-out.md"
 mode = "replaced only through the kit copy (AC-37), LIVING"
 note = "delegation, workflows and FRAMEWORK §6.6's build rounds (DEC-16, DEC-17, DEC-18 are the rules)"
-max_lines = 150    # G-D1 (DEC-86); provenance: MEASURED 2026-12-06c, 137 lines with the long-gates section (CE-279; was 118 on 2026-12-01b), plus room; wrong if a method step is left out to stay under it
+max_lines = 175    # G-D1 (DEC-86); provenance: MEASURED 2026-12-18a, 159 lines with the sweep classes, the process rule and the how-to line (CE-214, CE-262; was 150 at the cap), plus room; earlier: 2026-12-06c, 137 lines with the long-gates section (CE-279; was 118 on 2026-12-01b), plus room; wrong if a method step is left out to stay under it
 max_bytes = 12500  # G-D1; provenance: MEASURED 2026-12-06c, 10145 bytes with the long-gates section (CE-279; was 8843 on 2026-12-01b), plus about a quarter; wrong as above
 max_width = 100    # G-D1; provenance: MEASURED 2026-10-13c, as the gate runbook's; wrong as above
 
