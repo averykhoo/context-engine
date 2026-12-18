@@ -3,14 +3,14 @@ type: Task
 id: CE-315
 title: decision supersede refuses when OLD is newer than NEW (argument order)
 brief: Refuse OLD newer than NEW; undo is CE-215
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-2]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-11b
-updated: 2026-12-11b
+moved: 2026-12-18a
+updated: 2026-12-18a
 ---
 
 decision supersede refuses when OLD is newer than NEW (argument order)
