@@ -7,10 +7,25 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-19b · kind: open
+## 2026-12-19b · kind: close
 
-- **opened:** 2026-12-19T00:44:52+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-19a
+- **rows:** CE-334 filed (DEC-454), CE-330 and CE-333 linked to it
+- **receipts:**
+  - guards: not run: no code commit this session; readers re-run after the records; whole gate last
+    green at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: DEC-348, DEC-371 (the owner's first Magnesia words)
+  - asked: none (no open questions)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Owner: DEC-454 a principle: everything keeps its backstory (Plato's Magnesia), the code too,
+    stored separately, never inline
+  - Filed CE-334 to draft it; CE-330's 0.7 code-prose rule and CE-333's cleanup cite it
+  - 0 silent accepts
+- **Still owed:**
+  - Owner: 0.7 wording-draft calls 1-18; next milestone wording
+  - Whole gate and gate run --push before the next push
 - **start head:** 99efc321daf16080fc4cc5f67f631b36215619c6
 
 ---
