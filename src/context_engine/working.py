@@ -337,8 +337,26 @@ class Engine:
             raise Refusal("[working] names no board kinds", 'set `board = ["task", "question"]` in [working] of context.toml')
         return self.w.board
 
-    def _check(self, session: str, actor: str) -> None:
+    def _check(self, session: str, actor: str, *, closed_ok: bool = False) -> None:
+        """The caller's key and actor are well formed (``Store._check_caller``), and the key is not a
+        closed session's (CE-310): a write under another session's closed key would attribute records
+        to a session that is over. The refusal names the open sessions this actor holds, so the caller
+        finds its own. Reads do not come here; `session_start` checks only the actor. ``closed_ok`` is for
+        a close or pause, which has its own refusal for a session no longer open, and for `banner_set`."""
         self.store._check_caller(session, actor)
+        if closed_ok or not self.w.ledger or not self._path("ledger").exists():
+            return
+        led = self.read_ledger()
+        entry = led.get(session)
+        if entry is None or entry.kind != "close":
+            return
+        opens = [e for e in led.entries if e.kind == "open"]
+        mine = [e.key for e in opens if (e.field("opened") or "").split(" by ", 1)[-1].strip() == actor]
+        others = [e.key for e in opens if e.key not in mine]
+        hint = (f"your own open session is {', '.join(mine)}: set CE_SESSION to it" if mine
+                else f"none of yours is open: run `session start --follows {session}` to follow up this one, or `session start` for new work"
+                + (f" (open, but another actor's: {', '.join(others)})" if others else ""))
+        raise Refusal(f"session {session} is closed (`kind: close`), and a write under its key would be attributed to a session that is over", hint)
 
     # -- reading working state ---------------------------------------------------------
 
@@ -651,7 +669,7 @@ class Engine:
         Its one commit takes every lane of the session (CE-126): what a subagent working under
         this key left uncommitted, a dead one's included, goes in with the close."""
         self.store.commit_every_lane = True
-        self._check(key, actor)
+        self._check(key, actor, closed_ok=True)
         summary = [s.strip() for s in summary if s.strip()]
         if not rows.strip():
             raise Refusal("the close has no rows", "name the items this session touched, e.g. `CE-2 (closed); AC-10 (tested)`")
@@ -1130,7 +1148,7 @@ class Engine:
         Refused unless the session has an open pause record of its own (``pause_open`` first, CE-293):
         a paused session with none can be neither resumed nor closed nor followed."""
         self.store.commit_every_lane = True
-        self._check(key, actor)
+        self._check(key, actor, closed_ok=True)
         if not rows.strip() or not deferred.strip():
             raise Refusal("a pause needs both `rows` (the items touched) and `deferred` (the steps skipped)", "name the items touched and the steps deferred (the gate, the commit, ...)")
         if self.w.pause and not any(r.doc.get("session") == key and r.doc.get("state") == "open" for r in self.store.heads(self.w.pause)):
@@ -2804,7 +2822,7 @@ class Engine:
         paragraph with ``Session:`` and ``Co-Authored-By:`` (CE-197): ``co_author``
         (``<name> <email>``, or ``none``) or ``model`` (a Claude model id) names the second, over
         ``CE_CO_AUTHOR`` and the actor's model (``commit.co_author``)."""
-        self._check(session, actor)
+        self._check(session, actor, closed_ok=True)  # clean close step 7 commits after the close (CE-310)
         if co_author and model:
             raise Refusal("both --co-author and --model", "give one: --model derives the line that --co-author gives whole")
         co = C.co_author(actor, given=co_author or None, model=model or None)
@@ -3176,6 +3194,7 @@ class Engine:
         owner actor's amendment, ``speaker`` (the owner's words), and ``see`` (a decision id, `record amend --see`): the
         engine writes the whole entry, `see <id> (a call recorded as its own decision)`, no free text, refused unless that
         decision exists and its `refs` include ``rid``; the op line carries `see`, lint (guards.py::see_entries) checks it."""
+        self._check(session, actor)
         speaker = speaker.strip()
         see = (see or "").strip()
         if see:
@@ -3207,6 +3226,7 @@ class Engine:
     def correct(self, rid: str, after: str, text: str, *, session: str, actor: str) -> str:
         """A bracketed insertion into an append-only record (DEC-13): insert-only and logged; the
         stamp is kept, since it pins the words as typed."""
+        self._check(session, actor)
         check = self._entry_cites_known(f"correction to {rid}, as its body would read with it", session, actor, entry=False)  # G-D3's twin (CE-183)
         _, inserted = self.store.correct(rid, after, text, session=session, actor=actor, check=check)
         return f"{rid}: inserted {inserted!r} after {after[-40:]!r}; `corrected:` logged under ## Amendments; body_sha unchanged (the words as typed)"
@@ -4629,8 +4649,9 @@ class Engine:
 
     @_milestone
     def banner_set(self, text: str, seen_hash: str, *, session: str, actor: str, cites: bool = True) -> str:
-        """Replace the banner only if it is unchanged since ``seen_hash`` was read (AC-16)."""
-        self._check(session, actor)
+        """Replace the banner only if it is unchanged since ``seen_hash`` was read (AC-16). Under a closed
+        key too: the clean close's step 3 sets the banner after the close (procedures Clean close, CE-310)."""
+        self._check(session, actor, closed_ok=True)
         path = self._path("handoff")
         with self.store.lock():
             new_note, now = self._banner_note(text, seen_hash, session, cites=cites)

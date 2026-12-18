@@ -216,6 +216,57 @@ def test_a_follow_up_session_names_the_closed_one_and_never_reopens_it(eng, caps
     assert eng.read_ledger().get(other).field("follows") is None  # only a follow-up carries it
 
 
+def test_a_write_under_a_closed_key_is_refused_and_names_the_open_session(eng):
+    """CE-310: a write under a closed session's key would attribute records to a session that is
+    over; the refusal names the caller's own open session, and writes nothing."""
+    own = eng.session_start(actor=ACTOR)
+    before = eng.read_ledger().render()
+    with pytest.raises(Refusal, match="session 2026-10-07b is closed") as e:
+        eng.new("task", "Never filed", pri="LATER", session="2026-10-07b", actor=ACTOR)  # accepted before CE-310
+    assert f"your own open session is {own}" in e.value.remedy, e.value.remedy
+    with pytest.raises(Refusal, match="is closed"):
+        eng.session_touch(session="2026-10-07b", actor=ACTOR)
+    assert eng.read_ledger().render() == before
+    assert not [r for r in eng.store.heads("task") if r.doc.get("title") == "Never filed"]
+    # the legit flows keep working: reads, the open session's own writes, a follow-up of the closed one
+    assert eng.orient("2026-10-07b")
+    eng.session_touch(session=own, actor=ACTOR)
+    followup = eng.session_start(actor=ACTOR, follows="2026-10-07b")
+    eng.session_close(followup, actor=ACTOR, rows="none", summary=["x"], receipts=receipts())
+    eng.session_close(own, actor=ACTOR, rows="none", summary=["x"], receipts=receipts())
+    with pytest.raises(Refusal, match="is closed") as e:
+        eng.session_touch(session=followup, actor=ACTOR)
+    assert "none of yours is open" in e.value.remedy and f"--follows {followup}" in e.value.remedy
+
+
+def test_the_closed_key_remedy_never_calls_another_actors_session_yours(eng):
+    """CE-310: only an exact match on the actor is "your own"; claude-code/test-5 is not claude-code/test."""
+    other = eng.session_start(actor=ACTOR + "-5")
+    with pytest.raises(Refusal, match="is closed") as e:
+        eng.new("task", "Never filed", pri="LATER", session="2026-10-07b", actor=ACTOR)
+    assert "your own open session" not in e.value.remedy and "none of yours is open" in e.value.remedy, e.value.remedy
+    assert other in e.value.remedy and "another actor's" in e.value.remedy
+
+
+def test_commit_works_under_the_just_closed_key_but_amend_and_correct_do_not(eng):
+    """CE-310: the clean close commits (step 7) after `session close`; amend
+    and correct are writes like any other and are refused under a closed key.
+    The record is an owner decision, which amend and correct accept under an open
+    key, so only the closed-key check can refuse them."""
+    _repo(eng.root)
+    key = started(eng)
+    rid = eng.record_new("decision", "A call", "Words.", {"actor": "owner"}, **kw(key)).id
+    eng.session_close(key, actor=ACTOR, rows="none", summary=["x"], receipts=receipts())
+    (eng.root / "notes.md").write_text("note", encoding="utf-8")
+    assert "committed" in eng.commit(["notes.md"], "notes", **kw(key))
+    live = started(eng)
+    with pytest.raises(Refusal, match="is closed"):
+        eng.amend(rid, "late words", speaker="owner", **kw(key))
+    with pytest.raises(Refusal, match="is closed"):
+        eng.correct(rid, "Words", " [x]", **kw(key))
+    eng.session_touch(session=live, actor=ACTOR)
+
+
 @pytest.mark.criterion("AC-123")
 def test_follows_lines_join_a_wrapped_digest_line():
     """CE-84: orient's follow-up part reads the closed entry's items whole, though the ledger
@@ -441,7 +492,7 @@ def test_session_tasks_refuses_a_session_with_no_open_stub(eng):
     key = started(eng)
     task(eng, key, "One")
     eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
-    with pytest.raises(Refusal, match=f"session {key} has no open ledger stub"):
+    with pytest.raises(Refusal, match=f"session {key} is closed"):
         eng.session_tasks(["CE-1"], **kw(key))
 
 
@@ -2260,9 +2311,10 @@ def test_a_baton_older_than_two_sessions_fails_lint_and_housekeeping_files_a_tas
     k1 = started(eng)
     eng.baton_add("stamp the decisions", "ran out of time", **kw(k1))
     eng.session_close(k1, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    live = started(eng)  # a write names an open session (CE-310), so the expiry runs under this one
     for _ in range(2):  # it survives the next two sessions
         assert [f for f in eng.lint() if f.guard == "G-W3"] == []
-        assert eng.expire_batons(session=k1) == "expired 0: none"
+        assert eng.expire_batons(session=live) == "expired 0: none"
         k = started(eng)
         eng.session_close(k, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
     k3 = started(eng)
