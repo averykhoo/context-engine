@@ -7,10 +7,33 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-19a · kind: open
+## 2026-12-19a · kind: close
 
-- **opened:** 2026-12-19T00:36:42+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-18a
+- **rows:** CE-280 promoted to NEXT (DEC-451), CE-330 open (owner calls 1-18 pending; call 19
+  settled by DEC-452), CE-308 open (DEC-453: no rush for 1.0), CE-332 filed, CE-333 filed
+- **receipts:**
+  - guards: not run: no code commit this session; readers PASSED 977 on
+    g1/code+readers:ed357cba974eb26b; whole gate last green at g1/code:870149530a828689 (commit
+    8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, agent reports in .scratch/2026-12-19a/
+  - asked: none (no open questions)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Owner: DEC-451 accepts DEC-262, 322 (amended: drill, first manual rollback, or owner asks), 449,
+    450 (fable confident on all five calls)
+  - Owner: DEC-452 contract-why.md not strictly capped but greppable by durable section titles
+    (wording-draft call 19)
+  - Owner: DEC-453 no rush for 1.0; stories go in task comments, code names the task
+  - Prose census (docs/evidence/prose-census-2026-12-19.md): ~600-700 story lines in code, half in
+    working.py; filed CE-333 cleanup, CE-332 soft lint; rule queued for 0.7 on CE-330
+  - 0 silent accepts; no agent calls accepted without an owner record
+  - Owner: wording-draft calls 1-18 (docs/evidence/contract-0.7-wording-draft.md § Calls for the
+    owner); whether to rename the milestone
+- **Still owed:**
+  - Owner: 0.7 wording-draft calls 1-18; next milestone wording
+  - Whole gate and gate run --push before the next push
 - **start head:** 7ea06fcac8ecdc449189442f2f26f293407aab97
 
 ---
