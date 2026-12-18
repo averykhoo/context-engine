@@ -153,7 +153,7 @@ cannot be undone, a push, a release, a published tag, deleting untracked files, 
 A delegated call is still its maker's: recording it as the owner's would put words in the owner's
 mouth, which the record's whole worth rests on not doing.
 
-- **record:** DEC-22, commits and pushes ask before every push; DEC-394, an agent's call is
+- **record:** DEC-22, commits and pushes ask before every push; DEC-384, an agent's call is
   reviewed by the arbiter or the owner and the acceptance recorded as such; US-24, questions carry
   a recommendation.
 
@@ -167,7 +167,7 @@ PROVISIONAL until reviewed, so a reader can tell which of the decisions in the l
 seen. `decision accept` is the only door to ACCEPTED, because accepting by hand or by `decision
 set` would leave no record of who reviewed it. BUILT is for what a task carried out.
 
-- **record:** DEC-187; DEC-394; DEC-436, an owner decision born ACCEPTED.
+- **record:** CE-187; DEC-384; DEC-436, an owner decision born ACCEPTED.
 
 ## Do not use `fable` subagents unless the owner asks for them or they are really necessary
 
