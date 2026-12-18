@@ -171,3 +171,72 @@ def test_a_deprecated_decision_index_still_loads_and_orient_names_the_remedy(tmp
     assert "`[working] decision_index` is set" in text and "`git rm docs/decisions.md`" in text
     plain = _records(_repo(tmp_path / "plain"))
     assert "decision_index" not in plain.orient(S)  # CE-269: the OKF notices also sit under this part
+
+
+CONTRACT = "# The contract\n\nintro <b>\n\n## Rules\n\n- **One rule.** says <i>a thing</i>, see DEC-1\n  and wraps\n  - not a rule: indented\n- plain rule here\n\n**Lead:** para\n- child of it\n\n**Orphan** rule\n"
+CONTRACT_WHY = ("# why\n\n## One rule\n\n- **rule:** **One rule.** says\n- **known:** READ\n\nBecause <script>x</script> & DEC-1.\n\n"
+                "## Plain\n\n- **lead:** derived\n- **rule:** plain rule here\n- **known:** REASONED\n\nPlain reason.\n\n"
+                "## Lead\n\n- **rule:** **Lead:** para\n\nLead reason.\n")
+FRAMEWORK_MD = "# F\n\nintro\n\n## 1. Principles\n\n**P1. One.** body\n\n**P2. Two.** more\n\n## 2. Next\n\n```\n## 9. not a heading\n```\n\n### 2.1 Sub\n\nsub text <u>\n"
+PRINCIPLES_WHY = "# Why\n\npreface\n\n## P1. One\n\n- **known:** READ\n\nreason one DEC-1\n\n## P2. Two\n\nreason two\n"
+
+
+def _docs(e: Engine) -> None:
+    d = e.root / "docs" / "framework"
+    d.mkdir(parents=True)
+    for name, text in (("contract.md", CONTRACT), ("contract-why.md", CONTRACT_WHY), ("FRAMEWORK.md", FRAMEWORK_MD), ("principles-why.md", PRINCIPLES_WHY)):
+        (d / name).write_text(text, encoding="utf-8")
+
+
+def _site(tmp_path, with_docs=True) -> dict[str, str]:
+    e = _records(_repo(tmp_path / "repo"))
+    if with_docs:
+        _docs(e)
+    out = tmp_path / "site"
+    _build(e, out)
+    return {p.relative_to(out).as_posix(): p.read_text(encoding="utf-8") for p in out.rglob("*.html")}
+
+
+@pytest.mark.criterion("AC-181")
+def test_the_contract_page_pairs_each_rule_with_its_reason_in_details_as_escaped_text(tmp_path):
+    """CE-331, DEC-436: no markdown library; the rule is the summary, its reason the body, all escaped."""
+    c = _site(tmp_path)["contract.html"]
+    assert ('<details><summary><span class="rule">**One rule.** says &lt;i&gt;a thing&lt;/i&gt;, see <a href="decision/DEC-1.html">DEC-1</a>\nand wraps</span></summary>' in c)
+    assert c.index("not a rule: indented") < c.index("Because &lt;"), "the rest of a rule comes before its reason, in the details body"
+    assert "Because &lt;script&gt;x&lt;/script&gt; &amp; <a" in c and "<script>" not in c and "<i>" not in c and "<b>" not in c
+    assert "Plain reason." in c and "Lead reason." in c
+    assert c.count("<details>") == 4 and c.count("</details>") == 4, "the four rules are four details (a child list stays with its rule)"
+    assert c.index("child of it") < c.index("Lead reason."), "a list set under a paragraph is that rule's own"
+    assert c.count("No reason is written for this rule.") == 1, "the rule with no section says so"
+    assert "<h2>Rules</h2>" in c and "intro &lt;b&gt;" in c
+
+
+@pytest.mark.criterion("AC-181")
+def test_the_principles_page_pairs_each_principle_with_its_why_section(tmp_path):
+    p = _site(tmp_path)["principles.html"]
+    assert '<h2 id="P1">P1. One</h2><details><summary><span class="rule">**P1. One.** body</span></summary>' in p
+    assert p.index("reason one") < p.index('id="P2"') and "reason two" in p and "preface" in p
+    assert '<a href="decision/DEC-1.html">DEC-1</a>' in p
+
+
+@pytest.mark.criterion("AC-181")
+def test_framework_is_cut_at_its_numbered_headings_outside_code_fences_and_the_links_resolve(tmp_path):
+    pages = _site(tmp_path)
+    got = sorted(k for k in pages if k.startswith("framework/"))
+    assert got == ["framework/1.html", "framework/2-1.html", "framework/2.html", "framework/start.html"], got
+    assert "## 9. not a heading" in pages["framework/2.html"], "a fenced heading is text"
+    assert "sub text &lt;u&gt;" in pages["framework/2-1.html"] and "<u>" not in pages["framework/2-1.html"]
+    assert 'href="2.html"' in pages["framework/2-1.html"] and 'href="../framework.html"' in pages["framework/2-1.html"]
+    assert 'href="framework/2-1.html"' in pages["framework.html"]
+    for rel, text in pages.items():
+        for href in HREF.findall(text):
+            if not href.startswith("http"):
+                target = (tmp_path / "site" / rel).parent / href.partition("#")[0]
+                assert target.is_file(), f"{rel}: {href} resolves to nothing"
+
+
+@pytest.mark.criterion("AC-181")
+def test_a_repo_without_the_framework_files_gets_none_of_their_pages_or_nav(tmp_path):
+    pages = _site(tmp_path, with_docs=False)
+    assert not [k for k in pages if k.startswith(("framework", "contract", "principles"))]
+    assert "contract.html" not in pages["index.html"]

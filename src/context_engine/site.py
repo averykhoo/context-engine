@@ -13,6 +13,12 @@ directory must be new or empty, and outside the repo or git-ignored in it, so th
 committed (a stored copy would be the stored index again). CI publishes it
 (``.github/workflows/pages.yml``); a repo on another host wraps the same op.
 
+When the repo holds them, three more sets of pages (CE-331, DEC-436): the framework contract, each rule
+a ``<details>`` whose summary is the rule and whose body is its reason from ``contract-why.md``; the
+principles of FRAMEWORK §1 the same way with ``principles-why.md``; and FRAMEWORK.md cut at its
+``## N.`` and ``### N.M`` headings into one page per section. The pairing reads the files' own
+structure (bold leads, ``rule:`` lines, ``Pn.`` heads), and all of it is escaped, wrapped text.
+
 Deliberately not here: rendering markdown, search, and pages for kinds the site does not list
 (batons, pauses, criteria rows): their ids stay plain text.
 """
@@ -42,8 +48,75 @@ nav{padding:.6em 1.2em;background:#f6f8fa;border-bottom:1px solid #d0d7de}nav a{
 main{max-width:64em;padding:0 1.2em 2em}footer{padding:1em 1.2em;color:#59636e;font-size:.85em}
 pre{white-space:pre-wrap;word-wrap:break-word;background:#f6f8fa;padding:1em;border-radius:6px}
 table{border-collapse:collapse}td,th{border:1px solid #d0d7de;padding:.25em .5em;vertical-align:top;text-align:left}
-a{color:#0969da}.muted{color:#59636e}"""
+a{color:#0969da}.muted{color:#59636e}details{margin:.6em 0;border:1px solid #d0d7de;border-radius:6px;padding:.4em .8em}
+summary{cursor:pointer}.rule{white-space:pre-wrap;word-wrap:break-word}details pre{margin:.6em 0 0}"""
 LISTINGS = (("decisions.html", "Decisions"), ("stories.html", "Stories"), ("board.html", "Board"), ("coverage.html", "Coverage"), ("register.html", "Register"))
+# pages built only where the repo holds the file (CE-331): page, label, path in the repo
+DOCS = (("contract.html", "Contract", "docs/framework/contract.md"), ("principles.html", "Principles", "docs/framework/principles-why.md"),
+        ("framework.html", "FRAMEWORK", "docs/framework/FRAMEWORK.md"))
+CONTRACT_WHY = "docs/framework/contract-why.md"
+FENCE = re.compile(r"^(```|~~~)")
+SECTION = re.compile(r"^#{2,3} (\d+(?:\.\d+)?)\.? ")
+LEAD = re.compile(r"\*\*(.+?)\*\*")
+
+
+def split_at(text: str, heads: "re.Pattern[str]") -> list[tuple[str, str]]:
+    """(heading line, body) pieces of ``text`` cut at the lines ``heads`` matches outside code fences; what comes
+    before the first heading has the heading ""."""
+    pieces: list[tuple[str, list[str]]] = [("", [])]
+    fenced = False
+    for line in text.split("\n"):
+        fenced ^= bool(FENCE.match(line))
+        if not fenced and heads.match(line):
+            pieces.append((line, []))
+        else:
+            pieces[-1][1].append(line)
+    return [(h, "\n".join(b).strip("\n")) for h, b in pieces if h or "".join(b).strip()]
+
+
+def flat(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("**", "")).strip().lower()
+
+
+def contract_rules(text: str) -> list[tuple[str, str]]:
+    """(its ``## `` section, text) of every rule of the contract: a top-level bullet or paragraph under a heading; a
+    list set directly under a paragraph stays that paragraph's own."""
+    out: list[tuple[str, list[str]]] = []
+    section, mode = "", None  # mode: None after a blank line, "para", "top" or "child"
+    for line in text.split("\n"):
+        if line.startswith("## "):
+            section, mode = line[3:].strip(), None
+        elif not section or not line.strip():
+            mode = None
+        elif line.startswith("- "):
+            if mode in ("para", "child"):
+                mode = "child"
+                out[-1][1].append(line)
+            else:
+                mode = "top"
+                out.append((section, [line[2:]]))
+        elif line[0] == " " or mode is not None:
+            out[-1][1].append(line.strip())
+        else:
+            mode = "para"
+            out.append((section, [line]))
+    return [(sec, "\n".join(b)) for sec, b in out]
+
+
+def why_by_rule(why: str) -> list[tuple[str, str]]:
+    """(the ``rule:`` line's words, the section's text without its ``rule:`` and ``lead:`` lines) for each ``## `` section."""
+    out = []
+    for head, body in split_at(why, re.compile(r"^## ")):
+        said = re.search(r"^- \*\*rule:\*\* (.+)$", body, re.M)
+        if head and said:
+            out.append((flat(said[1]), re.sub(r"^- \*\*(?:rule|lead):\*\*.*\n", "", body, flags=re.M).strip("\n")))
+    return out
+
+
+def first_paragraph(text: str) -> tuple[str, str]:
+    """``text`` split after its first paragraph (to a blank line or a bullet) and the rest."""
+    head = re.split(r"\n\n|\n(?=- )", text, maxsplit=1)
+    return head[0], head[1].strip("\n") if len(head) > 1 else ""
 
 
 def build(e: "Engine", outdir: str) -> str:
@@ -111,6 +184,9 @@ class Site:
         self.links |= {x.id: f"register.html#{x.id}" for x in self.register}
         self.name = e.root.name
         self.commit = _commit(e.root)
+        self.docs = {href: self._doc(rel) for href, _, rel in DOCS}
+        self.listings = LISTINGS + tuple((href, label) for href, label, _ in DOCS if self.docs[href])
+        self.sections = self._sections()
 
     @staticmethod
     def counts(pages: dict[str, str]) -> str:
@@ -124,6 +200,19 @@ class Site:
         rel = self.e.w.register
         path = self.e.root / rel if rel else None
         return R.entries(path.read_bytes().decode("utf-8")) if path is not None and path.is_file() else []
+
+    def _doc(self, rel: str) -> str:
+        path = self.e.root / rel
+        return path.read_bytes().decode("utf-8").replace("\r\n", "\n") if path.is_file() else ""
+
+    def _sections(self) -> list[tuple[str, str, str]]:
+        """(page path, title, text) for each piece of FRAMEWORK.md cut at its numbered headings."""
+        out = []
+        for head, body in split_at(self.docs["framework.html"], SECTION):
+            m = SECTION.match(head)
+            key = m[1].replace(".", "-") if m else "start"
+            out.append((f"framework/{key}.html", head.lstrip("# ").strip() or "FRAMEWORK", (head + "\n\n" + body).strip() if head else body))
+        return out
 
     # -- pieces ------------------------------------------------------------------------------
 
@@ -148,7 +237,7 @@ class Site:
 
     def page(self, title: str, body: str, depth: int) -> str:
         up = "../" * depth
-        nav = [f'<a href="{up}index.html">{esc(self.name)}</a>'] + [f'<a href="{up}{href}">{label}</a>' for href, label in LISTINGS]
+        nav = [f'<a href="{up}index.html">{esc(self.name)}</a>'] + [f'<a href="{up}{href}">{label}</a>' for href, label in self.listings]
         made = f"Built by <code>context-engine site build</code> (engine {esc(__version__)})" + (f" from commit {esc(self.commit)}" if self.commit else "")
         return (f'<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
                 f'<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -249,9 +338,63 @@ class Site:
             out.append(f'<h2 id="{esc(x.id)}">{esc(x.id)}: {self.link(x.head or x.risk, 0)}</h2>\n<table>{fields}</table>')
         return self.page("Residual-risk register", "\n".join(out), 0)
 
+    # -- the framework's own text (CE-331) ---------------------------------------------------------
+
+    def rule_details(self, rule: str, why: str, depth: int) -> str:
+        """One rule as ``<details><summary>rule</summary>why</details>``, all of it escaped text: the rule's first
+        paragraph is the summary, the rest of the rule and then the reason are the body."""
+        head, rest = first_paragraph(rule)
+        parts = [f'<details><summary><span class="rule">{self.link(head, depth)}</span></summary>']
+        if rest:
+            parts.append(f'<pre>{self.link(rest, depth)}</pre>')
+        parts.append(f'<pre>{self.link(why, depth)}</pre>' if why else '<p class="muted">No reason is written for this rule.</p>')
+        return "".join(parts) + "</details>"
+
+    def contract_page(self) -> str:
+        why = why_by_rule(self._doc(CONTRACT_WHY))
+        out, section = [], None
+        for head, body in split_at(self.docs["contract.html"], re.compile(r"^## ")):
+            if not head:
+                out.append(f"<pre>{self.link(body, 0)}</pre>")
+                continue
+            out.append(f"<h2>{esc(head[3:].strip())}</h2>")
+            for sec, rule in contract_rules(head + "\n\n" + body):
+                reason = next((w for said, w in why if flat(rule).startswith(said)), "")
+                out.append(self.rule_details(rule, reason, 0) if why else f"<pre>{self.link(rule, 0)}</pre>")
+        note = "" if why else '<p class="muted">No reasons file is held here.</p>'
+        return self.page("Contract", note + "\n".join(out), 0)
+
+    def principles_page(self) -> str:
+        why = split_at(self.docs["principles.html"], re.compile(r"^## "))
+        spec = self.docs["framework.html"]
+        one = next((b for h, b in split_at(spec, re.compile(r"^## ")) if h.startswith("## 1. ")), "")
+        rules = {int(m[1]): b for b, m in ((b, re.match(r"\*\*P(\d+)\. ", b)) for b in re.split(r"\n\n(?=\*\*P\d+\. )", one)) if m}
+        out = []
+        for head, body in why:
+            if not head:
+                out.append(f"<pre>{self.link(body, 0)}</pre>")
+                continue
+            m = re.match(r"## P(\d+)\. ", head)
+            reason = body
+            if m and int(m[1]) in rules:
+                out.append(f'<h2 id="P{m[1]}">{esc(head[3:].strip())}</h2>' + self.rule_details(rules[int(m[1])], reason, 0))
+            else:
+                out.append(f"<h2>{esc(head[3:].strip())}</h2><pre>{self.link(reason, 0)}</pre>")
+        return self.page("Principles", "\n".join(out), 0)
+
+    def framework_page(self) -> str:
+        items = [f'<li><a href="{path}">{esc(title)}</a></li>' for path, title, _ in self.sections]
+        return self.page("FRAMEWORK", f"<p>FRAMEWORK.md cut at its numbered headings, one page per section, as text.</p>\n<ul>{''.join(items)}</ul>", 0)
+
+    def section_page(self, i: int) -> str:
+        path, title, text = self.sections[i]
+        nav = [f'<a href="../framework.html">All sections</a>']
+        nav += [f'<a href="{Path(self.sections[j][0]).name}">{label}: {esc(self.sections[j][1])}</a>' for j, label in ((i - 1, "Previous"), (i + 1, "Next")) if 0 <= j < len(self.sections)]
+        return self.page(title, f'<p>{" · ".join(nav)}</p>\n<pre>{self.link(text, 1)}</pre>', 1)
+
     def index_page(self) -> str:
         n = {k: len(v) for k, v in self.records.items()}
-        lines = [f'<li><a href="{href}">{label}</a></li>' for href, label in LISTINGS]
+        lines = [f'<li><a href="{href}">{label}</a></li>' for href, label in self.listings]
         held = ", ".join(f"{c} {k}" for k, c in n.items())
         body = (f"<p>The records of {esc(self.name)}, published by its CI from the repo's OKF records ({esc(held)}). "
                 f"The records themselves are the markdown files in the repo; this site is generated from them and never stored.</p>\n<ul>{''.join(lines)}</ul>")
@@ -260,6 +403,13 @@ class Site:
     def pages(self) -> dict[str, str]:
         out = {"index.html": self.index_page(), "decisions.html": self.decisions_page(), "stories.html": self.stories_page(),
                "board.html": self.board_page(), "coverage.html": self.coverage_page(), "register.html": self.register_page()}
+        if self.docs["contract.html"]:
+            out["contract.html"] = self.contract_page()
+        if self.docs["principles.html"]:
+            out["principles.html"] = self.principles_page()
+        if self.docs["framework.html"]:
+            out["framework.html"] = self.framework_page()
+            out |= {path: self.section_page(i) for i, (path, _, _) in enumerate(self.sections)}
         for rs in self.records.values():
             out |= {self.links[r.id]: self.record_page(r) for r in rs}
         return out
