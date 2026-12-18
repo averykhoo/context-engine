@@ -4319,13 +4319,13 @@ class Engine:
 
     def mcp_unseen(self) -> list[str]:
         """Orient's notice while no MCP tool call has reached this clone (DEC-155, CE-177): the
-        registration step, with its command. Not checked: whether a server is registered but has
-        not been called yet, or registered and failing to start; both read as unseen."""
+        plugin recommendation (CE-280), with its command. Not checked: whether the plugin is enabled but
+        no tool has been called yet, or its server fails to start; both read as unseen."""
         path = self.mcp_mark()
         if path is None or path.exists():
             return []
-        return [f"- no context-engine MCP tool has run in this clone: register it once, `{K.mcp_add_command()}`, "
-                "then ask the owner to restart Claude Code; until then the CLI carries every operation, and a session that has the tools clears this with its first call"]
+        return [f"- no context-engine MCP tool has run in this clone: the plugin is recommended, `{K.PLUGIN_INSTALL}` "
+                "(then restart Claude Code); a plugin already enabled shows the same until its first tool call, which clears this; the CLI carries every operation without it"]
 
 
     def import_log(self, path: str, *, session: str, actor: str, dry_run: bool = False) -> str:
@@ -4759,7 +4759,7 @@ class Engine:
             sections.append(Part("Deprecated config: tell the owner", "\n".join(deprecated), "FRAMEWORK §6.5", rank=2))
         unseen = self.mcp_unseen()
         if unseen:  # CE-177, DEC-155: setup registers the MCP server; the first tool call clears this
-            sections.append(Part("MCP server not seen: register it", "\n".join(unseen), "kit README § 1", rank=2))
+            sections.append(Part("MCP server not seen: the plugin is recommended", "\n".join(unseen), "kit README § Claude Code plugin", rank=2))
         upstream = self.upstream_lines()
         if upstream:  # CE-114
             sections.append(Part("Upstream", "\n".join(upstream), "`git status -sb`; `git reflog show @{upstream}`", rank=2))

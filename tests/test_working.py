@@ -3691,12 +3691,12 @@ def test_a_stub_with_no_op_line_counts_from_when_it_opened(eng):
 
 # -- the MCP mark: orient names the registration until a tool call reaches the engine (CE-177, DEC-155)
 
-MCP_PART = "## MCP server not seen: register it\n"
+MCP_PART = "## MCP server not seen: the plugin is recommended\n"
 
 
 @pytest.mark.criterion("AC-195")
 def test_orient_names_the_mcp_registration_until_a_tool_call_marks_the_clone(eng):
-    """E1, E2, E4: a fresh clone's orient names the `claude mcp add` step; the mark is one line
+    """E1, E2, E4: a fresh clone's orient recommends the plugin (CE-280); the mark is one line
     (UTC time, the engine interpreter), in the ignored lock dir, and clears it; it is written once."""
     import sys
     from pathlib import Path
@@ -3704,7 +3704,7 @@ def test_orient_names_the_mcp_registration_until_a_tool_call_marks_the_clone(eng
     out = eng.orient(None)
     assert MCP_PART in out, out
     line = out.split(MCP_PART, 1)[1].split("\n", 1)[0]
-    assert K.mcp_add_command() in line, line
+    assert K.PLUGIN_INSTALL in line and "claude mcp add" not in line and "CLI carries every operation" in line, line
     eng.mark_mcp()
     mark = eng.root / ".context" / "mcp-seen"
     text = mark.read_text(encoding="utf-8")

@@ -169,10 +169,10 @@ def test_inits_next_line_names_the_bootstrap_steps_in_order_with_the_mcp_registr
     of them (DEC-155), with this machine's command, after the kit commit and before `session start`."""
     out = B.init(tmp_path, TASK)
     nxt = out.split("; next: ")[1]
-    steps = ["fill docs/charter.md", f"replace `{B.GATE_PLACEHOLDER}` in CLAUDE.md § Gate", "set `[gate] command` in context.toml", "run lint", "commit the kit's files by path", "register the MCP server with", "then `session start`"]
+    steps = ["fill docs/charter.md", f"replace `{B.GATE_PLACEHOLDER}` in CLAUDE.md § Gate", "set `[gate] command` in context.toml", "run lint", "commit the kit's files by path", "install the plugin with", "then `session start`"]
     assert [nxt.index(s) for s in steps] == sorted(nxt.index(s) for s in steps), nxt
-    assert f"`{B.mcp_add_command()}`" in nxt and "optional" not in nxt, nxt
-    assert B.mcp_add_command().startswith("claude mcp add --scope local context-engine -- ") and B.mcp_add_command().endswith(" -m context_engine.mcp")
+    assert f"`{B.PLUGIN_INSTALL}`" in nxt and "claude mcp add" not in nxt and "CLI carries every operation without it" in nxt, nxt
+    assert B.PLUGIN_INSTALL == "claude plugin install context-engine@context-engine --scope local"
     assert B.GATE_PLACEHOLDER in (B.KIT / B.BOOTLOADER).read_text(encoding="utf-8"), "the step names the stub's real placeholder"
     readme = (B.KIT / "README.md").read_text(encoding="utf-8")
     one = readme[readme.index("## 1. ") : readme.index("## 2a. ")]

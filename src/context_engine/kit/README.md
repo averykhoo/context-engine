@@ -82,7 +82,7 @@ use the CLI: `<engine-python> -m context_engine <group> <verb>`, with `CE_ACTOR`
 `CE_SESSION` set.
 The CLI carries every operation, and FRAMEWORK §11.1 keeps the server out of the framework's
 minimum set until the §8.0.3 trial reports. Until a tool call reaches the engine, orient shows an
-`MCP server not seen: register it` part; the first call writes `.context/mcp-seen` (in the
+`MCP server not seen: the plugin is recommended` part; the first call writes `.context/mcp-seen` (in the
 lockfile's directory, never tracked) and the part goes. Deleting that file brings it back.
 
 Claude Code gives the server 30 seconds to connect, and under load (a gate running on the same

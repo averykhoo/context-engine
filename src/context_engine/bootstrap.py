@@ -796,6 +796,9 @@ def mcp_add_command() -> str:
     return f'claude mcp add --scope local context-engine -- "{Path(sys.executable).as_posix()}" -m context_engine.mcp'
 
 
+PLUGIN_INSTALL = "claude plugin install context-engine@context-engine --scope local"  # CE-280, DEC-395: the plugin bundles the MCP server
+
+
 def next_steps(claude: str) -> str:
     """The bootstrap steps after init, in the kit README's order (§ 2a). The gate step replaces the
     stub's placeholder while ``claude`` (CLAUDE.md as init left it) holds it, and otherwise asks for
@@ -811,7 +814,7 @@ def next_steps(claude: str) -> str:
         "set `[gate] command` in context.toml to that command with a code scope (kit README § 5), "
         "so the code gate runs only when the code changed, "
         "run lint, commit the kit's files by path, "
-        f"register the MCP server with `{mcp_add_command()}` and ask the owner to restart Claude Code (kit README § 1), "
+        f"install the plugin with `{PLUGIN_INSTALL}` (recommended: it brings the MCP server, the hooks and the agent types) and ask the owner to restart Claude Code (kit README § Claude Code plugin); the CLI carries every operation without it, "
         "then `session start`"
     )
 
