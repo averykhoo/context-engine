@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-18a
 created: 2026-12-18
 moved: 2026-12-18a
-updated: 2026-12-19a
+updated: 2026-12-19b
 ---
 
 Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, DEC-447).
@@ -29,3 +29,4 @@ Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, 
 - 2026-12-19a (claude-code/opus-5.5): DEC-452 (owner) settles wording-draft call 19: contract-why.md is not strictly capped (raise or lift its caps), but every section needs a durable, greppable title or tag that returns just that chunk. Calls 1-18 still await the owner.
 - 2026-12-19a (claude-code/opus-5.5): DEC-453 (owner): add a contract rule at 0.7: comments and docstrings state the what and invariant in 2-3 lines and name the task or decision holding the why; incidents, dates and rejected options go in task comments. Repeat it in plugin/agents/builder.md. Evidence: .scratch/2026-12-19a/prose-census.md.
 - 2026-12-19a (claude-code/opus-5.5): Fable on DEC-450 (accepted under DEC-451): RELEASE-NOTES 0.7 and kit README § 4 owe an upgrade step for fan-out.md max_lines 150 -> 175 (adopters' G-D1 reds otherwise); fan-out.md is at 12260/12500 bytes, so the integration raises max_bytes too; its provenance note says 159 lines, the file is 162.
+- 2026-12-19b (claude-code/opus-5.5): DEC-454 (owner): the 0.7 code-prose rule (DEC-453) should cite a new principle (CE-334): everything keeps its backstory, stored separately and never inline (context, loss on overwrite, cheaper agents' navigation, token efficiency), naming Plato's Magnesia as the model.
