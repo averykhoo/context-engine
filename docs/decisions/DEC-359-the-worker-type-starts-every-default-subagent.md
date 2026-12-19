@@ -25,3 +25,7 @@ covered_by: DEC-397
 - D6: this repo keeps `.claude/agents/worker.md`, byte-equal to `plugin/agents/worker.md` and held so by a test (AC-213 rewritten). This repo does not enable its own plugin.
 - D7: the plugin ships one named agent type (`context-engine:worker`). This is a narrow exception to DEC-97 and DEC-306; the roster stays text.
 - D8: the kit contract's line for a harness without the plugin waits for the next contract version bump (DEC-310), filed as CE-262. FRAMEWORK §6.6 and §11.2 and the kit README carry the rule now.
+
+## Amendments
+
+- **2026-12-20a (claude-code/sonnet-5.5):** Overtaken (CE-280, an agent's note): D6's "This repo does not enable its own plugin" was overturned by DEC-360 (the owner: enable it here and in every repo using the engine). This repo enables the plugin; `.claude/agents/worker.md` stays byte-equal to `plugin/agents/worker.md` as D6 says.
