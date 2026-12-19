@@ -15,6 +15,18 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **The by-hand runbook is one file per operation.** `docs/runbooks/manual-mode/` holds a file for each
+  engine operation (`<group>-<op>.md`) with its why, a short `common.md` that a by-hand write reads first,
+  and shared parts (the commit recipe, the op log line, the lint rules by family). `manual-mode.md` is
+  now generated from them, with the same headings. `procedures.md` rows and the engine's remedies link
+  the operation's own file, so a by-hand step reads one file, not the whole runbook. Not a contract
+  change. FRAMEWORK §7.5; DEC-446, CE-325.
+  **Upgrade (at fb8ea90):** run `context-engine init`, which writes every file of
+  `docs/runbooks/manual-mode/` the repo lacks (lint's one G-D0 red for the directory names them), and
+  replace `docs/runbooks/manual-mode.md` with the kit's, which is generated; from now on edit an
+  operation's file in `docs/runbooks/manual-mode/`, never the stitched file. Add the kit template's
+  `Manual-mode operation files` route to `context.toml`.
+
 - **Lint G-D15 fails a C0 control byte or DEL in a routed doc or a record.** TAB, LF and CR pass, and so do UTF-8
   bytes. One red per file names the first byte's line, place and hex. In a stamped decision or story body whose
   hash matches, where no operation can remove a byte, it is a notice that every plain `lint` and orient print, not

@@ -177,7 +177,7 @@ repo's `.gitignore` (§ 1) if no line there ignores it, and `<op log> merge=unio
 `.gitattributes` (created if absent) if no line there gives the op log that. To change an id prefix, edit `prefix`
 in that kind's `[kinds.<name>]` table; no two kinds may share one. Then follow steps 1 to 4
 above, in the order `docs/runbooks/procedures.md` gives, doing each operation by hand from
-`docs/runbooks/manual-mode.md` (both copied with the kit).
+`docs/runbooks/manual-mode/` (one file per operation; both copied with the kit).
 
 ## Hook
 
@@ -393,7 +393,9 @@ commit messages and code comments keep the old ids.
    move its gate command to a `## Gate` section below the end marker first, then replace the
    block, then run `init`, which writes `docs/framework/contract.md` and the hook. Replace every
    runbook in `docs/runbooks/` with the new kit's copy, unless the repo edited its own (then merge
-   by hand), and run `init` for any runbook the new kit adds. Copy every `[[routes]]` entry the
+   by hand), and run `init` for any runbook the new kit adds (it writes every missing file of
+   `docs/runbooks/manual-mode/`; `manual-mode.md` is generated from that directory, so a repo's own
+   edit goes in the operation's file and the stitched file is replaced with the kit's). Copy every `[[routes]]` entry the
    new `context.toml.template` adds for a path of its own (a runbook's, a new component's) into
    `context.toml` too: lint cannot tell that one is missing (G-D0 counts a runbook covered by the
    `Runbooks` directory route, and G-R1 and G-D1 check only the routes there are). A route that
@@ -493,6 +495,12 @@ listed here. A lint failure not listed names its own remedy (step 3).
   baton or pause (G-W14), and `banner set` and `session close` refuse one: `banner show`,
   drop each such line or cite the decision instead of the item, `banner set` (or the close's
   `--banner-file`).
+- From `fb8ea90` (2026-12-20), the by-hand runbook is a directory, one file per operation:
+  run `init`, which writes every file of `docs/runbooks/manual-mode/` the repo lacks (lint's one G-D0
+  red for the directory names them), replace `manual-mode.md` with the kit's (it is generated), and
+  copy the kit template's `Manual-mode operation files` `[[routes]]` entry into `context.toml`. The
+  per-operation files are the source: an edit of yours goes in the operation's file, never in the
+  stitched `manual-mode.md`.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
@@ -534,7 +542,8 @@ run the framework from its own tree with no engine (FRAMEWORK P16). The by-hand 
   rollback and close, resume, push and CI, bootstrap, reconciling foreign commits, housekeeping), each step with its engine command, its
   by-hand step and its why. It is the only place the order is written.
 - `manual-mode.md`: every engine operation by hand, with its why; the reference for what the
-  engine should have done when it errs.
+  engine should have done when it errs. It is generated from `manual-mode/`, one file per operation
+  plus `common.md`: read `common.md` and the one operation's file, and edit those files, not it.
 
 The method runbooks (FRAMEWORK §7.5): `gate.md` (running the gate, and the test baselines),
 `sabotage.md`, `fan-out.md` (delegation and the build rounds) and `release.md`. Each is routed on

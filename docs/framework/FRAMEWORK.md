@@ -2422,7 +2422,9 @@ LIVING`; P2), which G-D4 checks.
   repo checks that every §6 subsection has its steps or says why it has none, and that every
   step names an operation that exists;
 - `docs/runbooks/manual-mode.md`: every engine operation done by hand, each step with why it is
-  done (P16); a test in the engine repo keeps it in step with the CLI;
+  done (P16); a test in the engine repo keeps it in step with the CLI. It is generated from
+  `docs/runbooks/manual-mode/`, one file per operation with its why, and a short `common.md`; a
+  by-hand step reads `common.md` and that one file, not the whole;
 - `docs/runbooks/gate.md`: running the gate so its result is true (the exit code, a worktree's
   code, a red gate), and the **test baselines**: one dated baseline per suite, and an
   *unexplained* regression is a blocker. The gate's own suite takes its baseline from the newest
@@ -3091,7 +3093,7 @@ docs/
   decisions/DEC-n-<slug>.md * # one record per decision; no index is stored (the listing is printed, and published by CI)
   deviations/              # append-only records (+ optional generated open-gaps view)
   invariants.md            # the residual-risk register (`[working] register`, §7.4)
-  runbooks/              * # method: procedures.md (every procedure in order), manual-mode.md (every engine operation by hand), gate, sabotage, fan-out and release (§7.5), from the kit
+  runbooks/              * # method: procedures.md (every procedure in order), manual-mode.md (every engine operation by hand, generated from manual-mode/, one file per operation), gate, sabotage, fan-out and release (§7.5), from the kit
   evidence/<id>-<topic>-<date>.md *
   ledger/session-log.md  * # session ledger (one file under the engine lock)
   ledger/ops.jsonl         # engine op log, one JSON line per write
@@ -3123,7 +3125,8 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 - ledger in its own file;
 - the scratch rule;
 - the fallback runbooks (P16): every procedure in order (`procedures.md`) and every engine operation
-  by hand (`manual-mode.md`), copied from the kit;
+  by hand (`manual-mode.md`, and the `manual-mode/` directory it is generated from, a file per
+  operation), copied from the kit;
 - the method runbooks (§7.5): `gate.md`, `sabotage.md`, `fan-out.md` and `release.md`, copied
   from the kit.
 
