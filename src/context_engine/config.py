@@ -78,10 +78,10 @@ class Working:
     orient_max_bytes: int = 6000
     read_max_bytes: int = 6000  # every other MCP read (AC-19)
     caps: dict[str, int] = field(default_factory=lambda: {"NOW": 1, "NEXT": 5})
-    ask_overdue_sessions: int = 5  # FRAMEWORK §5.3 (owner, 2026-10-07)
+    ask_overdue_sessions: int = 5  # FRAMEWORK §5.3
     ask_overdue_days: int = 7
     baton_max_age: int = 2  # sessions closed after the owning one (G-W3)
-    max_pauses: int = 2  # consecutive `kind: pause` entries (G-W2, owner 2026-10-07)
+    max_pauses: int = 2  # consecutive `kind: pause` entries (G-W2)
     register: str = ""  # the residual-risk register, one markdown file (FRAMEWORK §7.4, CE-23)
     decision_index: str = ""  # DEPRECATED (CE-185, DEC-160; DEPRECATED_WORKING): still loads so an adopter's config does, but nothing reads it; orient names the remedy
     review_triggers: tuple[str, ...] = ()  # the values a board item's `review:` may take (§5.2)
@@ -114,9 +114,8 @@ class Route:
 
 LIVENESS = ("LIVING", "ACTIVE-PLAN", "FROZEN")  # FRAMEWORK P2: whether a doc is kept current (its liveness)
 # G-D5's counted nouns (FRAMEWORK P5): a number directly before one of these is a census of the tree.
-# Plurals only: after a spelled number a singular is a modifier ("three entry points"). Measured
-# 2026-10-13c (CE-33, docs/evidence/ce33-false-reds-2026-10-13.md): this list over this repo's
-# docs flags 6 lines: 2 bounds (`at most 2 entries`, escaped), 1 in a doc now FROZEN, 2 real counts.
+# Plurals only: after a spelled number a singular is a modifier ("three entry points").
+# Measured on this repo's docs: CE-33, docs/evidence/ce33-false-reds-2026-10-13.md.
 COUNT_NOUNS = (
     "tests", "checks", "guards", "criteria", "stories", "decisions", "tasks", "items", "rows", "questions",
     "records", "components", "rituals", "procedures", "goals", "runbooks", "kinds", "principles", "steps", "files",
@@ -223,9 +222,8 @@ TOP_KEYS = ("engine", "kinds", "working", "routes", "guards", "gate", "housekeep
 ENGINE_KEYS = ("oplog", "lockfile", "bundles", "lock_timeout", "contract", "commit")
 ENGINE_TYPES = {"oplog": str, "lockfile": str, "bundles": list, "lock_timeout": (int, float), "contract": str, "commit": (str, bool)}
 # FRAMEWORK §5.5 rule 4 (DEC-36): commit at milestones (task close, owner words, batons and pauses,
-# session close or pause, the banner), after every write, or never but a pause. A bool is CE-45's spelling,
-# which init wrote into every repo as `commit = true`: true is the engine committing, now at
-# milestones, and false is off.
+# session close or pause, the banner), after every write, or never but a pause. A bool (CE-45) is still read:
+# true is milestones, false is off.
 COMMIT_POLICIES = ("milestones", "every-write", "off")
 COMMIT_BOOLS = {True: "milestones", False: "off"}
 KIND_KEYS = tuple(f for f in Kind.__dataclass_fields__ if f != "name")

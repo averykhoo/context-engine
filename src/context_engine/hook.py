@@ -26,8 +26,7 @@ The Workflow check reads JavaScript with a mask, not a parser: comments and the 
 and template literals turn to spaces (so `agent(` in a prompt string does not count, and `agentType`
 mentioned in a string does not type a call; a string whose whole content is `agentType`, a quoted
 key, is kept), then each `agent(` call's parenthesised arguments must name `agentType`. Its known
-limits, accepted because a false refusal costs one retry with the remedy in hand and a miss costs only
-tokens: a regex literal holding a quote can desynchronise the mask; an `agent()` inside a template's
+limits, accepted (CE-261): a regex literal holding a quote can desynchronise the mask; an `agent()` inside a template's
 `${...}` is not seen; an untyped call wrapping a typed one reads as typed; options passed only by a
 variable or a spread (`agent(p, opts)`), and a local `function agent(`, are refused (the remedy says to
 name `agentType` inline); a workflow `name` is not resolved to its file.

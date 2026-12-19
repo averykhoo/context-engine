@@ -539,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     # UTF-8 with LF line ends, on Windows too: a capped read (orient's `orient_max_bytes`) is
     # counted in UTF-8 bytes with LF, and a CRLF translation added a byte a line past the cap
-    # (CE-75, docs/evidence/adhoc-dryrun-2026-10-14.md F30)
+    # (CE-75)
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     print(out)
     return code
