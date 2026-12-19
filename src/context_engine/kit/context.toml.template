@@ -309,7 +309,15 @@ note = "RISK-n (FRAMEWORK §7.4), and a register kept from before keeps its entr
 component = "Runbooks"
 path = "docs/runbooks"
 mode = "replaced"
-note = "procedures: every procedure's steps in order; manual-mode: every engine operation by hand (FRAMEWORK §7.5); the method runbooks are routed one by one below"
+note = "procedures: every procedure's steps in order; manual-mode: every engine operation by hand (FRAMEWORK §7.5), generated from manual-mode/, one file per operation; the method runbooks are routed one by one below"
+
+[[routes]]
+component = "Manual-mode operation files"
+path = "docs/runbooks/manual-mode"
+mode = "replaced only through the kit copy: these files are the source of manual-mode.md, which is the stitch of them"
+note = "one file per engine operation, with its Why, plus common.md and the shared sections"
+max_lines = 290    # G-D1; provenance: JUDGEMENT, the shipped longest file is the skeleton README.md at 233 lines, plus about a quarter; wrong if an operation's steps are cut to stay under it
+max_bytes = 19500  # G-D1; provenance: JUDGEMENT, the shipped largest file is lint-g-d.md at about 15.5 KB, plus about a quarter; wrong as above
 
 # The method runbooks (FRAMEWORK §7.5): one route each, so G-R1 is red when one is lost and G-D1
 # keeps each short. They carry no repo values: the repo's own (its test command, suites, models,

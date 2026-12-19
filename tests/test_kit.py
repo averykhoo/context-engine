@@ -1103,8 +1103,8 @@ def test_g_d0_fails_a_kit_runbook_that_is_missing_or_unrouted(tmp_path):
     assert lint() == ["G-D0 docs/runbooks/release.md: does not exist, but the installed kit ships it and the contract names it"], lint()
     cfg = tmp_path / "context.toml"
     chunks = cfg.read_text(encoding="utf-8").split("\n[[routes]]")
-    kept = [c for c in chunks if 'path = "docs/runbooks/release.md"' not in c and 'path = "docs/runbooks"\n' not in c]
-    assert len(kept) == len(chunks) - 2
+    kept = [c for c in chunks if 'path = "docs/runbooks/release.md"' not in c and 'path = "docs/runbooks"\n' not in c and 'path = "docs/runbooks/manual-mode"\n' not in c]
+    assert len(kept) == len(chunks) - 3
     cfg.write_text("\n[[routes]]".join(kept), encoding="utf-8")
     assert "G-D0 context.toml: no [[routes]] entry covers docs/runbooks/release.md, a runbook the installed kit ships" in lint(), lint()
     # the directory's route covered manual-mode and procedures too; the method runbooks keep their own

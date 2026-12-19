@@ -315,7 +315,15 @@ mode = "append-only, written by the engine"
 component = "Runbooks"
 path = "docs/runbooks"
 mode = "replaced only through the kit copy: every file equals src/context_engine/kit/docs/runbooks/ byte for byte (AC-37); AC-21 and AC-36 keep procedures.md and manual-mode.md in step with the CLI and FRAMEWORK §6"
-note = "procedures.md: every procedure's steps in order (US-15); manual-mode.md: every engine operation by hand, with its Why (US-11); the method runbooks are routed one by one below (CE-26)"
+note = "procedures.md: every procedure's steps in order (US-15); manual-mode.md: every engine operation by hand, with its Why (US-11), generated from docs/runbooks/manual-mode/, one file per operation (CE-325); the method runbooks are routed one by one below (CE-26)"
+
+[[routes]]
+component = "Manual-mode operation files"
+path = "docs/runbooks/manual-mode"
+mode = "replaced only through the kit copy (AC-37); these files are the source of manual-mode.md, which tools/stitch_manual_mode.py generates from them (AC-266)"
+note = "one file per engine operation, with its Why, plus common.md and the shared sections (US-36, CE-325)"
+max_lines = 290    # G-D1; provenance: MEASURED 2026-12-20a, the longest file is README.md (the skeleton) at 233 lines, then lint-g-d.md at 170, plus about a quarter; wrong as above
+max_bytes = 19500  # G-D1; provenance: MEASURED 2026-12-20a, the largest file is lint-g-d.md at 15542 bytes, plus about a quarter; wrong as above
 
 # The method runbooks (FRAMEWORK §7.5, CE-26): one route each, so G-R1 is red when one goes and
 # G-D1 keeps each short. Framework-generic kit copies (AC-71); this repo's values are in CLAUDE.md.
