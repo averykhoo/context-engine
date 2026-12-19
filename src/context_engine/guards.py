@@ -2344,11 +2344,7 @@ def mechanical_closes(e: Engine) -> list[Failure]:
 
 # What G-D12 extracts from the spec, each class with its floor: fewer than the floor means the
 # spec's format changed under the pattern, so the class is red rather than silently unchecked.
-# Floors: provenance: JUDGEMENT, CE-30; FRAMEWORK.md held 23 components, 14 procedures (then called
-# rituals) and 41 G-ids on 2026-10-13a (counted by these patterns); wrong if the spec is trimmed
-# below them on purpose. The operations' floor: provenance: JUDGEMENT, CE-164 (DEC-283); §8.0.2
-# named 39 by OPERATION_RE on 2026-11-08 at 6688e49 (38 at 77e043e); wrong if §8.0.2 is trimmed
-# below it on purpose.
+# Floors: provenance: JUDGEMENT, CE-30 (components, procedures, G-ids), CE-164 + DEC-283 (operations); wrong if the spec is trimmed below them on purpose.
 COMPONENT_SECTION_RE = re.compile(r"^##\s+2\.\s")  # §2 "The components at a glance": its table
 COMPONENT_RE = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*\*\*(?P<name>[^*|]+?)\*\*")  # `| 1 | Intent | **Charter** |`
 PROCEDURE_RE = re.compile(r"^###\s+(?P<num>5\.6|6\.\d+)\s+(?P<name>.+?)\s*$")  # `### 6.1 Session start`

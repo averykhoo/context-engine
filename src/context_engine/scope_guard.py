@@ -1,9 +1,7 @@
 """The guard on a gate scope's exclusions, for a pytest suite (FRAMEWORK §8.5 G-V1, CE-78).
 
 A scope's exclusion fails open: a file the scope excludes can no longer make a green run stale,
-so a test that reads one could go red on a change the gate calls covered. The prior art paid for
-this (graph-reachability-zanzibar-index, 2026-09-03c: a test began linting the live board twelve
-days after "no test reads markdown" was surveyed). A survey goes stale when a test is added; this
+so a test that reads one could go red on a change the gate calls covered. (CE-78 holds the prior art.) A survey goes stale when a test is added; this
 guard does not. While each test runs (its fixtures included), an audit hook watches every file
 the test process opens or lists, and every process it starts, under the repo root; a test that
 touches a path the scope excludes fails, unless the scope names it in ``readers``:
