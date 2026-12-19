@@ -3,13 +3,15 @@ type: Task
 id: CE-257
 title: Coordinator commits no records during a workflow; the commit step writes the message from the final diff after PASS
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-11-26a
 created: 2026-11-26
 moved: 2026-12-20a
 updated: 2026-12-20a
+status: deprecated
+closed: 2026-12-20a
 ---
 
 Stop the coordinator's bookkeeping from failing verifier rounds (owner, DEC-356: "Okay to the 2nd point").
@@ -37,3 +39,5 @@ In run wf_d9db9b98-34e (session 2026-11-25a), CE-253's three FAIL rounds were al
 - 2026-11-27a (claude-code/claude-opus-5-5): 8e8e8e0: CE-259, CE-257: owner go-ahead and rule 3 (DEC-357)
 - 2026-11-27a (claude-code/claude-opus-5-5): f934abb: CE-257: the op-line sweep struck three times in 2026-11-26c
 - 2026-12-11a (claude-code/opus-5.5): rerank: to NEXT: DEC-356/357, verifier rounds failed on coordinator bookkeeping (~28M cached re-reads in one run) (G-1)
+- 2026-12-20a (claude-code/sonnet-5.5): Not built: engine fix so commit takes only op lines naming a carried path (CE-125 deprecated, no open task); rules text covers it by procedure. Contract sentence for 0.7 left to CE-330.
+- 2026-12-20a (claude-code/sonnet-5.5): closed: done in 879d033
