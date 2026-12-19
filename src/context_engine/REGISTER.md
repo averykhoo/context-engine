@@ -1988,3 +1988,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** only local settings files are readable, no live server probe
 - **control:** reduce: orient wording says the first MCP call clears it and the CLI works meanwhile
 - **from:** CE-280, session 2026-12-20a
+
+## INV-283: a blocked task can still reach NEXT by demoting its blocker, task new with deps, or dep add
+
+- **affects:** the owner's board order
+- **why not eliminated:** promote is the rerank path; the other paths are filed as CE-336
+- **control:** reduce: CE-336 and the rerank verifier step
+- **from:** CE-275, session 2026-12-20a
