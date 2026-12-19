@@ -21,3 +21,7 @@ Options:
 Chose (b): it is cheap to undo and harness-neutral. The coordinator is the main thread, and making it a named agent replaces Claude Code's default system prompt (docs/evidence/claude-code-hooks-2026-10-13.md). Model choice stays in each repo's contract, so the rows use tiers (least, reading, most), with `fable` only for the arbiter where the owner asked. A kit-shipped named-agent set (with the hk agent of CE-12) can be filed later.
 
 Built in lane commit 7f298c7, on main as cdc7261 (review fixes in 9bcdfc3); pinned by AC-113 and tests/test_roster.py. Cheap to undo: file the named-agent set as a task.
+
+## Amendments
+
+- **2026-12-20a (claude-code/sonnet-5.5):** Overtaken in part (CE-280, an agent's note): the plugin now ships a named agent type, `context-engine:worker` (DEC-359 D7, a narrow exception); the rest of the roster stays FRAMEWORK §6.6 text. "A kit-shipped named-agent set can be filed later" is partly done by the plugin's agents (CE-261).
