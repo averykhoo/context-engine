@@ -132,6 +132,7 @@ readers = [
     "tests/test_kit.py::test_the_kit_and_framework_carry_none_of_this_repos_ids_or_paths",
     "tests/test_kit.py::test_the_kit_contract_carries_framework_6_6_verbatim",
     "tests/test_kit.py::test_the_kit_runbooks_are_this_repos_runbooks",
+    "tests/test_kit.py::test_the_kit_and_its_byte_compared_copies_check_out_lf_on_every_machine",  # lists the repo's docs/runbooks/manual-mode/ files for git check-attr (CE-325)
     "tests/test_kit.py::test_the_kit_text_names_the_engine_env_convention",
     "tests/test_method_runbooks.py::test_each_method_runbook_declares_how_it_changes_and_how_alive_it_is",
     "tests/test_method_runbooks.py::test_framework_7_5_and_the_kit_name_the_same_runbooks",

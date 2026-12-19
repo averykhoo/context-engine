@@ -890,11 +890,14 @@ RUNBOOKS = ("manual-mode.md", "procedures.md", "gate.md", "sabotage.md", "fan-ou
 def test_the_kit_runbooks_are_this_repos_runbooks():
     """The kit ships the runbooks this repo runs on: one text, so a fix lands in both or the gate is red."""
     kit = B.KIT / "docs" / "runbooks"
-    assert sorted(p.name for p in kit.iterdir()) == sorted(RUNBOOKS)
+    assert sorted(p.name for p in kit.iterdir()) == sorted(RUNBOOKS + ("manual-mode",))  # CE-325: manual-mode/ holds one file per operation
     for name in RUNBOOKS:
         assert B.FILES[f"docs/runbooks/{name}"] == f"docs/runbooks/{name}"
-        ours = (REPO / "docs" / "runbooks" / name).read_bytes()
-        assert (kit / name).read_bytes() == ours, f"kit/docs/runbooks/{name} differs from docs/runbooks/{name}: copy one onto the other"
+    here = REPO / "docs" / "runbooks"
+    for rel in sorted(p.relative_to(kit).as_posix() for p in kit.rglob("*.md")):
+        assert B.FILES[f"docs/runbooks/{rel}"] == f"docs/runbooks/{rel}"
+        assert (kit / rel).read_bytes() == (here / rel).read_bytes(), f"kit/docs/runbooks/{rel} differs from docs/runbooks/{rel}: copy one onto the other"
+    assert sorted(p.relative_to(here).as_posix() for p in here.rglob("*.md")) == sorted(p.relative_to(kit).as_posix() for p in kit.rglob("*.md"))
 
 
 @pytest.mark.criterion("AC-37")
@@ -907,6 +910,7 @@ def test_init_copies_the_runbooks_and_keeps_an_edited_one(tmp_path):
     assert (tmp_path / "docs" / "runbooks" / "manual-mode.md").read_bytes() == (B.KIT / "docs" / "runbooks" / "manual-mode.md").read_bytes()
     assert (tmp_path / "docs" / "runbooks" / "procedures.md").read_bytes() == ours
     assert "docs/runbooks/procedures.md" in out.split("; skipped")[1], out
+    assert (tmp_path / "docs" / "runbooks" / "manual-mode" / "common.md").read_bytes() == (B.KIT / "docs" / "runbooks" / "manual-mode" / "common.md").read_bytes()  # CE-325
 
 
 def test_the_kit_and_its_byte_compared_copies_check_out_lf_on_every_machine(tmp_path):
@@ -920,6 +924,7 @@ def test_the_kit_and_its_byte_compared_copies_check_out_lf_on_every_machine(tmp_
 
     paths = sorted(p.relative_to(REPO).as_posix() for p in B.KIT.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     paths += [f"docs/runbooks/{name}" for name in RUNBOOKS] + [B.CONTRACT_DEST]
+    paths += sorted(p.relative_to(REPO).as_posix() for p in (REPO / "docs" / "runbooks" / "manual-mode").glob("*.md"))  # CE-325
     subprocess.run(["git", "init", "-q", str(tmp_path)], capture_output=True, check=True)
     shutil.copyfile(REPO / ".gitattributes", tmp_path / ".gitattributes")
     out = subprocess.run(["git", "check-attr", "text", "eol", "--", *paths], cwd=tmp_path, capture_output=True, text=True, check=True).stdout
@@ -1103,9 +1108,10 @@ def test_g_d0_fails_a_kit_runbook_that_is_missing_or_unrouted(tmp_path):
     cfg.write_text("\n[[routes]]".join(kept), encoding="utf-8")
     assert "G-D0 context.toml: no [[routes]] entry covers docs/runbooks/release.md, a runbook the installed kit ships" in lint(), lint()
     # the directory's route covered manual-mode and procedures too; the method runbooks keep their own
+    # (CE-325: manual-mode/ is one entry for its ~90 files, not one failure each)
     assert sorted(f.split("covers ")[1].split(",")[0] for f in lint() if "covers" in f) == [
-        "docs/runbooks/manual-mode.md", "docs/runbooks/procedures.md", "docs/runbooks/release.md"], lint()
-    assert run(["--root", str(tmp_path), "lint"])[1].count("kit README § 4, step 2") == 4
+        "docs/runbooks/manual-mode", "docs/runbooks/manual-mode.md", "docs/runbooks/procedures.md", "docs/runbooks/release.md"], lint()
+    assert run(["--root", str(tmp_path), "lint"])[1].count("kit README § 4, step 2") == 5
     contract = tmp_path / "CLAUDE.md"  # a contract with no kit block (like the engine repo's own): not checked
     contract.write_text(f"# contract\n\nframework: {B.BEGIN.split()[3]}\n", encoding="utf-8")
     assert [f for f in lint() if "runbook" in f] == []
@@ -1295,8 +1301,11 @@ def test_the_kit_readme_table_and_dirs_line_match_what_init_writes():
         assert kit_file, f"a README table row whose first cell is not one backticked kit file: {line!r}"
         assert kit_file.group(1) not in rows, f"two README table rows for {kit_file.group(1)}"
         rows[kit_file.group(1)] = cells[1]
-    assert set(rows) == set(B.FILES) | {B.TEMPLATE, B.BOOTLOADER, B.CONTRACT}, rows
     shipped = {p.relative_to(B.KIT).as_posix() for p in B.KIT.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+    for d in [k for k in rows if k.endswith("/")]:  # CE-325: one row for a directory of files, each going to the same place under the repo
+        assert rows.pop(d) == f"`{d}`", d
+        rows |= {f: f"`{f}`" for f in shipped if f.startswith(d)}
+    assert set(rows) == set(B.FILES) | {B.TEMPLATE, B.BOOTLOADER, B.CONTRACT}, rows
     assert set(rows) == shipped - {"README.md"}, "every file the kit ships has a row, and every row a file"
     for src, dest in B.FILES.items():
         assert rows[src] == f"`{dest}`", f"{src} goes to {dest}, the README says {rows[src]}"
@@ -1695,6 +1704,5 @@ def test_the_hazard_label_is_named_where_the_close_rule_is_written():
     proc = (runbooks / "procedures.md").read_text(encoding="utf-8")
     close = proc[proc.index("## Clean close"):]
     assert said in close[:close.index("\n## ", 1)], "procedures.md § Clean close does not name the hazard label"
-    mm = (runbooks / "manual-mode.md").read_text(encoding="utf-8")
-    task_close = mm[mm.index("### context-engine task close"):]
-    assert f"**If the item is {said}**" in task_close[:task_close.index("\n### ", 1)], "manual-mode.md § task close has no hazard paragraph"
+    task_close = (runbooks / "manual-mode" / "task-close.md").read_text(encoding="utf-8")  # CE-325: its own file
+    assert f"**If the item is {said}**" in task_close, "manual-mode/task-close.md has no hazard paragraph"

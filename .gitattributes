@@ -4,4 +4,5 @@ plugin/scripts/* text eol=lf
 # so core.autocrlf=true (a Windows clone, a merge, a cherry-pick) cannot redden the gate.
 src/context_engine/kit/** text eol=lf
 docs/runbooks/*.md text eol=lf
+docs/runbooks/manual-mode/*.md text eol=lf
 docs/framework/contract.md text eol=lf

@@ -15,6 +15,7 @@ a process the owner starts: Claude Code starts the engine's MCP server itself, p
 | `docs/ledger/session-log.md` | `docs/ledger/session-log.md` | the empty session ledger |
 | `docs/runbooks/procedures.md` | `docs/runbooks/procedures.md` | every procedure's steps in order, the engine command and the by-hand step side by side |
 | `docs/runbooks/manual-mode.md` | `docs/runbooks/manual-mode.md` | every engine operation by hand, each step with its why |
+| `docs/runbooks/manual-mode/` | `docs/runbooks/manual-mode/` | one file per engine operation (the source `manual-mode.md` is stitched from), each with its why |
 | `docs/runbooks/gate.md` | `docs/runbooks/gate.md` | running the gate so its result is true, and the test baselines |
 | `docs/runbooks/sabotage.md` | `docs/runbooks/sabotage.md` | seeing every new test, guard or refusal fail before believing it |
 | `docs/runbooks/fan-out.md` | `docs/runbooks/fan-out.md` | delegating to agents, workflows, and the build rounds |

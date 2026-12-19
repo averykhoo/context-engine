@@ -3,7 +3,7 @@ type: Runbook
 title: "Manual mode: every engine operation done by hand, and why each step exists"
 source: FRAMEWORK P16, §7.5
 created: 2026-10-08
-mode: replaced
+mode: generated
 liveness: LIVING
 ---
 
@@ -19,9 +19,12 @@ or an agent can follow with a text editor, git and a SHA-256 tool. It exists for
    oddly or writes something that looks wrong, this is the statement of what the right result
    was, so the agent can finish the job by hand *and* fix the engine.
 
-In the engine repo, a test fails the gate if any `context-engine` subcommand has no
-`### context-engine <group> <op>` section here, or a section has no **Why**. The order in which
-a procedure runs these operations is the companion runbook, [procedures.md](procedures.md).
+This file is generated. Each operation's text is its own file in [manual-mode/](manual-mode/README.md)
+(`<group>-<op>.md`, or `<op>.md` for one without a group), and [common.md](manual-mode/common.md) holds what
+every write needs. To do one operation by hand, read common.md and that operation's file, not this
+one; the order a procedure runs them in is the companion runbook, [procedures.md](procedures.md).
+Edit those files, never this one: in the engine repo the gate fails if this file is not their
+stitch, if a `context-engine` subcommand has no file, or if a file has no **Why**.
 
 ## When the engine and this runbook disagree
 
@@ -35,26 +38,6 @@ a procedure runs these operations is the companion runbook, [procedures.md](proc
   commit as the code it describes. The Why is the tiebreaker: whichever side serves it wins.
 - **Neither is clearly right:** it is a decision. Record it as a decision, or ask the owner if it
   changes what they asked for.
-
-## When the MCP tools are missing
-
-The MCP server is a thin layer over the same functions the CLI calls, so nothing is lost
-without it:
-
-1. Run every operation as `<interpreter> -m context_engine ...` for the rest of the session.
-2. Register the server once for this machine: `claude mcp add --scope local context-engine --
-   <interpreter> -m context_engine.mcp`. Check it with `claude mcp get context-engine`.
-3. Tell the owner to restart Claude Code; the tools appear at the next start. The first tool
-   call that reaches the engine writes `<lockfile dir>/mcp-seen` (by default
-   `.context/mcp-seen`, never tracked), and orient's `MCP server not seen` part goes; deleting
-   the file brings it back.
-
-**Why:** Claude Code starts MCP servers only when a session launches, so nothing done mid-session
-brings the tools in. The local registration carries the interpreter's absolute path outside the
-repo, so no machine path is checked in. A repo that also keeps a `.mcp.json` naming the
-interpreter through a variable (`${CE_PYTHON}`, say) gets it only if the variable was in Claude
-Code's starting environment; an `env` block in `.claude/settings.local.json` reaches the agent's
-shell but not `.mcp.json`.
 
 ## What every write does
 
@@ -71,7 +54,7 @@ These hold for every operation below. The per-operation sections only list what 
 | **New records** | Frontmatter, the closing `---`, one blank line, the body, one final newline. `deps: []` is written even when empty. | One shape for every record keeps hand-written and engine-written files identical. |
 | **Bump `updated`** | On every write to a board item (task or question), set `updated: <session key>`. | It is how a reader sees a record was touched this session without reading the op log. |
 | **Log the operation** | Append one line to `docs/ledger/ops.jsonl` (format below). | The op log is the audit trail: who changed which keys, in which session. G-W7 reads it. |
-| **Commit the write** | At a milestone, commit the op log with every path its uncommitted lines name, by path and at once; every other write stays uncommitted and goes into the next commit. The milestones (`[engine] commit = "milestones"`, the default): task close; record new, amend, retire and confirm; decision supersede; ask answer; ask comment; baton add; pause open; session close, session pause and session abandon; banner set. The uncommitted lines are those `git diff HEAD -- docs/ledger/ops.jsonl` adds; if git has never seen the op log, every line. Leave out a named path git ignores, or one that is gone and git never knew. `git add -- <paths git has never seen>`, then `git commit --only -m "engine: <op> <id>, <op> <id>" --trailer "Session: <key>" --trailer "Co-Authored-By: <name> <email>" -- docs/ledger/ops.jsonl <paths>` (with many paths, `--pathspec-from-file`; this operation's own `<op> <id>` first; a task close and a pause take the titles their sections give). The two `--trailer`s make one last paragraph, which is where git reads trailers (two `-m`s would split them); `<name> <email>` is the `Co-Authored-By:` value § context-engine commit resolves for the last writer of the lines committed (`CE_CO_AUTHOR`, else the actor's model), and with an actor that has no `/` (a person) leave that `--trailer` out. Take only your session's lines (their `session` is your key) of your lane (their `lane` is your `CE_AGENT`; a line with no `lane` is the coordinator's; a session close, session pause or pause record takes every lane of its session), plus another session's or lane's line naming a path you commit (that file holds its write), every decision's line when you commit the decision index (it is generated from all of them), and a line that does not parse; for those add `-m "Also carries <n> op log lines left uncommitted by session <key>, with the files they name."` before the trailer. Leave every other line uncommitted, and say whose and how many you left. With none left, commit the op log as it is; with some left, the op log you commit is HEAD's plus the lines you take, built in a temporary index: `GIT_INDEX_FILE=<tmp> git read-tree HEAD`, then with the same variable `git add -- <paths>`, `git update-index --add --cacheinfo 100644,<blob>,docs/ledger/ops.jsonl` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's op log plus the lines you take>`, and `git commit -F <message file>`, the file holding the same message, its last paragraph the `Session:` and `Co-Authored-By:` lines; then, without it, `git reset -q HEAD -- docs/ledger/ops.jsonl <paths>`. Never rewrite the working op log. The orientation note (`[working] handoff`, HANDOFF.md) is the one file that goes as less than the working file: when the lines you take name it and every one of them is `banner.set`, HEAD has it, and `git diff HEAD -- HANDOFF.md` changes lines outside the banner (a hand edit, maybe another session's), commit HEAD's note with the new banner in it, built in the temporary index: `git update-index --add --cacheinfo 100644,<blob>,HANDOFF.md` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's HANDOFF.md with its banner section replaced by the working one, in HEAD's line endings>`, and add HANDOFF.md to the `git reset`; the hand edits stay uncommitted for their author to commit by path, a note given by path to your own commit goes whole, and say `HANDOFF.md: its banner only`. Taking every line, whoever wrote it, is the sweep, for a session known dead (§ context-engine commit). Your own commits take the same lines and files with them (§ context-engine commit). Never `--no-verify`; if the commit fails, `git rm -q --cached` what you added. Do not commit during a merge, rebase, cherry-pick, revert or bisect, on a detached HEAD, with `GIT_DIR` or `GIT_INDEX_FILE` set, before `context.toml` is tracked, while the op log lacks lines HEAD has, or while a record it would carry does not parse (a hand edit in progress): commit when that is fixed. The engine does all this itself and says `not committed: <why>` in the reply of a write it would have committed, when it cannot. With `"every-write"` every write operation commits; with `"off"` the engine commits only a pause and says nothing, and the session commits no later than its close or pause (an older `context.toml` saying `true` means `"milestones"`, and `false` means `"off"`). | Lint reads the op log and the records together (G-W7), so a record committed without its line fails lint on a clean checkout. By path, so what another session staged or left untracked stays as it was. At milestones, because what they commit is costly to lose or must be at HEAD now, while a write left uncommitted costs little to lose: the next commit carries it, whoever makes it (FRAMEWORK §5.5 rule 4). |
+| **Commit the write** | At a milestone, commit the op log with every path its uncommitted lines name, by path and at once; every other write stays uncommitted and goes into the next commit. The recipe is § Committing a write ([write-commit.md](manual-mode/write-commit.md)). | Lint reads the op log and the records together (G-W7), so a record committed without its line fails lint on a clean checkout. By path, so what another session staged or left untracked stays as it was. At milestones, because what they commit is costly to lose or must be at HEAD now, while a write left uncommitted costs little to lose: the next commit carries it, whoever makes it (FRAMEWORK §5.5 rule 4). |
 | **Engine-owned keys** | Never hand-edit `type`, `id` or `body_sha` on an existing record. | Ids are never reused or renumbered (P3). `body_sha` pins an owner's words (G-D10). |
 
 **Op log line**, one JSON object per line, UTF-8, `\n` endings:
@@ -79,6 +62,24 @@ These hold for every operation below. The per-operation sections only list what 
 ```json
 {"at": "2026-10-08T18:10:28+08:00", "session": "2026-10-08e", "actor": "claude-code/<model-id>", "op": "close", "id": "PRJ-8", "path": "tasks/PRJ-8-dogfood-adoption.md", "fields": ["state", "status", "closed", "moved", "updated", "body"], "mechanical": false}
 ```
+
+### Session keys
+
+A key is `YYYY-MM-DD` plus letters: `a` to `z`, then `aa`, `ab`, and so on. Keys sort by date,
+then by letter count, then alphabetically, so `z` comes before `aa`.
+
+**Where a § reference points.** A `§ context-engine <group> <op>` is the file `<group>-<op>.md` in this
+directory (`<op>.md` for an operation with no group), and a group's opening text is its `about-<group>.md`
+(`about-gate.md` for the scoped gate). `§ What every write does` is this file; `§ Committing a write` is
+[write-commit.md](manual-mode/write-commit.md), the op log line's format is [write-oplog.md](manual-mode/write-oplog.md), `§ Record
+kinds` is [record-kinds.md](manual-mode/record-kinds.md), `§ The two hashes` is [hashes.md](manual-mode/hashes.md), and `§ The last
+rerank` is [last-rerank.md](manual-mode/last-rerank.md). The one-file manual-mode.md holds all of them, stitched in order.
+
+### Committing a write
+
+At a milestone, commit the op log with every path its uncommitted lines name, by path and at once; every other write stays uncommitted and goes into the next commit. The milestones (`[engine] commit = "milestones"`, the default): task close; record new, amend, retire and confirm; decision supersede; ask answer; ask comment; baton add; pause open; session close, session pause and session abandon; banner set. The uncommitted lines are those `git diff HEAD -- docs/ledger/ops.jsonl` adds; if git has never seen the op log, every line. Leave out a named path git ignores, or one that is gone and git never knew. `git add -- <paths git has never seen>`, then `git commit --only -m "engine: <op> <id>, <op> <id>" --trailer "Session: <key>" --trailer "Co-Authored-By: <name> <email>" -- docs/ledger/ops.jsonl <paths>` (with many paths, `--pathspec-from-file`; this operation's own `<op> <id>` first; a task close and a pause take the titles their sections give). The two `--trailer`s make one last paragraph, which is where git reads trailers (two `-m`s would split them); `<name> <email>` is the `Co-Authored-By:` value § context-engine commit resolves for the last writer of the lines committed (`CE_CO_AUTHOR`, else the actor's model), and with an actor that has no `/` (a person) leave that `--trailer` out. Take only your session's lines (their `session` is your key) of your lane (their `lane` is your `CE_AGENT`; a line with no `lane` is the coordinator's; a session close, session pause or pause record takes every lane of its session), plus another session's or lane's line naming a path you commit (that file holds its write), every decision's line when you commit the decision index (it is generated from all of them), and a line that does not parse; for those add `-m "Also carries <n> op log lines left uncommitted by session <key>, with the files they name."` before the trailer. Leave every other line uncommitted, and say whose and how many you left. With none left, commit the op log as it is; with some left, the op log you commit is HEAD's plus the lines you take, built in a temporary index: `GIT_INDEX_FILE=<tmp> git read-tree HEAD`, then with the same variable `git add -- <paths>`, `git update-index --add --cacheinfo 100644,<blob>,docs/ledger/ops.jsonl` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's op log plus the lines you take>`, and `git commit -F <message file>`, the file holding the same message, its last paragraph the `Session:` and `Co-Authored-By:` lines; then, without it, `git reset -q HEAD -- docs/ledger/ops.jsonl <paths>`. Never rewrite the working op log. The orientation note (`[working] handoff`, HANDOFF.md) is the one file that goes as less than the working file: when the lines you take name it and every one of them is `banner.set`, HEAD has it, and `git diff HEAD -- HANDOFF.md` changes lines outside the banner (a hand edit, maybe another session's), commit HEAD's note with the new banner in it, built in the temporary index: `git update-index --add --cacheinfo 100644,<blob>,HANDOFF.md` where `<blob>` is `git hash-object -w --no-filters <a file of HEAD's HANDOFF.md with its banner section replaced by the working one, in HEAD's line endings>`, and add HANDOFF.md to the `git reset`; the hand edits stay uncommitted for their author to commit by path, a note given by path to your own commit goes whole, and say `HANDOFF.md: its banner only`. Taking every line, whoever wrote it, is the sweep, for a session known dead (§ context-engine commit). Your own commits take the same lines and files with them (§ context-engine commit). Never `--no-verify`; if the commit fails, `git rm -q --cached` what you added. Do not commit during a merge, rebase, cherry-pick, revert or bisect, on a detached HEAD, with `GIT_DIR` or `GIT_INDEX_FILE` set, before `context.toml` is tracked, while the op log lacks lines HEAD has, or while a record it would carry does not parse (a hand edit in progress): commit when that is fixed. The engine does all this itself and says `not committed: <why>` in the reply of a write it would have committed, when it cannot. With `"every-write"` every write operation commits; with `"off"` the engine commits only a pause and says nothing, and the session commits no later than its close or pause (an older `context.toml` saying `true` means `"milestones"`, and `false` means `"off"`).
+
+### The op log line
 
 `at` is local time with its offset. `fields` lists the keys changed, plus `"body"` if the body
 changed. `mechanical` is `true` only for housekeeping and the `--mechanical` flag. `as`, only on
@@ -150,11 +151,6 @@ Every record also has `type:` (Decision, Story, Task, Question, Baton, Pause) an
 its file name. OKF `status`, if present, is `draft`, `stable` or `deprecated`; record states use
 their own keys (`state`, `decision_status`, `story_status`) because OKF reserves `status`.
 
-### Session keys
-
-A key is `YYYY-MM-DD` plus letters: `a` to `z`, then `aa`, `ab`, and so on. Keys sort by date,
-then by letter count, then alphabetically, so `z` comes before `aa`.
-
 ### The two hashes
 
 - **Body hash (`body_sha`)**, for append-only records: take the body (everything after the
@@ -176,6 +172,26 @@ The hex is **lowercase**: `Get-FileHash` and `certutil -hashfile` print uppercas
 The bytes are UTF-8 **without a BOM**: PowerShell 5.1's `-Encoding utf8` writes one, so write
 the file another way (the Write tool, or `[IO.File]::WriteAllText(path, text)`). *Why: a
 different case or one extra BOM gives a hash that never matches the engine's.*
+
+## When the MCP tools are missing
+
+The MCP server is a thin layer over the same functions the CLI calls, so nothing is lost
+without it:
+
+1. Run every operation as `<interpreter> -m context_engine ...` for the rest of the session.
+2. Register the server once for this machine: `claude mcp add --scope local context-engine --
+   <interpreter> -m context_engine.mcp`. Check it with `claude mcp get context-engine`.
+3. Tell the owner to restart Claude Code; the tools appear at the next start. The first tool
+   call that reaches the engine writes `<lockfile dir>/mcp-seen` (by default
+   `.context/mcp-seen`, never tracked), and orient's `MCP server not seen` part goes; deleting
+   the file brings it back.
+
+**Why:** Claude Code starts MCP servers only when a session launches, so nothing done mid-session
+brings the tools in. The local registration carries the interpreter's absolute path outside the
+repo, so no machine path is checked in. A repo that also keeps a `.mcp.json` naming the
+interpreter through a variable (`${CE_PYTHON}`, say) gets it only if the variable was in Claude
+Code's starting environment; an `env` block in `.claude/settings.local.json` reaches the agent's
+shell but not `.mcp.json`.
 
 ---
 
@@ -727,6 +743,23 @@ first bullet's check that every record parses.
   that does not parse fails here by name, and every other guard passes over it. *Why: a hand
   edit is legal, so one left half-done is a failure naming the file, never a crash of lint or
   of a commit that does not carry it.*
+
+Each guard family's rules are its own file, after this one: [lint-g-d.md](manual-mode/lint-g-d.md), [lint-g-w.md](manual-mode/lint-g-w.md), [lint-g-t.md](manual-mode/lint-g-t.md), [lint-g-i.md](manual-mode/lint-g-i.md), [lint-g-v.md](manual-mode/lint-g-v.md), [lint-g-r.md](manual-mode/lint-g-r.md).
+
+A guard id listed in `[guards] off` is not reported (only ids lint reports may be listed), and
+the write-time stops that check the same rule are off with it (among them G-I1 and G-I2 in
+§ context-engine record new for a story, G-I3 there and in § context-engine ask answer for a
+decision, G-W4 in § context-engine ask new, G-D4 for `stale_after` in § context-engine record
+new, task set and decision set). Two stops are no guard's twin and stay on: the
+`## Amendments` stop of record new and ask answer, and record new's stop on a decision given a
+`status` key, `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`. A path listed in `[guards]` that does not exist is
+itself a failure.
+
+**Why:** lint is the check on the stored files. It catches what a write-time refusal cannot: hand edits, and
+records that were valid when written but stale now. A non-empty result is a failure (exit 1).
+
+#### G-D: Doc guards
+
 - **G-D10**: every append-only record (decision, story) has `body_sha`; its `corrected:` lines
   each match the body; and with them undone, the body hash above matches `body_sha`. *Why:
   owner words are verbatim, so a rewrite must show up, and so must a bracket whose `corrected:`
@@ -740,53 +773,6 @@ first bullet's check that every record parses.
   carry `okf_version`, `title`, `description`, `license` (OKF §8.1) and `x-` keys. **G-D14** also reads that file: its
   `okf_version`, if declared, is the quoted string the engine pins (`"0.3"`); a missing `index.md` is fine. *Why: a typeless
   file is invisible to every tool; a version a bundle declares that the engine does not follow is read wrongly.*
-- **G-W1**: the banner key is not older than the newest `kind: close` entry, unless that entry's
-  `banner:` receipt is `kept <the banner's key>` and another close says `banner: set` or kept
-  that same banner; and once a session has closed, the orientation note has a `## Banner
-  (<key>)` heading. *Why: a close that neither replaced the banner nor said it kept it may have
-  left the next session reading an out-of-date banner; one that says it kept it judged that no
-  durable line changed, and orient generates the rest (FRAMEWORK §5.1). A banner no close has
-  written since closes carry the receipt may still copy what orient generates, so it is cut
-  once before any close keeps it.*
-- **G-W2**: at most 2 `kind: pause` entries above the topmost close (G-W2 and G-W6 read the file
-  top-down; G-W1 compares keys).
-- **G-W3**: no open baton or pause from a session with 2 or more closes/pauses after it. *Why:
-  work carried over from earlier sessions must be done or become a task, not drift.*
-- **G-W4**: on every board item, `state: closed` if and only if `status: deprecated`; no
-  open question carries `answered:` (an answered question never reopens, § task reopen); every
-  open question's body states its context, two or more options and a recommendation with its
-  reasoning, as § ask new says; on every decision, `decision_status: SUPERSEDED` if and only
-  if `status: deprecated`; and every decision that is `ACCEPTED` and not the owner's own (its
-  `actor` is not `owner` or `human:<id>`, or it has `ruled_by`) is named in the `ids` of an
-  `accept` op log line (§ decision accept). *Why: the owner answers a question in one line only when it carries
-  what they need to decide; the doc guards and G-I3 skip a deprecated decision as history, so a
-  hand-set `status` hides one; an agent's call accepted by hand leaves no record of its review.*
-- **G-W5**: NOW holds exactly 1 open item (if any not at HOLD are open: a board of held items
-  only may leave NOW empty). NEXT holds at most 5.
-- **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
-  `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
-  `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
-  rows that miss a named task (§ context-engine session close) does not cover a close written or
-  edited by hand.*
-- **G-W11**: no `kind: open` stub, any session's, is stale as § context-engine session abandon
-  step 2 counts it (3 or more closes or pauses of other sessions after its last activity). In a
-  shallow clone (`git rev-parse --is-shallow-repository` says `true`) report nothing: the commits
-  that are a session's last activity may be cut off. *Why: a dead session must not look live;
-  the remedy asks the owner first, since a live session that only reads looks the same until it
-  runs § context-engine session touch.*
-- **G-W12**: an open item at NOW that carries `review:` passes the design-review checks of
-  `task promote`. *Why: the promotion refused it, so a failing review there was edited by hand.*
-- **G-W13**: every `- residual:` line of a closed item carrying `review:` has a register entry
-  with the same risk text and that task in `from:`; every register entry has `affects`, `why not
-  eliminated`, `control` and `from` lines; no two entries share an id or a number. *Why: the register is
-  what is handed over, so a residual missing from it is a risk nobody downstream is told about.*
-- **G-W14**: a banner line names no closed board item, ask, pause or baton: an id whose prefix is a
-  board, baton or pause kind and whose record has a `state` other than `open`. Decisions, stories, open
-  items, ids of no record and ids of another repo's prefix pass. *Why: a banner line naming an item
-  goes stale the moment the item closes, and orient generates the board.*
-- **G-R1**: every `[[routes]]` path in `context.toml` exists, unless the route says
-  `optional = true`. *Why: a routing table that points at a moved file sends every reader to
-  a file that is not there.*
 - **G-D0**: the contract (`contract` in `[engine]` of `context.toml`, `CLAUDE.md` by default)
   exists; it has at least one line starting `framework:`; every such line's value is
   `major.minor` or `major.minor.*` (no patch, no `-draft`; words after the value are a comment);
@@ -881,71 +867,6 @@ first bullet's check that every record parses.
   lint knows, so `[guards] off` may name it, and `coverage` reads it as built. *Why: the guard
   is for a repo's own indexes still built by parsing prose, checked from a cutoff id (FRAMEWORK
   §8.3), and the engine builds none.*
-- **G-T3**: in each file `[guards] existence` lists, skipping fenced code, blockquotes and lines
-  with `*HISTORY —*`: every backticked name of a file (a path with a `/`, or a name ending in a
-  text extension such as `.py` or `.md`) exists case-exact, and every `file::symbol` resolves as
-  for G-D3. Spans with spaces, `*`, `<`, or a leading `.` or `/` are not names. Also, every
-  `code:` link of a decision that is not `status: deprecated` names a file that exists
-  case-exact from the repo root and has each dotted part of its symbol as a word, by the rule
-  of § context-engine decision link. *Why:
-  normative text that names a file which is gone states a rule nobody can follow, and `why()`
-  answers from decision links.*
-- **The correctness chain** (G-I1, G-I2, G-T1, G-T2, G-T6). Each is off while a source it needs is
-  unset: `[guards] charter` (G-I1), `[guards] stories`, the kind holding the stories (G-I1, G-I2,
-  G-T1, G-T6), `[working] criteria` (G-T1, G-T2, G-T6) and `[guards] tests` (G-T2). A set path
-  that does not exist is red. List three things: the charter's goals (each table row whose first
-  cell is a goal id, `GOAL-n`, or `G-n` in a charter that uses it; a legacy `G3` is red there, but
-  reads as goal 3 in a story's `goals`; `GOAL-3`, `G-3` and `G3` are one goal, by number),
-  the criteria (each table row whose first cell is an id, with its `from` and `status` cells by the
-  table's header; a source column may be headed `from`, `story` or `source`), and the claims (each
-  match of the `[guards] claim` pattern, by default `criterion("AC-n")` or `criterion: AC-n`, in
-  every file under `[guards] tests`). No goal row, no criterion row, a table of criteria missing
-  its `status` or source column, or no claim at all is red: the format changed under the pattern.
-  Then: **G-I1**, every story that is not `retired` names at least one goal and only goals of the
-  charter, and every goal is named by one such story; no goal id leads two rows; where the
-  charter has frontmatter, its `charter_status` is `confirmed` or `unconfirmed` and its
-  `status`, if any, is `draft`, `stable` or `deprecated` (an `unconfirmed` charter is not red,
-  but tell the owner it awaits their review, as orient does). **G-I2**, every
-  story that is not `retired` has an `actor` of `owner`, `human:<id>` or `agent (reconstructed
-  from ...)`, a `date` of YYYY-MM-DD, a `story_status` of live, unspecified or unconfirmed, and
-  `unconfirmed` goes with an agent's actor only; every story with an agent's actor that is `live`
-  or `unspecified` has a `confirm` line in the op log (§ context-engine record confirm), and no
-  story such a line confirmed is `unconfirmed` again; every `retired` story has a `retire` line in
-  the op log (§ context-engine record retire), and every story such a line retired is still
-  `retired` with `status: deprecated`; only a `retired` story has `status: deprecated`; every id
-  in a story's `superseded_by` or `supersedes` is a story, and only a retired story has
-  `superseded_by`. Not read: a retired story's frontmatter after its retirement, its amendments, and
-  whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. **G-T1**, every
-  `live` story's id is in the `from` cell of a criterion that is not `retired`, and every
-  `unspecified` story's id is a whole word in an open board item. **G-T2**, every `tested` or
-  `manual` criterion is claimed, every claimed id is a criterion, and every status is planned, tested, manual, deviates or retired. **G-T6**, every
-  `from` cell names at least one id, each a story or decision that exists (a criterion's actor is
-  its source's). *Why: the chain from goal to test is what makes correctness checkable; a link that
-  points at nothing looks traced and is not, and a criterion marked tested whose test was deleted
-  keeps reading as tested.*
-- **G-I3**, delegated rulings (only when `[working] decision` is set). Every decision that is not
-  `status: deprecated` and has a `ruled_by` key: `ruled_by` is not blank and not `owner`; `actor`
-  is not `owner` or `human:<id>` alone (a ruling made on the owner's delegation is `owner asked`;
-  `owner` and `human:` in any case, so `Owner` counts);
-  and the text above `## Amendments` has the owner's delegating words, then a `## Ruling` heading
-  with the ruling under it, neither part empty. A decision without `ruled_by` has no `## Ruling`
-  heading. Not read: a delegated ruling recorded with neither (only the transcript can tell),
-  whether the words above `## Ruling` are the owner's, whether `ruled_by` names who ruled, and a
-  text written with a `## Amendments` line of its own (it reads as a real amendment; § context-engine
-  record new and § context-engine ask answer step 2 stop it at the write, whatever `[guards] off`
-  names). *Why:
-  a ruling stamped `actor: owner`, or quoted as the owner's words, becomes frozen owner intent that
-  nobody can amend away (FRAMEWORK §6.5).*
-- **G-I4**, duplicate titles (only when `[working] decision` is set). No two decisions that are
-  not `status: deprecated` have the same `title`, compared with case ignored and each run of
-  spaces read as one space; REJECTED and DEFERRED decisions count. Taking the decisions in id
-  order (by number, so 9 before 10), each one after the first of a shared title fails, naming the
-  earlier ones. Fix it with `decision supersede <earlier> <later>` when the later replaces the
-  earlier, or else retitle one to say how it differs (§ context-engine decision set). Not read:
-  titles that differ in a word or in punctuation, two decisions that conflict in meaning under
-  different titles, and a superseded decision. *Why: two current records with one title are one
-  decision recorded twice (a replacement recorded with the old title and never superseded in) or
-  two that conflict; either way `decision find` shows both as standing.*
 - **G-D12** (only when `[guards]` sets `coverage_spec` or `coverage_maps`; red if only one is
   set, if the spec is missing, or if the `coverage_maps` glob is absolute or has a `..`, matches
   no file, or matches a file with no `YYYY-MM-DD` in its name): outside fenced code in the spec,
@@ -994,12 +915,6 @@ first bullet's check that every record parses.
   matches, no operation can remove one, so lint prints a notice and stays green (orient prints it too); every
   record write refuses a new one. Files outside the routes are not read. *Why: an invisible byte left by a tool
   is found by no reader.*
-- **G-V5**: where `[gate] require` names a scope and `[guards] tests` names roots, list the repo's files
-  (`git ls-files --cached --others --exclude-standard`) under those roots: each must match the required
-  scope (its `include` and not its `exclude`). One it leaves out is red, naming the scope and the file. Off
-  while `require` or `tests` is empty, and outside a git work tree. *Why: a test is code, so a commit adding
-  or changing one must need a green gate run; a scope that excludes tests would let it through. A test that
-  reads prose or records goes in the scope's `readers`, never out of the scope.*
 - **G-D7**: in each file `[guards] signals` lists, outside fenced code: at most `warn_max` ⚠, at
   most `bold_caps_max` bold spans with a run of four capitals and no lower case (`**NEVER**`),
   and none of `retired_glyphs`. *Why: a signal stands out only while it is rare.*
@@ -1011,6 +926,53 @@ first bullet's check that every record parses.
   with `provenance: MEASURED` or `provenance: JUDGEMENT` and `wrong if` (or `wrong as above`),
   and the comment does not cite an example. *Why: a tuned value with no provenance cannot be
   re-judged, and a spec example is neither a measurement nor a judgement.*
+
+#### G-W: Working-state guards
+
+- **G-W1**: the banner key is not older than the newest `kind: close` entry, unless that entry's
+  `banner:` receipt is `kept <the banner's key>` and another close says `banner: set` or kept
+  that same banner; and once a session has closed, the orientation note has a `## Banner
+  (<key>)` heading. *Why: a close that neither replaced the banner nor said it kept it may have
+  left the next session reading an out-of-date banner; one that says it kept it judged that no
+  durable line changed, and orient generates the rest (FRAMEWORK §5.1). A banner no close has
+  written since closes carry the receipt may still copy what orient generates, so it is cut
+  once before any close keeps it.*
+- **G-W2**: at most 2 `kind: pause` entries above the topmost close (G-W2 and G-W6 read the file
+  top-down; G-W1 compares keys).
+- **G-W3**: no open baton or pause from a session with 2 or more closes/pauses after it. *Why:
+  work carried over from earlier sessions must be done or become a task, not drift.*
+- **G-W4**: on every board item, `state: closed` if and only if `status: deprecated`; no
+  open question carries `answered:` (an answered question never reopens, § task reopen); every
+  open question's body states its context, two or more options and a recommendation with its
+  reasoning, as § ask new says; on every decision, `decision_status: SUPERSEDED` if and only
+  if `status: deprecated`; and every decision that is `ACCEPTED` and not the owner's own (its
+  `actor` is not `owner` or `human:<id>`, or it has `ruled_by`) is named in the `ids` of an
+  `accept` op log line (§ decision accept). *Why: the owner answers a question in one line only when it carries
+  what they need to decide; the doc guards and G-I3 skip a deprecated decision as history, so a
+  hand-set `status` hides one; an agent's call accepted by hand leaves no record of its review.*
+- **G-W5**: NOW holds exactly 1 open item (if any not at HOLD are open: a board of held items
+  only may leave NOW empty). NEXT holds at most 5.
+- **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
+  `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
+  `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
+  rows that miss a named task (§ context-engine session close) does not cover a close written or
+  edited by hand.*
+- **G-W11**: no `kind: open` stub, any session's, is stale as § context-engine session abandon
+  step 2 counts it (3 or more closes or pauses of other sessions after its last activity). In a
+  shallow clone (`git rev-parse --is-shallow-repository` says `true`) report nothing: the commits
+  that are a session's last activity may be cut off. *Why: a dead session must not look live;
+  the remedy asks the owner first, since a live session that only reads looks the same until it
+  runs § context-engine session touch.*
+- **G-W12**: an open item at NOW that carries `review:` passes the design-review checks of
+  `task promote`. *Why: the promotion refused it, so a failing review there was edited by hand.*
+- **G-W13**: every `- residual:` line of a closed item carrying `review:` has a register entry
+  with the same risk text and that task in `from:`; every register entry has `affects`, `why not
+  eliminated`, `control` and `from` lines; no two entries share an id or a number. *Why: the register is
+  what is handed over, so a residual missing from it is a risk nobody downstream is told about.*
+- **G-W14**: a banner line names no closed board item, ask, pause or baton: an id whose prefix is a
+  board, baton or pause kind and whose record has a `state` other than `open`. Decisions, stories, open
+  items, ids of no record and ids of another repo's prefix pass. *Why: a banner line naming an item
+  goes stale the moment the item closes, and orient generates the board.*
 - **G-W7**: for each board item and each of `moved`, `updated`, `closed`, `last_asked`: the value
   equals the `session` of the newest op log line for that id whose `fields` lists the key; with
   no such line, the value is older than the log's first session. Every op log line parses as
@@ -1029,17 +991,91 @@ first bullet's check that every record parses.
   housekeeping's, which acts only on recorded evidence; one without it hides a judgement nobody
   recorded.*
 
-A guard id listed in `[guards] off` is not reported (only ids lint reports may be listed), and
-the write-time stops that check the same rule are off with it (among them G-I1 and G-I2 in
-§ context-engine record new for a story, G-I3 there and in § context-engine ask answer for a
-decision, G-W4 in § context-engine ask new, G-D4 for `stale_after` in § context-engine record
-new, task set and decision set). Two stops are no guard's twin and stay on: the
-`## Amendments` stop of record new and ask answer, and record new's stop on a decision given a
-`status` key, `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`. A path listed in `[guards]` that does not exist is
-itself a failure.
+#### G-T: Trace and existence guards
 
-**Why:** lint is the check on the stored files. It catches what a write-time refusal cannot: hand edits, and
-records that were valid when written but stale now. A non-empty result is a failure (exit 1).
+- **G-T3**: in each file `[guards] existence` lists, skipping fenced code, blockquotes and lines
+  with `*HISTORY —*`: every backticked name of a file (a path with a `/`, or a name ending in a
+  text extension such as `.py` or `.md`) exists case-exact, and every `file::symbol` resolves as
+  for G-D3. Spans with spaces, `*`, `<`, or a leading `.` or `/` are not names. Also, every
+  `code:` link of a decision that is not `status: deprecated` names a file that exists
+  case-exact from the repo root and has each dotted part of its symbol as a word, by the rule
+  of § context-engine decision link. *Why:
+  normative text that names a file which is gone states a rule nobody can follow, and `why()`
+  answers from decision links.*
+- **The correctness chain** (G-I1, G-I2, G-T1, G-T2, G-T6). Each is off while a source it needs is
+  unset: `[guards] charter` (G-I1), `[guards] stories`, the kind holding the stories (G-I1, G-I2,
+  G-T1, G-T6), `[working] criteria` (G-T1, G-T2, G-T6) and `[guards] tests` (G-T2). A set path
+  that does not exist is red. List three things: the charter's goals (each table row whose first
+  cell is a goal id, `GOAL-n`, or `G-n` in a charter that uses it; a legacy `G3` is red there, but
+  reads as goal 3 in a story's `goals`; `GOAL-3`, `G-3` and `G3` are one goal, by number),
+  the criteria (each table row whose first cell is an id, with its `from` and `status` cells by the
+  table's header; a source column may be headed `from`, `story` or `source`), and the claims (each
+  match of the `[guards] claim` pattern, by default `criterion("AC-n")` or `criterion: AC-n`, in
+  every file under `[guards] tests`). No goal row, no criterion row, a table of criteria missing
+  its `status` or source column, or no claim at all is red: the format changed under the pattern.
+  Then: **G-I1**, every story that is not `retired` names at least one goal and only goals of the
+  charter, and every goal is named by one such story; no goal id leads two rows; where the
+  charter has frontmatter, its `charter_status` is `confirmed` or `unconfirmed` and its
+  `status`, if any, is `draft`, `stable` or `deprecated` (an `unconfirmed` charter is not red,
+  but tell the owner it awaits their review, as orient does). **G-I2**, every
+  story that is not `retired` has an `actor` of `owner`, `human:<id>` or `agent (reconstructed
+  from ...)`, a `date` of YYYY-MM-DD, a `story_status` of live, unspecified or unconfirmed, and
+  `unconfirmed` goes with an agent's actor only; every story with an agent's actor that is `live`
+  or `unspecified` has a `confirm` line in the op log (§ context-engine record confirm), and no
+  story such a line confirmed is `unconfirmed` again; every `retired` story has a `retire` line in
+  the op log (§ context-engine record retire), and every story such a line retired is still
+  `retired` with `status: deprecated`; only a `retired` story has `status: deprecated`; every id
+  in a story's `superseded_by` or `supersedes` is a story, and only a retired story has
+  `superseded_by`. Not read: a retired story's frontmatter after its retirement, its amendments, and
+  whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. **G-T1**, every
+  `live` story's id is in the `from` cell of a criterion that is not `retired`, and every
+  `unspecified` story's id is a whole word in an open board item. **G-T2**, every `tested` or
+  `manual` criterion is claimed, every claimed id is a criterion, and every status is planned, tested, manual, deviates or retired. **G-T6**, every
+  `from` cell names at least one id, each a story or decision that exists (a criterion's actor is
+  its source's). *Why: the chain from goal to test is what makes correctness checkable; a link that
+  points at nothing looks traced and is not, and a criterion marked tested whose test was deleted
+  keeps reading as tested.*
+
+#### G-I: Intent guards
+
+- **G-I3**, delegated rulings (only when `[working] decision` is set). Every decision that is not
+  `status: deprecated` and has a `ruled_by` key: `ruled_by` is not blank and not `owner`; `actor`
+  is not `owner` or `human:<id>` alone (a ruling made on the owner's delegation is `owner asked`;
+  `owner` and `human:` in any case, so `Owner` counts);
+  and the text above `## Amendments` has the owner's delegating words, then a `## Ruling` heading
+  with the ruling under it, neither part empty. A decision without `ruled_by` has no `## Ruling`
+  heading. Not read: a delegated ruling recorded with neither (only the transcript can tell),
+  whether the words above `## Ruling` are the owner's, whether `ruled_by` names who ruled, and a
+  text written with a `## Amendments` line of its own (it reads as a real amendment; § context-engine
+  record new and § context-engine ask answer step 2 stop it at the write, whatever `[guards] off`
+  names). *Why:
+  a ruling stamped `actor: owner`, or quoted as the owner's words, becomes frozen owner intent that
+  nobody can amend away (FRAMEWORK §6.5).*
+- **G-I4**, duplicate titles (only when `[working] decision` is set). No two decisions that are
+  not `status: deprecated` have the same `title`, compared with case ignored and each run of
+  spaces read as one space; REJECTED and DEFERRED decisions count. Taking the decisions in id
+  order (by number, so 9 before 10), each one after the first of a shared title fails, naming the
+  earlier ones. Fix it with `decision supersede <earlier> <later>` when the later replaces the
+  earlier, or else retitle one to say how it differs (§ context-engine decision set). Not read:
+  titles that differ in a word or in punctuation, two decisions that conflict in meaning under
+  different titles, and a superseded decision. *Why: two current records with one title are one
+  decision recorded twice (a replacement recorded with the old title and never superseded in) or
+  two that conflict; either way `decision find` shows both as standing.*
+
+#### G-V: Verification-state guards
+
+- **G-V5**: where `[gate] require` names a scope and `[guards] tests` names roots, list the repo's files
+  (`git ls-files --cached --others --exclude-standard`) under those roots: each must match the required
+  scope (its `include` and not its `exclude`). One it leaves out is red, naming the scope and the file. Off
+  while `require` or `tests` is empty, and outside a git work tree. *Why: a test is code, so a commit adding
+  or changing one must need a green gate run; a scope that excludes tests would let it through. A test that
+  reads prose or records goes in the scope's `readers`, never out of the scope.*
+
+#### G-R: Route guards
+
+- **G-R1**: every `[[routes]]` path in `context.toml` exists, unless the route says
+  `optional = true`. *Why: a routing table that points at a moved file sends every reader to
+  a file that is not there.*
 
 ### context-engine plan check
 

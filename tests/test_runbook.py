@@ -8,9 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from context_engine import manual
 from context_engine.cli import build
 
 RUNBOOK = Path(__file__).resolve().parents[1] / "docs" / "runbooks" / "manual-mode.md"
+KIT_MANUAL = Path(__file__).resolve().parents[1] / "src" / "context_engine" / "kit" / "docs" / "runbooks" / "manual-mode"  # CE-325: one file per operation
 
 
 def _subparsers(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
@@ -34,6 +36,11 @@ def cli_operations() -> list[str]:
     return list(cli_parsers())
 
 
+def op_text(op: str) -> str:
+    """The kit's by-hand file of one operation (`context-engine task close` -> task-close.md), LF."""
+    return (KIT_MANUAL / manual.op_file(op)).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
 def runbook_sections() -> dict[str, str]:
     """`### <heading>` -> its text up to the next heading."""
     text = RUNBOOK.read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -51,6 +58,11 @@ def test_every_cli_operation_has_a_runbook_section_with_its_reason():
     assert missing == [], f"no `### <op>` section in {RUNBOOK.name} for: {missing}"
     no_why = [op for op in ops if "**Why:**" not in sections[op]]
     assert no_why == [], f"sections without a **Why:** line: {no_why}"
+    # CE-325: each operation is its own file, opening (after its preamble) with its heading, and holding its reason
+    no_file = [op for op in ops if not (KIT_MANUAL / manual.op_file(op)).is_file()]
+    assert no_file == [], f"no file in the kit's manual-mode/ for: {no_file}"
+    assert [op for op in ops if op_text(op).split("\n")[2] != f"### {op}"] == [], "a file's first line after its preamble is its operation's heading"
+    assert [op for op in ops if "**Why:**" not in op_text(op)] == [], "an operation's file holds its **Why:**"
 
 
 def test_the_lint_section_names_every_guard_id_lint_reports():
@@ -60,7 +72,7 @@ def test_the_lint_section_names_every_guard_id_lint_reports():
     is named in bold in § lint, as each of its rules is led."""
     from context_engine.config import LINT_IDS
 
-    lint = runbook_sections()["context-engine lint"]
+    lint = op_text("context-engine lint") + "".join((KIT_MANUAL / f"lint-g-{f}.md").read_text(encoding="utf-8") for f in manual.LINT_FAMILIES)  # CE-325: the rules sit in family files
     assert "**G-D4**" in lint and "**G-W1**" in lint, "the § lint read must find the section's rules"
     unnamed = [i for i in LINT_IDS if f"**{i}**" not in lint]
     assert unnamed == [], f"{RUNBOOK.name} § context-engine lint never names {unnamed} in bold (config.LINT_IDS): give each its rule, or say it checks nothing"
@@ -88,7 +100,7 @@ def _orient_titles() -> list[tuple[str, re.Pattern]]:
 
 
 def _orient_section() -> str:
-    return " ".join(runbook_sections()["context-engine orient"].split())  # a heading wrapped across lines still reads whole
+    return " ".join(op_text("context-engine orient").split())  # a heading wrapped across lines still reads whole
 
 
 def test_the_orient_section_names_every_part_orient_shows():

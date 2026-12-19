@@ -46,7 +46,7 @@ def _routes(toml_text: str) -> dict[str, dict]:
 def test_framework_7_5_and_the_kit_name_the_same_runbooks():
     named = set(re.findall(r"`docs/runbooks/([\w.-]+\.md)`", _section(FRAMEWORK.read_text(encoding="utf-8"), "### 7.5 ", "\n## 8.")))
     shipped = {p.name for p in (B.KIT / "docs" / "runbooks").iterdir() if p.is_file()}
-    copied = {dst.rsplit("/", 1)[1] for dst in B.FILES.values() if dst.startswith("docs/runbooks/")}
+    copied = {dst.rsplit("/", 1)[1] for dst in B.FILES.values() if dst.startswith("docs/runbooks/") and dst.count("/") == 2}  # CE-325: manual-mode/'s files are one directory, not a runbook each
     assert named == shipped == copied, f"FRAMEWORK §7.5 names {sorted(named)}; the kit ships {sorted(shipped)}; init copies {sorted(copied)}"
     assert set(METHOD) <= shipped
 

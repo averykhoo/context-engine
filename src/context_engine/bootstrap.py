@@ -94,6 +94,9 @@ FILES = {
     "docs/runbooks/fan-out.md": "docs/runbooks/fan-out.md",
     "docs/runbooks/release.md": "docs/runbooks/release.md",
 }
+# the by-hand fallback's one-file-per-operation source (CE-325, DEC-446): every file the kit ships in the
+# directory, so a new operation file needs no edit here; `docs/runbooks/manual-mode.md` is its stitch
+FILES |= {f"docs/runbooks/manual-mode/{p.name}": f"docs/runbooks/manual-mode/{p.name}" for p in sorted((KIT / "docs" / "runbooks" / "manual-mode").glob("*.md"))}
 KEEP = ("docs/decisions", "docs/stories", "docs/working", "docs/evidence", "tasks")  # empty dirs get a .gitkeep
 SELF_IGNORING = (".context", ".scratch")  # each holds a .gitignore of `*`
 PREFIX_RE = re.compile(r"^[A-Z]{2,5}$")  # a prefix init takes: 2 to 5 capitals (FRAMEWORK P3, DEC-230)

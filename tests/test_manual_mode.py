@@ -1,0 +1,54 @@
+"""CE-325 (DEC-446): the by-hand runbook is one file per operation. `manual-mode.md` is their stitch
+(`context_engine.manual`, written by `tools/stitch_manual_mode.py`); every file is an operation, a
+shared part or the skeleton; each opens with its preamble; the lint rules sit in their family's file.
+These read the kit's copies only (the repo's are tied to them by test_kit.py)."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from context_engine import manual
+from context_engine.bootstrap import KIT
+from context_engine.config import LINT_IDS
+from test_runbook import cli_operations
+
+RUNBOOKS = KIT / "docs" / "runbooks"
+DIR = RUNBOOKS / "manual-mode"
+
+
+def _files() -> set[str]:
+    return {p.name for p in DIR.glob("*.md")}
+
+
+@pytest.mark.criterion("AC-266")
+def test_the_stitched_runbook_is_its_files_stitched():
+    assert manual.stitch(DIR).encode("utf-8") == (RUNBOOKS / "manual-mode.md").read_bytes(), "run tools/stitch_manual_mode.py"
+
+
+def test_every_file_is_an_operation_or_shared_and_is_stitched_once():
+    want = {manual.op_file(op) for op in cli_operations()} | set(manual.SHARED) | {manual.SKELETON}
+    assert _files() == want, (sorted(_files() - want), sorted(want - _files()))
+    links = [m.group(1) for line in (DIR / manual.SKELETON).read_text(encoding="utf-8").split("\n") if (m := manual.LINK_LINE.match(line))]
+    assert sorted(links) == sorted(want - {manual.SKELETON}), "each file is linked exactly once from the skeleton"
+    stray = [m for m in re.findall(r"\]\(([^)#]*\.md)", (DIR / manual.SKELETON).read_text(encoding="utf-8")) if m not in want | {"../procedures.md"}]
+    assert stray == [], f"the skeleton links a file that is not one of the directory's: {stray}"
+
+
+def test_every_file_opens_with_its_preamble():
+    bad = []
+    for name in sorted(_files() - {manual.SKELETON}):
+        lines = (DIR / name).read_text(encoding="utf-8").split("\n")
+        if lines[0] != manual.preamble(name) or lines[1] != "":
+            bad.append(name)
+    assert bad == [], f"line 1 is manual.preamble(name) and line 2 is empty: {bad}"
+
+
+def test_each_lint_family_file_leads_only_its_own_guards():
+    for fam in manual.LINT_FAMILIES:
+        text = (DIR / f"lint-g-{fam}.md").read_text(encoding="utf-8")
+        led = re.findall(r"^- \*\*(G-[A-Z])\d*", text, re.M)
+        assert led, f"lint-g-{fam}.md leads no guard"
+        assert {g[2].lower() for g in led} == {fam}, (fam, sorted(set(led)))
+    every = "\n".join((DIR / f"lint-g-{f}.md").read_text(encoding="utf-8") for f in manual.LINT_FAMILIES) + (DIR / "lint.md").read_text(encoding="utf-8")
+    assert [i for i in LINT_IDS if f"**{i}**" not in every] == [], "every guard id lint reports is named in bold"

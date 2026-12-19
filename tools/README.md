@@ -59,3 +59,4 @@ listed, a row with no script, or a script that hard-codes a session key.
 | `sabotage_ce78.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce8.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce279.py` | historical | the sabotage CE-279's commit ran, in a copy of the tree; patterns pinned to that commit |
+| `stitch_manual_mode.py` | maintained | stitches `docs/runbooks/manual-mode/` into `manual-mode.md` and mirrors both into the kit; `--check` writes nothing; test: tests/test_manual_mode.py |

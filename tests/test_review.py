@@ -17,7 +17,7 @@ from conftest import _toml
 from test_working import ACTOR, CONFIG, LEDGER, NOTE, TODAY, kw
 
 REPO = Path(__file__).resolve().parents[1]
-RUNBOOK = REPO / "docs" / "runbooks" / "manual-mode.md"
+RUNBOOK = REPO / "src" / "context_engine" / "kit" / "docs" / "runbooks" / "manual-mode" / "task-promote.md"  # CE-325: its own file
 TRIGGERS = ["record-kind", "guard", "write-op", "git-loss", "long-lived", "shipped"]
 GOOD = """affects: the building session, the next session, every deployed repo
 - eliminated: two writers lose each other's change | rung: eliminate

@@ -39,8 +39,8 @@ def trailers(root, rev="HEAD") -> list[str]:
 
 def template() -> str:
     """The commit message template manual-mode § context-engine commit gives."""
-    text = (KIT / "docs" / "runbooks" / "manual-mode.md").read_text(encoding="utf-8")
-    assert text.count(MARK) == 1, "manual-mode.md marks exactly one commit message template"
+    text = (KIT / "docs" / "runbooks" / "manual-mode" / "commit.md").read_text(encoding="utf-8")
+    assert text.count(MARK) == 1, "manual-mode/commit.md marks exactly one commit message template"
     m = re.compile(r"```text\n(.*?)```", re.S).match(text, text.index("```", text.index(MARK)))
     assert m, "the template mark is followed by a ```text block"
     return m.group(1)
@@ -172,7 +172,7 @@ def test_every_by_hand_commit_recipe_ends_in_session_and_co_author(tmp_path):
     run as written, give a commit git reads `Session:` and `Co-Authored-By:` from, so committing by
     hand does not drop the line the engine writes."""
     import shlex
-    text = (KIT / "docs" / "runbooks" / "manual-mode.md").read_text(encoding="utf-8")
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted((KIT / "docs" / "runbooks" / "manual-mode").glob("*.md")))  # CE-325: Committing a write and pause open are files
     recipes = [r for r in re.findall(r"`(git commit --only [^`]*)`", text) if "Session: <key>" in r]
     assert len(recipes) >= 2, recipes
     key = "2026-10-14z"

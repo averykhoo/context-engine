@@ -2302,8 +2302,7 @@ def test_the_runbook_pause_commit_carries_the_same_trailer():
     """manual-mode § pause open is the hand fallback of the same commit (CE-22): it must not drift."""
     from pathlib import Path
 
-    runbook = (Path(__file__).resolve().parents[1] / "docs" / "runbooks" / "manual-mode.md").read_text(encoding="utf-8")
-    section = runbook.split("### context-engine pause open", 1)[1].split("\n### ", 1)[0]
+    section = (Path(__file__).resolve().parents[1] / "src" / "context_engine" / "kit" / "docs" / "runbooks" / "manual-mode" / "pause-open.md").read_text(encoding="utf-8")  # CE-325: its own file
     assert '--trailer "Session: <key>" --trailer "Co-Authored-By: <name> <email>"' in section  # one trailer paragraph (CE-197)
 
 

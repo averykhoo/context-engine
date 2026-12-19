@@ -32,6 +32,7 @@ from . import guards as G
 from . import ledger as L
 from . import criteria as CR
 from . import okf
+from . import manual as M  # the by-hand runbook's per-operation files (CE-325)
 from . import review as R
 from . import bootstrap as K  # the kit: its block markers, kit block and contract (G-D0)
 from . import commit as C
@@ -5309,13 +5310,16 @@ class Engine:
         routes = [r.path.strip("/") for r in self.store.config.routes]
         fix = "copy its `[[routes]]` entry from the engine's kit/context.toml.template into context.toml, then run `context-engine init`, which writes a missing runbook (kit README § 4, step 2)"
         out = []
-        for dst in K.FILES.values():
-            if not dst.startswith("docs/runbooks/"):
-                continue
+        parts = f"{M.DIR}/"  # CE-325: one file per operation, reported once as a directory, not ~90 times
+        parted = [d for d in K.FILES.values() if d.startswith(parts)]
+        for dst in [d for d in K.FILES.values() if d.startswith("docs/runbooks/") and d not in parted] + ([M.DIR] if parted else []):
             if not any(dst == r or dst.startswith(r + "/") for r in routes):
                 out.append(Failure("G-D0", CONFIG_NAME, f"no [[routes]] entry covers {dst}, a runbook the installed kit ships", fix))
-            if not (self.root / dst).is_file():
-                out.append(Failure("G-D0", dst, "does not exist, but the installed kit ships it and the contract names it", fix))
+        missing = [d for d in K.FILES.values() if d.startswith("docs/runbooks/") and d not in parted and not (self.root / d).is_file()]
+        out += [Failure("G-D0", d, "does not exist, but the installed kit ships it and the contract names it", fix) for d in missing]
+        absent = [d for d in parted if not (self.root / d).is_file()]
+        if absent:
+            out.append(Failure("G-D0", M.DIR, f"{len(absent)} of the {len(parted)} files the installed kit ships here are missing (first: {absent[0].rsplit('/', 1)[1]}), and manual-mode.md is their stitch", fix))
         return out
 
     def _bootloader(self, rel: str, path: Path, want: str, body: str | None) -> list[Failure]:

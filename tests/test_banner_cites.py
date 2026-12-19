@@ -168,7 +168,7 @@ def test_the_kit_runbooks_say_a_banner_names_no_closed_item():
 
     kit = Path(G.__file__).parent / "kit" / "docs" / "runbooks"
     assert "closed fails lint (G-W14)" in (kit / "procedures.md").read_text(encoding="utf-8")
-    assert "G-W14, on the whole new text" in (kit / "manual-mode.md").read_text(encoding="utf-8")
+    assert "G-W14, on the whole new text" in (kit / "manual-mode" / "banner-set.md").read_text(encoding="utf-8")  # CE-325: its own file
 
 
 @pytest.mark.criterion("AC-259")
