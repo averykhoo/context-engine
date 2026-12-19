@@ -457,8 +457,7 @@ class Engine:
 
     def actor_spellings(self, actor: str) -> list[tuple[str, int]]:
         """The other spellings of ``actor`` the op log already signs with (``same_agent``), each
-        with its line count, most used first (CE-122; adhoc AAR entry 35: one agent signed under
-        three spellings, so a query for one missed the rest). `session start` warns with them.
+        with its line count, most used first (CE-122). `session start` warns with them.
 
         Not checked: two spellings of one agent that share no model prefix (`opus` and
         `claude-4-opus`); an agent that differs only in a suffix the other lacks is read as one."""
@@ -633,8 +632,7 @@ class Engine:
         can still be refused after housekeeping wrote; its writes are kept (they are committed;
         run the close again).
 
-        Refused without a banner: one no close has written under CE-195 (``_banner_cut``, DEC-169, verify-2
-        D1), so a repo's first close under CE-195 cuts it; a banner already written this session
+        Refused without a banner: one no close has written under CE-195 (``_banner_cut``, DEC-169), so a repo's first close under CE-195 cuts it; a banner already written this session
         (`banner set` before the close) gives `banner: set`.
 
         When the close leaves NOW below its cap while board items not at HOLD stay open (G-W5 red, whoever
@@ -797,7 +795,7 @@ class Engine:
             else:
                 receipts["banner"] = f"{L.BANNER_KEPT} {b.key}"
         render = lambda e: L.render_close(key, rows, receipts, summary, owed or [], e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES))  # noqa: E731
-        if housekeeping:  # CE-63 before housekeeping writes (verify-1): the entry as it will be, with a stand-in receipt
+        if housekeeping:  # CE-63 before housekeeping writes: the entry as it will be, with a stand-in receipt
             receipts["housekeeping"] = HK_RECEIPT_STANDIN
             led = self.read_ledger()
             stub = self._open_entry(led, key)
@@ -1008,8 +1006,7 @@ class Engine:
         return [(k, *st[k]) for k in others if k in st and st[k][0] >= ABANDON_AFTER]
 
     def session_touch(self, *, session: str, actor: str) -> str:
-        """A live session that only reads says it is alive (DEC-29's owner words: "reset the last
-        seen timer"; CE-6): one `session.touch` op line, its id and session this session's key,
+        """A live session that only reads says it is alive (CE-6, DEC-29): one `session.touch` op line, its id and session this session's key,
         its path the ledger, no fields, and no file written. ``staleness`` counts closes after a
         session's newest op line, so the touch resets it to 0, and neither `session abandon
         --stale` nor G-W11 takes the stub. Refused unless this session's stub is `kind: open`.
@@ -1075,8 +1072,8 @@ class Engine:
         return acts, []
 
     def derived_digest(self, key: str) -> str:
-        """What a dead session left, derived from git and the op log (CE-6, the 2026-10-13b
-        review), so a conversation that died without a close loses only its prose judgement: the
+        """What a dead session left, derived from git and the op log (CE-6), so a conversation that
+        died without a close loses only its prose judgement: the
         commits in HEAD's history whose `Session:` trailer names ``key`` (newest first), the ids
         their `Closes:` trailers name, and how many op log lines it wrote. One `git log`, filtered
         to the trailer as git parses it.
@@ -1530,7 +1527,7 @@ class Engine:
         st.commit_trailers = [*st.commit_trailers, trailer]
 
     def _against_bar(self, rec: Record, verdict: str) -> None:
-        """CE-108 (adhoc AAR entry 7, DEC-111): a verdict is judged against a bar written down before the
+        """CE-108, DEC-111: a verdict is judged against a bar written down before the
         run, so the close refuses a verdict with no ``## Kill bar``, and an item whose bar is
         written closes only with a verdict against it.
 
@@ -2865,8 +2862,7 @@ class Engine:
 
     def _lint_carried(self, rels: list[str], session: str, sweep: bool, lane: str | None = None) -> None:
         """Refuse a commit when lint fails on a path it would carry: a given path, a file under a
-        given directory, or a path its op lines name (CE-63; adhoc AAR entry 18: a commit went in
-        with lint red). A failure on any other path is not this commit's, and lint in the gate
+        given directory, or a path its op lines name (CE-63). A failure on any other path is not this commit's, and lint in the gate
         still reports it. Read without the lock: a write landing meanwhile is checked by the next
         commit, or the gate."""
         oplog = self.store.config.oplog
@@ -4608,8 +4604,7 @@ class Engine:
 
     def _refuse_prose(self, path: Path, text: str, what: str) -> None:
         """Refuse to store ``text`` at ``path`` when it would add a failure that lint's G-D1, G-D5
-        or G-D8 does not already report on the stored file (CE-63, closing INV-60; adhoc AAR
-        entry 18): the same functions lint calls (``guards.prose_failures``), run on the text
+        or G-D8 does not already report on the stored file (CE-63, INV-60): the same functions lint calls (``guards.prose_failures``), run on the text
         before it is written, so a write never stores what lint then rejects. A failure the file
         has already (a hand edit, a cap crossed before) is lint's to report, not this write's:
         failures are matched by guard and message with their numbers blanked, as a multiset.
@@ -4674,8 +4669,7 @@ class Engine:
         new = self.banner()
         was, has = (len(now.text.splitlines()) if now else 0), len(new.text.splitlines())
         out = f"banner {'replaced' if now else 'written (the first)'} (lines {was} -> {has}), key {session}, new hash {new.sha}"
-        # CE-76 (docs/evidence/adhoc-dryrun-2026-10-14.md F32): a one-line banner silently replaced
-        # 113 lines of durable facts; say so when most of a long banner goes. JUDGEMENT: 10 lines
+        # CE-76: say so when most of a long banner goes. JUDGEMENT: 10 lines
         # is a banner that holds more than the state of one session; wrong if real shrinks of
         # durable text slip under it, or routine closes trip it
         if now and was >= 10 and has * 2 < was:
@@ -4695,8 +4689,7 @@ class Engine:
         led = self.read_ledger()
         b = self.banner()
         # Shown in this order; the cap's bytes go to the must-act parts (`first`) before the rest,
-        # and the banner, last in line, takes what is left (CE-75): a long banner once starved
-        # the batons out of orient altogether (docs/evidence/adhoc-dryrun-2026-10-14.md F29).
+        # and the banner, last in line, takes what is left (CE-75, F29: docs/evidence/adhoc-dryrun-2026-10-14.md).
         # Only `Last close` comes after it (CE-195): a copy of a ledger entry, whole in the ledger,
         # never cuts the durable lines the banner now holds
         sections: list[Part] = []
@@ -4797,8 +4790,8 @@ class Engine:
         head = f"# orient {session or '(no session)'}\n"
         out = fit(head, sections, self.w.orient_max_bytes)
         if f"the rest: {BANNER_REST}]" in out and (past := [p for p in sections if p.rank == LAST_CLOSE_RANK]):
-            # CE-195 (verify-1 D1): even its heading and cut note can cut a banner that filled the
-            # cap (adhoc's came 33 bytes short of it), so the past digest, whole in the ledger, gives way
+            # CE-195: the heading and cut note can cut a banner that filled the cap, so the past digest,
+            # whole in the ledger, gives way
             out = fit(head, [p for p in sections if p not in past], self.w.orient_max_bytes)
         return out
 
@@ -4838,8 +4831,7 @@ class Engine:
         return out
 
     def last_active(self, keys: list[str]) -> dict[str, tuple[str, str]]:
-        """When each session in ``keys`` last did anything, and what (CE-104; adhoc AAR entry 1,
-        docs/evidence/adhoc-feedback-2026-10-21.md): the newest of its op log lines, committed or
+        """When each session in ``keys`` last did anything, and what (CE-104): the newest of its op log lines, committed or
         not (``op <op>``), and of the commits whose ``Session:`` trailer names it (``commit
         <sha>``), so a session that died without a close shows how long it has been quiet. Its
         stub's own `session.start` line counts, so only a key with no line and no commit at all
@@ -4886,7 +4878,7 @@ class Engine:
 
     def rerank_due(self) -> list[str]:
         """Why a full rerank of the board is due (procedures § Rerank; FRAMEWORK §5.2; CE-99,
-        DEC-64 and its 2026-10-20f amendment): NEXT holds no task while tasks not at HOLD are
+        DEC-64, as amended): NEXT holds no task while tasks not at HOLD are
         open (the sprint is done). NOW does not count, and neither do owner questions on the
         board (they wait on the owner, not on a rank) or held tasks (HOLD, CE-188: the rerank
         never reads them). Orient flags it; nothing here runs it. The charter's
@@ -4920,8 +4912,7 @@ class Engine:
         return out
 
     def parked_deps(self) -> list[str]:
-        """Each item the session may take up next whose `deps` it cannot meet (CE-116; adhoc AAR
-        entry 28: the banner's next task waited on a SOMEDAY task and nothing said so): the open
+        """Each item the session may take up next whose `deps` it cannot meet (CE-116): the open
         NOW and NEXT items and the board ids a banner line holding the word "next" names, each
         dep that is an open SOMEDAY item (parked) or an open HOLD item (held, CE-188).
 
@@ -4969,8 +4960,7 @@ class Engine:
     def unfilled_templates(self) -> list[str]:
         """The charter (`[guards] charter`, else the kit's `docs/charter.md`) and criteria file
         (`[working] criteria`, else `docs/criteria.md`) when still
-        the kit's template, or still holding one of its `*(...)*` placeholders (CE-121; adhoc AAR
-        entry 34: both were the templates a week after the cutover, with lint clean). Orient asks
+        the kit's template, or still holding one of its `*(...)*` placeholders (CE-121). Orient asks
         at every session start until they are filled; lint does not fail them, since every repo
         starts from the templates (kit README § 2a: init, then fill the charter).
 
@@ -5031,8 +5021,7 @@ class Engine:
     def upstream_lines(self) -> list[str]:
         """HEAD against its upstream branch, and the upstream's last push: its commit and time
         (CE-195: the push state, which the banner no longer carries by hand), and whether it came
-        while no session was open (CE-114; adhoc AAR entry 26: a push made outside any session was
-        recorded nowhere, and the ledger said nothing was pushed). The push time is the local
+        while no session was open (CE-114). The push time is the local
         reflog's `update by push` entry for the upstream ref. Empty with no upstream or no git.
         A flagged push stops being flagged once a close's `pushed:` receipt names a prefix of its
         hash (``_push_recorded_by``; CE-176, DEC-237): the line then names that close. A push of a
@@ -5231,7 +5220,7 @@ class Engine:
             out += self._bootloader(rel, path, want, block[1])
             out += self._kit_runbooks()
             out += self._accepted_enum()
-        for ph in K.gate_placeholders():  # CE-71 (audit 2026-10-14a N1): the Gate stub left unfilled
+        for ph in K.gate_placeholders():  # CE-71: the Gate stub left unfilled
             if ph in text:
                 out.append(Failure("G-D0", rel, f"still holds the kit's placeholder `{ph}`, so its gate names no command to run", f"replace it with the repo's own test command, keeping `&& context-engine lint` after it (kit README § 2a, step 2)"))
         return out
@@ -5318,7 +5307,7 @@ class Engine:
 
     @staticmethod
     def _banner_cut(closes: list[L.Entry], key: str) -> bool:
-        """Whether the banner ``key`` was written under CE-195 (verify-2 D1): one of ``closes``
+        """Whether the banner ``key`` was written under CE-195: one of ``closes``
         says `banner: set`, or one kept this banner (which it could only do once one had said
         `set`). Until then a close cannot keep the banner, nor G-W1 accept `kept`: a banner from
         before CE-195 may hold the NOW, NEXT and push lines orient now generates, so a repo's
@@ -5351,7 +5340,7 @@ class Engine:
                 if b is None:  # a session closed, so a banner is owed: a missing or renamed heading fails
                     out.append(Failure("G-W1", self.w.handoff, f"no `## Banner (<key>)` heading, but {newest_close} closed", "write it at clean close (`banner set`, with `--seen none` for the first)"))
                 elif (key_order(b.key) < key_order(newest_close) and self._banner_kept(led.get(newest_close), b.key)
-                      and not self._banner_cut([e for e in closes if e.key != newest_close], b.key)):  # verify-2 D1
+                      and not self._banner_cut([e for e in closes if e.key != newest_close], b.key)):  # CE-195
                     out.append(Failure("G-W1", self.w.handoff, f"the newest close {newest_close} kept banner {b.key}, but no close before it wrote the banner under CE-195 (`banner: set`), so it may hold lines orient now generates",
                                        "cut the banner to its durable lines and write it: `banner set`, then close, or the next close with `--banner-file`"))
                 elif key_order(b.key) < key_order(newest_close) and not self._banner_kept(led.get(newest_close), b.key):

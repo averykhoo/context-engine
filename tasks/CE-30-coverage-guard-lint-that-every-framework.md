@@ -9,7 +9,7 @@ deps: [CE-14]
 source: session 2026-10-12b
 created: 2026-10-12
 moved: 2026-10-13a
-updated: 2026-10-13a
+updated: 2026-12-19d
 review: [guard]
 status: deprecated
 closed: 2026-10-13a
@@ -36,3 +36,4 @@ E: one guard, one test file section, sabotage rows in the existing table; the re
 
 - 2026-10-13a (claude-code/claude-opus-5-5): Built as G-D12 (guards.py::coverage; [guards] coverage_spec and coverage_maps; AC-56). Not closed yet: review next.
 - 2026-10-13a (claude-code/claude-opus-5-5): closed: done: G-D12 coverage guard built, reviewed (5 findings fixed), sabotaged (tools/sabotage_ce14.py AC-56, 30 rows; first-hand: dropping G-D11's map row reds); gate green
+- 2026-12-19d (claude-code/sonnet-5.5): CE-333 (moved from guards.py, the floors comment above COMPONENT_SECTION_RE): G-D12 floors, provenance JUDGEMENT. FRAMEWORK.md held 23 components, 14 procedures (then called rituals) and 41 G-ids on 2026-10-13a, counted by the extraction patterns; the floor is wrong if the spec is trimmed below it on purpose. The operations' floor is CE-164 / DEC-283 (39 found at 6688e49 on 2026-11-08, 38 at 77e043e).

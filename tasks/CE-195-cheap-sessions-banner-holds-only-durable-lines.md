@@ -10,7 +10,7 @@ goals: [G-1, G-3]
 source: session 2026-11-06f
 created: 2026-11-06
 moved: 2026-11-06f
-updated: 2026-11-06f
+updated: 2026-12-19d
 status: deprecated
 closed: 2026-11-06f
 ---
@@ -36,3 +36,4 @@ Evidence (2026-11-06): five sessions in one conversation (06a..06f); two of four
 
 - 2026-11-06f (claude-code/claude-opus-5-5): closed: built and verified (independent PASS, round 3): durable-only banner with banner: kept, one-call session close, session start --continues; gate 1464 passed
   residual risk: INV-99
+- 2026-12-19d (claude-code/sonnet-5.5): Story moved from working.py (CE-333): the verify-1 D1 and verify-2 D1 findings. D1 (verify-1): orient's heading and cut note can cut a banner that filled the cap (adhoc's banner came 33 bytes short of it), so orient drops the past-digest part, whole in the ledger, first. D1 (verify-2): a banner written before CE-195 may hold NOW/NEXT/push lines orient now generates, so a repo's first close under CE-195 must write the banner (working.py::_banner_cut, G-W1).

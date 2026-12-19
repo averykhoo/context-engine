@@ -10,7 +10,7 @@ goals: [G-1]
 source: session 2026-11-26c
 created: 2026-11-26
 moved: 2026-11-27a
-updated: 2026-11-27a
+updated: 2026-12-19d
 status: deprecated
 closed: 2026-11-27a
 ---
@@ -48,3 +48,4 @@ The session's proposal (an agent's call, PROVISIONAL): a hook, not a rule, becau
 - 2026-11-27a (claude-code/claude-opus-5-5): L2 2026-11-27a: 'claude --plugin-dir ... rc' does NOT load the plugin into Remote Control sessions: rc spawns each session as its own 'claude --print --sdk-url ...' worker and does not pass --plugin-dir on (a general-purpose probe and its child both ran general-purpose with the 34 remote tools). Installed instead at local scope ('claude plugin marketplace add <repo> --scope local', 'claude plugin install context-engine@context-engine --scope local'; read from the working tree's plugin/). A headless claude -p in this repo then ran a general-purpose Agent call as context-engine:worker (session e8cbc323, meta agentType context-engine:worker), through the git launcher on Windows. The Remote Control trial needs rc restarted so its worker reads the setting.
 - 2026-11-27a (claude-code/claude-opus-5-5): closed: L2 passed in a live Remote Control session (ff859d6): default subagents run as context-engine:worker at depths 1 and 2 (44.1k/43.9k first call against 83k), an untyped workflow agent() is refused with the remedy
   residual risk: INV-266
+- 2026-12-19d (claude-code/sonnet-5.5): Moved from src/context_engine/hook.py (CE-333): the Workflow check's known limits (a regex literal holding a quote can desynchronise the mask; an agent() inside a template's ${...} is not seen; an untyped call wrapping a typed one reads as typed; options passed only by a variable or spread, and a local function agent(, are refused; a workflow name is not resolved to its file) are accepted because a false refusal costs one retry with the remedy in hand and a miss costs only tokens.

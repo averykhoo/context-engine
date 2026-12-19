@@ -9,7 +9,7 @@ deps: []
 source: session 2026-10-13b
 created: 2026-10-13
 moved: 2026-10-13c
-updated: 2026-10-13c
+updated: 2026-12-19d
 review: [write-op, git-loss, shipped]
 status: deprecated
 closed: 2026-10-13c
@@ -22,6 +22,7 @@ Found 2026-10-13b: per-task commits (2026-10-13a's too) leave docs/ledger/ops.js
 - 2026-10-13c (claude-code/claude-opus-5-5): 2026-10-13c: owner asked for the NEXT items this session (adhoc has a live agent, so CE-7 waits). Building on branch ce-45 in worktree context-engine-wt/ce-45, taking the item's recommendation (the engine commits its own working-state writes; the ritual is the by-hand fallback).
 - 2026-10-13c (claude-code/claude-opus-5-5): Built 2026-10-13c in worktree ce-45 (build; false-pass, false-red/deploy and spec-fidelity lenses; a skeptic; fix), rebased onto CE-26 and fast-forwarded: 5eea8c0, 83bb768, 9adbe72. Took the item's recommendation: each engine write commits by path under the lock, sweeping every op line HEAD lacks with the files it names; [engine] commit = false is the off switch, a pause commits regardless; .gitattributes unions ops.jsonl. Review: 23 findings, 22 confirmed and fixed (C21 partly), 1 rejected. Gate on main: 543 passed in 150.09s. First-hand sabotage: commit.py::new_lines returning [] -> 22 tests in tests/test_commit.py red. Flagged for the owner: CLAUDE.md § Gate and the kit contract say gate before every commit touching a record; the engine's own commits are now an exception (FRAMEWORK §5.5 and the kit README say so). Closed through the pre-restart MCP server, which still runs the old code and does not commit, so this close is committed by hand to carry Closes:.
 - 2026-10-13c (claude-code/claude-opus-5-5): closed: done in 5eea8c0..9adbe72 (the engine commits its own writes by path, op log included; reviewed by three lenses and a skeptic; gate 543 passed)
+- 2026-12-19d (claude-code/sonnet-5.5): Moved from src/context_engine/config.py (CE-333): init wrote [engine] commit = true into every repo under CE-45's boolean spelling; the policy later became a string (milestones, every-write, off), so config.py::COMMIT_BOOLS maps true to milestones and false to off to keep those configs loading.
 
 ## Design review
 

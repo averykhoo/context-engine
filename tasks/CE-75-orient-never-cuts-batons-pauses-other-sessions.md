@@ -9,7 +9,7 @@ deps: []
 source: session 2026-10-14a
 created: 2026-10-14
 moved: 2026-10-14a
-updated: 2026-10-14a
+updated: 2026-12-19d
 review: [shipped, long-lived]
 status: deprecated
 closed: 2026-10-14a
@@ -28,6 +28,7 @@ Orient never cuts batons, pauses, other sessions or questions; its cap counts th
 ## Log
 
 - 2026-10-14a (claude-code/claude-opus-5-5): closed: done in fb9c1f5: orient never cuts batons, pauses, other sessions or questions
+- 2026-12-19d (claude-code/sonnet-5.5): Evidence doc for F29 (banner starved the batons) and F30: docs/evidence/adhoc-dryrun-2026-10-14.md. Code comments cite CE-75 only (CE-333).
 
 ## Design review
 

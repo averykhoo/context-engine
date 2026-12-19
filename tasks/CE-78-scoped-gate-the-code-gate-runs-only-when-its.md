@@ -9,7 +9,7 @@ deps: []
 source: session 2026-10-14c
 created: 2026-10-14
 moved: 2026-10-15a
-updated: 2026-10-15a
+updated: 2026-12-19d
 status: deprecated
 closed: 2026-10-15a
 ---
@@ -80,3 +80,4 @@ mid-trial also moves adhoc's G-D0 (CE-7 trap F18).
 - 2026-10-14g (claude-code/claude-opus-5-5): DEC-43 (owner, 2026-10-14g): start now; the CE-7 dep and the 2026-10-14c freeze are lifted for this task. adhoc keeps its pinned kit (DEC-41).
 - 2026-10-14g (claude-code/claude-opus-5-5): Owner, 2026-10-14g: picked CE-78 for NOW while CE-7 waits (DEC-43).
 - 2026-10-15a (claude-code/claude-opus-5-5): closed: done in a687954
+- 2026-12-19d (claude-code/sonnet-5.5): CE-333 moved this out of gate.py::check_commit: the commit refusal checks the scope alone, not +readers, because the readers' id is keyed on every file (the op log included, lint reads it), so every engine write moved it, this session's or a concurrent one's, and requiring it refused code commits on unrelated activity (review of 2026-10-14g, F1/F2; tests/test_gate.py).
