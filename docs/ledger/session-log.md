@@ -7,12 +7,33 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-19d · kind: open
+## 2026-12-19d · kind: close
 
-- **opened:** 2026-12-19T22:34:51+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-19c
-- **start head:** 40f350880da31b1f8042c1484d30f8dc5288ca12
 - **tasks:** CE-333
+- **rows:** CE-333 closed (6 groups, opus verifier PASS each, AST-equal modulo docstrings), CE-280
+  promoted to NOW
+- **receipts:**
+  - guards: targeted: gate run --tests on test_guards, test_working, test_commit, test_gate,
+    test_config, test_tools, test_ci (1669 passed); readers PASSED 980 on
+    g1/code+readers:a5a13120e8106ecc; whole gate not run (owner: CPU); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: agent reports in .scratch/2026-12-19d/ce333/
+  - asked: none (no open questions)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - CE-333 done: story prose cut from src/ and tools/ (+92/-129 lines over 6 commits); stories moved
+    first into CE-30, 45, 60, 66, 75, 76, 78, 195, 261, 333
+  - Much less real story than the census estimated: most flagged text was contract text already
+    citing an id
+  - Targeted tests only (1669 passed); whole gate owed before push
+  - CE-280 promoted to NOW (owner: do 280 soon), refilling NOW; agent's call
+  - 0 silent accepts
+- **Still owed:**
+  - Owner: 0.7 wording-draft calls 1-18; next milestone wording
+  - Whole gate and gate run --push before the next push
+- **start head:** 40f350880da31b1f8042c1484d30f8dc5288ca12
 
 ---
 
