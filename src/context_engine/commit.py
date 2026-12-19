@@ -10,8 +10,7 @@ A commit carries **the committing session's op log lines that HEAD lacks, every 
 name, and the op log itself**. So the op log at HEAD never runs ahead of, or behind, the records
 it names, and a clean checkout of any commit passes G-W7 on its own. Another session's
 uncommitted lines (it is still working, its commit failed, it died, or it ran by hand or on an
-older engine) stay out by default (CE-125, superseding CE-45's sweep for the default; adhoc AAR
-entry 22): with two live sessions on one tree, a sweep commits one session's half-done work
+older engine) stay out by default (CE-125, superseding CE-45's sweep for the default): with two live sessions on one tree, a sweep commits one session's half-done work
 under the other's name. Two kinds go in anyway: another session's line naming a file this
 commit carries (the file holds that write, so its line goes with it, or G-W7 fails at HEAD),
 and a line that does not parse unless its text names another session (``session_of``; then it

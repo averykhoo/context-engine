@@ -1138,7 +1138,7 @@ def check_commit(root: Path, gate: Gate, paths: list[str], tests: tuple[str, ...
     scope leaves out, which a commit of a path in it does not commit. Their id is keyed on every
     file, the op log included (lint reads it), so every engine write moves it, this session's or
     a concurrent one's: requiring it here refused code commits on activity unrelated to them
-    (review of 2026-10-14g). A hand-edited file outside the scope needs ``gate status --require
+    (CE-78). A hand-edited file outside the scope needs ``gate status --require
     <scope>+readers``, as a records-only commit, which is not refused, always has."""
     if not gate.require or not paths:
         return
