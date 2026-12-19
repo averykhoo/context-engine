@@ -3,13 +3,12 @@ G-I1, G-I2, G-T1, G-T2, G-T6); every run must go red. The data rows break this r
 records, which AC-23 lints (tests/test_repo_records.py).
 
 Run from the repo root: `<interpreter> tools/sabotage_ce25.py [AC-n ...]` (no ids: every row). It
-restores every file it touches, byte for byte. The patterns are exact source text from
-2026-10-13b; when the code moves, a pattern stops matching and the script stops with an
+restores every file it touches, byte for byte. The patterns are exact source text; when the code moves, a pattern stops matching and the script stops with an
 AssertionError naming it, rather than passing quietly. G-T5 (mutation per criterion) replaces this
 hand table.
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX): a same-length sabotage written in the
-same second as the previous restore would otherwise run the stale .pyc (seen 2026-10-08d).
+same second as the previous restore would otherwise run the stale .pyc (CLAUDE.md § Sabotage rule).
 """
 import os, pathlib, subprocess, sys, tempfile
 

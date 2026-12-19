@@ -2,8 +2,7 @@
 guards; every run must go red, and red for the reason the row names.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce49.py [row-number ...]` (no numbers: every
-row). It restores every file it touches, byte for byte. The patterns are exact source text from
-2026-10-13c; when the code moves, a pattern stops matching and the script stops with an
+row). It restores every file it touches, byte for byte. The patterns are exact source text; when the code moves, a pattern stops matching and the script stops with an
 AssertionError naming it, rather than passing quietly. G-T5 (mutation per criterion) replaces this
 hand table.
 
@@ -11,10 +10,10 @@ A row counts as red only when (1) pytest exits 1 with a test failed (not a colle
 "no tests ran"), (2) every test that failed is one the row names, and each one it names failed,
 and (3) the row's reason is in a failing statement pytest marks with `>` or in the first `E`
 line of a failure. Matching the whole output would count a row red for another failure, since
-pytest prints the test's source above the failing line (review of 2026-10-13c).
+pytest prints the test's source above the failing line.
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX): a same-length sabotage written in the
-same second as the previous restore would otherwise run the stale .pyc (seen 2026-10-08d).
+same second as the previous restore would otherwise run the stale .pyc (CLAUDE.md § Sabotage rule).
 """
 import os, pathlib, subprocess, sys, tempfile
 

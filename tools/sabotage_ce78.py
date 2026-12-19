@@ -3,7 +3,7 @@ must go red, and red for the reason the row names. The checker is CE-49's
 (`tools/sabotage_ce49.py::run`): a fresh bytecode cache per run, every file restored byte for byte.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce78.py [row-number ...]` (no numbers: every
-row). The patterns are exact source text from 2026-10-14g (the F1 and F2 rows: 2026-10-15a);
+row). The patterns are exact source text;
 when the code moves, a pattern stops matching and the script stops with an AssertionError naming
 it.
 
@@ -55,13 +55,13 @@ S = [
  # a run whose files moved counts for nothing
  (GA, "    status = INCONSISTENT if not kept else PASSED if code == 0 else FAILED", "    status = PASSED if code == 0 else FAILED",
   f"{T} -k counts_for_nothing", [INC], "gate INCONSISTENT"),
- # ... and only the ids that moved count for nothing: the rest are recorded (F2, 2026-10-14g review)
+ # ... and only the ids that moved count for nothing: the rest are recorded (F2)
  (GA, "    moved = sorted(k for k in before if before[k] != after.get(k))", "    moved = sorted(before) if after != before else []",
   f"{T} -k counts_for_nothing or did_not_move", [KEPT], "gate PASSED"),
  # the ledger is gitignored and untracked
  (GA, "    if not _ignored(root, gate.ledger) or gate.ledger in files(root):", "    if False:",
   f"{T} -k gitignored", [IGN], NR),
- # the commit refusal; it checks the scope alone, not its readers (F1, 2026-10-14g review)
+ # the commit refusal; it checks the scope alone, not its readers (F1)
  (WK, "        GATE.check_commit(self.root, self.store.config.gate, rels)", "        pass",
   f"{T} -k commit_refuses or commit_checks", [COMMIT, DELC, ONLY], NR),
  (GA, "    if not covering(rows, gate, scope.name, here):",

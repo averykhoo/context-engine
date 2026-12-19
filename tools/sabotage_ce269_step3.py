@@ -2,7 +2,7 @@
 G-D14's version pin, the repo test); every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce269_step3.py`. It restores every file it touches (a file to delete is
-moved aside and put back). The patterns are exact source lines from 2026-12-02a; when the code moves, a pattern stops
+moved aside and put back). The patterns are exact source lines; when the code moves, a pattern stops
 matching and the script stops with an AssertionError naming it, rather than passing quietly. Each run gets a fresh bytecode
 cache (PYTHONPYCACHEPREFIX), as in sabotage_ce2.py. Shape of sabotage_ce5.py.
 """

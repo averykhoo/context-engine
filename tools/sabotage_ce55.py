@@ -3,8 +3,7 @@
 guards; every run must go red, and red for the reason the row names.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce55.py [row-number ...]` (no numbers: every
-row). It restores every file it touches, byte for byte. The patterns are exact source text from
-2026-10-13c; when the code moves, a pattern stops matching and the script stops with an
+row). It restores every file it touches, byte for byte. The patterns are exact source text; when the code moves, a pattern stops matching and the script stops with an
 AssertionError naming it, rather than passing quietly. G-T5 (mutation per criterion) replaces this
 hand table. The checker is CE-49's (`tools/sabotage_ce49.py::verdict`), reused as it stands.
 
@@ -14,7 +13,7 @@ and (3) the row's reason is in a failing statement pytest marks with `>` or in t
 line of a failure.
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX): a same-length sabotage written in the
-same second as the previous restore would otherwise run the stale .pyc (seen 2026-10-08d).
+same second as the previous restore would otherwise run the stale .pyc (CLAUDE.md § Sabotage rule).
 """
 import pathlib
 import sys

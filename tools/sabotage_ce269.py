@@ -1,7 +1,7 @@
 """CE-269 sabotage table (DEC-11): break what each AC-225 test guards (the OKF v0.3 pin and G-D14); every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce269.py`. It restores every file it touches.
-The patterns are exact source lines from 2026-12-02a; when the code moves, a pattern stops matching and the
+The patterns are exact source lines; when the code moves, a pattern stops matching and the
 script stops with an AssertionError naming it, rather than passing quietly. Each run gets a fresh bytecode cache
 (PYTHONPYCACHEPREFIX), as in sabotage_ce2.py. Shape of sabotage_ce5.py.
 """

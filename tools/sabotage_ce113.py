@@ -1,11 +1,11 @@
 """CE-113 sabotage table (DEC-11): break what each AC-98 to AC-100 test guards; every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce113.py`. It restores every file it touches,
-byte for byte. The patterns are exact source text from 2026-10-23f; when the code moves, a pattern
+byte for byte. The patterns are exact source text; when the code moves, a pattern
 stops matching and the script stops with an AssertionError naming it, rather than passing quietly.
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX): a same-length sabotage written in the
-same second as the previous restore would otherwise run the stale .pyc (seen 2026-10-08d).
+same second as the previous restore would otherwise run the stale .pyc (CLAUDE.md § Sabotage rule).
 """
 import os, pathlib, subprocess, sys, tempfile
 

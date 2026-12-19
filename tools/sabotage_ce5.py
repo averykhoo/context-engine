@@ -1,7 +1,7 @@
 """CE-5 sabotage table (DEC-11): break what each AC-38 to AC-42 test guards; every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce5.py`. It restores every file it touches.
-The patterns are exact source lines from 2026-10-12d; when the code moves, a pattern stops
+The patterns are exact source lines; when the code moves, a pattern stops
 matching and the script stops with an AssertionError naming it, rather than passing quietly.
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX), as in sabotage_ce2.py.
 G-T5 (mutation per criterion, CE-14) replaces this hand table.
@@ -18,7 +18,7 @@ S = [
     # AC-38: corrections only insert, keep the stamp, and can be undone byte for byte
     ("AC-38", O, "return head[: lead + pos] + inserted + head[lead + pos :] + tail, pos, inserted", "return head[: lead + pos] + inserted + head[lead + pos + 1 :] + tail, pos, inserted", T + " -k byte_for_byte"),
     ("AC-38", O, "        i = core.find(after, i + 1)", "        i = -1", T + " -k one_unique_anchor"),
-    # a re-stamp (the 2026-10-12d build) would let a dropped `corrected:` line pass a bracket off as typed
+    # a re-stamp would let a dropped `corrected:` line pass a bracket off as typed
     ("AC-38", ST, "            rec.doc.set_body(amended(body, okf.correction_entry(pos, inserted, after), session, actor))\n", '            rec.doc.set_body(amended(body, okf.correction_entry(pos, inserted, after), session, actor))\n            rec.doc.set("body_sha", okf.body_sha(rec.doc.body))\n', T + " -k byte_for_byte"),
     ("AC-38", ST, 'if any(c in after + text for c in "\\r\\n"):', "if False:", T + " -k one_unique_anchor"),
     ("AC-38", O, 'if not (ins.startswith("[") and ins.endswith("]")) or text[pos : pos + len(ins)] != ins:', 'if not (ins.startswith("[") and ins.endswith("]")):', T + " -k corrected_line"),

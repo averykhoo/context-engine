@@ -7,7 +7,7 @@ the copy). Several sessions share this checkout, and a sabotage written into it 
 or committed, by another session while it runs (global CLAUDE.md § Concurrent sessions).
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX), for the reason in sabotage_ce2.py.
-The patterns are exact source lines from 2026-10-12b; when the code moves, a pattern stops
+The patterns are exact source lines; when the code moves, a pattern stops
 matching and the script stops with an AssertionError naming it, rather than passing quietly.
 """
 import os, pathlib, shutil, subprocess, sys, tempfile
@@ -31,7 +31,7 @@ S = [
  ("AC-29", R, 'PACKAGED = "REGISTER.md"', 'PACKAGED = "REGISTR.md"', T + " -k packaged_register"),
  ("AC-29", R, 'PACKAGED = "REGISTER.md"', 'PACKAGED = "REGISTR.md"', T + " -k foreign_repo"),
  ("AC-29", W, "        if pointer:", "        if False:", T + " -k foreign_repo"),
- # review fixes, 2026-10-12b
+ # review fixes
  ("AC-26", R, '            for k in ("why", "control"):', '            for k in ("control",):', T + " -k residual-without-why"),
  ("AC-26", R, '        if r.cls in ("reduced", "residual"):', '        if r.cls in ("residual",):', T + " -k reduced-without-rung"),
  ("AC-26", R, '            elif r.cls == "residual" and rung == "eliminate":', "            elif False:", T + " -k residual-at-eliminate"),

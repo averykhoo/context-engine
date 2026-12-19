@@ -3,8 +3,7 @@ run must go red, and red for the reason the row names. The checker is CE-49's
 (`tools/sabotage_ce49.py::run`).
 
 Run from the repo root: `<interpreter> tools/sabotage_ce68.py [row-number ...]` (no numbers: every
-row). It restores every file it touches, byte for byte. The patterns are exact source text from
-2026-10-13e; when the text moves, a pattern stops matching and the script stops with an
+row). It restores every file it touches, byte for byte. The patterns are exact source text; when the text moves, a pattern stops matching and the script stops with an
 AssertionError naming it.
 """
 import pathlib

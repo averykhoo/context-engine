@@ -1,9 +1,9 @@
-"""CE-126 sabotage table (DEC-11, 2026-11-08, session 2026-11-07e): break what each test of
+"""CE-126 sabotage table (DEC-11): break what each test of
 tests/test_lanes.py guards (AC-197, the lanes of DEC-84); every run must go red, and the line it
 prints says why.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce126.py`. It restores every file it
-touches, byte for byte. The patterns are exact source lines from 2026-11-08; when the code moves,
+touches, byte for byte. The patterns are exact source lines; when the code moves,
 a pattern stops matching and the script stops with an AssertionError naming it, rather than
 passing quietly. Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX), as in sabotage_ce2.py.
 """

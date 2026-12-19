@@ -1,7 +1,7 @@
 """CE-1 sabotage table (DEC-11): break what each AC-1 to AC-9 test guards; every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce1.py`. It restores every file it touches.
-The patterns are exact source lines from 2026-10-08c; when the code moves, a pattern stops
+The patterns are exact source lines; when the code moves, a pattern stops
 matching and the script stops with an AssertionError naming it, rather than passing quietly.
 G-T5 (mutation per criterion, CE-14) replaces this hand table.
 """

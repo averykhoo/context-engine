@@ -6,8 +6,7 @@ says why.
 Run from the repo root: `<interpreter> tools/sabotage_ce253.py`. Each selector is first run on
 the untouched tree and must pass with at least one test selected, so a red run below is the
 sabotage's doing. It restores every file it touches, and at the end checks each touched file's
-bytes equal what it read. The patterns are exact source text from 2026-11-26 (session
-2026-11-25a); when the text moves, a pattern stops matching and the script stops with an
+bytes equal what it read. The patterns are exact source text; when the text moves, a pattern stops matching and the script stops with an
 AssertionError naming it, rather than passing quietly. Each run gets a fresh bytecode cache
 (PYTHONPYCACHEPREFIX), as in sabotage_ce2.py.
 """

@@ -2,8 +2,7 @@
 guards; every run must go red, by a failed assertion naming the expected reason.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce33.py [row-number ...]` (no numbers: every
-row). It restores every file it touches, byte for byte. The patterns are exact source text from
-2026-10-13c; when the code moves, a pattern stops matching and the script stops with an
+row). It restores every file it touches, byte for byte. The patterns are exact source text; when the code moves, a pattern stops matching and the script stops with an
 AssertionError naming it, rather than passing quietly. G-T5 (mutation per criterion) replaces this
 hand table.
 
@@ -11,7 +10,7 @@ A row is red only when pytest exits 1 with a failed test, no `E` line names an e
 than an AssertionError (a NameError from a broken sabotage is not a red), and the `E` lines carry
 the row's expected reason. Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX): a
 same-length sabotage written in the same second as the previous restore would otherwise run the
-stale .pyc (seen 2026-10-08d).
+stale .pyc (CLAUDE.md § Sabotage rule).
 """
 import os, pathlib, re, subprocess, sys, tempfile
 
@@ -65,7 +64,7 @@ S = [
  (G, "    if scanned == 0 and not out:", "    if False:", T + " -k frozen_or_active_plan", "checks nothing"),
  # -- G-D5 on this repo: a count typed into a LIVING doc
  ("README.md", "Nothing here is usable yet.", "Nothing here is usable yet; 552 tests pass.", R, "G-D5 README.md: line 9: `552 tests` is a count"),
- # -- review fixes (2026-10-13c): G-D4's reader
+ # -- review fixes: G-D4's reader
  (G, 'DECLARED_RE = re.compile(rf"^\\s*(?:>\\s*)*(?:', 'DECLARED_RE = re.compile(rf"^\\s*(?:', T + " -k each_declaration", "docs/k.md"),
  (G, """FM_LIVENESS_RE = re.compile(r\"\"\"^liveness:\\s*["']?(.*?)["']?\\s*(?:#.*)?$\"\"\")""", 'FM_LIVENESS_RE = re.compile(r"^liveness:\\s*(.*?)\\s*$")', T + " -k each_declaration", "docs/l.md"),
  (G, "            continue  # a wrapped line: the word at a soft line break", "            pass  # a wrapped line: the word at a soft line break", T + " -k each_declaration", "docs/m.md"),

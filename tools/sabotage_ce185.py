@@ -1,8 +1,8 @@
-"""CE-185 sabotage table (DEC-11), and CE-186's three rows (2026-11-07e): break what each AC-41, AC-181, AC-182 and AC-183 test guards;
+"""CE-185 sabotage table (DEC-11), and CE-186's three rows: break what each AC-41, AC-181, AC-182 and AC-183 test guards;
 every run must go red, and the line it prints says why.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce185.py`. It restores every file it
-touches. The patterns are exact source lines from 2026-11-06a; when the code moves, a pattern
+touches. The patterns are exact source lines; when the code moves, a pattern
 stops matching and the script stops with an AssertionError naming it, rather than passing
 quietly. Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX), as in sabotage_ce2.py.
 """
@@ -35,7 +35,7 @@ S = [
     ("AC-182", PAGES, '          python-version: "3.12"', '          python-version: "3.13"', TC + " -k pages_workflow"),
     ("AC-182", PAGES, '        run: python -m context_engine site build "$RUNNER_TEMP/site"', '        run: python -m context_engine site build _site', TC + " -k pages_workflow"),
     ("AC-182", PAGES, "  id-token: write\n", "", TC + " -k pages_workflow"),
-    # CE-186 (2026-11-07e): the decisions' enum order, and record text escaped before and after each link
+    # CE-186: the decisions' enum order, and record text escaped before and after each link
     ("AC-181", SITE, "        for status, tagged in D.groups(rows, statuses):", "        for status, tagged in D.groups(rows, ()):", TS + " -k holds_every_record"),
     ("AC-181", SITE, "            out.append(esc(text[at : m.start()]))", "            out.append(text[at : m.start()])", TS + " -k escaped_not_markup"),
     ("AC-181", SITE, "        out.append(esc(text[at:]))", "        out.append(text[at:])", TS + " -k escaped_not_markup"),

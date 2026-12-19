@@ -2,16 +2,15 @@
 §5.5 rule 4: the op log is committed with every write); every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce45.py [row-number ...]` (no numbers: every
-row). It restores every file it touches, byte for byte. The patterns are exact source text from
-2026-10-13c, refreshed 2026-10-19 (CE-66: 12 patterns had stopped matching the moved code, two
-selectors named a renamed test, and row 20 had lost its test). Before any
+row). It restores every file it touches, byte for byte. The patterns are exact source text
+(refreshed in CE-66). Before any
 row runs, every chosen row's pattern is checked: when the code moves, the script names every row
 whose pattern no longer matches exactly once and runs nothing, rather than passing quietly. It
 exits 0 only when every row it ran went red. Importing it runs nothing. G-T5 (mutation per
 criterion) replaces this hand table.
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX): a same-length sabotage written in the
-same second as the previous restore would otherwise run the stale .pyc (seen 2026-10-08d).
+same second as the previous restore would otherwise run the stale .pyc (CLAUDE.md § Sabotage rule).
 """
 import os, pathlib, subprocess, sys, tempfile
 
@@ -66,7 +65,7 @@ S = [
  (ST, '        if not (always or policy == "every-write" or (milestone and policy == "milestones")):', '        if not (policy == "every-write" or (milestone and policy == "milestones")):', T + " -k commit_off"),
  (ST, '        if not (always or policy == "every-write" or (milestone and policy == "milestones")):', "        if not always:", T + " -k commit_off or nothing_else"),
  (WK, "            self.store.commit_always = True\n", "", T + " -k commit_off"),
- # review fixes (2026-10-13c): a pause that cannot commit refuses (AC-14)
+ # review fixes: a pause that cannot commit refuses (AC-14)
  (ST, "        if missed is not None:", "        if False:", T + " -k pause_that_cannot"),
  (ST, "        if always and not self.last_commit.sha:", "        if False:", T + " -k pause_that_cannot"),
  # GIT_DIR-style variables (inside a hook) skip loudly

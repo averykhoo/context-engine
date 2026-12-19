@@ -2,7 +2,7 @@
 every run must go red, and the line it prints says why.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce225.py`. It restores every file it
-touches. The patterns are exact source lines from 2026-11-13a; when the code moves, a pattern
+touches. The patterns are exact source lines; when the code moves, a pattern
 stops matching and the script stops with an AssertionError naming it, rather than passing
 quietly. Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX), as in sabotage_ce2.py.
 """

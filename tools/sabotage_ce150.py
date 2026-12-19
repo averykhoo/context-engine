@@ -1,7 +1,7 @@
 """CE-150 sabotage table (DEC-11): break what the AC-40 and AC-160 tests of CE-150 guard; every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce150.py`. It restores every file it touches,
-byte for byte. The patterns are exact source text from 2026-11-08 (session 2026-11-07e); when the
+byte for byte. The patterns are exact source text; when the
 code moves, a pattern stops matching and the script stops with an AssertionError naming it, rather
 than passing quietly. A run that selects no test counts as green, so a renamed test is noticed.
 Same harness as tools/sabotage_ce42.py: each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX).

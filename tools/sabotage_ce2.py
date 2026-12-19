@@ -1,13 +1,13 @@
 """CE-2 sabotage table (DEC-11): break what each AC-10 to AC-17 test guards; every run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce2.py`. It restores every file it touches.
-The patterns are exact source lines from 2026-10-08d; when the code moves, a pattern stops
+The patterns are exact source lines; when the code moves, a pattern stops
 matching and the script stops with an AssertionError naming it, rather than passing quietly.
 G-T5 (mutation per criterion, CE-14) replaces this hand table.
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX). Without it a sabotage of the same
 byte length written in the same second as the previous restore runs the stale .pyc, and the row
-passes green on unsabotaged code: seen 2026-10-08d (`"branch": branch,` -> `"branch": "main",`).
+passes green on unsabotaged code: seen in CE-2 (`"branch": branch,` -> `"branch": "main",`).
 """
 import os, pathlib, subprocess, sys, tempfile
 

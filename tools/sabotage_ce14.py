@@ -2,13 +2,12 @@
 CE-30 added the AC-56 rows (G-D12, framework coverage).
 
 Run from the repo root: `<interpreter> tools/sabotage_ce14.py [AC-n ...]` (no ids: every row). It
-restores every file it touches, byte for byte. The patterns are exact source text from 2026-10-12d
-(the AC-56 rows from 2026-10-13a, after the CE-30 review fixes); when the code moves, a
+restores every file it touches, byte for byte. The patterns are exact source text; when the code moves, a
 pattern stops matching and the script stops with an AssertionError naming it, rather than
 passing quietly. G-T5 (mutation per criterion) replaces this hand table.
 
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX): a same-length sabotage written in the
-same second as the previous restore would otherwise run the stale .pyc (seen 2026-10-08d).
+same second as the previous restore would otherwise run the stale .pyc (CLAUDE.md § Sabotage rule).
 """
 import os, pathlib, subprocess, sys, tempfile
 
@@ -51,7 +50,7 @@ S = [
  # data, not code: this repo's own docs under the new guards (AC-23 runs lint on them)
  ("AC-23", "docs/criteria.md", "# Criteria", "# Criteria `src/context_engine/nowhere.py`", "tests/test_repo_records.py"),
  ("AC-23", "HANDOFF.md", "## Banner (", "## 2026-10-01a notes\n\n## Banner (", "tests/test_repo_records.py"),
- # CE-30, G-D12 framework coverage (patterns from 2026-10-13a)
+ # CE-30, G-D12 framework coverage
  ("AC-56", G, "            if not any(item.in_cell(c) for c in cells[cls]) and not any(item.in_text(t) for t in board):", "            if False:", T + " -k g_d12_every"),
  ("AC-56", G, "        return cell == self.key or (", "        return True or (", T + " -k g_d12_every"),
  ("AC-56", G, "(?<![\\w-]){re.escape(self.key)}(?!\\w|\\.\\d)", "(?<![\\w-]){re.escape(self.key)}", T + " -k g_d12_every"),
@@ -69,7 +68,7 @@ S = [
  ("AC-56", G, "    if not (g.coverage_spec and g.coverage_maps):", "    if False:", T + " -k g_d12_is_off"),
  ("AC-56", G, "    if not spec.is_file():", "    if False:", T + " -k g_d12_is_off"),
  ("AC-56", G, "    if not maps and not undated:", "    if False:", T + " -k g_d12_is_off"),
- # CE-30 review fixes (2026-10-13a): repo-relative glob, class key columns, near misses, deployed-repo remedy
+ # CE-30 review fixes: repo-relative glob, class key columns, near misses, deployed-repo remedy
  ("AC-56", G, "    if glob.anchor or \"..\" in glob.parts:", "    if False:", T + " -k g_d12_is_off"),
  ("AC-56", G, "    if glob.anchor or \"..\" in glob.parts:", "    if glob.anchor:", T + " -k g_d12_is_off"),
  ("AC-56", G, "    if glob.anchor or \"..\" in glob.parts:", "    if \"..\" in glob.parts:", T + " -k g_d12_is_off"),

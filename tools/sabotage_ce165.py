@@ -7,7 +7,7 @@ files) and OLD (``--base``, default 2d211ba: the commit before CE-165's pins), b
 files in the worktree, and runs pytest there with PYTHONPATH=<worktree>/src (the env's editable
 install imports the main tree's src, which would give a false green). Each run gets a fresh
 bytecode cache (PYTHONPYCACHEPREFIX): a same-length break written in the same second as the
-previous restore would otherwise run the stale .pyc (seen 2026-10-08d).
+previous restore would otherwise run the stale .pyc (CLAUDE.md § Sabotage rule).
 
 Each case is (what, [(file, exact old text, new text), ...], NEW selector, OLD selector or None).
 The NEW run must be RED. The OLD run, where given, shows what the test before CE-165 said under

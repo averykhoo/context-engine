@@ -2,7 +2,7 @@
 guards; every run must go red for its row.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce28.py`. It restores every file it touches,
-byte for byte. The patterns are exact source text from 2026-12-05; when the text moves, a pattern
+byte for byte. The patterns are exact source text; when the text moves, a pattern
 stops matching and the script stops with an AssertionError naming it, rather than passing quietly.
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX), so a same-length sabotage never runs a
 stale .pyc.

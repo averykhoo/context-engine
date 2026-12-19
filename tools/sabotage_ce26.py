@@ -13,13 +13,7 @@ in a failing statement pytest marks with `>` or in the first `E` line of a failu
 row counted red when its reason appeared anywhere in pytest's output, and pytest prints the test's
 source above the failing line, so a test failing for another reason could pass as red.
 
-Rebased on 2026-10-19 (CE-60), when the stricter checker first ran: row 4's reason named a
-`rituals.md` the kit no longer ships (the old checker already failed it, as RED (WRONG REASON));
-row 18's reason, `assert []`, was in a later `E` line only, and its test is parametrized, so the
-row now names the four forms that fail (pytest prints a backslash in a test id doubled) and the
-failing statement; row 19 un-fixed the INV-15 leak in the kit's manual-mode.md, which is gone now
-(KNOWN_LEAKS is empty), so it plants a stale KNOWN_LEAKS entry: the same guard,
-`assert known == KNOWN_LEAKS`."""
+The rebase onto that checker (rows 4, 18, 19) is in CE-60."""
 
 import os
 import subprocess

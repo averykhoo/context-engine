@@ -2,7 +2,7 @@
 run must go red.
 
 Run from the repo root: `<interpreter> tools/sabotage_ce15.py`. It restores every file it touches,
-byte for byte. The patterns are exact source text from 2026-10-12b; when the text moves, a pattern
+byte for byte. The patterns are exact source text; when the text moves, a pattern
 stops matching and the script stops with an AssertionError naming it, rather than passing quietly.
 Each run gets a fresh bytecode cache (PYTHONPYCACHEPREFIX), so a same-length sabotage never runs a
 stale .pyc. G-T5 (mutation per criterion, CE-14) replaces this hand table.
@@ -48,7 +48,7 @@ S = [
     ("banner-none-read", WK, "return L.find_banner(path.read_bytes()", "return L.read_banner(path.read_bytes()", T + " -k bootstraps_with_init"),
     ("banner-seen-none", WK, "if (now.sha if now else L.NO_BANNER) != seen_hash:", "if now and now.sha != seen_hash:", T + " -k first_banner"),
     ("banner-place", LG, "start = end = first.start() if first else len(norm)", "start = end = 0 if first else len(norm)", T + " -k first_banner"),
-    # review fixes, 2026-10-12b
+    # review fixes
     ("sep", BS, 'sep = "" if not norm or norm.endswith("\\n\\n") else ("\\n" if norm.endswith("\\n") else "\\n\\n")', 'sep = ""', T + " -k own_line"),
     ("old-block", BS, "        elif have:  # never a second block", "        elif False:  # never a second block", T + " -k never_doubled"),
     ("keep-config", BS, "        cfg = _existing_config(root, prefixes)\n", '        raise Refusal("differs", "x")\n', T + " -k edited_context_toml"),
@@ -63,7 +63,7 @@ S = [
     ("g-w1-none", WK, "                if b is None:  # a session closed", "                if False:  # a session closed", T + " -k g_w1"),
     ("contract-orient", KIT + "contract.md", "orient` if it is not in your context", "orient` when you like", T + " -k starts_a_session_alone"),  # CE-38
     ("banner-show", "src/context_engine/ops.py", 'return 0, f"banner none hash {L.NO_BANNER}', 'return 0, f"no banner ({L.NO_BANNER})', T + " -k first_banner"),
-    # init refuses a file created mid-run (design review residual narrowed, 2026-10-12b)
+    # init refuses a file created mid-run (design review residual narrowed)
     ("create-x", BS, '    mode = "x"  # create only', '    mode = "w"  # create only', T + " -k created_after_its_plan"),
     ("claude-recheck", BS, "        if _current(path) != seen[rel]:\n            raise Refusal(f\"{rel} changed while init ran, so the bootloader", "        if False:\n            raise Refusal(f\"{rel} changed while init ran, so the bootloader", T + " -k edited_after_its_plan"),
     ("claude-seen", BS, "            seen[CONTRACT_TARGET] = old\n", "", T + " -k edited_after_its_plan"),
