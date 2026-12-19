@@ -1188,7 +1188,10 @@ would be red on it (off with it). Unsetting it is always taken.
 ### context-engine task promote
 
 Item open; `pri` a valid tier; the target tier has room, not counting the item itself. Set `pri`,
-`moved: <key>`, `updated: <key>`. **Moving the NOW item down** can leave NOW short: check NOW as
+`moved: <key>`, `updated: <key>`. **To NEXT or NOW, a blocked item is refused** while an open dep
+sits below NEXT (a closed dep never blocks): promote the blocker first, drop the dep (`task dep`), or
+label the item `epic` when its job is to do other tasks (an epic is exempt). A move to LATER, SOMEDAY
+or HOLD is never refused. **Moving the NOW item down** can leave NOW short: check NOW as
 in § task close and tell the owner.
 
 **HOLD** (the last tier, where the task kind's `pri` enum has it) means held: parked until
@@ -1420,14 +1423,15 @@ ever appended to.
 From frontmatter only: open items by default (`--state closed|all`), optionally filtered by
 `--pri` or `--label`. Sort by tier (NOW, NEXT, LATER, SOMEDAY, HOLD), then prefix alphabetically (ASK
 before T), then number. One line each: pri and id each padded to 7 characters, the title, then
-`  (closed <key>)` and `  [deps: a, b]` where they apply. No match prints `no matching items`.
+`  (closed <key>)` and `  [deps: a, b]` where they apply, the deps being the open ones only. No match prints `no matching items`.
 
 **Why:** the board view comes from the records, never the other way round (FRAMEWORK's board size 2: one file per item). Reading
 frontmatter only keeps it cheap.
 
 ### context-engine task show
 
-Print `id · pri · state · title`, then the aliases, the brief and deps, then the body with
+Print `id · pri · state · title`, then the aliases, the brief, the open deps (`deps:`) and the
+closed ones apart (`closed deps:`), then the body with
 `## Log` cut to its 5 newest entries, newest first (`--head 0` for all), or just one `--section`.
 An id that is no configured series' (`1h`, `Q9`) is looked up as an alias: find the one record
 whose `aliases` lists it, and first print `<alias> is an alias of <id>`. `decision show`, `why`,

@@ -26,3 +26,4 @@ Board shows only open deps; promote and rerank keep a task out of NEXT while an 
 ## Log
 
 - 2026-12-11a (claude-code/opus-5.5): rerank: to NEXT: DEC-374, task list prints closed deps as blocking, misleading every rerank (G-3)
+- 2026-12-20a (claude-code/sonnet-5.5): PROVISIONAL call: an epic (DEC-374 exception) is a task carrying the label 'epic'; no other marker exists in code (working.py::EPIC_LABEL). Show also lists closed deps apart as 'closed deps:'.

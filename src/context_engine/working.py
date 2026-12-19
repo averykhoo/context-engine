@@ -77,6 +77,7 @@ def confirmation_words(body: str) -> list[str]:
     return out
 
 
+EPIC_LABEL = "epic"  # CE-275: exempt from the blocked-in-NEXT rule (DEC-374)
 BRIEF_MAX = 120  # FRAMEWORK §5.2: a constraint, not a summary
 BOARD_OWNED = {
     "state": "close or reopen",
@@ -1382,9 +1383,29 @@ class Engine:
             self._cap_check(pri, exclude=rid)
             if pri == "NOW" and rec.doc.get("review"):
                 self._review_ready(rid, rec.doc.body, rec.doc.get("review"))
+            if pri in ("NOW", "NEXT"):
+                self._blocked_check(rid, rec)
 
         self._board_set(rid, {"pri": pri, "moved": session}, session=session, actor=actor, check=check, op="promote")
         return f"{rid}: {old[0]} -> {pri}{self._now_left(old)}"
+
+    def _open_deps(self, rec: Record, heads: dict[str, Record] | None = None) -> list[str]:
+        """The deps of `rec` that are open board items (a closed dep no longer blocks, CE-275)."""
+        heads = heads if heads is not None else {r.id: r for r in self.board_heads()}
+        return [d for d in (str(x) for x in D.as_list(rec.doc.get("deps"))) if d not in heads or heads[d].doc.get("state") == "open"]
+
+    def _blocked_check(self, rid: str, rec: Record) -> None:
+        """DEC-374 (CE-275): a blocked task is not in NEXT or NOW unless each open blocker is in NOW or
+        NEXT. An epic is exempt: PROVISIONAL, a task carrying the label `epic` (its job is to do other tasks).
+
+        Not checked: a dep that is no board item (lint's to report)."""
+        if any(str(x).strip().lower() == EPIC_LABEL for x in D.as_list(rec.doc.get("labels"))):
+            return
+        heads = {r.id: r for r in self.board_heads()}
+        low = [f"{d} ({heads[d].doc.get('pri')})" for d in self._open_deps(rec) if d in heads and heads[d].doc.get("pri") not in ("NOW", "NEXT")]
+        if low:
+            raise Refusal(f"{rid} waits on {', '.join(low)}, below NEXT: a blocked task is not in NEXT or NOW unless its blocker is (DEC-374)",
+                          f"promote the blocker first (`task promote <dep> NEXT`), drop the dep (`task dep {rid} --remove <dep>`), or label {rid} `epic` if its job is to do other tasks")
 
     def dep(self, rid: str, *, session: str, actor: str, add: list[str] = (), remove: list[str] = ()) -> str:
         self._check(session, actor)
@@ -2277,6 +2298,7 @@ class Engine:
         """One line per record, read from frontmatter only, sorted by tier then id (AC-13)."""
         tiers = list(self.store.config.kind(self._board()[0]).enums.get("pri", ())) or ["NOW", "NEXT", "LATER", "SOMEDAY"]
         rows = []
+        heads = {r.id: r for r in self.board_heads()}
         for r in self.board_heads(kinds):
             d = r.doc
             if state and d.get("state") != state:
@@ -2289,7 +2311,7 @@ class Engine:
         rows.sort(key=lambda r: (tiers.index(r.doc.get("pri")) if r.doc.get("pri") in tiers else len(tiers), r.kind.prefix, int(r.id.rsplit("-", 1)[1])))
         out = []
         for r in rows:
-            deps = r.doc.get("deps") or []
+            deps = self._open_deps(r, heads)
             line = f"{str(r.doc.get('pri')):<7} {r.id:<7} {r.doc.get('title')}"
             if r.doc.get("state") != "open":
                 line += f"  ({r.doc.get('state')} {r.doc.get('closed') or ''})".rstrip()
@@ -2305,8 +2327,12 @@ class Engine:
             top += f"aliases: {', '.join(D.as_list(d.get(ALIASES)))}\n"
         if d.get("brief"):
             top += f"brief: {d.get('brief')}\n"
-        if d.get("deps"):
-            top += f"deps: {', '.join(map(str, d.get('deps')))}\n"
+        open_deps = self._open_deps(rec)
+        if open_deps:
+            top += f"deps: {', '.join(open_deps)}\n"
+        closed_deps = [str(x) for x in D.as_list(d.get("deps")) if str(x) not in open_deps]
+        if closed_deps:
+            top += f"closed deps: {', '.join(closed_deps)}\n"
         body = d.body.replace("\r\n", "\n")
         if section:
             text = okf.get_section(body, section)
