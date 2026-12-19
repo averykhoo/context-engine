@@ -3,14 +3,14 @@ type: Task
 id: CE-325
 title: Split manual-mode.md into one file per operation, linked directly; a stitched copy is generated (US-36)
 brief: 'Option E: per-op files + 1.5k common part, lint split by guard family; ~2.6k per fallback vs 59.5k'
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-12d
 created: 2026-12-12
-moved: 2026-12-12d
-updated: 2026-12-14a
+moved: 2026-12-20a
+updated: 2026-12-20a
 ---
 
 Split `manual-mode.md` so an agent sent to do one operation by hand reads only that operation's section, not the whole runbook. Owner words: US-36.
