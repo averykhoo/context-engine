@@ -37,7 +37,7 @@ has never seen (undone if the commit fails). What another session staged on othe
 staged; nothing is unstaged, reset or stashed; hooks run.
 
 It never undoes the write it follows. When it cannot commit, the operation's reply says why, and
-the session commits those paths by hand (manual-mode § What every write does):
+the session commits those paths by hand (docs/runbooks/manual-mode/common.md):
 - it says nothing when the root is not inside a git work tree (no ``.git`` in it or above it), or
   the policy makes no commit now (the session's own commit says so instead: it was asked for);
 - otherwise the reply reads "not committed: ...". That covers: a ``.git`` directory present but
@@ -631,7 +631,7 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     asked = text is not None
     remedy = (f"commit by hand: `git commit -o {oplog} <the paths its uncommitted lines name>` with a "
               f"last trailer paragraph of `Session: {session}` and, for an agent, its `Co-Authored-By:` "
-              f"(manual-mode § context-engine commit)")
+              f"(docs/runbooks/manual-mode/commit.md)")
     set_env = [v for v in GIT_ENV if os.environ.get(v)]
     if set_env:
         return Outcome(note=f"{', '.join(set_env)} is set (inside a git hook?), so a commit would go to that repo or index; outside it, {remedy}")

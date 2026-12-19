@@ -287,7 +287,7 @@ def status_paths(z: str) -> list[str]:
     on disk: -z neither quotes a path (non-ASCII, a quote, a backslash) nor writes `old -> new`.
     A rename or copy entry (`R`/`C` in either column) is followed by its source path, a field of
     its own, which is read and dropped: a rename is listed by its new path, as the by-hand step
-    does (manual-mode § context-engine pause open, CE-66)."""
+    does (docs/runbooks/manual-mode/pause-open.md, CE-66)."""
     out: list[str] = []
     fields = iter(z.split("\0"))
     for entry in fields:
@@ -1525,7 +1525,7 @@ class Engine:
         self._close_message(rid, title, said)
         moved =f"; residuals filed as {', '.join(filed)}" if filed else ""
         if not none and not stated and self.w.register and not self.store.get(rid).doc.get("review"):
-            moved = f"; residual risk not stated: say `--residual none` at a close, or file each risk with `--residual \"{RESIDUAL_FORM}\"` (one missed now goes in by hand, manual-mode.md § context-engine task close)"
+            moved = f"; residual risk not stated: say `--residual none` at a close, or file each risk with `--residual \"{RESIDUAL_FORM}\"` (one missed now goes in by hand, docs/runbooks/manual-mode/task-close.md)"
         judged = f"; verdict {verdict.split(':')[0]} against its {KILL_BAR.lower()}" if verdict else ""
         return f"{rid}: closed ({msg.strip().splitlines()[0][:80]}){judged}{moved}{self._now_left(was)}"
 
@@ -1661,7 +1661,7 @@ class Engine:
         if probs:
             raise Refusal(
                 f"{rid} is above the review threshold ({', '.join(map(str, review))}) and its design review is not ready: {'; '.join(probs)}",
-                f"write it with `task section {rid} \"{R.SECTION}\" \"<text>\"` from the template in docs/runbooks/manual-mode.md § context-engine task promote",
+                f"write it with `task section {rid} \"{R.SECTION}\" \"<text>\"` from the template in docs/runbooks/manual-mode/task-promote.md",
             )
 
     def _review_ready_at_now(self, rec: Record, body: str, review: list | None) -> None:
@@ -1815,16 +1815,16 @@ class Engine:
             if h.doc.get("state") == "open" and h.doc.get("pri") == "NOW":
                 _, probs = R.check(self.store.get(h.id).doc.body)
                 if probs:
-                    out.append(Failure("G-W12", rel, f"{h.id} is at NOW above the review threshold, and its design review is not ready: {probs[0]}", f"fix `## {R.SECTION}` (template: manual-mode.md § context-engine task promote), or demote it"))
+                    out.append(Failure("G-W12", rel, f"{h.id} is at NOW above the review threshold, and its design review is not ready: {probs[0]}", f"fix `## {R.SECTION}` (template: docs/runbooks/manual-mode/task-promote.md), or demote it"))
             elif h.doc.get("state") == "closed":
                 rv, _ = R.read(self.store.get(h.id).doc.body)
                 missing = [r.text for r in (rv.residuals if rv else []) if R.key(h.id, r.text) not in have]
                 if missing:
                     where = self.w.register or "no register configured"
-                    out.append(Failure("G-W13", rel, f"{h.id} is closed but {len(missing)} of its residuals are not in the register ({where}): {missing[0][:60]!r}", "copy each into the register as its next id (manual-mode.md § context-engine task close)"))
+                    out.append(Failure("G-W13", rel, f"{h.id} is closed but {len(missing)} of its residuals are not in the register ({where}): {missing[0][:60]!r}", "copy each into the register as its next id (docs/runbooks/manual-mode/task-close.md)"))
         for p in R.entry_problems(es):
             if "retired" in p:  # the heading's marker and the `retired:` line disagree (CE-196)
-                out.append(Failure("G-W13", self.w.register, p, "a retired entry carries both: `## <id>: (retired <session>: <why>) <risk>` and a last `- **retired:** session <session> (<actor>): <why>; kept so its id is never reused` line; a live one carries neither (manual-mode.md § context-engine register retire)"))
+                out.append(Failure("G-W13", self.w.register, p, "a retired entry carries both: `## <id>: (retired <session>: <why>) <risk>` and a last `- **retired:** session <session> (<actor>): <why>; kept so its id is never reused` line; a live one carries neither (docs/runbooks/manual-mode/register-retire.md)"))
                 continue
             out.append(Failure("G-W13", self.w.register, p, "give every entry `affects`, `why not eliminated`, `control` and `from` lines and its own id, one number each"))
         return out
@@ -2874,7 +2874,7 @@ class Engine:
         out = self.store.commit_paths(message, rels, session, sweep=sweep, co_author=co, lane=lane)
         if not out.sha:
             raise Refusal(f"not committed: {out.note or 'git made no commit'}",  # the note names any lines left behind
-                          "fix what it names and run it again; by hand: manual-mode.md § context-engine commit")
+                          "fix what it names and run it again; by hand: docs/runbooks/manual-mode/commit.md")
         extra = []
         if out.carried:
             extra.append(f"including op lines that {', '.join(out.carried)} left uncommitted")
@@ -3491,7 +3491,7 @@ class Engine:
         files: dict[str, dict[str, Path]] = {}  # kind -> id -> path
         for kind in st.config.kinds.values():
             files[kind.name] = {rid: path for path in st._files(kind) if (rid := st._id_of(kind, path))}
-        by_hand = "do it by hand (manual-mode.md § context-engine record migrate): name the one replacement's file name in the record"
+        by_hand = "do it by hand (docs/runbooks/manual-mode/record-migrate.md): name the one replacement's file name in the record"
         plan: list[tuple[str, str, Path, Path, str, str]] = []  # id, kind, path, target path, old text, new value
         for kind in st.config.kinds.values():
             for rid, path in sorted(files[kind.name].items(), key=lambda kv: G.key_order_id(kv[0])):
@@ -4016,7 +4016,7 @@ class Engine:
         others = [r for r in after if r.id != cid]
         shift = lambda rows: [(r.id, r.source, r.status) for r in rows]
         if len(mine) != 1 or shift(others) != shift(before) or any(getattr(mine[0], k) != v for k, v in want.items()):
-            raise Refusal(f"the row {cid} as written would not read back as one criterion row of {rel} with those cells", "nothing was written: write the row by hand (manual-mode.md § context-engine criterion new) and report the table's shape as an engine bug")
+            raise Refusal(f"the row {cid} as written would not read back as one criterion row of {rel} with those cells", "nothing was written: write the row by hand (docs/runbooks/manual-mode/criterion-new.md) and report the table's shape as an engine bug")
         self._refuse_prose(p, new, f"the row {cid}")
         self.store.write_text(p, new)
 
@@ -4477,14 +4477,14 @@ class Engine:
                 new = A.freeze(text, at, A.frozen_line(today, session, note.strip() or "below, the doc as it stood"))
                 got = G.declared(new.replace("\r\n", "\n"), g.liveness_lines)
                 if (got.word, got.line) != ("FROZEN", at):
-                    raise Refusal(f"{rel} declares no liveness in its first {g.liveness_lines} lines, and a FROZEN line at line {at} would fall outside them", f"write `FROZEN {today} (session {session}): <why>` by hand within the first {g.liveness_lines} lines (manual-mode.md § context-engine doc freeze), or raise [guards] liveness_lines")
+                    raise Refusal(f"{rel} declares no liveness in its first {g.liveness_lines} lines, and a FROZEN line at line {at} would fall outside them", f"write `FROZEN {today} (session {session}): <why>` by hand within the first {g.liveness_lines} lines (docs/runbooks/manual-mode/doc-freeze.md), or raise [guards] liveness_lines")
                 self.store.write_text(p, new)
                 self.store.log("doc.freeze", rel, p, session, actor, ["liveness"])
                 return f"{rel}: FROZEN {today} written on line {at}, {where}; it declared no liveness before, so G-D4 now reads it as FROZEN"
             if own.word == "FROZEN":
                 raise Refusal(f"{rel} is already FROZEN (line {own.line})", "nothing to do: a frozen doc is never edited (FRAMEWORK §7.2)")
             if G.FM_LIVENESS_RE.match(flat.lstrip("\ufeff").split("\n")[own.line - 1]) and flat.lstrip("\ufeff").startswith("---"):
-                raise Refusal(f"{rel} declares {own.word} in its frontmatter (`liveness:`, line {own.line}), where no line can go above it", f"set `liveness: FROZEN` by hand, and say when and why in the body (manual-mode.md § context-engine doc freeze)")
+                raise Refusal(f"{rel} declares {own.word} in its frontmatter (`liveness:`, line {own.line}), where no line can go above it", f"set `liveness: FROZEN` by hand, and say when and why in the body (docs/runbooks/manual-mode/doc-freeze.md)")
             named = list(G._named(flat, g.liveness_lines, G._board_ids(self))) if self.w.board else []
             why = note.strip() or (f"{_one(named)} closed; below, the plan as it stood" if own.word == "ACTIVE-PLAN" and named else "below, the doc as it stood")
             self.store.write_text(p, A.freeze(text, own.line, A.frozen_line(today, session, why)))
@@ -4511,11 +4511,11 @@ class Engine:
         # CE-158 (CE-153, DEC-162): since CE-96 took other material, nothing refused the engine's own control files
         control = {CONFIG_NAME: "the engine's config", PurePosixPath(self.store.config.oplog.strip().replace("\\", "/")).as_posix(): "the engine's op log ([engine] oplog)"}
         if rel in control:
-            raise Refusal(f"{rel} is {control[rel]}: moved, every later command would go on without it (no config, or a new op log)", "leave it where it is, since the engine reads it there; to keep an old copy, copy it by hand into the archive with its row (manual-mode.md § context-engine doc archive)")
+            raise Refusal(f"{rel} is {control[rel]}: moved, every later command would go on without it (no config, or a new op log)", "leave it where it is, since the engine reads it there; to keep an old copy, copy it by hand into the archive with its row (docs/runbooks/manual-mode/doc-archive.md)")
         md = p.suffix.lower() == ".md"
         span = _line_span(lines, rel) if str(lines).strip() else None
         if span and not md:
-            raise Refusal(f"{rel} is not a markdown doc, so no passage of it is pruned", "archive it whole (drop --lines), or cut the passage by hand (manual-mode.md § context-engine doc archive)")
+            raise Refusal(f"{rel} is not a markdown doc, so no passage of it is pruned", "archive it whole (drop --lines), or cut the passage by hand (docs/runbooks/manual-mode/doc-archive.md)")
         where = (to or self.w.archive).strip().replace("\\", "/").strip("/")
         if not where:
             raise Refusal("no archive directory given, and [working] has no `archive`", "pass --to <directory>, or set `archive = \"docs/archive\"` in [working] of context.toml")
@@ -4531,7 +4531,7 @@ class Engine:
         if PurePosixPath(rel).parent.as_posix() == dest_dir:
             raise Refusal(f"{rel} is already in the archive directory {dest_dir}", "nothing to do: nothing in an archive is moved again (FRAMEWORK §7.3)")
         if p.name == A.REDIRECTS and not span:
-            raise Refusal(f"{rel} has the name of an archive's redirect table ({A.REDIRECTS})", f"archive it by hand under another name (manual-mode.md § context-engine doc archive)")
+            raise Refusal(f"{rel} has the name of an archive's redirect table ({A.REDIRECTS})", f"archive it by hand under another name (docs/runbooks/manual-mode/doc-archive.md)")
         base = f"{p.stem}-pruned.md" if span else p.name
         dest = self.root / dest_dir / base
         today = self.today().isoformat()
@@ -4540,7 +4540,7 @@ class Engine:
         with self.store.lock():
             # AC-83: every check and every read before the first write, so a refusal writes nothing
             if dest.exists() and not span:
-                raise Refusal(f"{dest_dir}/{p.name} exists already", "archive into another directory with --to, or by hand under a dated name (manual-mode.md § context-engine doc archive)")
+                raise Refusal(f"{dest_dir}/{p.name} exists already", "archive into another directory with --to, or by hand under a dated name (docs/runbooks/manual-mode/doc-archive.md)")
             if not self._git("ls-files", "--", rel).strip():
                 raise Refusal(f"{rel} is not tracked by git", "commit it first (an archive moves tracked material, `git mv`, so its history follows it), or delete it if it was never worth keeping")
             if self._git("status", "--porcelain=v1", "--", rel).strip():
@@ -4573,7 +4573,7 @@ class Engine:
                 got = G.declared(moved.replace("\r\n", "\n"), window)
                 if got.word != "FROZEN":
                     raise Refusal(f"{rel}'s archived copy would read as {got.word or 'no liveness'} to G-D4, not FROZEN: its frontmatter runs past G-D4's first {window} lines with its `liveness:` key outside them",
-                                  "move the `liveness:` key to the top of the frontmatter by hand and commit it, then archive; or archive it by hand (manual-mode.md § context-engine doc archive)")
+                                  "move the `liveness:` key to the top of the frontmatter by hand and commit it, then archive; or archive it by hand (docs/runbooks/manual-mode/doc-archive.md)")
                 row = A.redirect_row(rel, base, today, session, why)
             else:
                 how = "moved unchanged: not markdown, so no ARCHIVED line; its row dates it"

@@ -96,7 +96,7 @@ def test_promote_to_now_refuses_a_task_above_the_threshold_without_a_ready_revie
     with pytest.raises(Refusal) as r:
         e.promote(rid, "NOW", **kw(key))
     assert reason in r.value.message
-    assert "manual-mode.md" in r.value.remedy
+    assert "manual-mode/task-promote.md" in r.value.remedy
     assert e.store.get(rid).doc.get("pri") == "LATER"  # nothing written
     command = re.search(r"`task (section .*?)`", r.value.remedy).group(1).replace('"<text>"', '"F: x"')
     assert main(["--root", str(e.root), "--session", key, "--actor", ACTOR, "task", *_split(command)]) == 0  # the remedy runs as written
@@ -120,7 +120,7 @@ def test_set_and_section_on_a_now_item_refuse_an_unready_review(eng):
     e.promote(plain, "NOW", **kw(key))
     with pytest.raises(Refusal) as r:
         e.set(plain, {"review": "[guard]"}, **kw(key))
-    assert "there is no `## Design review` section" in r.value.message and "manual-mode.md" in r.value.remedy
+    assert "there is no `## Design review` section" in r.value.message and "manual-mode/task-promote.md" in r.value.remedy
     assert e.store.get(plain).doc.get("review") is None
     e.section(plain, R.SECTION, GOOD, **kw(key))
     e.set(plain, {"review": "[guard]"}, **kw(key))  # a ready review: allowed
@@ -311,7 +311,7 @@ def test_a_close_that_states_no_residual_asks_for_one_where_a_register_is_config
     rid = e.new("task", "Plain work", **kw(key)).id
     out = e.close(rid, "done", **kw(key))
     assert out.startswith(f"{rid}: closed (done); residual risk not stated: say `--residual none`"), out
-    assert "manual-mode.md § context-engine task close" in out and "residual risk:" not in e.store.get(rid).doc.body
+    assert "manual-mode/task-close.md" in out and "residual risk:" not in e.store.get(rid).doc.body
     (tmp_path / "none").mkdir()
     off, key2 = _repo(tmp_path / "none", register=None)  # no register: nothing to ask about
     plain = off.new("task", "Plain work", **kw(key2)).id

@@ -64,7 +64,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 
 | id | criterion | from | status |
 |---|---|---|---|
-| AC-21 | Every `context-engine` subcommand has a `### context-engine <group> <op>` section in `docs/runbooks/manual-mode.md` giving its by-hand steps and a **Why** | US-11 | tested |
+| AC-21 | Every `context-engine` subcommand has a file in `docs/runbooks/manual-mode/` (`<group>-<op>.md`) opening with a `### context-engine <group> <op>` section that gives its by-hand steps and a **Why**; the stitched `docs/runbooks/manual-mode.md` carries the same sections | US-11 | tested |
 | AC-22 | `context-engine record stamp` checks every named id before stamping any (all or nothing) and never replaces a stamp; `context-engine record amend` appends under `## Amendments` and refuses a body that moved since its stamp | US-7, US-11 | tested |
 | AC-23 | This repo's own records pass `context-engine lint` with no failures: every decision and story stamped and unchanged since, every board item in schema, the working-state guards green | US-7 | tested |
 | AC-24 | The routing table is `[[routes]]` in `context.toml`: `context-engine routes` prints it, a route missing `component`, `path` or `mode` or carrying an unknown key is refused at load, and lint fails (G-R1) when a non-optional routed path does not exist | US-9 | tested |
@@ -112,8 +112,8 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 
 | id | criterion | from | status |
 |---|---|---|---|
-| AC-36 | Every FRAMEWORK §6 subsection has a row in `docs/runbooks/procedures.md`'s map naming its procedure sections, or saying it has no steps; every step row of a procedure names only existing `context-engine` operations, links each one's manual-mode section, resolves every `§` reference and has a Why; and every §6 item number a step is labelled with exists in that subsection (P3) | US-15, US-11 | tested |
-| AC-37 | The kit ships `docs/runbooks/procedures.md` and `docs/runbooks/manual-mode.md`, byte-equal to this repo's; `init` copies them and keeps a copy the repo already has; a wheel built from the source carries every kit file | US-15 | tested |
+| AC-36 | Every FRAMEWORK §6 subsection has a row in `docs/runbooks/procedures.md`'s map naming its procedure sections, or saying it has no steps; every step row of a procedure names only existing `context-engine` operations, links each one's manual-mode file (`manual-mode/<group>-<op>.md`), resolves every `§` reference and has a Why; and every §6 item number a step is labelled with exists in that subsection (P3) | US-15, US-11 | tested |
+| AC-37 | The kit ships `docs/runbooks/procedures.md`, `docs/runbooks/manual-mode.md` and every file of `docs/runbooks/manual-mode/`, byte-equal to this repo's; `init` copies them and keeps a copy the repo already has; a wheel built from the source carries every kit file | US-15 | tested |
 
 ## Decision records (CE-5)
 
@@ -331,7 +331,7 @@ back through the digest (FRAMEWORK §3.3).
 | AC-257 | The kit's long-jobs rule states the harness's 2-hour cap on a background command and says to launch longer jobs detached (CE-220) | US-33 | planned |
 | AC-258 | context-engine upgrade moves an adopting repo to a newer engine ref: it shows what will change first (the dry run), refuses on a dirty tree, replaces the kit files, runs lint and the gate, and rolls back the pin and env when they go red | US-34 | planned |
 | AC-259 | Lint names every banner line that cites a closed task, ask, pause or baton, and the kit says the banner carries no board state | US-35 | tested |
-| AC-266 | A by-hand fallback for one engine operation reads one per-operation runbook file and a short common part, not the whole manual-mode runbook; the stitched manual-mode.md is generated and a gate test keeps it equal | US-36 | planned |
+| AC-266 | A by-hand fallback for one engine operation reads one per-operation runbook file and a short common part, not the whole manual-mode runbook; the stitched manual-mode.md is generated and a gate test keeps it equal | US-36 | tested |
 | AC-267 | task new refuses an item whose TF-IDF similarity to an open or recently closed board item, over title, brief and body, is above the threshold in context.toml, and names the matches with their scores | US-37 | planned |
 | AC-268 | task new files a flagged item only when it names the items it was compared to, and records them on the new item | US-37 | planned |
 | AC-269 | task find ranks board items by the same score, from the CLI and the MCP server | US-37 | planned |

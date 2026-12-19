@@ -82,7 +82,7 @@ def target(raw: str, under: str) -> Place:
     headings when there are several (where a criterion goes is a choice, never a default)."""
     text = _flat(raw)
     found = [p for p in places(raw) if p.table.header[0] == "id"]  # a row the op writes is one criteria_rows reads as its id
-    write_by_hand = "write the heading and the table's header row and `|---|` line by hand (manual-mode.md § context-engine criterion new), then run it again"
+    write_by_hand = "write the heading and the table's header row and `|---|` line by hand (docs/runbooks/manual-mode/criterion-new.md), then run it again"
     if not under.strip():
         if not found:
             raise Refusal("the criteria file has no criteria table (a table whose first column is `id` and whose header has `status` and `from`, `story` or `source` columns)", write_by_hand)

@@ -1241,7 +1241,7 @@ def one_record_cites(e: Engine, rid: str, text: str, ops) -> list[str]:
 
 WAIVABLE = frozenset({"G-D3"})  # the guards `record waive` may sign off text for (DEC-347): those that read append-only bodies at rest
 WAIVER_REMEDY = ("restore the file from git (`git log -p` on it); a waiver is written only by `context-engine record waive`, whose op line logs it "
-                 "(manual-mode.md § context-engine record waive); to withdraw one, delete its entry line: the text is red again")
+                 "(docs/runbooks/manual-mode/record-waive.md); to withdraw one, delete its entry line: the text is red again")
 
 
 def waiver_ops(e: Engine) -> collections.Counter:
@@ -1310,7 +1310,7 @@ def spoken_ops(e: Engine) -> collections.Counter:
 
 
 SPOKEN_REMEDY = ("restore the file from git (`git log -p` on it); an `owner's words (by <who>):` entry is written only by `context-engine record amend --speaker <who>`, "
-                 "whose op line logs the speaker (manual-mode.md § context-engine record amend); owner words an agent did not record that way are a plain amendment without the lead")
+                 "whose op line logs the speaker (docs/runbooks/manual-mode/record-amend.md); owner words an agent did not record that way are a plain amendment without the lead")
 
 
 def spoken_entries(e: Engine) -> list[Failure]:
@@ -1348,7 +1348,7 @@ def see_ops(e: Engine) -> collections.Counter:
 
 
 SEE_REMEDY = ("restore the file from git (`git log -p` on it); a `see <id> (a call recorded as its own decision)` entry is written only by `context-engine record amend <id> --see <id>`, "
-              "whose op line logs the pointer (manual-mode.md § context-engine record amend)")
+              "whose op line logs the pointer (docs/runbooks/manual-mode/record-amend.md)")
 
 
 def see_entries(e: Engine) -> list[Failure]:
@@ -2210,7 +2210,7 @@ def tool_owned(e: Engine) -> list[Failure]:
                 want = str(stamped.get(k) or op.get("session"))  # `as`: housekeeping stamped another session's key (CE-6), or an import kept a legacy value (CE-178)
                 if v != want:
                     said = f"stamped {want}" if stamped.get(k) else f"was in session {op.get('session')}"
-                    out.append(Failure("G-W7", rel, f"`{k}: {v}`, but the newest operation that wrote it ({op.get('op')}, {op.get('at', '?')}) {said}", f"restore `{k}` from git: {k} is changed only by an operation (manual-mode.md § What every write does)"))
+                    out.append(Failure("G-W7", rel, f"`{k}: {v}`, but the newest operation that wrote it ({op.get('op')}, {op.get('at', '?')}) {said}", f"restore `{k}` from git: {k} is changed only by an operation (docs/runbooks/manual-mode/common.md)"))
             elif first is None or not re.fullmatch(KEY_RE, v) or key_order(v) >= key_order(first):
                 out.append(Failure("G-W7", rel, f"`{k}: {v}`, but no logged operation wrote it", f"restore `{k}` from git, or redo the change with the operation that owns it"))
     return out
@@ -2245,7 +2245,7 @@ def op_records(e: Engine) -> list[Failure]:
     return [
         Failure("G-W7", st.config.oplog,
                 f"line {n} ({op.get('op')} {op.get('id')}, session {op.get('session')})" + (f" and {count - 1} more name" if count > 1 else " names") + f" {rel}, which is not in the tree: the op line was committed without the record it wrote",
-                f"restore {rel} from the working copy or commit that has it and commit it by path with its op line (manual-mode.md § context-engine commit); never delete an op line")
+                f"restore {rel} from the working copy or commit that has it and commit it by path with its op line (docs/runbooks/manual-mode/commit.md); never delete an op line")
         for rel, (n, op, count) in seen.items()
     ]
 
@@ -3385,7 +3385,7 @@ def ask_problems(body: str) -> list[str]:
 
 ASK_REMEDY = ("give the question a `**Context:**` part, two or more `**Options:**` (one list item or `###` heading each, or one bold-led line each where it has neither) and a `**Recommendation:**` "
               "with its why, or `none (too costly): <why>` or `none (needs human judgement): <why>`; a NEEDS CONTEXT question, `none (needs context): <what is missing>` and no options (FRAMEWORK §5.3, §6.5; "
-              "manual-mode.md § context-engine ask new has the template)")
+              "docs/runbooks/manual-mode/ask-new.md has the template)")
 
 
 def delegated_rulings(e: Engine) -> list[Failure]:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from context_engine import manual
+from context_engine import commit, criteria, guards, manual, store, working
 from context_engine.bootstrap import KIT
 from context_engine.config import LINT_IDS
 from test_runbook import cli_operations
@@ -52,3 +52,13 @@ def test_each_lint_family_file_leads_only_its_own_guards():
         assert {g[2].lower() for g in led} == {fam}, (fam, sorted(set(led)))
     every = "\n".join((DIR / f"lint-g-{f}.md").read_text(encoding="utf-8") for f in manual.LINT_FAMILIES) + (DIR / "lint.md").read_text(encoding="utf-8")
     assert [i for i in LINT_IDS if f"**{i}**" not in every] == [], "every guard id lint reports is named in bold"
+
+
+def test_every_by_hand_path_the_engine_cites_exists():
+    """A remedy that sends an agent to `docs/runbooks/manual-mode/<file>.md` must send it to a file
+    the kit ships, and the engine must cite some (so the scan is not vacuous)."""
+    cited = set()
+    for mod in (commit, criteria, guards, store, working):  # the modules that word remedies; each read alone, not the directory
+        cited |= set(re.findall(r"docs/runbooks/manual-mode/([A-Za-z0-9_<>-]+\.md)", Path(mod.__file__).read_text(encoding="utf-8")))
+    assert len(cited) >= 8, cited
+    assert sorted(c for c in cited if c not in _files()) == [], "an engine remedy cites a by-hand file the kit does not ship"
