@@ -145,7 +145,7 @@ def hook_settings(root: Path) -> str:
     one running init, which is the engine's own; both paths are absolute, so the hook needs no PATH
     entry, no environment variable. A shell-form line fails where Claude Code runs it in PowerShell
     (it does when it cannot find Git Bash, and a quoted program is a parse error there), and
-    ``"shell": "bash"`` is refused then; exec form works either way, as probed 2026-12-10
+    ``"shell": "bash"`` is refused then; exec form works either way
     (docs/evidence/hook-shell-windows-2026-12-10.md)."""
     hook = {
         "type": "command",
@@ -442,8 +442,7 @@ def plan(root: Path, prefixes: dict[str, str] | None = None, settings: str = "")
 def census(root: Path, kinds: dict[str, str]) -> list[str]:
     """One warning per kind whose prefix already appears as an id (`<PREFIX>-n` or `<PREFIX>n`, as
     a word of its own: not `G-TK12`, not `TK12x`) in the files git tracks under ``root``, naming
-    the count and the first hit (DEC-234, CE-167: zanzibar's audit labels D7 and S-1 collided with
-    the old kit's defaults). It never refuses: a hit may be this kind's own ids from before.
+    the count and the first hit (DEC-234, CE-167). It never refuses: a hit may be this kind's own ids from before.
 
     Not checked: untracked files, files over CENSUS_MAX_BYTES, binary ones (a NUL in the first
     CENSUS_PROBE bytes), and a repo git cannot list (not a repo, no git): no census, no warning."""
