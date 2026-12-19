@@ -1981,3 +1981,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the kit default require is off; this repo's scope avoids it after CE-297
 - **control:** reduce: the refusal names the fix (close targeted or whole)
 - **from:** CE-309, session 2026-12-12c
+
+## INV-282: Plugin enabled but its server failing to start still reads as enabled
+
+- **affects:** a session user who sees a misleading notice
+- **why not eliminated:** only local settings files are readable, no live server probe
+- **control:** reduce: orient wording says the first MCP call clears it and the CLI works meanwhile
+- **from:** CE-280, session 2026-12-20a
