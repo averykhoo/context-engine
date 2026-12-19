@@ -337,8 +337,8 @@ component = "Fan-out runbook"
 path = "docs/runbooks/fan-out.md"
 mode = "replaced, LIVING"
 note = "delegation, workflows and the build rounds (FRAMEWORK §6.6)"
-max_lines = 175    # G-D1; provenance: MEASURED 2026-12-18a, the shipped runbook is 159 lines with the sweep classes (was 150 at the cap), plus room; earlier: 2026-12-06c, the shipped runbook is 137 lines with the long-gates section, plus room; wrong if a method step is left out to stay under it
-max_bytes = 12500  # G-D1; provenance: MEASURED 2026-12-06c, 10145 bytes with the long-gates section, plus about a quarter; wrong as above
+max_lines = 180    # G-D1; provenance: MEASURED 2026-12-20a, the shipped runbook is 177 lines with the coordinator-bookkeeping rules (was 162), plus room; earlier: 2026-12-18a, the shipped runbook is 159 lines with the sweep classes (was 150 at the cap), plus room; earlier: 2026-12-06c, the shipped runbook is 137 lines with the long-gates section, plus room; wrong if a method step is left out to stay under it
+max_bytes = 13800  # G-D1; provenance: MEASURED 2026-12-20a, 13360 bytes with the coordinator-bookkeeping rules (was 12260), plus room; earlier: 2026-12-06c, 10145 bytes with the long-gates section, plus about a quarter; wrong as above
 max_width = 100    # provenance: JUDGEMENT, engine default, as the gate runbook's; wrong as above
 
 [[routes]]

@@ -2,14 +2,14 @@
 type: Task
 id: CE-257
 title: Coordinator commits no records during a workflow; the commit step writes the message from the final diff after PASS
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-1]
 source: session 2026-11-26a
 created: 2026-11-26
-moved: 2026-12-11a
-updated: 2026-12-11a
+moved: 2026-12-20a
+updated: 2026-12-20a
 ---
 
 Stop the coordinator's bookkeeping from failing verifier rounds (owner, DEC-356: "Okay to the 2nd point").

@@ -139,6 +139,7 @@ readers = [
     "tests/test_method_runbooks.py::test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate",  # reads the runbooks (CE-279)
     "tests/test_method_runbooks.py::test_fan_out_says_any_agents_write_can_be_refused_and_every_return_is_checked",  # reads the runbooks (CE-210)
     "tests/test_method_runbooks.py::test_fan_out_says_never_message_a_running_workflow_agent",  # reads the runbooks (CE-221)
+    "tests/test_method_runbooks.py::test_fan_out_build_rounds_keep_the_coordinators_bookkeeping_out_of_a_run",  # reads the runbooks (CE-257)
     "tests/test_method_runbooks.py::test_a_release_is_its_own_session_that_tags_an_older_pushed_green_commit",  # reads the runbooks and FRAMEWORK §6.8 (CE-301)
     "tests/test_plan_check.py::test_the_build_ladder_runs_plan_check_between_the_planner_and_the_builder",
     "tests/test_contract_why.py::test_every_contract_rule_has_exactly_one_why_section_in_order",  # reads the contract and its why-file (CE-331)
@@ -340,8 +341,8 @@ component = "Fan-out runbook"
 path = "docs/runbooks/fan-out.md"
 mode = "replaced only through the kit copy (AC-37), LIVING"
 note = "delegation, workflows and FRAMEWORK §6.6's build rounds (DEC-16, DEC-17, DEC-18 are the rules)"
-max_lines = 175    # G-D1 (DEC-86); provenance: MEASURED 2026-12-18a, 159 lines with the sweep classes, the process rule and the how-to line (CE-214, CE-262; was 150 at the cap), plus room; earlier: 2026-12-06c, 137 lines with the long-gates section (CE-279; was 118 on 2026-12-01b), plus room; wrong if a method step is left out to stay under it
-max_bytes = 12500  # G-D1; provenance: MEASURED 2026-12-06c, 10145 bytes with the long-gates section (CE-279; was 8843 on 2026-12-01b), plus about a quarter; wrong as above
+max_lines = 180    # G-D1 (DEC-86); provenance: MEASURED 2026-12-20a, 177 lines with the coordinator-bookkeeping rules (CE-257; was 162), plus room; earlier: 2026-12-18a, 159 lines with the sweep classes, the process rule and the how-to line (CE-214, CE-262; was 150 at the cap), plus room; earlier: 2026-12-06c, 137 lines with the long-gates section (CE-279; was 118 on 2026-12-01b), plus room; wrong if a method step is left out to stay under it
+max_bytes = 13800  # G-D1; provenance: MEASURED 2026-12-20a, 13360 bytes with the coordinator-bookkeeping rules (CE-257; was 12260), plus room; earlier: 2026-12-06c, 10145 bytes with the long-gates section (CE-279; was 8843 on 2026-12-01b), plus about a quarter; wrong as above
 max_width = 100    # G-D1; provenance: MEASURED 2026-10-13c, as the gate runbook's; wrong as above
 
 [[routes]]
