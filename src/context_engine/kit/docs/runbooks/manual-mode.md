@@ -577,7 +577,7 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      a shape OKF v0.3 deprecates (a list-valued `superseded_by`), with the remedy, until 0.7;
    - an `MCP server not seen: the plugin is recommended` part (its bytes come with parts 6 and 7's): one line
      while `<lockfile dir>/mcp-seen` (by default `.context/mcp-seen`) is absent, naming the
-     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
+     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names no install command and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
      .context/mcp-seen`;
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);

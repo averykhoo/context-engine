@@ -10,6 +10,7 @@ import re
 import shlex
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 
@@ -3761,6 +3762,53 @@ def test_the_mcp_mark_never_fails_a_call(eng, monkeypatch):
     monkeypatch.undo()
     assert not (eng.root / ".context" / "mcp-seen").exists()
     assert MCP_PART in eng.orient(None)
+
+
+PLUGIN_PART = "## MCP server not seen: plugin enabled, not called yet\n"
+
+
+@pytest.fixture(autouse=True)
+def _own_claude_config(tmp_path_factory, monkeypatch):
+    """The user's real Claude Code settings must not decide a test (CE-280)."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path_factory.mktemp("claude-home")))
+
+
+def _settings(base, name, plugins):
+    base.mkdir(parents=True, exist_ok=True)
+    (base / name).write_text(json.dumps({"enabledPlugins": plugins}), encoding="utf-8")
+
+
+@pytest.mark.criterion("AC-195")
+@pytest.mark.parametrize("where", ["local", "project", "user"])
+def test_orient_tells_an_enabled_plugin_from_an_unregistered_one(eng, where, monkeypatch):
+    """CE-280: with the plugin enabled in any of the three settings files, orient says the server is
+    not called yet, offers no install command and no `claude mcp add`; the first tool call clears it."""
+    assert PLUGIN_PART not in eng.orient(None) and MCP_PART in eng.orient(None)
+    plugins = {"context-engine@context-engine": True}
+    if where == "user":
+        _settings(Path(os.environ["CLAUDE_CONFIG_DIR"]), "settings.json", plugins)
+    else:
+        _settings(eng.root / ".claude", "settings.local.json" if where == "local" else "settings.json", plugins)
+    out = eng.orient(None)
+    assert PLUGIN_PART in out and MCP_PART not in out, out
+    body = out.split(PLUGIN_PART, 1)[1].split("\n", 1)[0]
+    assert "claude mcp add" not in body and "plugin install" not in body and "CLI carries every operation" in body, body
+    eng.mark_mcp()
+    assert PLUGIN_PART not in eng.orient(None) and MCP_PART not in eng.orient(None)
+
+
+@pytest.mark.criterion("AC-195")
+def test_a_disabled_or_unreadable_plugin_setting_reads_as_not_registered(eng):
+    """CE-280: `false` in the nearer file wins over `true` further out; a malformed file names nothing;
+    another plugin's entry does not count."""
+    _settings(Path(os.environ["CLAUDE_CONFIG_DIR"]), "settings.json", {"context-engine@context-engine": True})
+    _settings(eng.root / ".claude", "settings.local.json", {"context-engine@context-engine": False})
+    assert MCP_PART in eng.orient(None) and not eng.plugin_enabled()
+    (eng.root / ".claude" / "settings.local.json").write_text("{not json", encoding="utf-8")
+    assert eng.plugin_enabled(), "a malformed file names nothing: the user file decides"
+    _settings(eng.root / ".claude", "settings.local.json", {"other@market": True})
+    (Path(os.environ["CLAUDE_CONFIG_DIR"]) / "settings.json").unlink()
+    assert not eng.plugin_enabled() and MCP_PART in eng.orient(None)
 
 
 # -- ask decide: an agent closes a derivable question (CE-218, US-24, DEC-325, AC-206) ---------------

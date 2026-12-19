@@ -18,6 +18,7 @@ import datetime as dt
 import collections
 import functools
 import json
+import os
 import re
 import subprocess
 import sys
@@ -4313,15 +4314,38 @@ class Engine:
         except OSError:
             pass
 
+    def plugin_enabled(self) -> bool:
+        """Whether Claude Code's settings enable the context-engine plugin here (CE-280): the
+        ``enabledPlugins`` entry ``context-engine@<marketplace>`` in the repo's
+        ``.claude/settings.local.json``, then ``.claude/settings.json``, then the user's
+        ``settings.json`` (``CLAUDE_CONFIG_DIR``, else ``~/.claude``); the first file naming it
+        decides, so a ``false`` there wins. Local files only. Not checked: that the plugin is
+        installed, or that its server starts; an unreadable or malformed file reads as not naming it."""
+        user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+        for f in (self.root / ".claude" / "settings.local.json", self.root / ".claude" / "settings.json", user / "settings.json"):
+            try:
+                doc = json.loads(f.read_text(encoding="utf-8"))
+                plugins = doc.get("enabledPlugins") if isinstance(doc, dict) else None
+                named = [v for k, v in plugins.items() if k.split("@")[0] == "context-engine"] if isinstance(plugins, dict) else []
+            except (OSError, ValueError):
+                continue
+            if named:
+                return named[0] is True
+        return False
+
     def mcp_unseen(self) -> list[str]:
-        """Orient's notice while no MCP tool call has reached this clone (DEC-155, CE-177): the
-        plugin recommendation (CE-280), with its command. Not checked: whether the plugin is enabled but
-        no tool has been called yet, or its server fails to start; both read as unseen."""
+        """Orient's notice while no MCP tool call has reached this clone (DEC-155, CE-177). With the
+        plugin enabled (``plugin_enabled``) it says the server has not been called yet and offers no
+        install command (CE-280); otherwise it recommends the plugin, with its command. Not checked:
+        a plugin enabled whose server fails to start reads as enabled."""
         path = self.mcp_mark()
         if path is None or path.exists():
             return []
+        if self.plugin_enabled():
+            return ["- the context-engine plugin is enabled, but no MCP tool of it has run in this clone yet: the first call clears this; "
+                    "if its tools are missing, restart Claude Code (see `MCP_TIMEOUT`, kit README § Claude Code plugin); the CLI carries every operation meanwhile"]
         return [f"- no context-engine MCP tool has run in this clone: the plugin is recommended, `{K.PLUGIN_INSTALL}` "
-                "(then restart Claude Code); a plugin already enabled shows the same until its first tool call, which clears this; the CLI carries every operation without it"]
+                "(then restart Claude Code); the CLI carries every operation without it"]
 
 
     def import_log(self, path: str, *, session: str, actor: str, dry_run: bool = False) -> str:
@@ -4752,7 +4776,7 @@ class Engine:
             sections.append(Part("Deprecated config: tell the owner", "\n".join(deprecated), "FRAMEWORK §6.5", rank=2))
         unseen = self.mcp_unseen()
         if unseen:  # CE-177, DEC-155: setup registers the MCP server; the first tool call clears this
-            sections.append(Part("MCP server not seen: the plugin is recommended", "\n".join(unseen), "kit README § Claude Code plugin", rank=2))
+            sections.append(Part("MCP server not seen: plugin enabled, not called yet" if self.plugin_enabled() else "MCP server not seen: the plugin is recommended", "\n".join(unseen), "kit README § Claude Code plugin", rank=2))
         upstream = self.upstream_lines()
         if upstream:  # CE-114
             sections.append(Part("Upstream", "\n".join(upstream), "`git status -sb`; `git reflog show @{upstream}`", rank=2))
