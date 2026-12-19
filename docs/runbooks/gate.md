@@ -37,7 +37,7 @@ A red CI run is a red gate; without CI, run CI's job by hand
 
 Where `[gate]` in `context.toml` names the test command and its scopes, each run is recorded
 against each scope's content id, so the code gate runs only when the code changed. By hand:
-[manual-mode.md § The scoped gate](manual-mode.md#the-scoped-gate).
+[manual-mode.md § The scoped gate](manual-mode/about-gate.md).
 
 | Do | Why |
 |---|---|

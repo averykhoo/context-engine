@@ -214,7 +214,6 @@ def test_every_framework_procedure_has_a_procedures_section():
 def test_every_procedure_step_names_an_existing_operation_and_its_by_hand_section():
     parsers = cli_parsers()
     ops = sorted(parsers, key=len, reverse=True)
-    anchors = {slug(h) for h in re.findall(r"^#{2,3} (.*)$", _text(RUNBOOK), flags=re.MULTILINE)}
     have = procedures()
     for name, (_, body) in have.items():
         rows = table_rows(body)
@@ -233,14 +232,18 @@ def test_every_procedure_step_names_an_existing_operation_and_its_by_hand_sectio
                 stale = [f for f in flags if f not in parsers[op]._option_string_actions]
                 assert stale == [], f"{where}: `{op}` has no option {stale}"
                 named.append(op)
-                anchor = slug(op)
-                assert f"manual-mode.md#{anchor})" in by_hand, f"{where}: names `{op}` but its By hand does not link manual-mode.md#{anchor}"
+                assert f"manual-mode/{manual.op_file(op)})" in by_hand, f"{where}: names `{op}` but its By hand does not link manual-mode/{manual.op_file(op)}"
             refs = section_refs(engine)
             assert engine.startswith("—") or named or refs, f"{where}: Engine is neither `—` (with an optional note), an operation nor a § reference"
             assert [r for r in section_refs(engine + " " + by_hand) if r not in have] == [], f"{where}: a § reference names no procedure"
     for target, anchor in LINK.findall(_text(PROCEDURES)):
-        if target == "manual-mode.md" and anchor:
-            assert anchor in anchors, f"{PROCEDURES.name} links manual-mode.md#{anchor}, which is not a heading there"
+        assert target != "manual-mode.md" or not anchor, f"{PROCEDURES.name} links manual-mode.md#{anchor}: link the operation's own file"
+        if target.startswith("manual-mode/"):
+            path = KIT_MANUAL / target[len("manual-mode/"):]
+            assert path.is_file(), f"{PROCEDURES.name} links {target}, which is not a file in the kit's manual-mode/"
+            if anchor:
+                heads = {slug(h) for h in re.findall(r"^#{2,4} (.*)$", path.read_text(encoding="utf-8"), flags=re.MULTILINE)}
+                assert anchor in heads, f"{PROCEDURES.name} links {target}#{anchor}, which is not a heading there"
 
 
 @pytest.mark.criterion("AC-36")

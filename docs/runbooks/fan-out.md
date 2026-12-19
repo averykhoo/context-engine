@@ -51,6 +51,9 @@ and cheaper models, for one) are in its `CLAUDE.md`.
   it belongs in), KEEP (kept on purpose: its why and its delete-when named) or UNCLEAR (say what
   would decide it). SALVAGE is the deliverable, not the bytes freed. The session deletes, never
   the auditor, only DERIVABLE and SUPERSEDED, to the trash (recoverable), not `rm -rf`.
+- **By hand, the coordinator's record ops go to one clerk agent per phase** (open, close);
+  its prompt names each op's file, `manual-mode/<group>-<op>.md`, and it reads `common.md`
+  first. A lone op whose file is short the coordinator does inline.
 
 ## Watchers
 
@@ -156,12 +159,12 @@ call that is the owner's becomes a question, not a ruling.
 - Board, ledger and other working-state writes stay with the session, in the main tree.
 - A builder whose text cites a record not written yet gets that id from the session, which
   reserves it in the main tree (`context-engine id reserve`) and writes the record with `--id`
-  ([manual-mode § context-engine id reserve](manual-mode.md#context-engine-id-reserve)); never a
+  ([manual-mode § context-engine id reserve](manual-mode/id-reserve.md)); never a
   placeholder such as `DEC-<NEW>`, nor a guessed number.
 - Commit by path; never `git stash`: in a shared tree it swallows another session's work (P12).
 - A builder's commit carries the session's key like any agent commit: its message ends in one
   trailer paragraph, `Session: <key>` and `Co-Authored-By:` together with no blank line between
-  them ([manual-mode § context-engine commit](manual-mode.md#context-engine-commit) gives the
+  them ([manual-mode § context-engine commit](manual-mode/commit.md) gives the
   template). Git reads trailers only from the last paragraph, so a blank line inside it makes the
   commit read as foreign once it is merged.
 

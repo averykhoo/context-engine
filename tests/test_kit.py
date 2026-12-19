@@ -1134,7 +1134,7 @@ def test_g_d0_fails_a_contract_that_keeps_the_gate_stubs_placeholder(tmp_path):
 
 @pytest.mark.criterion("AC-30")
 def test_an_empty_repo_bootstraps_with_init_alone_and_runs_a_whole_session(tmp_path):
-    assert _cli(tmp_path, "init", "--prefix", "task=TK").startswith("init: created 24")
+    assert _cli(tmp_path, "init", "--prefix", "task=TK").startswith(f"init: created {24 + len(list((B.KIT / 'docs' / 'runbooks' / 'manual-mode').glob('*.md')))}")  # CE-325: 24 files and one per manual-mode/ file
     _fill_gate(tmp_path)
     assert _cli(tmp_path, "lint") == "lint: clean"
     key = _cli(tmp_path, "session", "start").split()[1]
