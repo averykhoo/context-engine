@@ -25,3 +25,5 @@ Built in lane commit 7f298c7, on main as cdc7261 (review fixes in 9bcdfc3); pinn
 ## Amendments
 
 - **2026-12-20a (claude-code/sonnet-5.5):** Overtaken in part (CE-280, an agent's note): the plugin now ships a named agent type, `context-engine:worker` (DEC-359 D7, a narrow exception); the rest of the roster stays FRAMEWORK §6.6 text. "A kit-shipped named-agent set can be filed later" is partly done by the plugin's agents (CE-261).
+
+- **2026-12-20a (claude-code/sonnet-5.5):** An agent's note (correction to the note above): the plugin ships six agent types, not one: builder, lead, reader, verifier, watcher and worker (plugin/agents/, CE-264, DEC-362). The earlier note's "one named agent type" and its pointer to CE-261 are wrong. DEC-359 D7's "one named agent type" is overtaken by DEC-362 the same way.
