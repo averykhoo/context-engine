@@ -7,10 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-19c · kind: open
+## 2026-12-19c · kind: close
 
-- **opened:** 2026-12-19T10:49:01+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-19b
+- **rows:** CE-332 closed (dropped, DEC-455), CE-333 to NOW, CE-330 to NEXT, CE-298 to LATER
+- **receipts:**
+  - guards: not run: no code commit this session; readers re-run after the records; whole gate last
+    green at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient
+  - asked: none (no open questions)
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Owner: DEC-455 drop the story-prose lint (CE-332 closed); a code review removes stories first, a
+    check another time
+  - Board: CE-333 (story cleanup as a code review) in NOW; CE-330 to NEXT; CE-298 to LATER (blocked
+    on CE-267, CE-309)
+  - 0 silent accepts
+- **Still owed:**
+  - Owner: 0.7 wording-draft calls 1-18; next milestone wording
+  - Whole gate and gate run --push before the next push
 - **start head:** baf8d5ca4dcf4773613eaa65c2b7629cbaffbd91
 
 ---
