@@ -495,7 +495,7 @@ listed here. A lint failure not listed names its own remedy (step 3).
   baton or pause (G-W14), and `banner set` and `session close` refuse one: `banner show`,
   drop each such line or cite the decision instead of the item, `banner set` (or the close's
   `--banner-file`).
-- From `fb8ea90` (2026-12-20), the by-hand runbook is a directory, one file per operation:
+- From `95fba9f` (2026-12-20), the by-hand runbook is a directory, one file per operation:
   run `init`, which writes every file of `docs/runbooks/manual-mode/` the repo lacks (lint's one G-D0
   red for the directory names them), replace `manual-mode.md` with the kit's (it is generated), and
   copy the kit template's `Manual-mode operation files` `[[routes]]` entry into `context.toml`. The

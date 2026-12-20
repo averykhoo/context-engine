@@ -21,7 +21,7 @@ component, procedure, guard and operation.
   now generated from them, with the same headings. `procedures.md` rows and the engine's remedies link
   the operation's own file, so a by-hand step reads one file, not the whole runbook. Not a contract
   change. FRAMEWORK §7.5; DEC-446, CE-325.
-  **Upgrade (at fb8ea90):** run `context-engine init`, which writes every file of
+  **Upgrade (at 95fba9f):** run `context-engine init`, which writes every file of
   `docs/runbooks/manual-mode/` the repo lacks (lint's one G-D0 red for the directory names them), and
   replace `docs/runbooks/manual-mode.md` with the kit's, which is generated; from now on edit an
   operation's file in `docs/runbooks/manual-mode/`, never the stitched file. Add the kit template's
