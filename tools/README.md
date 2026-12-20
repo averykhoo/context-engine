@@ -20,6 +20,7 @@ listed, a row with no script, or a script that hard-codes a session key.
 |---|---|---|
 | `check_decision_import.py` | maintained | checks a decision-import file before `decision import`; test: none |
 | `count_context.py` | maintained | counts the bytes of the context a session loads; test: none |
+| `ci_chunks.py` | maintained | the test files of CI chunk i of n (gate.yml, CE-339); weights in `ci_chunk_weights.json`; test: tests/test_ci.py |
 | `linux_gate.py` | maintained | CI's gate job on a commit in a Linux container; run by `gate run --push` as `[gate.push.linux]`; test: tests/test_ci.py |
 | `sabotage_ce1.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce113.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |

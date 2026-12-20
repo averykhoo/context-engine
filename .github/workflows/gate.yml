@@ -1,21 +1,67 @@
-# The gate (CLAUDE.md § Gate) on every push, on a clean checkout at the declared Python floor (CE-10).
-# tests/test_ci.py pins this file to pyproject.toml and to the gate command.
+# The gate (CLAUDE.md § Gate) on a clean checkout at the declared Python floor, on Linux and Windows,
+# split into parallel chunks (CE-339, DEC-458). A push to `ci/<sha>` runs it; main is then
+# fast-forwarded to the tested SHA, so there is no `main` trigger (the merge would test nothing new).
+# tests/test_ci.py pins this file to pyproject.toml, CLAUDE.md § Gate and tools/ci_chunks.py.
 # No `paths:` filter: docs/, tasks/ and context.toml are records that lint checks (AC-23), so a
 # docs-only push can turn the gate red.
+#
+# Chunks: tools/ci_chunks.py --chunk i --of 4 lists chunk i's test files (every tests/test_*.py in
+# exactly one chunk, balanced on tools/ci_chunk_weights.json). Reproduce a red chunk locally with
+# `context-engine gate run --tests $(python tools/ci_chunks.py --chunk i --of 4)`. `--of 4` here and the
+# matrix's 1..4 must agree (tests/test_ci.py checks).
+#
+# Timeout sizing (2026-12-20, local measurements, no CI run yet): the whole suite took ~1270 s on
+# Windows and ~430-570 s in a Linux container (install included) on the owner's laptop. A chunk is a
+# quarter: ~2-3 min on Linux plus ~1 min install, ~5-6 min on Windows plus ~2 min install and
+# checkout. The limits (20 Linux, 35 Windows) are about 5x and 4x that: generous, since a hung
+# chunk is the only thing they catch. Tighten them once real durations exist.
 name: gate
 
 on:
   push:
+    branches: ["ci/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  gate:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Full history: G-W9 and G-W11 read it (see the tests job).
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e .
+      - name: Lint
+        run: python -m context_engine lint
+
+  tests:
+    name: tests (${{ matrix.os }}, chunk ${{ matrix.chunk }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 35 || 20 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        chunk: [1, 2, 3, 4]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows turns autocrlf on; the repo's files are LF and some tests compare bytes.
+      - name: No autocrlf
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -29,5 +75,24 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install
         run: python -m pip install -e ".[dev]"
-      - name: Gate
-        run: python -m pytest -q
+      - name: Gate chunk
+        # `files=$(...)` first: a failing helper stops the step, where `pytest $(...)` would run everything.
+        run: |
+          files=$(python tools/ci_chunks.py --chunk ${{ matrix.chunk }} --of 4)
+          python -m pytest -q $files
+
+  # The one required check: green only when every job above succeeded (a skipped or cancelled job is not green).
+  gate:
+    if: always()
+    needs: [lint, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || { echo "not green: $r"; exit 1; }
+          done
