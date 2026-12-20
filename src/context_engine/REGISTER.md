@@ -2002,3 +2002,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** owner limited CPU; edits were strings and docs
 - **control:** reduce: targeted gate runs, the whole gate before the push
 - **from:** CE-325, session 2026-12-20a
+
+## INV-285: two tests still need git to finish within GIT_TIMEOUT=2s under heavy load
+
+- **affects:** whoever runs targeted gates on a loaded machine
+- **why not eliminated:** the 2s timeout is the behaviour under test, so a loaded box can still trip it
+- **control:** reduce: the sleep-bound stopwatch is gone; failures now need a 2s git stall, and INV-284 stays open
+- **from:** CE-338, session 2026-12-20b
