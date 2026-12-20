@@ -58,7 +58,7 @@ clean close, pause) are engine operations, and every one has a by-hand fallback 
 | § | Section | What it covers |
 |---|---|---|
 | 0 | What this framework is for | Who does what (owner intent, agents the rest), the four jobs, and the stance: plain files, records through a tool, mechanical refusal over warnings |
-| 1 | Principles | P1 to P21: one home per statement, change modes, stable ids, provenance, caps, a guard for every rule that matters, owner attention, concurrency, design for a context-free agent, fallbacks, design for safety and maintainability, a green gate as the whole release decision, no check believed until it has caught a regression, design for extension |
+| 1 | Principles | P1 to P22: one home per statement, change modes, stable ids, provenance, caps, a guard for every rule that matters, owner attention, concurrency, design for a context-free agent, fallbacks, design for safety and maintainability, a green gate as the whole release decision, no check believed until it has caught a regression, design for extension, a backstory kept apart |
 | 2 | The components at a glance | The components by layer, how each changes and who writes it; terms; which separations are load-bearing |
 | 3 | The intent layer and the correctness chain | Charter, stories, criteria (including research repos), the chain from goal to test and its guards, the deviation register |
 | 4 | Drift: kinds and guards | Each way records drift from reality, and the guard (or the absence of one) for it |
@@ -446,6 +446,15 @@ every other repo ([why](principles-why.md#p21-design-for-extension)).
   deliberate one. Where they pull apart, less context per procedure wins over more features (the
   engine's charter, its fourth rank): a seam is added when a real second use needs it, not ahead
   of one.
+
+**P22. Every rule and the code keep a backstory, stored apart from them, never inline.**
+Because: a story set inline is read on every visit by agents that do not need it, and is lost when the
+text around it is rewritten ([why](principles-why.md#p22-a-backstory-kept-apart)).
+- **A rule, a principle or a piece of code carries its reason as a pointer,** not as prose: the
+  story lives in one separate place (a why-file, a task comment, a decision), and the code names
+  the task whose comments tell it (P1).
+- **Store it separately, for token efficiency:** an agent that needs only the rule or the code
+  reads only that, and fetches the story when it wants the reason.
 
 ---
 

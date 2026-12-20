@@ -401,3 +401,21 @@ second real use needs it.
   extensibility"; the owner then asked whether it "deserves a different point", and approved P21.
 - **record:** `docs/charter.md`, the engine's ranks: less context per procedure over more
   features; DEC-1, the engine runs from its own environment and is never installed into a repo.
+
+## P22. A backstory kept apart
+
+- **known:** REASONED
+
+The owner asked for this in the owner's own words (DEC-454): the codebase should keep
+backstories as the principles and rules do, "similar to how we have backstories for every
+principle and rule", in the manner of the preambles to the laws in Plato's Magnesia (the
+*Laws*), where persuasion stands before the command. The owner gave four reasons for keeping
+them separate, never inline: it "(1) bloats context when not needed, (2) gets overwritten and
+lost, (3) confuses the cheaper agents trying to navigate the code, and (4) we should always
+store the backstory separately." The point is token efficiency: the reader who needs only the
+rule or the code is not made to carry the story, and the story is not lost with the text it was
+written into.
+
+- **record:** DEC-454 (owner, 2026-12-19), the principle and its four reasons; DEC-348, the
+  Magnesia preambles of this file; DEC-453, stories in task comments with the code naming the
+  task; DEC-452 and DEC-371, the why-files this one follows.

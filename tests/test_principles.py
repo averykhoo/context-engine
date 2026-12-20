@@ -37,6 +37,7 @@ PINNED = {
     19: "A green gate is the whole release decision",
     20: "No check is believed until it has caught a regression, real or injected",
     21: "Design for extension: add without editing the core",
+    22: "Every rule and the code keep a backstory",
 }
 # AC-184's words, as P19 must carry them (bold dropped, whitespace collapsed, lower case)
 P19_SAYS = (
@@ -74,6 +75,12 @@ P21_SAYS = (
     "the kit is replaced whole at a pinned version",
     "it pulls against p18",
     "less context per procedure wins over more features",
+)
+# DEC-454's principle, as P22 must carry it: stored apart, never inline, for token efficiency
+P22_SAYS = (
+    "a backstory, stored apart from them, never inline",
+    "for token efficiency",
+    "names the task",
 )
 WHY = REPO / "docs" / "framework" / "principles-why.md"
 # how a section's reason is known: P4's READ and REASONED, and IMPORTED for prior art; a clause on
@@ -237,6 +244,16 @@ def test_p21_says_how_to_extend_and_where_it_yields_to_p18():
     body = _flat(dict(principles(_text())).get(21, ""))
     missing = [p for p in P21_SAYS if p not in body]
     assert not missing, f"P21 must say each of {P21_SAYS}; it lacks {missing}"
+
+
+def test_p22_keeps_the_backstory_apart_and_the_why_names_magnesia_and_the_four_reasons():
+    body = _flat(dict(principles(_text())).get(22, ""))
+    missing = [p for p in P22_SAYS if p not in body]
+    assert not missing, f"P22 must say each of {P22_SAYS}; it lacks {missing}"
+    why = _flat(dict((n, b) for n, _, b in why_sections(_why())).get(22, ""))
+    lacking = [r for r in ("magnesia", "bloats context", "overwritten and lost", "confuses the cheaper agents",
+                           "store the backstory separately", "dec-454") if r not in why]
+    assert not lacking, f"P22's why section must name Magnesia and DEC-454's four reasons; it lacks {lacking}"
 
 
 @pytest.mark.parametrize("path", SABOTAGE_RUNBOOKS, ids=["repo", "kit"])

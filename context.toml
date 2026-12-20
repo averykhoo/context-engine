@@ -154,6 +154,7 @@ readers = [
     "tests/test_principles.py::test_p18_spells_out_its_letters_and_names_the_review_lines",
     "tests/test_principles.py::test_p19_makes_a_green_gate_the_whole_release_decision",
     "tests/test_principles.py::test_p20_says_what_dec_348_settled",
+    "tests/test_principles.py::test_p22_keeps_the_backstory_apart_and_the_why_names_magnesia_and_the_four_reasons",
     "tests/test_principles.py::test_p21_says_how_to_extend_and_where_it_yields_to_p18",
     "tests/test_principles.py::test_p7_keeps_its_sabotage_line_and_points_at_p20",
     "tests/test_principles.py::test_p7_section_3_3_and_section_7_4_point_at_p19",
