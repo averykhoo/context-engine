@@ -254,6 +254,27 @@ def _milestone(fn):
     return run
 
 
+def _close_readers_after(fn):
+    """`session_close`, then the gate readers its writes made stale (CE-298): run after the milestone's batch has
+    ended, so its commit is made and the engine lock is free while the readers run (a second session is not
+    held out for a test run). The commit moves no file's content, so the readers' id is the one the close's
+    writes left. Inside an enclosing batch (``ops.py::Op.call`` runs every write in one, so every CLI and MCP close
+    is inside one) they are deferred to that batch's end (``Store.after_batch``), after its commit with the lock let
+    go, and the batch's owner puts their text in its reply (``Store.after_text``); a direct call puts it there itself."""
+
+    @functools.wraps(fn)
+    def run(self, key, *args, **kw):
+        out = fn(self, key, *args, **kw)
+        readers = functools.partial(self._close_readers, key, kw["actor"])
+        if self.store._held:
+            self.store.after_batch.append(readers)
+            return out
+        line, nl, rest = out.partition("\n")
+        return line + readers() + nl + rest
+
+    return run
+
+
 def _short(text: str, limit: int) -> str:
     """The first line of ``text``, cut at a word to fit ``limit`` characters."""
     line = text.strip().splitlines()[0].strip() if text.strip() else ""
@@ -618,6 +639,7 @@ class Engine:
             self._end(rid, "baton", "done", {"done": key, "evidence": f"whole gate green at {gc.green_id} (close {key})"}, session=key, actor=actor, op="baton.done")
         return f"; whole gate green: {_one(done)} done" if done else ""
 
+    @_close_readers_after
     @_milestone
     def session_close(self, key: str, *, actor: str, rows: str, summary: list[str], receipts: dict[str, str], owed: list[str] | None = None,
                       banner: str = "", seen: str = "", housekeeping: bool = False) -> str:
@@ -828,6 +850,33 @@ class Engine:
         if warn := xrepo.publish(self, key):  # CE-28, FRAMEWORK §5.6: a question raised this session stops reading overdue to other repos
             out += f"\n{warn}"
         return out + (f"\n{done}" if done else "")
+
+    def _close_readers(self, key: str, actor: str) -> str:
+        """After every write of a close: re-run the gate's readers where they are stale, so the close leaves no
+        `gate run --readers` for the agent to remember (CE-298, AC-223; clean close step 7). The close's own
+        writes (the ledger entry, the banner, housekeeping's) move the readers' id, which covers every file.
+
+        Runs only where `[gate] require` is set with no `parts`, its scope names `readers`, and the run ledger
+        says the scope's code is covered but `<scope>+readers` is not (``gate.py::_local_covered`` is
+        `readers`): a close whose code is uncovered (a `partial`, `not run` or `targeted` close: its covered state is `all`) runs nothing, since the
+        readers alone would not make it green. Same machinery as `gate run --readers`. A red result is a
+        WARNING in the reply, and so is a refusal (a gate run already holding the lock); neither undoes the close.
+
+        Not checked: the readers' own verdict beyond pass or fail; edits after the close (a `banner set` or
+        a hand edit moves the id again: step 7 then reads `gate status --require <scope>+readers`)."""
+        gate = self.store.config.gate
+        if not gate.require or gate.parts or not gate.scopes[gate.require].readers:
+            return ""
+        try:
+            if GATE._local_covered(GATE.read_rows(self.root / gate.ledger), gate, GATE.scope_ids(self.root, gate)) != "readers":
+                return ""
+            code, reply = GATE.run(self.root, gate, readers=True, session=key, actor=actor)
+        except Exception as r:  # the close is committed: whatever the readers' run raises is a warning, never a failed close
+            return f"; WARNING: the close could not run the gate readers ({r}): run `context-engine gate run --readers` before the push"
+        first = reply.splitlines()[0] if reply else ""
+        if code == 0:
+            return f"; gate readers green on the close's writes ({first})"
+        return f"; WARNING: gate readers RED after the close ({first}): the close stands; fix, then `context-engine gate run --readers`, and say so in the owner digest"
 
     def _pushed_receipt(self, value: str) -> str:
         """The `pushed` receipt, whitespace collapsed, or a refusal: `<hash>[, <hash>...]: <note>`,
@@ -1211,6 +1260,8 @@ class Engine:
             self.store.find(d)
         if capped:
             self._cap_check(pri)
+        if pri in ("NOW", "NEXT") and deps:  # CE-336: a blocked task is not filed into NEXT or NOW (DEC-374)
+            self._blocked_check("the new item", {"deps": list(deps), "labels": (extra or {}).get("labels")})
         fields: dict[str, Any] = {"title": title}
         if brief:
             fields["brief"] = brief
@@ -1386,27 +1437,43 @@ class Engine:
                 self._review_ready(rid, rec.doc.body, rec.doc.get("review"))
             if pri in ("NOW", "NEXT"):
                 self._blocked_check(rid, rec)
+            elif rec.doc.get("pri") in ("NOW", "NEXT"):
+                self._dependents_check(rid, pri)
 
         self._board_set(rid, {"pri": pri, "moved": session}, session=session, actor=actor, check=check, op="promote")
         return f"{rid}: {old[0]} -> {pri}{self._now_left(old)}"
 
-    def _open_deps(self, rec: Record, heads: dict[str, Record] | None = None) -> list[str]:
+    def _open_deps(self, rec: Record | dict[str, Any] | okf.Document, heads: dict[str, Record] | None = None) -> list[str]:
         """The deps of `rec` that are open board items (a closed dep no longer blocks, CE-275)."""
         heads = heads if heads is not None else {r.id: r for r in self.board_heads()}
-        return [d for d in (str(x) for x in D.as_list(rec.doc.get("deps"))) if d not in heads or heads[d].doc.get("state") == "open"]
+        return [d for d in (str(x) for x in D.as_list((rec.doc if isinstance(rec, Record) else rec).get("deps"))) if d not in heads or heads[d].doc.get("state") == "open"]
 
-    def _blocked_check(self, rid: str, rec: Record) -> None:
-        """DEC-374 (CE-275): a blocked task is not in NEXT or NOW unless each open blocker is in NOW or
+    def _blocked_check(self, rid: str, rec: Record | dict[str, Any]) -> None:
+        """DEC-374 (CE-275, CE-336): a blocked task is not in NEXT or NOW unless each open blocker is in NOW or
         NEXT. An epic is exempt: PROVISIONAL, a task carrying the label `epic` (its job is to do other tasks).
+        A dict of `deps` and `labels` stands for a record not yet written (`new`, `dep --add`: the deps it adds).
 
         Not checked: a dep that is no board item (lint's to report)."""
-        if any(str(x).strip().lower() == EPIC_LABEL for x in D.as_list(rec.doc.get("labels"))):
+        fields = rec if isinstance(rec, dict) else rec.doc
+        if any(str(x).strip().lower() == EPIC_LABEL for x in D.as_list(fields.get("labels"))):
             return
         heads = {r.id: r for r in self.board_heads()}
-        low = [f"{d} ({heads[d].doc.get('pri')})" for d in self._open_deps(rec) if d in heads and heads[d].doc.get("pri") not in ("NOW", "NEXT")]
+        low = [f"{d} ({heads[d].doc.get('pri')})" for d in self._open_deps(fields, heads) if d in heads and heads[d].doc.get("pri") not in ("NOW", "NEXT")]
         if low:
             raise Refusal(f"{rid} waits on {', '.join(low)}, below NEXT: a blocked task is not in NEXT or NOW unless its blocker is (DEC-374)",
                           f"promote the blocker first (`task promote <dep> NEXT`), drop the dep (`task dep {rid} --remove <dep>`), or label {rid} `epic` if its job is to do other tasks")
+
+    @staticmethod
+    def _is_epic(rec: Record) -> bool:
+        return any(str(x).strip().lower() == EPIC_LABEL for x in D.as_list(rec.doc.get("labels")))
+
+    def _dependents_check(self, rid: str, pri: str) -> None:
+        """DEC-374 (CE-336): a blocker is not demoted below NEXT while a non-epic open task in NOW or NEXT waits on it."""
+        waiting = [r.id for r in self.board_heads() if r.id != rid and r.doc.get("state") == "open" and r.doc.get("pri") in ("NOW", "NEXT")
+                   and rid in (str(x) for x in D.as_list(r.doc.get("deps"))) and not self._is_epic(r)]
+        if waiting:
+            raise Refusal(f"{rid} cannot go to {pri}: {', '.join(waiting)} in NOW or NEXT wait on it (DEC-374)",
+                          f"move {waiting[0]} down first (`task promote {waiting[0]} LATER`), drop the dep (`task dep {waiting[0]} --remove {rid}`), or label the dependent `epic` if its job is to do other tasks")
 
     def dep(self, rid: str, *, session: str, actor: str, add: list[str] = (), remove: list[str] = ()) -> str:
         self._check(session, actor)
@@ -1419,6 +1486,8 @@ class Engine:
 
         def check(rec: Record) -> dict[str, Any]:
             deps = [str(d) for d in (rec.doc.get("deps") or [])]
+            if rec.doc.get("pri") in ("NOW", "NEXT") and add:  # CE-336: the deps it adds must not sit below NEXT
+                self._blocked_check(rid, {"deps": list(add), "labels": rec.doc.get("labels")})
             return {"deps": [d for d in deps if d not in remove] + [d for d in add if d not in deps]}
 
         rec = self._board_set(rid, {}, session=session, actor=actor, check=check, op="dep")

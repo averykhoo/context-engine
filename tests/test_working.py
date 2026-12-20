@@ -3212,9 +3212,9 @@ def test_orient_flags_next_work_whose_deps_are_parked(eng):
     key = started(eng)
     parked = task(eng, key, "Parked", pri="SOMEDAY")
     later = task(eng, key, "Later work")
-    nxt = task(eng, key, "Next work", pri="NEXT", deps=[parked.id])
+    nxt = task(eng, key, "Next work", pri="NEXT", deps=[parked.id], extra={"labels": ["epic"]})  # an epic may wait on a blocker below NEXT (CE-336)
     named = task(eng, key, "The banner's next", deps=[parked.id, later.id])  # LATER: flagged only as the banner's next
-    quiet = task(eng, key, "Waits on work, not parked", pri="NEXT", deps=[later.id])
+    quiet = task(eng, key, "Waits on work, not parked", pri="NEXT", deps=[later.id], extra={"labels": ["epic"]})
     section = eng.orient(key).split(heading, 1)[1].split("\n## ", 1)[0]
     assert section.splitlines() == [f"- {nxt.id} (NEXT) waits on {parked.id}, which is SOMEDAY (parked): drop the dep, promote it, or re-rank {nxt.id}"], section
     (eng.root / "HANDOFF.md").write_text(NOTE.replace("- The banner says where things stand.", f"- Next (owner): {named.id}.").format(key="2026-10-07b"), encoding="utf-8")

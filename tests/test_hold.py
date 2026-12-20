@@ -72,7 +72,7 @@ def test_orient_flags_next_work_that_waits_on_a_held_item(tmp_path):
     e = held(tmp_path)
     key = started(e)
     h = task(e, key, "Held", pri="HOLD")
-    n = task(e, key, "Next work", pri="NEXT", deps=[h.id])
+    n = task(e, key, "Next work", pri="NEXT", deps=[h.id], extra={"labels": ["epic"]})  # an epic may wait on a blocker below NEXT (CE-336)
     task(e, key, "Now", pri="NOW")
     section = e.orient(key).split(PARKED, 1)[1].split("\n## ", 1)[0]
     assert section.splitlines() == [f"- {n.id} (NEXT) waits on {h.id}, which is HOLD (held): drop the dep, promote it, or re-rank {n.id}"], section

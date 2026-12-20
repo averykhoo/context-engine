@@ -5,8 +5,9 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 Item open; `pri` a valid tier; the target tier has room, not counting the item itself. Set `pri`,
 `moved: <key>`, `updated: <key>`. **To NEXT or NOW, a blocked item is refused** while an open dep
 sits below NEXT (a closed dep never blocks): promote the blocker first, drop the dep (`task dep`), or
-label the item `epic` when its job is to do other tasks (an epic is exempt). A move to LATER, SOMEDAY
-or HOLD is never refused. **Moving the NOW item down** can leave NOW short: check NOW as
+label the item `epic` when its job is to do other tasks (an epic is exempt). **Moving a blocker
+below NEXT** (LATER, SOMEDAY, HOLD) is refused while a non-epic open item in NOW or NEXT waits on it:
+move the dependent down first, or drop the dep. A move of an item with no such dependent is never refused. **Moving the NOW item down** can leave NOW short: check NOW as
 in § task close and tell the owner.
 
 **HOLD** (the last tier, where the task kind's `pri` enum has it) means held: parked until

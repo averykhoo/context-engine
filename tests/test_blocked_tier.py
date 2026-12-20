@@ -85,3 +85,67 @@ def test_list_and_show_print_only_open_deps(eng):
     row = next(r for r in eng.list() if r.split()[1] == t.id)
     assert "deps" not in row
     assert "\ndeps:" not in eng.show(t.id)
+
+
+# CE-336: the three ways round promote's check.
+
+
+@pytest.mark.parametrize("lower", ["LATER", "SOMEDAY"])
+def test_demoting_a_blocker_is_refused_while_a_dependent_waits_in_next(eng, lower):
+    key = started(eng)
+    dep, t = _blocked(eng, key, dep_pri="NEXT")
+    eng.promote(t.id, "NEXT", **kw(key))
+    with pytest.raises(Refusal) as exc:
+        eng.promote(dep.id, lower, **kw(key))
+    assert t.id in exc.value.message and "DEC-374" in exc.value.message
+    assert f"task promote {t.id} LATER" in exc.value.remedy and "epic" in exc.value.remedy
+    assert eng.store.get(dep.id).doc.get("pri") == "NEXT"
+
+
+def test_demoting_a_blocker_passes_once_the_dependent_moves_or_is_an_epic_or_closed(eng):
+    key = started(eng)
+    dep, t = _blocked(eng, key, dep_pri="NEXT")
+    eng.promote(t.id, "NEXT", **kw(key))
+    eng.promote(t.id, "LATER", **kw(key))
+    assert "-> LATER" in eng.promote(dep.id, "LATER", **kw(key))
+    dep2, t2 = _blocked(eng, key, dep_pri="NEXT")
+    eng.set(t2.id, {"labels": "epic"}, **kw(key))
+    eng.promote(t2.id, "NEXT", **kw(key))
+    assert "-> LATER" in eng.promote(dep2.id, "LATER", **kw(key))
+    dep3, t3 = _blocked(eng, key, dep_pri="NEXT")
+    eng.promote(t3.id, "NEXT", **kw(key))
+    eng.close(t3.id, msg="done", **kw(key))
+    assert "-> LATER" in eng.promote(dep3.id, "LATER", **kw(key))
+
+
+@pytest.mark.parametrize("pri", ["NEXT", "NOW"])
+def test_new_refuses_a_blocked_task_filed_into_next_or_now(eng, pri):
+    key = started(eng)
+    dep = task(eng, key, "Blocker")
+    with pytest.raises(Refusal) as exc:
+        eng.new("task", "Blocked", pri=pri, deps=[dep.id], **kw(key))
+    assert dep.id in exc.value.message and "DEC-374" in exc.value.message
+    assert "promote the blocker first" in exc.value.remedy
+
+
+def test_new_allows_a_blocked_task_in_next_for_a_next_blocker_an_epic_or_a_later_pri(eng):
+    key = started(eng)
+    low = task(eng, key, "Low")
+    up = task(eng, key, "Up", pri="NEXT")
+    assert eng.new("task", "A", pri="NEXT", deps=[up.id], **kw(key))
+    assert eng.new("task", "B", pri="NEXT", deps=[low.id], extra={"labels": ["epic"]}, **kw(key))
+    assert eng.new("task", "C", pri="LATER", deps=[low.id], **kw(key))
+
+
+def test_dep_add_refuses_a_low_dep_on_a_next_task_but_allows_it_on_a_later_one(eng):
+    key = started(eng)
+    low = task(eng, key, "Low")
+    up = task(eng, key, "Up", pri="NEXT")
+    t = task(eng, key, "Top", pri="NEXT")
+    with pytest.raises(Refusal) as exc:
+        eng.dep(t.id, add=[low.id], **kw(key))
+    assert low.id in exc.value.message and "DEC-374" in exc.value.message
+    assert not eng.store.get(t.id).doc.get("deps")
+    assert "deps" in eng.dep(t.id, add=[up.id], **kw(key))
+    other = task(eng, key, "Other")
+    assert "deps" in eng.dep(other.id, add=[low.id], **kw(key))
