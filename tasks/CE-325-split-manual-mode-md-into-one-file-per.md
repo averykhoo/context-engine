@@ -4,13 +4,15 @@ id: CE-325
 title: Split manual-mode.md into one file per operation, linked directly; a stitched copy is generated (US-36)
 brief: 'Option E: per-op files + 1.5k common part, lint split by guard family; ~2.6k per fallback vs 59.5k'
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-12d
 created: 2026-12-12
 moved: 2026-12-20a
 updated: 2026-12-20a
+status: deprecated
+closed: 2026-12-20a
 ---
 
 Split `manual-mode.md` so an agent sent to do one operation by hand reads only that operation's section, not the whole runbook. Owner words: US-36.
@@ -47,3 +49,6 @@ Cost to do: ~90 files plus the kit copies, the procedures links, the runbook tes
 - 2026-12-13b (claude-code/opus-5.5): Whole-lifecycle cost (docs/evidence/ce325-lifecycle-cost-2026-12-13.md): engine mode ~3.5M input-eq + ~0.7M output-eq measured (CE-324); all 29 record ops by hand add ~2.4M with today's file, ~0.93M with per-op files + full core and the coordinator's ops sent to one clerk per phase; doing the ops (866k) is option-independent and mostly coordinator turns, so the split needs the clerk rule; per-role bundles (C) rank behind per-op
 - 2026-12-14a (claude-code/opus-5.5): Owner confirmed option E plus the clerk rule (DEC-446); ship in a release, not mid-release
 - 2026-12-20a (claude-code/sonnet-5.5): escalated: planner->fable, 5 calls. Rulings PROVISIONAL (ruled_by claude-code/fable) in .scratch/2026-12-20a/ce-325/rulings.md: shared write-oplog.md; common.md short row + write-commit.md; CLAUDE.md unchanged (owner's); stage 5 in; adopter regen left, follow-up to file.
+- 2026-12-20a (claude-code/sonnet-5.5): Done in fb8ea90, c8337c1, 95fba9f, b4afe50, 092693c, 68c60a7; opus verifier PASS (.scratch/2026-12-20a/ce-325/verify-1.md). Owner proposal (ruling 3, CLAUDE.md untouched): add a clause at lines 28 and 89 naming docs/runbooks/manual-mode/. Nits left: common.md 'format below', lint-g-i pointer to G-I1/G-I2. Not run: tests/test_commit.py (2 timing tests flaky under CPU load), whole gate.
+- 2026-12-20a (claude-code/sonnet-5.5): closed: done in fb8ea90..68c60a7
+  residual risk: INV-284

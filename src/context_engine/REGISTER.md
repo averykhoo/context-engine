@@ -1995,3 +1995,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** promote is the rerank path; the other paths are filed as CE-336
 - **control:** reduce: CE-336 and the rerank verifier step
 - **from:** CE-275, session 2026-12-20a
+
+## INV-284: test_commit.py timing tests and the whole gate not run after the split (CPU shared)
+
+- **affects:** the maintainer
+- **why not eliminated:** owner limited CPU; edits were strings and docs
+- **control:** reduce: targeted gate runs, the whole gate before the push
+- **from:** CE-325, session 2026-12-20a
