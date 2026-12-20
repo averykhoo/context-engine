@@ -3,14 +3,14 @@ type: Task
 id: CE-320
 title: gate run with git off PATH misreports the ledger as untracked or ignored
 brief: Pass the git-not-found refusal through gate.py::_ignored
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-11b
-updated: 2026-12-11b
+moved: 2026-12-20a
+updated: 2026-12-20a
 ---
 
 gate run with git off PATH misreports the ledger as untracked or ignored

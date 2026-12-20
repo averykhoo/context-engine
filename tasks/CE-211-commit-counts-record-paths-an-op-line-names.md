@@ -3,14 +3,14 @@ type: Task
 id: CE-211
 title: commit counts record paths an op line names against the gate scope, unlike check_commit's docstring (audio-workspace item 11)
 brief: DEC-36 keeps board writes uncommitted; fix the check, not the commit policy
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
-updated: 2026-11-17b
+moved: 2026-12-20a
+updated: 2026-12-20a
 ---
 
 `commit` counts record paths that an op line names against the gate scope, unlike gate.py::check_commit's docstring, so a records-only commit waits on a green run under a scope that covers records (audio-workspace feedback item 11).
