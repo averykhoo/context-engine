@@ -263,14 +263,12 @@ def test_the_run_ledger_is_gitignored_and_a_tracked_one_is_refused(repo):
         G.run(repo, load(repo).gate)
 
 
-def test_a_git_that_cannot_run_is_named_not_read_as_an_unignored_ledger(repo, monkeypatch):
+def test_a_git_that_cannot_run_is_named_not_read_as_an_unignored_ledger(repo, tmp_path, monkeypatch):
     g = gate_of(repo)
     G.run(repo, g)
-
-    def no_git(*a, **k):
-        raise FileNotFoundError(2, "git not found")
-
-    monkeypatch.setattr(G.subprocess, "run", no_git)
+    nowhere = tmp_path / "empty-path"
+    nowhere.mkdir()
+    monkeypatch.setenv("PATH", str(nowhere))  # a real condition: git is not found, nothing stdlib is patched
     with pytest.raises(Refusal, match="could not run") as e:
         G._ledger_path(repo, g)
     assert "tracked or not gitignored" not in str(e.value)
