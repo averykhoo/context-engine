@@ -2023,3 +2023,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** only promote, new and dep are guarded (the DEC-374 gaps CE-336 names)
 - **control:** collective: orient flags NEXT work waiting on a parked dep
 - **from:** CE-336, session 2026-12-20b
+
+## INV-288: a hand edit or banner set after the close moves the readers' id again and nothing re-runs them
+
+- **affects:** sessions that edit after a close
+- **why not eliminated:** only the close's own writes are covered
+- **control:** collective: procedures step 7 reads gate status --require <scope>+readers before a push, and the push gate runs everything
+- **from:** CE-298, session 2026-12-20b
