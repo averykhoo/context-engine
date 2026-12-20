@@ -2868,8 +2868,9 @@ class Engine:
         if other:
             raise Refusal(f"the message's `Session:` trailer names {other[0]}, not this session ({session})", "drop the trailer, and the engine adds this session's")
         rels = [self._commit_path(x) for x in paths]
-        GATE.check_commit(self.root, self.store.config.gate, rels, tuple(self.store.config.guards.tests))  # a code path needs a green gate run, or a `--tests` run, on its scope (CE-78, CE-306)
         lane = self.store.lane  # a subagent's commit takes its own lane's lines (CE-126; set by `ops.Op.call`)
+        named = C.named_paths(self.root, self.store.config.oplog, session, tuple(rels), sweep, lane)  # read outside the lock, as `_lint_carried` is
+        GATE.check_commit(self.root, self.store.config.gate, rels, tuple(self.store.config.guards.tests), named=named)  # a code path needs a green gate run, or a `--tests` run, on its scope (CE-78, CE-306, CE-211)
         self._lint_carried(rels, session, sweep, lane)
         out = self.store.commit_paths(message, rels, session, sweep=sweep, co_author=co, lane=lane)
         if not out.sha:

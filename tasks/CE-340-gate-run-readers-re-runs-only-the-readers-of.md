@@ -24,3 +24,5 @@ gate run --readers re-runs only the readers of the files that changed.
 - none yet
 
 ## Log
+
+- 2026-12-20b (claude-code/opus-5.5): Measured 2026-12-20b (CE-338): gate run --tests tests/test_commit.py ran 1098 tests in 2174s under load, because --tests also runs the readers; a one-file fix cost 36 min. Affected-only readers would cut this most.

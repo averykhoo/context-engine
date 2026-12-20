@@ -724,6 +724,26 @@ def test_a_commit_adding_a_test_is_refused_until_the_gate_runs(repo):
     assert e.commit(["tests/test_new.py"], "CE-1: a test", session=key, actor=ACTOR).startswith("committed ")
 
 
+@pytest.mark.criterion("AC-270")
+def test_a_record_an_op_line_names_commits_under_a_scope_covering_it_while_code_is_dirty(repo):
+    """With a required scope covering every file, a record an engine write named commits while
+    uncovered code is dirty; the code, and a hand edit no op line names, are still refused (CE-211)."""
+    g = gate_of(repo, require="all", scopes={"all": {}})
+    e, key = _engine(repo)
+    rec = e.new("task", "A task", pri="LATER", session=key, actor=ACTOR)
+    rel = os.path.relpath(rec.path, repo).replace(os.sep, "/")
+    (repo / "src" / "a.py").write_text("a = 99\n", encoding="utf-8")
+    with pytest.raises(Refusal, match=re.escape(f"{rel} is in gate scope 'all'")):
+        G.check_commit(repo, g, [rel])
+    G.check_commit(repo, g, [rel], named={rel})
+    assert e.commit([rel], "a record", session=key, actor=ACTOR).startswith("committed ")
+    with pytest.raises(Refusal, match="src/a.py is in gate scope 'all'"):
+        e.commit(["src/a.py"], "CE-1: code", session=key, actor=ACTOR)
+    (repo / "HANDOFF.md").write_text("# hand edited\n", encoding="utf-8")
+    with pytest.raises(Refusal, match="HANDOFF.md is in gate scope 'all'"):
+        e.commit(["HANDOFF.md"], "a hand edit", session=key, actor=ACTOR)
+
+
 @pytest.mark.criterion("AC-230")
 def test_a_prose_and_records_only_commit_needs_no_gate_run(repo):
     """With prose and records outside the required scope, a commit of only them is not refused and

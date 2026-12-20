@@ -722,10 +722,15 @@ def carried_paths(root: Path, oplog: str, session: str, given: tuple[str, ...] =
     """The paths, relative to ``root``, a commit by ``session`` (of ``lane``) of ``given`` would carry: those,
     and when it takes any op line, the op log and the paths its taken lines name (``select``).
     Read without git's help when there is no git or no HEAD (then every line counts)."""
-    out = set(given)
+    return set(given) | named_paths(root, oplog, session, given, sweep, lane)
+
+
+def named_paths(root: Path, oplog: str, session: str, given: tuple[str, ...] = (), sweep: bool = False,
+                lane: str | None = None) -> set[str]:
+    """The paths the op lines such a commit takes bring along: the op log, when it takes any line, and
+    the paths those lines name (``select``), whether or not ``given`` holds them. Empty when it takes none."""
     fresh = taken_lines(root, oplog, session, given, sweep, lane)
-    if fresh:
-        out.add(oplog)
+    out = {oplog} if fresh else set()
     for ln in fresh:
         try:
             o = json.loads(ln)

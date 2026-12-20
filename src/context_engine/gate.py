@@ -1120,11 +1120,16 @@ def _unnamed(root: Path, gate: Gate, paths: list[str], tests: tuple[str, ...], r
     return None
 
 
-def check_commit(root: Path, gate: Gate, paths: list[str], tests: tuple[str, ...] = ()) -> None:
+def check_commit(root: Path, gate: Gate, paths: list[str], tests: tuple[str, ...] = (),
+                 named: frozenset[str] | set[str] = frozenset()) -> None:
     """Refuse a session's own commit that names a path in the ``require`` scope unless a green run
-    covers that scope's current id (FRAMEWORK §8.5 G-V1). Paths the op log's lines name are not
-    counted: the engine's own commits of its writes run no gate (FRAMEWORK §5.5
-    rule 4).
+    covers that scope's current id (FRAMEWORK §8.5 G-V1). Files the op lines the commit takes name
+    (``named``, ``commit.named_paths``) are not counted, file by file, so a given directory holding
+    such records and dirty code still hits on the code: the engine's own commits of its writes run
+    no gate (FRAMEWORK §5.5 rule 4, CE-211).
+
+    The exemption is by op line, not by kind of file. Trap: a hand edit to a record an op line also
+    names skips the gate here; ``working.py::Engine._lint_carried`` still lints it.
 
     A gate without parts also takes a green targeted run (``gate run --tests``, CE-306, DEC-428) on that
     id: ``tests_covering``, provided its ids name every changed test file the commit carries (``tests``
@@ -1144,7 +1149,7 @@ def check_commit(root: Path, gate: Gate, paths: list[str], tests: tuple[str, ...
         return
     scope = gate.scopes[gate.require]
     listed = listing(root, gate)
-    hit = next((p for p in paths if any(scope.matches(f) for f in _under(root, p, listed))), None)
+    hit = next((p for p in paths if any(f not in named and scope.matches(f) for f in _under(root, p, listed))), None)
     if hit is None:
         return
     rows = read_rows(root / gate.ledger)
