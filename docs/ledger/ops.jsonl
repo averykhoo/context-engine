@@ -3533,3 +3533,4 @@
 {"at": "2026-12-20T11:56:23+08:00", "session": "2026-12-20b", "actor": "claude-code/sonnet-5.5", "op": "comment", "id": "CE-211", "path": "tasks/CE-211-commit-counts-record-paths-an-op-line-names.md", "fields": ["updated", "body"], "mechanical": false}
 {"at": "2026-12-20T12:03:07+08:00", "session": "2026-12-20b", "actor": "claude-code/sonnet-5.5", "op": "criterion.new", "id": "AC-270", "path": "docs/criteria.md", "fields": ["row"], "mechanical": false}
 {"at": "2026-12-20T12:03:44+08:00", "session": "2026-12-20b", "actor": "claude-code/sonnet-5.5", "op": "criterion.set", "id": "AC-270", "path": "docs/criteria.md", "fields": ["status"], "mechanical": false}
+{"at": "2026-12-20T12:41:16+08:00", "session": "2026-12-20b", "actor": "claude-code/sonnet-5.5", "op": "close", "id": "CE-211", "path": "tasks/CE-211-commit-counts-record-paths-an-op-line-names.md", "fields": ["state", "status", "closed", "moved", "updated", "body"], "mechanical": false}
