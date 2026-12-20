@@ -2016,3 +2016,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** owner ruled it may ship before 0.7 (DEC-457)
 - **control:** reduce: CE-330 comment carries the new sentence
 - **from:** CE-335, session 2026-12-20b
+
+## INV-287: removing the epic label with task set, or task reopen of a low blocker, can still leave a blocked task in NOW/NEXT
+
+- **affects:** rerank sessions
+- **why not eliminated:** only promote, new and dep are guarded (the DEC-374 gaps CE-336 names)
+- **control:** collective: orient flags NEXT work waiting on a parked dep
+- **from:** CE-336, session 2026-12-20b
