@@ -2009,3 +2009,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the 2s timeout is the behaviour under test, so a loaded box can still trip it
 - **control:** reduce: the sleep-bound stopwatch is gone; failures now need a 2s git stall, and INV-284 stays open
 - **from:** CE-338, session 2026-12-20b
+
+## INV-286: the 0.6 contract sentence on what commit takes is wrong for a path commit until 0.7
+
+- **affects:** adopters reading contract.md
+- **why not eliminated:** owner ruled it may ship before 0.7 (DEC-457)
+- **control:** reduce: CE-330 comment carries the new sentence
+- **from:** CE-335, session 2026-12-20b
