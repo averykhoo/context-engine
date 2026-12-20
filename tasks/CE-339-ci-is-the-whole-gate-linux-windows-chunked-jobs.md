@@ -3,7 +3,7 @@ type: Task
 id: CE-339
 title: 'CI is the whole gate: Linux+Windows chunked jobs; push to ci/<sha>, fast-forward main on green; gate status accepts the CI verdict'
 brief: 'DEC-458: drop local whole gate and linux_gate before push; local path stays the fallback (DEC-20)'
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-1]
