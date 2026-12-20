@@ -2846,12 +2846,14 @@ class Engine:
         return f"{rid}: done ({evidence.strip()[:80]})"
 
     def commit(self, paths: list[str], message: str, *, session: str, actor: str, sweep: bool = False, co_author: str = "", model: str = "") -> str:
-        """The session's own commit (FRAMEWORK §5.5 rule 4): ``paths`` by path, with this
-        session's op log lines HEAD lacks and the files they name, so a record is never committed
-        without its op line, nor a line without its record; another session's lines stay out
-        unless they name a file the commit carries, and the reply names them (CE-125), and so do
-        another lane's of this session (CE-126: a subagent's lane, ``store.lane``; none is the
-        coordinator's); ``sweep``
+        """The session's own commit (FRAMEWORK §5.5 rule 4): ``paths`` by path, with the op log
+        lines HEAD lacks that name a path it carries (any session's or lane's, and the paths
+        those name in turn, CE-335) and the files they name, so a record is never committed
+        without its op line, nor a line without its record; the session's other lines stay
+        uncommitted and the reply names them, apart from the rest (CE-335). With no paths it takes
+        this session's lines of its lane (CE-126: a subagent's lane, ``store.lane``; none is the
+        coordinator's), and another session's stay out unless they name a file it carries
+        (CE-125); ``sweep``
         takes every line, for a session known dead. Whatever the policy. It runs no gate: the
         session runs the gate first, as before any commit (a code path needs a green whole-gate
         or `gate run --tests` run, CE-306). The message ends in one trailer
@@ -2882,7 +2884,7 @@ class Engine:
         if out.left_out:
             extra.append(f"left out as gitignored: {', '.join(out.left_out)}")
         if out.left:
-            extra.append(C.left_behind(out.left))
+            extra.append(C.left_behind(out.left, C.label(session, lane)))
         extra += [C.banner_kept(p) for p in out.banner_only]  # the orientation note's banner only (CE-175)
         if out.warn:
             extra.append(f"WARNING: {out.warn}")

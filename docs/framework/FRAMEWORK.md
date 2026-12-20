@@ -1135,7 +1135,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      whatever the policy, and a pause that cannot be committed refuses, keeping its record: a
      pause left uncommitted in a shared tree can be lost to another session's close.
    - **The session's own commits** go through `context-engine commit <paths> -m <message>`: the
-     paths by path, with the session's uncommitted op lines and the records they name, under
+     paths by path, with the op lines naming those paths (with no paths, the session's own) and the records they name, under
      the same lock, whatever the policy, and with the `Session:` and `Co-Authored-By:` trailers
      (the second, as on every engine commit, names the actor's model unless the session names
      another or none; an actor that is a person gets none). A plain `git commit -o`

@@ -4,9 +4,12 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 `context-engine commit [<paths> ...] -m "<title>" [-m "<paragraph>" ...] [--sweep] [--co-author
 "<name> <email>" | --model <model-id>]` (or `-F <file>`; over MCP `commit(paths, message, sweep,
-co_author, model)`). It takes your session's uncommitted op lines of your lane (`CE_AGENT`),
-not another session's or lane's (§ What every write does, **Commit the write**), and its reply names the lines it
-left: `left uncommitted: <n> op lines of <key>` (`<key> lane <lane>` for a subagent's). `--sweep` takes every line, whoever wrote it:
+co_author, model)`). With paths it takes the uncommitted op lines
+naming a path it carries, any session's or lane's, and the paths those lines name in turn; with none, your session's
+uncommitted op lines of your lane (`CE_AGENT`) (§ What every write does, **Commit the write**). Your session's other
+lines stay uncommitted, and the reply names them: ``left uncommitted: <n> op lines of this session that name no path
+given; `context-engine commit -m` with no paths, a milestone or the close takes them``; another session's lines it
+left are named `left uncommitted: <n> op lines of <key>` (`<key> lane <lane>` for a subagent's). `--sweep` takes every line, whoever wrote it:
 use it once the owner, or housekeeping's stale-stub step, says that session is dead. **Run the gate first** when the commit carries code or tests (one of only records and prose needs lint and the readers, never the test command): it runs none. When `[gate] require` names
 a scope, it refuses a path in that scope (a directory: any file under it) unless a green whole-gate run
 covers the scope's id, or (no parts) the newest `--tests` line on that id passed with the command now and names each changed
@@ -14,8 +17,8 @@ test file the commit carries (§ context-engine gate run, gate status); the path
 counted. By hand: check that first, then:
 
 1. Re-read `git status` and `git log -3`: another session may have committed since.
-2. Take your session's uncommitted op lines of your lane (with `--sweep`, every line) and the paths they
-   name, as § What every write does, **Commit the write**, says.
+2. Take the uncommitted op lines naming a path you carry, whoever's, and the paths they name in turn, until
+   no new path appears (with no paths, your session's lines of your lane; with `--sweep`, every line), as § What every write does, **Commit the write**, says.
 3. `git add -- <each named file git has never seen>` that you take, and every new file under a
    directory you name (with lines left behind, add them to the temporary index of step 5 instead). Do not name a path git ignores (the engine refuses one; `git add
    -f` it first if it belongs in git), the whole repo (`.`), a path outside the root, or

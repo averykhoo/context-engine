@@ -6,9 +6,11 @@ never but a pause. A write that is not a milestone stays uncommitted and goes in
 commit, which carries it whole. The session's own commits go through ``commit`` too
 (``context-engine commit <paths> -m ...``), so they never split a record from its op line.
 
-A commit carries **the committing session's op log lines that HEAD lacks, every file those lines
-name, and the op log itself**. So the op log at HEAD never runs ahead of, or behind, the records
-it names, and a clean checkout of any commit passes G-W7 on its own. Another session's
+A commit carries **op log lines that HEAD lacks, every file those lines name, and the op log
+itself**: with paths given (CE-335), the lines, any session's or lane's, that name a path it carries
+(to a fixed point over the paths they name), so the session's other lines wait for a commit with no
+paths, a milestone or the close; with none, the session's own lines of its lane. So the op log at HEAD never runs ahead of, or behind, the records
+it names, and a clean checkout of any commit passes G-W7 on its own. With no paths, another session's
 uncommitted lines (it is still working, its commit failed, it died, or it ran by hand or on an
 older engine) stay out by default (CE-125, superseding CE-45's sweep for the default): with two live sessions on one tree, a sweep commits one session's half-done work
 under the other's name. Two kinds go in anyway: another session's line naming a file this
@@ -171,9 +173,17 @@ class Outcome:
         return ""
 
 
-def left_behind(left: tuple[tuple[str, int], ...]) -> str:
+def left_behind(left: tuple[tuple[str, int], ...], own: str | None = None) -> str:
     """What a reply says of the lines a commit left out: whose (a session, or ``<key> lane
-    <lane>``, ``label``), how many, and how to take them."""
+    <lane>``, ``label``), how many, and how to take them. ``own`` is the committer's own label
+    (CE-335): its lines are named apart, as lines of this session that name no path given, taken
+    by a commit with no paths, a milestone or the close; none of the rest names it."""
+    mine = sum(n for k, n in left if k == own) if own is not None else 0
+    if mine:
+        rest = tuple((k, n) for k, n in left if k != own)
+        head = (f"left uncommitted: {mine} op line{'s' if mine != 1 else ''} of this session that name no path given; "
+                f"`context-engine commit -m` with no paths, a milestone or the close takes them")
+        return f"{head}; {left_behind(rest)}" if rest else head
     each = ", ".join(f"{n} op line{'s' if n != 1 else ''} of {k}" for k, n in left)
     if not _any_lane(left):
         return (f"left uncommitted: {each}, with the files they name; that session commits them, "
@@ -249,11 +259,18 @@ def op_paths(o: dict) -> list[str]:
 
 def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: bool = False,
            lane: str | None = None) -> tuple[list[str], list[str]]:
-    """Split uncommitted op lines into those a commit by ``session`` takes and those it leaves
-    (CE-125): it takes its own lines; another session's line naming a path the commit carries
-    (one of its own lines' paths, a ``given`` path or a file under a given directory), since
-    that file holds the write; and a line that does not parse, unless its text names another
-    session (``session_of``), whose line it is then (CE-128). With ``sweep``, every line.
+    """Split uncommitted op lines into those a commit by ``session`` takes and those it leaves.
+
+    With ``given`` paths (``context-engine commit <paths>``, CE-335) it takes only the lines,
+    any session's or lane's, that name a path it carries: a ``given`` path, a file under a given
+    directory, or a path a taken line names in turn (to a fixed point). The session's other
+    lines, and a line that does not parse, stay out for a commit with no paths, a milestone or
+    the close.
+
+    With no ``given`` path (CE-125) it takes its own lines; another session's line naming a path
+    one of its own lines names, since that file holds the write; and a line that does not parse,
+    unless its text names another session (``session_of``), whose line it is then (CE-128).
+    With ``sweep``, every line.
 
     Its own lines are those of its ``lane`` too (CE-126): a subagent's commit takes its lane's,
     the coordinator's (``lane`` None) those with no lane, every legacy line included, and
@@ -281,9 +298,21 @@ def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: b
             return True  # names no session: it goes in (CE-128)
         return key == session and lane_ok(lane_of(ln))
 
-    paths = {p for o in parsed if o is not None and own(o) for p in op_paths(o)} | set(given)
-    under = tuple(g.rstrip("/") + "/" for g in given)
     at = [op_paths(o) if o is not None else [] for o in parsed]
+    under = tuple(g.rstrip("/") + "/" for g in given)
+    if given:  # a path commit (CE-335): the lines naming a carried path, to a fixed point
+        paths = set(given)
+        took = [False] * len(lines)
+        grew = True
+        while grew:
+            grew = False
+            for i, ps in enumerate(at):
+                if not took[i] and any(p in paths or p.startswith(under) for p in ps):
+                    took[i] = True
+                    paths |= set(ps)
+                    grew = True
+        return [ln for ln, t in zip(lines, took) if t], [ln for ln, t in zip(lines, took) if not t]
+    paths = {p for o in parsed if o is not None and own(o) for p in op_paths(o)}
     carried = lambda ps: any(p in paths or p.startswith(under) for p in ps)
     taken, left = [], []
     for ln, o, ps, k in zip(lines, parsed, at, keys):

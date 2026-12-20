@@ -117,9 +117,9 @@ def test_a_lanes_commit_leaves_the_coordinators_lines_out(mrepo):
     run(mrepo, "task_comment", c, id="CE-1", text="the coordinator's note")  # not a milestone: uncommitted
     run(mrepo, "task_comment", sub(c), id="CE-2", text="the sub's note")
     (mrepo / "a.py").write_text("a = 1\n", encoding="utf-8")
-    _, reply = run(mrepo, "commit", sub(c), paths=["a.py"], message="CE-2: a")
-    assert reply.startswith(f"committed {head(mrepo)}") and f"left uncommitted: 1 op line of {c.session}, with" in reply, reply
     one, two = task_file(mrepo, "CE-1"), task_file(mrepo, "CE-2")
+    _, reply = run(mrepo, "commit", sub(c), paths=["a.py", two], message="CE-2: a")
+    assert reply.startswith(f"committed {head(mrepo)}") and f"left uncommitted: 1 op line of {c.session}, with" in reply, reply
     assert "a.py" in files_at(mrepo) and two in files_at(mrepo) and one not in files_at(mrepo)
     at_head = [json.loads(ln) for ln in git(mrepo, "show", "HEAD:ops.jsonl").splitlines() if ln.strip()]
     assert any(o.get("lane") == "CE-2" and o["op"] == "comment" for o in at_head)
@@ -128,6 +128,23 @@ def test_a_lanes_commit_leaves_the_coordinators_lines_out(mrepo):
     assert "left uncommitted" not in reply and one in files_at(mrepo), reply
     assert git(mrepo, "show", "HEAD:ops.jsonl").encode() == (mrepo / "ops.jsonl").read_bytes()
     assert git(mrepo, "status", "--porcelain").strip() == ""
+
+
+@pytest.mark.criterion("AC-271")
+def test_a_lanes_path_commit_takes_the_coordinators_line_on_its_path_and_leaves_its_own_elsewhere(mrepo):
+    """CE-335: a path commit takes the lines naming a path it carries, whoever's lane; a line of
+    the lane's own that names no given path waits, named in the reply."""
+    c = _setup(mrepo)
+    run(mrepo, "task_comment", c, id="CE-1", text="the coordinator's note on the sub's path")
+    run(mrepo, "task_comment", sub(c), id="CE-2", text="the sub's note elsewhere")
+    one, two = task_file(mrepo, "CE-1"), task_file(mrepo, "CE-2")
+    (mrepo / "a.py").write_text("a = 1\n", encoding="utf-8")
+    _, reply = run(mrepo, "commit", sub(c), paths=["a.py", one], message="CE-2: a")
+    assert reply.startswith(f"committed {head(mrepo)}") and "left uncommitted: 1 op line of this session that name no path given" in reply, reply
+    assert one in files_at(mrepo) and two not in files_at(mrepo)
+    at_head = [json.loads(ln) for ln in git(mrepo, "show", "HEAD:ops.jsonl").splitlines() if ln.strip()]
+    assert any(o["op"] == "comment" and o["id"] == "CE-1" for o in at_head)
+    assert not any(o.get("lane") == "CE-2" and o["op"] == "comment" for o in at_head)
 
 
 @pytest.mark.criterion("AC-197")

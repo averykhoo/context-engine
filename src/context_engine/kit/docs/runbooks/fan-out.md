@@ -133,10 +133,10 @@ call that is the owner's becomes a question, not a ruling.
 - **While a workflow runs, the coordinator commits no records.** Owner words arriving mid-run are
   recorded at once ([procedures § Intake](procedures.md)); their commit waits for the run's last
   commit step, or goes in its own commit before the task's. A workflow's agents write under the
-  coordinator's session key and `context-engine commit` takes this session's uncommitted op lines,
-  so a record written during the run rides on the task's commit unless committed first. The
-  commit step checks which op lines it takes (the output names what it left behind): none may
-  belong to another task.
+  coordinator's session key. `context-engine commit <paths>` takes only the op lines naming a
+  path it carries, so a record written during the run stays out of the task's commit unless the
+  step names it; the commit step checks the lines it takes (the message's `Ops:` line): none
+  may belong to another task.
 - **The commit step writes the message and the path list from the final diff, after the
   verifier's PASS,** not the builder beforehand; the verifier checks the work, not a draft
   message. Never pass gitignored `.scratch` paths to it.

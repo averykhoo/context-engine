@@ -829,7 +829,8 @@ def test_an_upgraded_repo_saying_commit_true_commits_at_milestones(mrepo):
 def test_the_session_commit_carries_its_paths_with_the_op_log_and_the_records_it_names(mrepo, tmp_path):
     """The defect a milestone policy would bring back: the session commits its code mid-task
     while board writes stay uncommitted until the next commit; a commit of a record without its line fails
-    lint on a clean checkout. `commit` sweeps them in, so every commit lints on its own."""
+    lint on a clean checkout. `commit` takes the lines naming the paths it carries, so every commit lints
+    on its own; the session's other lines stay out, named in the reply (CE-335)."""
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Build the parser")
     run(mrepo, "task_comment", c, id="CE-1", text="half way")
@@ -838,16 +839,16 @@ def test_the_session_commit_carries_its_paths_with_the_op_log_and_the_records_it
     (mrepo / "HANDOFF.md").write_text("# HANDOFF\n\n## Banner (2026-10-07b)\n\n- staged by someone else\n", encoding="utf-8")
     git(mrepo, "add", "HANDOFF.md")  # another session's staged edit: stays staged
     (mrepo / "wip.py").write_text("y = 2\n", encoding="utf-8")  # untracked and not named: stays untracked
-    _, line = run(mrepo, "commit", c, paths=["parser.py", "CLAUDE.md"], message="CE-1: the parser\n\nSabotage: x -> test_y red")
     task_file = next((mrepo / "tasks").glob("CE-1-*.md")).relative_to(mrepo).as_posix()
-    assert line == f"committed {head(mrepo)}: 5 paths", line
-    assert files_at(mrepo) == sorted(["CLAUDE.md", "parser.py", "ops.jsonl", "ledger.md", task_file])
+    _, line = run(mrepo, "commit", c, paths=["parser.py", "CLAUDE.md", task_file], message="CE-1: the parser\n\nSabotage: x -> test_y red")
+    assert line.startswith(f"committed {head(mrepo)}: 4 paths (left uncommitted: 1 op line of this session that name no path given; `context-engine commit -m` with no paths"), line
+    assert files_at(mrepo) == sorted(["CLAUDE.md", "parser.py", "ops.jsonl", task_file])  # the session.start line and its ledger.md wait
     msg = git(mrepo, "log", "-1", "--format=%B")
-    assert msg.startswith(f"CE-1: the parser\n\nOps: session.start {c.session}, new CE-1, comment CE-1\n\nSabotage: x -> test_y red\n\nSession: {c.session}\nCo-Authored-By: {CLAUDE}\n"), msg
+    assert msg.startswith(f"CE-1: the parser\n\nOps: new CE-1, comment CE-1\n\nSabotage: x -> test_y red\n\nSession: {c.session}\nCo-Authored-By: {CLAUDE}\n"), msg
     # a last paragraph of Sabotage lines holds no closing trailer, so it stays body (CE-197)
     assert trailers(mrepo) == [f"Session: {c.session}", f"Co-Authored-By: {CLAUDE}"], msg
     status = git(mrepo, "status", "--porcelain")
-    assert status.splitlines() == ["M  HANDOFF.md", "?? wip.py"], status
+    assert status.splitlines() == ["M  HANDOFF.md", " M ledger.md", " M ops.jsonl", "?? wip.py"], status
     clone = tmp_path / "clone"
     git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(mrepo), str(clone))
     assert [str(f) for f in Engine(clone, today=lambda: TODAY).lint() if f.guard == "G-W7"] == []
@@ -856,11 +857,13 @@ def test_the_session_commit_carries_its_paths_with_the_op_log_and_the_records_it
 @pytest.mark.criterion("AC-78")
 def test_the_session_commit_keeps_its_trailer_block_and_adds_session_to_it(mrepo):
     c = start(mrepo)
+    run(mrepo, "task_new", c, title="Carried")
+    task_file = next((mrepo / "tasks").glob("CE-1-*.md")).relative_to(mrepo).as_posix()
     (mrepo / "a.py").write_text("a = 1\n", encoding="utf-8")
-    run(mrepo, "commit", c, paths=["a.py"], message="CE-1: a\n\nCo-Authored-By: Someone <s@example.com>\n")
+    run(mrepo, "commit", c, paths=["a.py", task_file], message="CE-1: a\n\nCo-Authored-By: Someone <s@example.com>\n")
     assert trailers(mrepo) == ["Co-Authored-By: Someone <s@example.com>", f"Session: {c.session}", f"Co-Authored-By: {CLAUDE}"]  # another address: both
     msg = git(mrepo, "log", "-1", "--format=%B")
-    assert msg.index("Ops: session.start") < msg.index("Co-Authored-By")  # what the engine adds goes before the trailers
+    assert msg.index("Ops: new CE-1") < msg.index("Co-Authored-By")  # what the engine adds goes before the trailers
     (mrepo / "a.py").write_text("a = 2\n", encoding="utf-8")
     run(mrepo, "commit", c, paths=["a.py"], message=f"CE-1: again\n\nSession: {c.session}\n\nCo-Authored-By: Someone <s@example.com>")
     assert f"Session: {c.session}" in trailers(mrepo)  # a Session line outside the last paragraph is no trailer to git
@@ -895,8 +898,8 @@ def test_the_session_commit_takes_directories_and_absolute_paths(mrepo):
     (mrepo / "README.md").write_text("readme\n", encoding="utf-8")
     _, line = run(mrepo, "commit", c, paths=["src", str(mrepo / "README.md")], message="CE-1: both")
     assert {"src/old.py", "src/new.py", "src/deep/newer.py", "README.md"} <= set(files_at(mrepo))
-    assert line == f"committed {head(mrepo)}: {len(files_at(mrepo))} paths", line  # what git committed
-    assert git(mrepo, "status", "--porcelain").strip() == ""
+    assert line.startswith(f"committed {head(mrepo)}: {len(files_at(mrepo))} paths"), line  # what git committed
+    assert git(mrepo, "status", "--porcelain").splitlines() == [" M ledger.md", " M ops.jsonl"]  # only the session's own lines wait (CE-335)
 
 
 @pytest.mark.criterion("AC-78")
@@ -910,6 +913,10 @@ def test_the_session_commit_sweeps_whatever_the_policy(tmp_path, policy):
     (root / "a.py").write_text("a = 1\n", encoding="utf-8")
     _, line = run(root, "commit", c, paths=["a.py"], message="CE-1: a")
     assert line.startswith(f"committed {head(root)}") and "a.py" in files_at(root), line
+    assert (policy == "every-write") == ("left uncommitted" not in line), line  # every-write committed the task already
+    if policy != "every-write":
+        _, line = run(root, "commit", c, message="Board: the rest")  # no paths: the session's own lines, whatever the policy
+        assert line.startswith(f"committed {head(root)}") and any(f.startswith("tasks/") for f in files_at(root)), line
     assert git(root, "status", "--porcelain").strip() == ""  # nothing of the engine's left behind
 
 
@@ -993,7 +1000,7 @@ def test_the_session_commit_through_the_cli_and_the_mcp_tool(mrepo, capsys):
     (mrepo / "a.py").write_text("a = 3\n", encoding="utf-8")
     state = ops.Caller(c.session, ACTOR)
     line = mcp.make_tool(ops.OPS["commit"], mrepo, state)(paths=["a.py"], message="CE-1: over MCP")
-    assert line == f"committed {head(mrepo)}: 1 path", line
+    assert line.startswith(f"committed {head(mrepo)}: 1 path"), line  # the session's own lines wait, named after it
     run(mrepo, "task_new", c, title="Closed from the CLI")
     (mrepo / "lines.md").write_bytes("\ufeffSabotage: a -> test_b red\r\n".encode())
     assert main([*argv, "task", "close", "CE-1", "-m", "done", "--body-file", str(mrepo / "lines.md")]) == 0
@@ -1065,7 +1072,7 @@ def test_select_never_takes_another_sessions_id_reserve_line(repo):
     mine_new, their_set = _line(a, "new", "CE-1", "tasks/CE-1-x.md"), _line(b, "set", "CE-1", "tasks/CE-1-x.md")
     lines = [mine_res, their_res, mine_new, their_set]
     assert C.select(lines, a) == ([mine_res, mine_new, their_set], [their_res])
-    assert C.select(lines, a, given=("tasks",)) == ([mine_res, mine_new, their_set], [their_res])
+    assert C.select(lines, a, given=("tasks",)) == ([mine_new, their_set], [mine_res, their_res])  # a path commit takes lines naming a path (CE-335)
     assert C.select([their_res], a, given=("tasks/CE-1-x.md",)) == ([], [their_res])
     blank = _line(b, "id.reserve", "CE-8", "", paths=[""])  # an empty `paths` entry names no file either
     assert C.select([mine_res, blank], a) == ([mine_res], [blank])
@@ -1242,9 +1249,71 @@ def test_select_takes_own_lines_lines_on_carried_paths_and_unreadable_ones():
     under = json.dumps({"session": "2026-10-22a", "op": "set", "id": "CE-2", "path": "src/x.md"})
     elsewhere = json.dumps({"session": "2026-10-22a", "op": "set", "id": "CE-3", "path": "tasks/CE-3.md"})
     lines = [shared, mine, "not json", under, elsewhere]
-    assert C.select(lines, "2026-10-22b", given=("src",)) == ([shared, mine, "not json", under], [elsewhere])
+    assert C.select(lines, "2026-10-22b", given=("src",)) == ([under], [shared, mine, "not json", elsewhere])  # CE-335: a path commit takes only lines naming a carried path
+    assert C.select(lines, "2026-10-22b", given=("tasks/CE-1.md",)) == ([shared, mine], [ "not json", under, elsewhere])
     assert C.select(lines, "2026-10-22b") == ([shared, mine, "not json"], [under, elsewhere])
     assert C.select(lines, "2026-10-22b", sweep=True) == (lines, [])
+
+
+@pytest.mark.criterion("AC-271")
+def test_select_with_paths_takes_only_the_lines_naming_a_carried_path():
+    """CE-335: a path commit takes lines naming a given path (a file, or under a given directory),
+    whoever's session or lane, then the lines naming a path those name, to a fixed point; its own
+    lines elsewhere and an unparseable line stay out. With no path: the split of CE-125."""
+    a, b = "2026-12-20a", "2026-12-20b"
+    on_given = _line(b, "comment", "CE-1", "tasks/CE-1-x.md")
+    other_lane = _line(a, "comment", "CE-1", "tasks/CE-1-x.md", lane="CE-9")
+    pulls = _line(b, "accept", "DEC-1", "decisions/DEC-1.md", paths=["src/x.py", "decisions/DEC-3.md"])
+    third = _line(a, "set", "DEC-3", "decisions/DEC-3.md")
+    mine_elsewhere = _line(a, "new", "CE-2", "tasks/CE-2-y.md")
+    reserve = _line(a, "id.reserve", "CE-7", "")
+    broken = "not json"
+    lines = [mine_elsewhere, third, on_given, reserve, other_lane, pulls, broken]
+    taken, left = C.select(lines, a, given=("tasks/CE-1-x.md", "src"))
+    assert taken == [third, on_given, other_lane, pulls] and left == [mine_elsewhere, reserve, broken]
+    assert C.select(lines, a) == ([mine_elsewhere, third, reserve, pulls, broken], [on_given, other_lane])
+    assert C.select(lines, a, sweep=True) == (lines, [])
+    assert C.select([mine_elsewhere, broken], a, given=("src",)) == ([], [mine_elsewhere, broken])
+
+
+@pytest.mark.criterion("AC-271")
+def test_a_path_commit_leaves_a_workflows_records_out(mrepo, tmp_path):
+    """CE-335: one session writes two tasks' records during a run; the commit of one task's code and
+    record leaves the other's out, with its line, and the reply names the lines left. A clone of the
+    commit lints G-W7 clean; the next commit with no paths takes the rest."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Task one")
+    run(mrepo, "task_new", c, title="Task two")
+    run(mrepo, "task_comment", c, id="CE-2", text="written by a workflow's agent")
+    (mrepo / "parser.py").write_text("x = 1\n", encoding="utf-8")
+    one = next((mrepo / "tasks").glob("CE-1-*.md")).relative_to(mrepo).as_posix()
+    two = next((mrepo / "tasks").glob("CE-2-*.md")).relative_to(mrepo).as_posix()
+    _, line = run(mrepo, "commit", c, paths=["parser.py", one], message="CE-1: the parser")
+    assert "parser.py" in files_at(mrepo) and one in files_at(mrepo) and "ops.jsonl" in files_at(mrepo) and two not in files_at(mrepo), files_at(mrepo)
+    assert "left uncommitted: 3 op lines of this session that name no path given" in line, line
+    at_head = git(mrepo, "show", "HEAD:ops.jsonl")
+    assert '"CE-1"' in at_head and '"CE-2"' not in at_head
+    clone = tmp_path / "clone"
+    git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(mrepo), str(clone))
+    assert [str(f) for f in Engine(clone, today=lambda: TODAY).lint() if f.guard == "G-W7"] == []
+    _, line = run(mrepo, "commit", c, message="Board: the rest")
+    assert two in files_at(mrepo) and "left uncommitted" not in line, line
+    assert git(mrepo, "show", "HEAD:ops.jsonl").encode() == (mrepo / "ops.jsonl").read_bytes()
+
+
+@pytest.mark.criterion("AC-271")
+def test_a_code_only_commit_carries_no_op_log(mrepo):
+    """CE-335: with op lines pending and HEAD holding an op log, a commit of code alone is just that
+    code: the op log is not in it, and nothing of it is staged."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Already committed")
+    run(mrepo, "commit", c, message="Board: one")
+    run(mrepo, "task_new", c, title="Pending")
+    (mrepo / "parser.py").write_text("x = 1\n", encoding="utf-8")
+    run(mrepo, "commit", c, paths=["parser.py"], message="CE-1: the parser")
+    assert files_at(mrepo) == ["parser.py"], files_at(mrepo)
+    assert git(mrepo, "diff", "--cached", "--name-only").strip() == ""
+    assert " M ops.jsonl" in git(mrepo, "status", "--porcelain")
 
 
 def test_select_leaves_an_unparseable_line_that_names_another_session_with_it():
@@ -1500,7 +1569,7 @@ def test_a_note_another_op_wrote_goes_whole(mrepo):
 @pytest.mark.criterion("AC-78")
 def test_the_sessions_own_commit_grafts_a_banner_line_it_takes(mrepo):
     """CE-175 under `commit = "off"`: the banner set commits nothing, and the session's own commit
-    of another path takes its banner.set line, so it carries the note with its banner only."""
+    with no paths takes its banner.set line, so it carries the note with its banner only."""
     (mrepo / "context.toml").write_text(_toml({**MILESTONE_CONFIG, "engine": {**MILESTONE_CONFIG["engine"], "commit": "off"}}), encoding="utf-8")
     git(mrepo, "commit", "-q", "-m", "commit = off", "--", "context.toml")
     b = start(mrepo)
@@ -1508,9 +1577,8 @@ def test_the_sessions_own_commit_grafts_a_banner_line_it_takes(mrepo):
     before = count(mrepo)
     _banner(mrepo, b)
     assert count(mrepo) == before
-    (mrepo / "other.py").write_text("x = 1\n", encoding="utf-8")
-    _, line = run(mrepo, "commit", b, paths=["other.py"], message="CE-1: other")
-    assert re.search(r"^committed \w+: 4 paths \(HANDOFF\.md: its banner only, so the hand edits beside it stay uncommitted", line), line
+    _, line = run(mrepo, "commit", b, message="CE-1: banner")  # no paths: a given note would go whole
+    assert re.search(r"^committed \w+: 3 paths \(HANDOFF\.md: its banner only, so the hand edits beside it stay uncommitted", line), line
     at_head = git(mrepo, "show", "HEAD:HANDOFF.md")
     assert "- B's banner." in at_head and A_FACT not in at_head, at_head
     assert git(mrepo, "status", "--porcelain") == " M HANDOFF.md\n"

@@ -753,9 +753,9 @@ class Store:
     def commit_paths(self, text: str, paths: list[str], session: str, sweep: bool = False, co_author: str | None = None,
                      lane: str | None = None) -> commit_mod.Outcome:
         """The session's own commit (`context-engine commit`): ``paths`` by path, with the op
-        log lines HEAD lacks that this session's commit takes (``commit.select``: those of its
-        ``lane``, none being the coordinator's; every line with ``sweep``) and the files they
-        name, under the lock, whatever the policy; ``co_author`` is
+        log lines HEAD lacks that this commit takes (``commit.select``: with paths, those naming a
+        path it carries, CE-335; with none, those of its ``lane``, none being the coordinator's;
+        every line with ``sweep``) and the files they name, under the lock, whatever the policy; ``co_author`` is
         its resolved ``Co-Authored-By:`` value (``commit.co_author``), None for none. It runs no
         gate: the session runs it first."""
         with self._lock():

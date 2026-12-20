@@ -173,7 +173,8 @@ def test_fan_out_build_rounds_keep_the_coordinators_bookkeeping_out_of_a_run(whe
     flat = " ".join((where / "fan-out.md").read_text(encoding="utf-8").split())
     rounds = _section(flat, "## Build rounds", "## Worktrees")
     assert "While a workflow runs, the coordinator commits no records" in rounds
-    assert "a record written during the run rides on the task's commit unless committed first" in rounds
+    assert "`context-engine commit <paths>` takes only the op lines naming a path it carries" in rounds
+    assert "so a record written during the run stays out of the task's commit unless the step names it" in rounds
     assert "The commit step writes the message and the path list from the final diff, after the verifier's PASS" in rounds
     assert "Never pass gitignored `.scratch` paths to it" in rounds
     assert "From round 2 a verifier re-checks only the fix" in rounds
