@@ -56,13 +56,12 @@ as `context-engine gate run` (CE-78: `[gate]` in `context.toml`), which records 
 content id. A commit touching `src/` or `tests/` needs `gate run --tests <changed tests>` green (plus the readers,
 minutes; DEC-428, CE-306) or a whole run; the whole gate runs at a batch's end, before a push, and when a change outgrows
 its tests. After a hand edit outside the scope, `gate run --readers`; `tests/conftest.py` fails tests that read them.
-Every push runs the whole gate, and so does CI (`.github/workflows/gate.yml`, CE-10): a clean checkout, Python 3.12 (the
-`requires-python` floor), `pip install -e ".[dev]"`, then the gate; `tests/test_ci.py` keeps the workflow in step with
-this section and `pyproject.toml`. A red CI run is a red gate; without CI, run those two commands in a fresh 3.12 env.
-**Before every push: `context-engine gate run --push`** (CE-279): the local gate unless covered, then `[gate.push.linux]`
-(CI's job on Linux, `tools/linux_gate.py`, CE-67) on HEAD. Push when `context-engine gate status --require code+push` is
-green; a covered local gate is not re-run (DEC-405). Windows-green can be Linux-red (`39e09ca`,
-`docs/evidence/ci-divergence-2026-10-13.md`). A gate that outlasts an agent runs `--detach`: fan-out.md § Long gates.
+CI is the whole gate (DEC-458; `.github/workflows/gate.yml`, CE-10, CE-339): on a `ci/**` push, Linux and Windows,
+Python 3.12 (the `requires-python` floor), `pip install -e ".[dev]"`, 4 chunks (`tools/ci_chunks.py`), `lint`, one
+`gate` job; `tests/test_ci.py` pins it to this section and `pyproject.toml`. **To push:** HEAD to `ci/<sha>` with a CI
+watcher; on green, `git push origin <sha>:main` (fast-forward), then delete the branch. A red CI run is a red gate.
+Without CI: `context-engine gate run --push` (CE-279; `tools/linux_gate.py`) until `gate status --require code+push`
+is green. A gate that outlasts an agent runs `--detach`: fan-out.md § Long gates.
 
 ## Sabotage rule (owner mandate, DEC-11)
 
