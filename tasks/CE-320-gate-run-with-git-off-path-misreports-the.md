@@ -4,13 +4,15 @@ id: CE-320
 title: gate run with git off PATH misreports the ledger as untracked or ignored
 brief: Pass the git-not-found refusal through gate.py::_ignored
 pri: NEXT
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-20a
-updated: 2026-12-20a
+moved: 2026-12-20b
+updated: 2026-12-20b
+status: deprecated
+closed: 2026-12-20b
 ---
 
 gate run with git off PATH misreports the ledger as untracked or ignored
@@ -27,3 +29,6 @@ Fix: let the git-not-found refusal through.
 - python-peass docs/context-engine-feedback.md, 2026-12-07 adoption review, bullet 8
 
 ## Log
+
+- 2026-12-20b (claude-code/sonnet-5.5): closed: done in b0b3bfef; verifier PASS, gate --tests green
+  residual risk: none
