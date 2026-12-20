@@ -25,7 +25,7 @@ if a routed path disappears. Record kinds, their directories and schemas are `[k
 same file. In short: the spec is `docs/framework/FRAMEWORK.md`; owner words are stories
 (`docs/stories/`) and decisions (`docs/decisions/`), both append-only; the board is `tasks/`;
 the ledger and op log are `docs/ledger/`; `docs/runbooks/procedures.md` gives every
-procedure's steps in order and `docs/runbooks/manual-mode.md` does every `context-engine`
+procedure's steps in order and `docs/runbooks/manual-mode/` does every `context-engine`
 operation by hand; both are copies of the kit's (`src/context_engine/kit/docs/runbooks/`), kept
 byte-equal by the gate.
 
@@ -86,9 +86,9 @@ prints orient, a session that already holds a key keeps it, otherwise `context-e
 **Every procedure's steps, in order, are in `docs/runbooks/procedures.md`, and only there**:
 intake, clean close, pause, resume, push and CI, bootstrap, reconciling foreign commits,
 housekeeping. Each step gives its `context-engine` command, its by-hand step in
-`docs/runbooks/manual-mode.md`, and why it is done. **When `context-engine` errors or refuses
+`docs/runbooks/manual-mode/`, and why it is done. **When `context-engine` errors or refuses
 something it should allow, do that step by hand from the runbooks, then fix the engine**
-(manual-mode § When the engine and this runbook disagree). A refusal with a sensible remedy is
+(common.md § When the engine and this runbook disagree). A refusal with a sensible remedy is
 not an error: follow the remedy.
 
 This repo's values for those steps:

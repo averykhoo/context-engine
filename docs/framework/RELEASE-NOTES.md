@@ -115,6 +115,10 @@ component, procedure, guard and operation.
   §0.2 no longer says every component answers a recorded failure: nearly every one answers a
   failure or a near miss, most of them on record, and the rest are argued or taken from prior
   art. FRAMEWORK §0.2, §1, §6.12; DEC-348, CE-254. No upgrade step.
+- **The principles gain P22: a backstory kept apart.** Every rule and the code keep their backstory
+  (why it is so, what happened) in a separate file, a task comment or a decision, never inline: inline
+  stories bloat context, get overwritten and lost, and confuse cheaper agents; the code names the task.
+  Its why section names Plato's Magnesia. FRAMEWORK §1; DEC-454, CE-334. No upgrade step.
 - **The principles gain P20 and P21, and P18 spells out F.A.M.E.** P20: no check is believed
   until it has caught a regression, real or injected; it widens P7's sabotage rule from guards to
   every test, refusal, hook, CI watcher and verifier's claim, and the sabotage runbook cites it.
