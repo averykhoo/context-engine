@@ -67,7 +67,8 @@ class Op:
         """Run the operation on ``target`` (from ``self.target``), as the CLI and the MCP server
         both do. A write runs in one store batch, so whatever commit the policy makes after it
         (FRAMEWORK §5.5 rule 4: at a milestone, after every write, or only a pause's) is made
-        once, by path, with its op log lines, and its reply says what the commit did. A dry run
+        once, by path, with its op log lines, and its reply says what the commit did; what the
+        operation deferred to the batch's end (``Store.after_batch``) ends the reply's first line. A dry run
         writes nothing, so it takes no batch: the batch's lock would create the lock file (CE-98).
         The caller's actor is normalized first (DEC-324, ``actors.committed_actor``); what a direct
         ``Engine`` call is given is kept as given. The caller's lane (CE-126) is checked next, before any read or write, and set on the
@@ -97,6 +98,9 @@ class Op:
             if line and not getattr(r, "reports_commit", False):
                 raise Refusal(r.message, f"{r.remedy} (what it wrote before the refusal was{line[1:]})") from r
             raise
+        if store.after_text:  # what ran after the batch (a close's gate readers, CE-298) ends the reply's first line
+            line, nl, rest = text.partition("\n")
+            text = line + store.after_text + nl + rest
         return code, text + store.last_commit.line()
 
     @property

@@ -135,6 +135,15 @@ The engine makes them one commit; by hand, commit them together at the end.
 8. Only when `[working] question_index` is set: publish the index again, as § context-engine
    session start step 5 does, so a question raised this session stops reading as overdue to the
    other repos. A failure here never undoes or refuses the close; the reply adds the same warning.
+9. Last of all, where `[gate] require` names a scope with `readers` (and no `[gate.parts]`) and
+   step 2's run covers that scope's code: `gate run --readers`, since the close's own writes (the
+   ledger entry, the banner, housekeeping's) moved the readers' id. The engine does it after its
+   last write and the commit the policy makes, with the engine lock let go (so no other session's
+   write waits on the test run), and ends the reply's first line with `gate readers green ...`; red
+   gives `WARNING: gate readers
+   RED`, which the close survives: say so in the owner digest and fix before the push. When the code is
+   not covered (a `partial`, `not run` or `targeted` close), or the scope names no readers, nothing is run. A write
+   after the close (a `banner set`, a hand edit) moves the id again: `gate status --require <scope>+readers`.
 
 **Why:** the close is what the next session trusts. The receipts prove the gate ran and say
 what was read. The asked check stops owner questions going unraised for days (G-W6, G-W8). The 7-line cap keeps the digest something the owner will actually read (FRAMEWORK §5.6).

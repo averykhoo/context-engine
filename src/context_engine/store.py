@@ -199,6 +199,8 @@ class Store:
         self.commit_trailers: list[str] = []  # the next commit's trailers before `Session:` (a task close's `Closes:`)
         self._lead: list[str] = []  # `<op> <id>` of the lines logged since the last commit point: this operation's
         self.last_commit = commit_mod.Outcome()  # what the newest commit attempt did
+        self.after_batch: list[Callable[[], str]] = []  # run when the outermost batch ends, the lock let go (``batch``)
+        self.after_text = ""  # what they said, for the batch's owner to put in its reply
         self._skip_unreadable = 0  # open skipping_unreadable() scopes (lint's, CE-161)
         self._parses: dict[Path, bool] = {}  # within them: whether a record's whole file parses (``_whole_parses``)
 
@@ -682,7 +684,11 @@ class Store:
         this operation's writes. When the outermost batch ends without an exception and a
         pause's commit (``commit_always``) did not happen, it refuses: the record stays, and the
         refusal says how to commit it by hand. Before the engine committed every write, a pause
-        refused the same way."""
+        refused the same way.
+
+        Work an operation defers to the batch's end (``after_batch``: a close's gate readers, CE-298) runs
+        once the outermost batch has ended without an exception, after its commit, with the lock let go;
+        what it says is ``after_text``, for the batch's owner to put in its reply (``ops.py::Op.call``)."""
         if self._batch:
             self._batch += 1
             try:
@@ -690,12 +696,15 @@ class Store:
             finally:
                 self._batch -= 1
             return
+        self.after_batch, self.after_text = [], ""
         with self._lock():
             self._batch = 1
             try:
                 yield
             finally:
                 self._batch = 0
+        after, self.after_batch = self.after_batch, []
+        self.after_text = "".join(f() for f in after)
         missed, self._missed = self._missed, None
         if missed is not None:
             r = Refusal(
