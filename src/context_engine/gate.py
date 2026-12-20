@@ -323,6 +323,11 @@ def _glob(pattern: str) -> re.Pattern[str]:
 # -- the scope id ------------------------------------------------------------------------------
 
 
+class _GitNotRunnable(Refusal):
+    """git could not be started at all (not on PATH, timed out): unlike a non-zero answer, no
+    caller may read it as git's "no"."""
+
+
 def _git(root: Path, *args: str) -> bytes:
     """Git's stdout as bytes, or a refusal: never a guess. Output goes through a temporary file,
     as the engine's commits do (a hook's child can hold a pipe open on Windows)."""
@@ -330,7 +335,7 @@ def _git(root: Path, *args: str) -> bytes:
         try:
             p = subprocess.run(["git", "-C", str(root), *args], stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=GIT_TIMEOUT)
         except (OSError, subprocess.SubprocessError) as exc:
-            raise Refusal(f"`git {' '.join(args)}` could not run ({exc})", "a scope id needs git: install it, or run the full gate") from exc
+            raise _GitNotRunnable(f"`git {' '.join(args)}` could not run ({exc})", "a scope id needs git: install it, or run the full gate") from exc
         out.seek(0)
         err.seek(0)
         if p.returncode != 0:
@@ -537,6 +542,8 @@ def _ignored(root: Path, rel: str) -> bool:
     try:
         _git(root, "check-ignore", "-q", "--no-index", rel)
         return True
+    except _GitNotRunnable:
+        raise
     except Refusal:
         return False
 
