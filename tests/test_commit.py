@@ -357,15 +357,20 @@ def test_a_held_index_lock_is_waited_for(repo, monkeypatch):
     assert "; committed" in line and waits, (line, waits)
 
 
+# A hook that sleeps far past GIT_TIMEOUT: "returns on time" means well before the hook ends (a
+# pipe held open by its child would wait the full sleep), whatever the CPU load (CE-338).
+_HOOK_SLEEP = 40
+
+
 def test_a_timed_out_git_returns_on_time_and_names_the_lock_it_left(repo, monkeypatch):
     """The output goes to files, not pipes: a hook's child holding a pipe would keep a Windows
     `subprocess.run` waiting long past its timeout, and the engine lock with it."""
     c = start(repo)
-    _hook(repo, "sleep 6")
+    _hook(repo, f"sleep {_HOOK_SLEEP}")
     monkeypatch.setattr(C, "GIT_TIMEOUT", 2)
     t = time.monotonic()
     _, line = run(repo, "task_new", c, title="Slow hook")
-    assert time.monotonic() - t < 5.5, line
+    assert time.monotonic() - t < _HOOK_SLEEP - 5, line  # CE-338: back long before the hook ends, not a tight stopwatch
     assert "not committed: git took over 2s (a hook?)" in line, line
 
 
@@ -374,12 +379,12 @@ def test_a_post_commit_hook_timeout_after_head_moved_is_a_commit_with_a_warning(
     a commit: the reply says so, and the new record's `git add` is not taken back (that left the
     index without a file HEAD has, so a plain commit would delete it)."""
     c = start(repo)
-    _hook(repo, "sleep 6", name="post-commit")
+    _hook(repo, f"sleep {_HOOK_SLEEP}", name="post-commit")
     monkeypatch.setattr(C, "GIT_TIMEOUT", 2)
     before = head(repo)
     t = time.monotonic()
     _, line = run(repo, "task_new", c, title="Slow post-commit hook")
-    assert time.monotonic() - t < 5.5, line
+    assert time.monotonic() - t < _HOOK_SLEEP - 5, line  # CE-338
     assert head(repo) != before and f"; committed {head(repo)}" in line, line
     assert "WARNING: git took over 2s after the commit landed (a post-commit hook?)" in line, line
     assert any(n.startswith("tasks/CE-1") for n in files_at(repo))
