@@ -350,7 +350,7 @@ back through the digest (FRAMEWORK §3.3).
 | AC-188 | `criterion new --id` refuses, writing nothing, an id whose prefix leads none of the criteria rows while some row has one; an id of the rows' series is taken, and with no rows yet the given id sets the series the next id follows (CE-160) | US-2, DEC-33 | tested |
 | AC-221 | When a push is asked for, the clean close runs before it and the push carries the close commit; the close records no push, the push is read from git and attributed to the close commit's Session trailer | US-25 | tested |
 | AC-222 | Orient lists a CI verdict owed for the last pushed sha until a session close records it with a --ci receipt naming that sha | US-25 | tested |
-| AC-223 | An engine-written record line after a green gate does not leave a push waiting on a re-run the agent must start: the check runs without the agent asking | US-25 | planned |
+| AC-223 | An engine-written record line after a green gate does not leave a push waiting on a re-run the agent must start: the check runs without the agent asking | US-25 | tested |
 
 ## Cross-repo owner-question index (CE-28)
 

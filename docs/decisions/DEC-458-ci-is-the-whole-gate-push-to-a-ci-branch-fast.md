@@ -13,3 +13,11 @@ Agent's question (2026-12-20b): Want me to record that as your decision (the nex
 
 Owner:
 Okay let's do that, and also if it makes sense let's break the gate into chunks so they can run separately sequentially or in parallel, idk if GitHub has a timeout for jobs but we just might hit it if it's all in a big job per os
+
+## Amendments
+
+- **2026-12-20b (claude-code/opus-5.5):** owner's words (by owner): Okay to both os-es in parallel if the windows one is not too slow
+
+  Don't touch the adhoc jobs, I'll poke that agent
+
+  Hm as fable about that last qn, it seems reasonable but I'm not sure if there are tradeoffs or possible footguns esp when there are multiple things in parallel
