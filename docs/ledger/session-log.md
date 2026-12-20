@@ -7,10 +7,43 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-20b · kind: open
+## 2026-12-20b · kind: close
 
-- **opened:** 2026-12-20T09:52:40+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-20a
+- **rows:** CE-211, CE-335, CE-338, CE-336, CE-320, CE-298 (closed); CE-331 (closed); CE-94, CE-256
+  (dropped); CE-330 (HOLD); CE-339 (NOW, workflow part done); CE-339..CE-345 (filed);
+  DEC-457..DEC-460 (owner)
+- **receipts:**
+  - guards: targeted: gate run --tests tests/test_gate.py tests/test_portability.py: 1131 passed;
+    code+readers covered; CI whole gate green on d90f022c (run 50641318166); lint clean; whole gate
+    last green at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, CE-336/298/320/339 task show, DEC-458, wording-calls.md, fable-lane-narrowing.md,
+    verifier reports
+  - asked: none raised; owner questions answered in chat (DEC-460)
+  - spoken: 2: DEC-459, DEC-458
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Bug tasks done, each with an opus verifier PASS: CE-211, CE-335 (commit <paths> takes only its
+    paths' op lines), CE-338, CE-336, CE-320, CE-298
+  - CE-339: CI is the whole gate: gate.yml on ci/** = lint + Linux/Windows x 4 chunks + one gate
+    job; first run on ci/d90f022c GREEN in 5m26s (Windows ~2.5-3x Linux per chunk, slowest 5m12s)
+  - CLAUDE.md § Gate: push via ci/<sha>, fast-forward main on green; provisional 0.7 calls 1 (both
+    cuts) and 10 (keep tier list) on CE-330; filed CE-344 (DEFERRED decisions), CE-345 (Store.batch
+    guard)
+  - DEC-459 owner's words (by owner): "If it's a task in a code comment it can be kept as is ,
+    discretion given to the agent, but the task id should be mentioned so we know it's tracked"
+  - DEC-458 owner's words (by owner): "Okay to both os-es in parallel if the windows one is not too
+    slow Don't touch the adhoc jobs, I'll poke that agent Hm as fable about that last qn, it seems
+    reasonable but I'm not sure if there are tradeoffs or possible footguns esp when there are
+    multiple things in parallel"
+  - Fable: narrow milestone commits to their own call's op lines (CE-343; owner DEC-460 'Okay to
+    whatever fable said'); 3404ef9f was lint-red (G-T2) until 07c546ab, the whole-lane sweep's cost
+  - NEXT is empty: rerank due; NOW CE-339 (engine half: gate status accepts CI; push runbook)
+- **Still owed:**
+  - Push: ci/<close sha> then fast-forward main on green (DEC-458); CI verdict owed
+  - Owner: accept the 0.7 batch (calls 2, 3, 5-9, 11-18) or not
+  - Rerank (NEXT empty); delete branch ci/d90f022c after main moves
 - **start head:** 1e3f112392b28598247084a2d6ec945710fb77b3
 
 ---
