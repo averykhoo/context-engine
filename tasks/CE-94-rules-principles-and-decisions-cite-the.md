@@ -4,13 +4,15 @@ id: CE-94
 title: Rules, principles and decisions cite the incident that justified them (DEC-47)
 brief: 'An incident is evidence, not a rule: a rule links its incident; an incident no longer possible lets the rule retire'
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-10-15c
 created: 2026-10-15
-moved: 2026-10-15c
-updated: 2026-10-20e
+moved: 2026-12-20b
+updated: 2026-12-20b
 goals: [G-7]
+status: deprecated
+closed: 2026-12-20b
 ---
 
 DEC-47 (owner). FRAMEWORK §0.2 says every component exists because its absence caused a recorded failure, but the failures are prose ("seen 2026-10-13", "a false green, seen 2026-10-08d") or sit in the archived FRAMEWORK-v0.5.md.
@@ -30,3 +32,8 @@ Overlaps CE-93 (FRAMEWORK clean-up, DEC-49): history moves out of FRAMEWORK.md, 
 ## Read first
 - docs/decisions/DEC-47-rules-principles-and-decisions-cite-the.md
 - docs/framework/FRAMEWORK.md §0.2, P17
+
+## Log
+
+- 2026-12-20b (claude-code/opus-5.5): closed: CE-94: dropped by the owner (DEC-457): P22 and principles-why.md (CE-334) carry most of it; the rest (INC-n kind, v0.5 back-fill, retiring rules) is not carried
+  residual risk: none
