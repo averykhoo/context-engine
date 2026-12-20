@@ -7,10 +7,36 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-20a · kind: open
+## 2026-12-20a · kind: close
 
-- **opened:** 2026-12-20T00:26:10+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-19d
+- **rows:** CE-280 (closed); CE-257 (closed); CE-275 (closed); CE-325 (closed); CE-334 (closed);
+  CE-335, CE-336, CE-337, CE-338 (filed); CE-336 NOW; CE-211, CE-335, CE-298, CE-320 NEXT
+- **receipts:**
+  - guards: targeted: last gate run --tests 989 passed, gate run --readers 988 passed (CE-334);
+    lint: clean; whole gate last green at g1/code:870149530a828689 (commit 8887d49,
+    2026-12-14T07:42:36+08:00)
+  - read: orient, DEC-456, task show CE-280/257/275/325/334
+  - asked: none raised as ASK; chat questions: CLAUDE.md manual-mode pointer, RELEASE-NOTES P22
+    line, fable's drops and calls
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - DEC-456 sprint done: CE-280, CE-257, CE-275, CE-325, CE-334 closed, each with an opus verifier
+    PASS
+  - CE-325 split manual-mode.md into 92 per-op files; stitched copy generated at the old path; lands
+    with 0.7
+  - CE-334: P22, backstory kept apart, why names Magnesia and DEC-454's four reasons
+  - Fable sprint ranking (docs/evidence/sprint-ranking-2026-12-20a.md): CE-336 NOW; CE-211, CE-335,
+    CE-298, CE-320 NEXT; agent's call to apply
+  - Filed CE-335 (commit op-line sweep), CE-336 (DEC-374 gaps), CE-337 (adopter stitch op), CE-338
+    (INV-284 timing flakes)
+  - Targeted tests only; whole gate owed (INV-284: test_commit.py not run since the split)
+  - Provisional calls: epic label exempts DEC-374; fable rulings on CE-325 plan
+- **Still owed:**
+  - Owner: 0.7 wording-draft calls 1-18; milestone wording; CLAUDE.md lines naming manual-mode.md;
+    fable drops (CE-331 close, CE-94, CE-256) and calls (a)-(f)
+  - Whole gate and gate run --push on a quiet machine before the next push (70+ commits unpushed)
 - **start head:** 50c88c938a0b098bbdc9b30877e1895c827c272c
 
 ---
