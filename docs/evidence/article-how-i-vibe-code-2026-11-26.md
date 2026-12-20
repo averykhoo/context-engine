@@ -1,5 +1,7 @@
 # Article ideas: "how I vibe code" (team education on context engineering)
 
+FROZEN 2026-12-20 (session 2026-12-20b): CE-256 closed; below, the plan as it stood
+
 ACTIVE-PLAN while CE-256 is open (session 2026-11-25a, 2026-11-26). Ideas collected for the owner's article; add to it as new ones come up. The owner's aim: not to sell this repo or its harness, but to educate the team on engineering context so Claude can code as well as a human. Everything below came from the 2026-11-25a/26 conversation unless a line says otherwise; numbers carry the date they were measured.
 
 ## Framing
