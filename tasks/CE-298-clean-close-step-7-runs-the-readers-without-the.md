@@ -32,3 +32,4 @@ Clean close step 7 runs the readers without the agent remembering when no push f
 - 2026-12-19c (claude-code/opus-5.5): Moved to LATER 2026-12-19c to make room for CE-330 in NEXT (CE-333 to NOW, DEC-455); it is blocked on CE-267 and CE-309 anyway.
 - 2026-12-20b (claude-code/sonnet-5.5): closed: done in 07c546ab; verifier PASS on the Op.call path (3rd round), AC-223 tested; gate --tests green
   residual risk: INV-288
+- 2026-12-20b (claude-code/opus-5.5): verifier4 (opus, 2026-12-20b) PASS on the final state: both verifier3 items fixed, sabotage A/B red, test_close_readers 11 passed; lint clean on a clean worktree of HEAD (3404ef9f alone was G-T2 red). Follow-ups filed: unguarded Store.batch join and Ctrl-C after a committed close. Report: .scratch/2026-12-20b/bugs-336-298-320/verifier4.md
