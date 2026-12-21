@@ -4172,3 +4172,26 @@ def test_the_close_quotes_every_owner_spoken_amendment_made_this_session(eng):
     assert (eng.root / "ledger.md").read_bytes() == before
     eng.session_close(key, actor=ACTOR, rows="x", summary=[f'{d1}: the owner said "yes,  do   it"'], receipts=receipts())
     assert eng.read_ledger().get(key).receipt("spoken") == f"1: {d1}"
+
+
+NOTE_PART = "## MCP: the plugin registers the server\n"
+
+
+@pytest.mark.criterion("AC-195")
+def test_orient_says_the_plugin_brings_the_server_while_the_contract_has_the_mcp_add_bullet(eng):
+    """CE-346: while the imported contract carries `claude mcp add`, orient says not to run it, names the
+    one restart and the cleanup; with no bullet (the 0.7 contract) the line is absent; the mark and an
+    enabled plugin do not hide it, since the bullet still misleads."""
+    clean = (K.KIT / K.CONTRACT).read_text(encoding="utf-8").replace("claude mcp add", "claude plugin install")
+    copy_contract(eng, clean)
+    assert NOTE_PART not in eng.orient(None)
+    copy_contract(eng, clean + "\n- register it: `claude mcp add --scope local x`\n")
+    out = eng.orient(None)
+    assert NOTE_PART in out, out
+    body = out.split(NOTE_PART, 1)[1].split("\n", 1)[0]
+    assert "do not run the contract's `claude mcp add` bullet" in body and "claude plugin install" in body, body
+    assert "claude mcp remove context-engine --scope local" in body and "one restart" in body, body
+    eng.mark_mcp()
+    _settings(eng.root / ".claude", "settings.local.json", {"context-engine@context-engine": True})
+    assert NOTE_PART in eng.orient(None), "the mark and an enabled plugin leave the bullet misleading"
+    assert MCP_PART not in eng.orient(None) and PLUGIN_PART not in eng.orient(None), "mcp_unseen is untouched"

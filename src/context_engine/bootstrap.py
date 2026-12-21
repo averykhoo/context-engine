@@ -23,8 +23,8 @@ only with the owner's yes (``--merge-settings``, DEC-32), and nothing else in it
 
 Deliberately not here: installing anything (the engine runs from its own pinned environment in
 ``.context-engine/env/``, made before init can run, and is never installed into the target repo's
-own environment), registering the MCP server (a ``claude mcp add`` the
-session runs, FRAMEWORK §8.0.2: it writes outside the repo; ``next_steps`` names it, DEC-155), and
+own environment), registering the MCP server (the plugin brings it, FRAMEWORK §8.0.2: installing it writes outside
+the repo; ``next_steps`` names the install, DEC-155), and
 committing. ``init`` needs no ``context.toml``, because it
 is what writes the first one.
 """

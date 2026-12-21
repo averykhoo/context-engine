@@ -70,17 +70,21 @@ must match the engine's major.minor (`context-engine lint` checks, as G-D0, this
 block's marker version, the block's text and the imported contract). Write the ref into the first ledger entry's summary, so the
 repo records which engine it was bootstrapped with.
 
-Register the MCP server as part of setup, once per machine, from the repo root
-(init's `next:` line prints this command with this machine's interpreter):
+Register the MCP server as part of setup by installing the plugin (§ Claude Code plugin), which brings it:
+restart Claude Code once after the install, and Claude Code starts the server in every session. The CLI is the fallback, and carries every
+operation, so until the restart (or without the plugin) run `<engine-python> -m context_engine
+<group> <verb>`, with `CE_ACTOR` and `CE_SESSION` set. Only where the plugin cannot be installed,
+register the server by hand, once per machine, from the repo root:
 
 ```
 claude mcp add --scope local context-engine -- <engine-python> -m context_engine.mcp
 ```
 
-This lives in `~/.claude.json`, not in the repo, because the interpreter path is machine-specific.
-Restart Claude Code once; from then on it starts the server in every session. Until the restart,
-use the CLI: `<engine-python> -m context_engine <group> <verb>`, with `CE_ACTOR` and
-`CE_SESSION` set.
+This lives in `~/.claude.json`, not in the repo, because the interpreter path is machine-specific;
+restart Claude Code once after it. Do not run it beside the plugin, and the contract's own
+`claude mcp add` bullet (the kit contract still carries it, and orient says so while it does) is not
+to be run where the plugin is. A repo that did both removes the hand registration:
+`claude mcp remove context-engine --scope local`.
 The CLI carries every operation, and FRAMEWORK §11.1 keeps the server out of the framework's
 minimum set until the §8.0.3 trial reports. Until a tool call reaches the engine, orient shows an
 `MCP server not seen: the plugin is recommended` part; the first call writes `.context/mcp-seen` (in the

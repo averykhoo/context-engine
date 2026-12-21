@@ -2020,10 +2020,11 @@ Working instructions may come from any of these three sources; a grant may not.
    environment and is never installed into the repo's own, so the repo never imports it; it lives
    inside the repo's folder, so everything the repo runs is there, and a clone rebuilds it at the
    ref the ledger names. A kit change made in the engine repo reaches the repo only when its pin
-   moves (the upgrade procedure, §8.0). Setup registers the MCP server (§8.0.2) here, once per
-   machine, and orient names the step until a tool call reaches the engine; the CLI
-   carries every operation, and the server stays out of the minimum set until the §8.0.3 trial
-   reports (§11.1).
+   moves (the upgrade procedure, §8.0). The plugin brings the MCP server (§8.0.2, §11.2): the
+   owner installs it once per machine and restarts Claude Code once after, and orient names the
+   step until a tool call reaches the engine; the CLI is the fallback and carries every operation,
+   and the server stays out of the minimum set until the §8.0.3 trial reports (§11.1). A
+   hand `claude mcp add` is only for where the plugin cannot be installed.
 3. `context-engine init` writes the kit into the repo: the layout (§10), `context.toml`, the
    runbooks, the kit block appended to `CLAUDE.md`, the contract it imports, the hook, and
    `.context-engine/` appended to the repo's `.gitignore` when nothing there ignores it, and the
@@ -2553,17 +2554,21 @@ reads as a series' or a criterion's id, or is another record's alias.
 **stdio** transport: Claude Code starts it as a child process when a session opens in the repo,
 from the engine's own interpreter (never the target repo's environment), and ends it with the
 session. There are no ports, and each concurrent session gets its own process.
-- **Set-up is a local-scope registration, once per machine:** `claude mcp add --scope local
+- **Set-up is the plugin, once per machine:** the Claude Code plugin brings the server (§11.2),
+  started with the repo's own pinned engine, and one restart after `claude plugin install` is the
+  only restart needed. The CLI is the fallback and carries every operation. Only where the plugin
+  cannot be installed, register by hand, local scope: `claude mcp add --scope local
   context-engine -- <interpreter> -m context_engine.mcp`, stored in the user's `~/.claude.json`
-  for that project. The interpreter path is machine-specific, so it never goes into a committed
+  for that project (never beside the plugin; a repo that did both runs `claude mcp remove
+  context-engine --scope local`). The interpreter path is machine-specific, so it never goes into a committed
   file. A committed `.mcp.json` may name it through `${VAR}`, which Claude Code expands only from
   the environment it was started in: an `env` block in `.claude/settings.local.json` does not
   reach it.
 - **Missing tools call for a set-up step, not a stop.** Claude Code starts MCP servers only at
-  launch, so a session that finds the tools missing registers the server as above, runs every
-  operation through the CLI for the rest of the session (same functions, nothing lost), and asks
-  the owner to restart Claude Code. Until a tool call reaches the engine, orient shows an `MCP
-  server not seen: register it` part: the first call writes `mcp-seen` in the lockfile's
+  launch, so a session that finds the tools missing runs every operation through the CLI for the
+  rest of the session (same functions, nothing lost) and asks the owner to install the plugin and
+  restart Claude Code once. Until a tool call reaches the engine, orient shows an `MCP
+  server not seen: the plugin is recommended` part: the first call writes `mcp-seen` in the lockfile's
   directory, which is never tracked. Fallback text: `manual-mode.md` § When the MCP tools are
   missing.
 - **A server process is not a framework session.** The process lives as long as the Claude Code
@@ -3092,7 +3097,7 @@ HANDOFF.md               * # orientation note: banner (one key), next session, g
 context.toml             * # framework config: guards, routes (component → path), record kinds, caps (+ provenance), cutoffs, models
 .gitignore               * # the repo's own; init creates it, or appends `.context-engine/` to it when it does not ignore that yet
 .gitattributes           * # the repo's own; init creates it, or appends `<op log> merge=union` to it when it does not give the op log that yet
-.mcp.json                  # optional, not committed by default: the server is registered with `claude mcp add --scope local` (§8.0.2)
+.mcp.json                  # optional, not committed by default: the plugin brings the server; a hand `claude mcp add --scope local` is only the fallback (§8.0.2)
 docs/
   charter.md             *
   framework/contract.md  * # the framework's rules, imported by CLAUDE.md; replaced whole on upgrade, never edited here (G-D0)
@@ -3142,7 +3147,8 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 **Procedures:** intake, start/resume, clean close, pause, bootstrap.
 
 **Tooling:** the record engine's CLI, and the tier-0 housekeeping script (§6.11). The MCP server
-is not in the minimum set until the §8.0.3 trial reports.
+is not in the minimum set until the §8.0.3 trial reports; where wanted, the plugin (§11.2) brings it,
+and the CLI stays the fallback.
 
 **The gate** of an adopting repo is its own test command followed by `context-engine lint`, run
 from the repo root before every commit that touches code or tests, and before every push; a
@@ -3176,7 +3182,7 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
 | the suite is large | G-V2 floors; G-T5 mutation |
 | cross-cutting NFRs or data law | NFR doc with an invariant → test map |
 | parallel building | build-round protocol (§6.6), tracked workflows |
-| sessions spend context reading files in order to edit them | the engine's MCP server (§8.0.2), after the §8.0.3 trial |
+| sessions spend context reading files in order to edit them | the engine's MCP server (§8.0.2), after the §8.0.3 trial, through the plugin (below), not a hand `claude mcp add` |
 | housekeeping needs judgement from reading, not just fixed rules (commits that name a task other than by leading with its id → task comments, foreign commits) | tier-1 housekeeping agents restricted to `hk_` tools (§6.11); G-W9, G-W10 |
 | `session.start` stubs are in use | G-W11 |
 | a task is above the design-review threshold (§5.2) | `review_triggers` and `register` in `[working]`; G-W12, G-W13 |

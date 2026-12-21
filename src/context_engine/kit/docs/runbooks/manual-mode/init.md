@@ -61,10 +61,11 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    placeholder in `CLAUDE.md` with the repo's test command (or, with no stub, check the repo's own
    Gate ends with `&& context-engine lint`), set `[gate] command` in `context.toml` to that command
    with a code scope (kit README § 5) so the code gate runs only when the code changed, run lint,
-   commit the kit's files by path, register
-   the MCP server with `claude mcp add --scope local context-engine -- "<interpreter>" -m
-   context_engine.mcp` and ask the owner to restart Claude Code (kit README § 1), then
-   `session start`. Never overwrite an existing file, and
+   commit the kit's files by path, ask the
+   owner to install the plugin, which brings the MCP server (`claude plugin install
+   context-engine@context-engine --scope local`), and to restart Claude Code once after it (kit
+   README § 1; the CLI carries every operation meanwhile, and `claude mcp add` is only for where
+   the plugin cannot be installed), then `session start`. Never overwrite an existing file, and
    never install anything into the repo's environment (the engine's own is `.context-engine/env/`,
    made before init, kit README § 1).
 

@@ -179,15 +179,20 @@ The MCP server is a thin layer over the same functions the CLI calls, so nothing
 without it:
 
 1. Run every operation as `<interpreter> -m context_engine ...` for the rest of the session.
-2. Register the server once for this machine: `claude mcp add --scope local context-engine --
-   <interpreter> -m context_engine.mcp`. Check it with `claude mcp get context-engine`.
-3. Tell the owner to restart Claude Code; the tools appear at the next start. The first tool
+2. Install the plugin, which brings the server: ask the owner to run `claude plugin install
+   context-engine@context-engine --scope local`. Only where the plugin cannot be installed,
+   register the server by hand once for this machine: `claude mcp add --scope local
+   context-engine -- <interpreter> -m context_engine.mcp` (check it with `claude mcp get
+   context-engine`). Never do both: a repo that did removes the hand registration with `claude mcp
+   remove context-engine --scope local`.
+3. Tell the owner to restart Claude Code once, after the install; the tools appear at the next start. The first tool
    call that reaches the engine writes `<lockfile dir>/mcp-seen` (by default
    `.context/mcp-seen`, never tracked), and orient's `MCP server not seen` part goes; deleting
    the file brings it back.
 
 **Why:** Claude Code starts MCP servers only when a session launches, so nothing done mid-session
-brings the tools in. The local registration carries the interpreter's absolute path outside the
+brings the tools in. The plugin carries the server, so one restart after its install is the only
+one. A hand registration carries the interpreter's absolute path outside the
 repo, so no machine path is checked in. A repo that also keeps a `.mcp.json` naming the
 interpreter through a variable (`${CE_PYTHON}`, say) gets it only if the variable was in Claude
 Code's starting environment; an `env` block in `.claude/settings.local.json` reaches the agent's
@@ -602,7 +607,7 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      a shape OKF v0.3 deprecates (a list-valued `superseded_by`), with the remedy, until 0.7;
    - an `MCP server not seen: the plugin is recommended` part (its bytes come with parts 6 and 7's): one line
      while `<lockfile dir>/mcp-seen` (by default `.context/mcp-seen`) is absent, naming the
-     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names no install command and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
+     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names no install command and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. Apart from it, while the imported contract (`docs/framework/contract.md`, beside the file `[engine] contract` names) still holds the text `claude mcp add`, a part `MCP: the plugin registers the server` says the plugin brings the server, not to run that bullet, that one restart after `claude plugin install` is enough, and `claude mcp remove context-engine --scope local` for a repo that did both (whatever the mark or the plugin setting say). By hand: `ls
      .context/mcp-seen`;
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
@@ -3133,10 +3138,11 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    placeholder in `CLAUDE.md` with the repo's test command (or, with no stub, check the repo's own
    Gate ends with `&& context-engine lint`), set `[gate] command` in `context.toml` to that command
    with a code scope (kit README § 5) so the code gate runs only when the code changed, run lint,
-   commit the kit's files by path, register
-   the MCP server with `claude mcp add --scope local context-engine -- "<interpreter>" -m
-   context_engine.mcp` and ask the owner to restart Claude Code (kit README § 1), then
-   `session start`. Never overwrite an existing file, and
+   commit the kit's files by path, ask the
+   owner to install the plugin, which brings the MCP server (`claude plugin install
+   context-engine@context-engine --scope local`), and to restart Claude Code once after it (kit
+   README § 1; the CLI carries every operation meanwhile, and `claude mcp add` is only for where
+   the plugin cannot be installed), then `session start`. Never overwrite an existing file, and
    never install anything into the repo's environment (the engine's own is `.context-engine/env/`,
    made before init, kit README § 1).
 
