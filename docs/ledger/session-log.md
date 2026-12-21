@@ -7,12 +7,35 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-21a · kind: open
+## 2026-12-21a · kind: close
 
-- **opened:** 2026-12-21T09:29:51+08:00 by claude-code/opus-5.5
 - **continues:** 2026-12-20b
-- **start head:** 4ebb335ea9df67120d819a0cea58724bad8f63a6
 - **tasks:** CE-346
+- **rows:** CE-346 (closed); CE-347 (filed); DEC-461 (owner); CE-330 (comment)
+- **receipts:**
+  - guards: targeted: gate run --tests tests/test_working.py tests/test_kit.py
+    tests/test_manual_mode.py: 1546 passed; lint clean; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: CE-346 task show, verifier and builder reports
+  - asked: none
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - CE-346 done (opus verifier PASS): README, manual-mode init/mcp-missing/orient and FRAMEWORK
+    §6.9/§8.0.2/§11 say plugin first, claude mcp add only as fallback
+  - Orient now says: the plugin brings the MCP server, do not run the contract's claude mcp add
+    bullet, one restart after plugin install; shows while the contract carries the bullet
+  - Contract's mcp-add bullet handed to CE-330 (0.7) per DEC-461; repos that did both: claude mcp
+    remove context-engine --scope local
+  - Filed CE-347: CE_AGENT in a lead's env fails 7 session-starting tests
+  - Not pushed: main is 4 commits behind HEAD (ci/<sha> then fast-forward when the owner asks)
+- **Still owed:**
+  - Push when the owner asks (ci/<sha>, CI watcher, fast-forward main)
+  - Rerank (NEXT empty); owner: the 0.7 batch (calls 2, 3, 5-9, 11-18)
+  - whole gate owed: 5 code closes since the last whole-green close (the last whole-green close was
+    2026-12-15c), at or past [working] whole_gate_every = 5: run `context-engine gate run --detach`,
+    then close `whole`
+- **start head:** 4ebb335ea9df67120d819a0cea58724bad8f63a6
 
 ---
 
