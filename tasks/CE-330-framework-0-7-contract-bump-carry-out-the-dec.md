@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-18a
 created: 2026-12-18
 moved: 2026-12-20b
-updated: 2026-12-20b
+updated: 2026-12-21a
 ---
 
 Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, DEC-447).
@@ -37,3 +37,4 @@ Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, 
 - 2026-12-20b (claude-code/sonnet-5.5): From CE-335 (ca026e6d): the 0.7 contract sentence on commit must read: "`context-engine commit <paths>` takes only the uncommitted op lines naming a path it carries (any session's or lane's, to a fixed point over the paths those lines name), and leaves the session's other lines uncommitted, naming them in its reply; `commit -m` with no paths takes the session's own lines of its lane." The 0.6 sentence ("takes this session's op lines still uncommitted, and another session's only where they name a file the commit carries", contract.md § Rules) is wrong for a path commit until then; contract.md and kit contract.md were not edited.
 - 2026-12-20b (claude-code/sonnet-5.5): 0.7 contract may want one sentence from CE-298: session close runs the gate readers after its last write and commit where the scope names them (docs/runbooks/procedures.md Clean close step 7 says it now).
 - 2026-12-20b (claude-code/opus-5.5): Owner on the 0.7 wording calls (DEC-460): call 1 delegated to the agents ("you or fable can decide ... or increase the limit"); agent's call, PROVISIONAL: accept the growth and make both cuts (the "(a task, a story, a decision, a doc)" parenthetical and the "Lint covers ..." sentence), raising the line limit if the new rules still need it. Call 10 delegated; agent's call, PROVISIONAL: keep the five-tier list as drafted. Call 4: a DEFERRED decision does not settle a question at triage; fable decides unless §6.5 keeps it for the owner, and the owner is poked to resolve it; §5.3 wording follows the new task filed for it. Calls 2, 3, 5-9, 11-18: still the recommended batch, not yet answered.
+- 2026-12-21a (claude-code/opus-5.5): DEC-461: the kit contract's Environment bullet 'To register it, once per machine: claude mcp add ... then ask the owner to restart' goes in 0.7: replace it with plugin first (claude plugin install context-engine@context-engine --scope local, one restart after install), claude mcp add only as the fallback where the plugin cannot be installed; adopters' agents follow the 0.6 bullet today. Also drop CE-346's orient line once 0.7 lands. README/runbooks/FRAMEWORK move in CE-346, not here.
