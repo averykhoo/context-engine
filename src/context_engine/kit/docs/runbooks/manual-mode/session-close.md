@@ -66,6 +66,11 @@ The engine makes them one commit; by hand, commit them together at the end.
    or `partial`, skip `not run`, stop at the first `whole:` or tier-less one. The close itself counts
    when it is not `whole` or `not run`. Nothing is refused for the count; at or past `[working]
    whole_gate_every` (0 is off) see step 5a.
+   With `[gate.ci]` the count also stops at the close a green CI verdict covers: take the 3 newest `ci:` receipts (this close's `--ci`
+   included) that open `green`; for each hash, the `Session:` trailer of that commit names the pushing close K; if K's `session.close`
+   commit is that commit or an ancestor of it, stop at K, else at the newest close before K (the push came mid-session); the newest stop
+   wins, and the newest close at or before it ends the count like a `whole:` one. A `--ci` that opens `green` is read against CI first
+   (§ context-engine gate status): refuse when CI says red, running or no run, accept with a digest warning when CI cannot be reached.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is
@@ -119,9 +124,11 @@ The engine makes them one commit; by hand, commit them together at the end.
 5a. At or past `whole_gate_every` (the count of step 3, this close included, unless it is `whole`):
    add the Still owed line `whole gate owed: <n> code closes since the last whole-green
    close (...), at or past [working] whole_gate_every = <N>: run `context-engine gate run --detach`,
-   then close `whole``, and say so in the owner digest. No baton, nothing refused. A `whole` close:
+   then close `whole``, and say so in the owner digest (with `[gate.ci]`, `push the commit to its CI branch (CI is the whole gate here)
+   and record the verdict with `--ci``, never a local run). No baton, nothing refused. A `whole` close:
    `baton done <id> --evidence "whole gate green at <id> (close <key>)"` for each open baton whose
-   title starts `whole gate`.
+   title starts `whole gate`; so does a close that stopped the count at a green CI verdict, for each such baton of a session at or before
+   the stop, `--evidence "CI green, which covers the close <stop> (recorded by close <key>)"`.
 6. With a new banner, do § context-engine banner set's steps 2, 3 and 5, under your session
    key.
 7. Last, count the open board items and those at NOW, as the close leaves them (step 4 may have

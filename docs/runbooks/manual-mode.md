@@ -339,6 +339,11 @@ The engine makes them one commit; by hand, commit them together at the end.
    or `partial`, skip `not run`, stop at the first `whole:` or tier-less one. The close itself counts
    when it is not `whole` or `not run`. Nothing is refused for the count; at or past `[working]
    whole_gate_every` (0 is off) see step 5a.
+   With `[gate.ci]` the count also stops at the close a green CI verdict covers: take the 3 newest `ci:` receipts (this close's `--ci`
+   included) that open `green`; for each hash, the `Session:` trailer of that commit names the pushing close K; if K's `session.close`
+   commit is that commit or an ancestor of it, stop at K, else at the newest close before K (the push came mid-session); the newest stop
+   wins, and the newest close at or before it ends the count like a `whole:` one. A `--ci` that opens `green` is read against CI first
+   (§ context-engine gate status): refuse when CI says red, running or no run, accept with a digest warning when CI cannot be reached.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is
@@ -392,9 +397,11 @@ The engine makes them one commit; by hand, commit them together at the end.
 5a. At or past `whole_gate_every` (the count of step 3, this close included, unless it is `whole`):
    add the Still owed line `whole gate owed: <n> code closes since the last whole-green
    close (...), at or past [working] whole_gate_every = <N>: run `context-engine gate run --detach`,
-   then close `whole``, and say so in the owner digest. No baton, nothing refused. A `whole` close:
+   then close `whole``, and say so in the owner digest (with `[gate.ci]`, `push the commit to its CI branch (CI is the whole gate here)
+   and record the verdict with `--ci``, never a local run). No baton, nothing refused. A `whole` close:
    `baton done <id> --evidence "whole gate green at <id> (close <key>)"` for each open baton whose
-   title starts `whole gate`.
+   title starts `whole gate`; so does a close that stopped the count at a green CI verdict, for each such baton of a session at or before
+   the stop, `--evidence "CI green, which covers the close <stop> (recorded by close <key>)"`.
 6. With a new banner, do § context-engine banner set's steps 2, 3 and 5, under your session
    key.
 7. Last, count the open board items and those at NOW, as the close leaves them (step 4 may have
@@ -3006,6 +3013,8 @@ with `{rev}` replaced by that sha (unless its newest line on that sha, or on the
 scope's id>}` (computed from the tree right before the check, and only while HEAD is still the sha and the
 scope has no uncommitted change, else `{}`: then the line matches its sha alone), the rest as above.
 The checks run in declared order, one after another, and a failing one does not stop the rest.
+With `[gate.ci]` the local gate is never run here: only the `[gate.push]` checks, and with none declared `--push` is refused (CI is the
+push check: lint, push the commit to CI's branch, then `gate status --require <scope>+push`).
 
 With `--detach`: do every check of the arguments first, then start the same command in a
 background shell with its output going to a file (`<ledger dir>/<run id>.out`), note its process
@@ -3068,6 +3077,13 @@ commit; a dirty scope gives none), has `status` `PASSED` and the `command` confi
 `--require <scope>+push`: what `<scope>+readers` (with parts, `+parts`) needs, every push check
 passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the push needs. When red for
 the local gate, it names `gate run --push`, which runs just what is missing (the readers alone when only they moved).
+With `[gate.ci]` (`workflow`, and `repo` or the `remote`'s GitHub URL), `--require <scope>+push` reads CI instead of the local gate: ask
+`GET https://api.github.com/repos/<owner>/<name>/actions/runs?head_sha=<full sha>` (or the repository's Actions page filtered by that
+commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is the workflow file and that are not from a fork, only the
+newest (by `created_at`) counts: green when it is `completed` with conclusion `success`; running when it is not completed; red for any other
+conclusion. No such run, or an answer you cannot read (offline, a rate limit), is not green. Every `[gate.push]` check must also have
+passed on the commit, and, when checking HEAD, the scope has no uncommitted change; no local whole run, readers or parts are asked.
+`--rev <sha>` checks that commit instead of HEAD (the tree is then not looked at). A token, if one is needed, goes only in the request header.
 Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it. A `--tests` line (`kind` `tests`) whose `tested` holds the `require` scope's id is read apart from the scope's coverage: it passed (the newest such line, with the command now) and covers a *commit*, never `--require`.
 
 **Why:** "did the gate pass on these files?" is answered from the ledger, not from memory. The

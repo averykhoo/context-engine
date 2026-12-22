@@ -1396,7 +1396,8 @@ numbered for citation (the order is below):
        scope, and wants a `red` or `partial` close's Still owed line and open `whole gate` baton
        first. The engine appends the last whole-green id, for blame, and past `[working]
        whole_gate_every` code closes with no `whole` one it writes a `whole gate owed` Still
-       owed line and orient says so: a nag, never a refusal or a baton;
+       owed line and orient says so: a nag, never a refusal or a baton; where `[gate.ci]` is set the count also
+       stops at the close a green CI verdict (a `ci:` receipt, checked against CI at close) covers;
      - `read:` what was read to start work (e.g. `board only` / `board + note`), which
        **measures how cheap orientation is (job 3)**;
      - `asked:` naming every open question at NOW or NEXT and every overdue one (the engine
@@ -1442,7 +1443,7 @@ numbered for citation (the order is below):
    did not (`context-engine commit <paths> -m ...`, which takes any write still uncommitted, with
    its op line, §5.5 rule 4). Since the gate run in item 2's receipt, the close has written only
    records, which lie outside the code scope, so that run still covers the code, for either tier
-   (§8.5 G-V1; the whole gate stays for the push): a
+   (§8.5 G-V1; the whole gate, CI's where it runs, stays for the push): a
    second test run is needed only when `gate status` says the scope's id moved, and a repo
    without `[gate] require` runs lint alone: a commit of only records and prose never needs the
    test command (§8.0). The scope's readers read those records, so where
@@ -1967,9 +1968,12 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
 
 ### 6.8 Push and CI
 
-- the whole gate before every push (a targeted run never counts, §8.5 G-V1); where CI runs on a different platform from the session's machine,
-  also run CI's job for that platform locally, in a container set up like CI's runner
-  (`gate.md`);
+- the whole gate before every push (a targeted run never counts, §8.5 G-V1); where CI runs the whole gate on the pushed
+  commit (`[gate.ci]`), the local gate before the push is lint and the checks the commits already took, the commit is
+  pushed to the branch CI runs on, and the main branch is moved to it by fast-forward once `gate status --require
+  <scope>+push` reads CI green on exactly that commit; without CI, the whole gate locally, and CI's job by hand
+  (P16); where CI runs on a different platform from the session's machine and is not read that way, also run CI's job
+  for that platform locally, in a container set up like CI's runner (`gate.md`);
 - push only with permission;
 - a push the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
   holds no open session; the digest says the push is requested and its CI verdict owed, never that it was made;
@@ -2976,7 +2980,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   scope is refused until a green run covers the scope's id (P7). A **targeted run** (`gate run --tests`) of the changed
   code's tests and the readers, on the same id, also lets that commit through when it names every changed
   test file: a task completes on its tests, in minutes; it is held apart from the scope's own
-  coverage, so it never stands in for the whole gate, which runs at a batch's end, before every push, and
+  coverage, so it never stands in for the whole gate, which runs at a batch's end, before every push (CI's run where `[gate.ci]` declares it), and
   whenever the change outgrows its tests. A close states its tier (§6.3 item 2), a targeted one never
   stands in for the push, and the nag for a whole gate never refuses. **An exclusion fails open** (an
   excluded file can no longer make a green run stale), so it is verified by a guard, never a
@@ -2996,10 +3000,14 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   sweep) is keyed on a scope that holds only the logic it exercises, so a prose or record edit
   never stales it. A green run means "passed
   against these sources", not the environment, so every push runs the whole gate (with parts,
-  every part fresh). A check of the **commit**, not the working tree (CI's job on another platform,
+  every part fresh; CI's run where `[gate.ci]` declares it). A check of the **commit**, not the working tree (CI's job on another platform,
   run in a container on a fresh clone), is a **push check** (`[gate.push]`): it runs on `gate run --push`,
   after the local gate where no green run covers it, and is recorded against the commit it tested and that commit's content id of the `require` scope, held apart from
-  the scope ids so it covers no scope; a later commit with the same `require` content is covered by it. A gate longer than the caller can wait runs **detached** (`gate run --detach`):
+  the scope ids so it covers no scope; a later commit with the same `require` content is covered by it. `[gate.ci]` names the
+  workflow that is the whole gate: its newest completed run on exactly the commit, succeeded, is the whole gate
+  (`gate status --require <scope>+push`, `--rev <sha>` for a commit that is not HEAD), and anything else is not green;
+  an unreachable CI is unknown, never green; the local whole run is then not asked, and `gate run --push` never runs it.
+  A gate longer than the caller can wait runs **detached** (`gate run --detach`):
   the caller's job ends at the run's id, the run holds the tree's lock until it ends, and `gate status`
   (or `gate wait`) reads it. A row is written only when a command ends, so a killed or abandoned run
   leaves none and can never read green. How the ids are computed and when a run counts: `docs/engine.md`.

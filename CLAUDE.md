@@ -54,14 +54,15 @@ OKF reserves `status`: use `state`, `decision_status`, `story_status`, `charter_
 `<interpreter> -m pytest -q` from the repo root; it runs `context-engine lint` on this repo's records too (AC-23). Run it
 as `context-engine gate run` (CE-78: `[gate]` in `context.toml`), which records the result against the `code` scope's
 content id. A commit touching `src/` or `tests/` needs `gate run --tests <changed tests>` green (plus the readers,
-minutes; DEC-428, CE-306) or a whole run; the whole gate runs at a batch's end, before a push, and when a change outgrows
+minutes; DEC-428, CE-306) or a whole run; the whole gate runs at a batch's end and when a change outgrows
 its tests. After a hand edit outside the scope, `gate run --readers`; `tests/conftest.py` fails tests that read them.
 CI is the whole gate (DEC-458; `.github/workflows/gate.yml`, CE-10, CE-339): on a `ci/**` push, Linux and Windows,
 Python 3.12 (the `requires-python` floor), `pip install -e ".[dev]"`, 4 chunks (`tools/ci_chunks.py`), `lint`, one
 `gate` job; `tests/test_ci.py` pins it to this section and `pyproject.toml`. **To push:** HEAD to `ci/<sha>` with a CI
-watcher; on green, `git push origin <sha>:main` (fast-forward), then delete the branch. A red CI run is a red gate.
-Without CI: `context-engine gate run --push` (CE-279; `tools/linux_gate.py`) until `gate status --require code+push`
-is green. A gate that outlasts an agent runs `--detach`: fan-out.md § Long gates.
+watcher (DEC-464: lint and the commits' `--tests` runs locally, no local whole run); once `gate status --require
+code+push --rev <sha>` is green (it reads CI, `[gate.ci]`), `git push origin <sha>:main` (fast-forward), then delete
+the branch. A red CI run is a red gate. Without CI (DEC-20): a whole `gate run`, then
+`tools/linux_gate.py <sha>` by hand. A gate that outlasts an agent runs `--detach`: fan-out.md § Long gates.
 
 ## Sabotage rule (owner mandate, DEC-11)
 

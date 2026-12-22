@@ -217,6 +217,17 @@ readers = []
 # [gate.push.linux]
 # command = ["{python}", "tools/ci_on_linux.py", "{rev}"]
 
+# Where a GitHub Actions workflow is the whole gate, name it: [gate.ci]. `gate status --require <scope>+push [--rev <sha>]`
+# then reads that workflow's newest completed run on exactly the commit and is green only on success (no run, running,
+# failed, another commit's, or an unreachable CI is never green); no local whole run is asked and `gate run --push` never
+# runs one. Keys: `workflow` (required, a file under .github/workflows/), `repo` (owner/name; default read from the
+# `remote`'s github.com URL), `remote` (default origin), `provider` (only "github"). Unauthenticated first; a token
+# (GH_TOKEN, GITHUB_TOKEN, then `git credential fill`) is used only after an auth failure and never printed. A green
+# `--ci` receipt at close is checked against CI and stops the `whole gate owed` count. Absent: the local whole gate and
+# push checks, as before.
+# [gate.ci]
+# workflow = ".github/workflows/gate.yml"
+
 # -- routes (FRAMEWORK §2): where each component lives; print with `context-engine routes` -----
 # Keys of a [[routes]] entry: component, path (must exist: lint G-R1), mode (how it changes,
 # free text), pattern (how files under `path` are named), note, optional (may be absent), and the G-D1

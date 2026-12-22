@@ -15,6 +15,12 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **`[gate.ci]` lets CI's run on the pushed commit be the whole gate.** Name the workflow, and `gate status --require
+  <scope>+push [--rev <sha>]` reads its newest completed run on exactly that commit (green only on success; an unreachable CI is
+  never green) instead of asking a local whole run; `gate run --push` then never runs one, and a green `--ci` receipt, checked
+  against CI at close, stops the `whole gate owed` count at the pushing close. Not a contract change, and no upgrade step: a repo
+  without the table is unchanged. FRAMEWORK §6.8, §8.5 G-V1; DEC-458, DEC-464.
+
 - **The by-hand runbook is one file per operation.** `docs/runbooks/manual-mode/` holds a file for each
   engine operation (`<group>-<op>.md`) with its why, a short `common.md` that a by-hand write reads first,
   and shared parts (the commit recipe, the op log line, the lint rules by family). `manual-mode.md` is

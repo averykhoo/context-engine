@@ -80,7 +80,7 @@ criteria = "docs/criteria.md"               # `decision link` checks a criterion
 archive = "docs/archive"                    # `doc archive` with no --to (FRAMEWORK §7.3, CE-27); none archived yet
 review_triggers = ["record-kind", "guard", "write-op", "git-loss", "long-lived", "shipped"]  # FRAMEWORK §5.2's threshold, one value per clause
 gate_receipt = '(?i)\d+ passed|passed \d+|^\s*not run\b|\bgate\b[^;,.]*?\bnot run\b|gate status'   # a close's `guards:` receipt names the gate's pass count, says the gate was not run (opening it, or of the gate: CE-165), or quotes `gate status` (CE-123; the baseline is read from it, gate.md)
-whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since the last `whole` one before every close and orient nag that the whole gate is owed; nothing is refused (CE-309, DEC-443); 0 is off; provenance: JUDGEMENT, CE-309 design §3 and DEC-443 (nag, never refuse); wrong if it nags on routine small-task days, or a red first seen at a push traces past five closes
+whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since the last `whole` one before every close and orient nag that the whole gate is owed; nothing is refused (CE-309, DEC-443); 0 is off; a green CI verdict (`session close --ci`, checked against CI) stops the count at the pushing close where [gate.ci] is set (CE-339); provenance: JUDGEMENT, CE-309 design §3 and DEC-443 (nag, never refuse); wrong if it nags on routine small-task days, or a red first seen at a push traces past five closes
 
 # The scoped gate (FRAMEWORK §8.5 G-V1, CE-78): `context-engine gate run` runs the gate and records
 # its result against each scope's content id; `context-engine commit` refuses a path in `require`'s
@@ -89,12 +89,12 @@ whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since 
 command = ["{python}", "-m", "pytest", "-q"]   # CLAUDE.md § Gate; tests/test_ci.py keeps CI on the same command
 require = "code"
 
-# CI's job on Linux, on the commit (CE-67, CE-279): tools/linux_gate.py clones exactly `{rev}` into a
-# Linux container set up like CI's runner and runs the gate there. It tests the commit, never the
-# working tree, so it is a push check keyed on the commit, not a part keyed on scope ids; `gate run
-# --push` runs it after the local gate, and `gate status --require code+push` says when it has passed.
-[gate.push.linux]
-command = ["{python}", "tools/linux_gate.py", "{rev}"]
+# CI is the whole gate (DEC-458, DEC-464, CE-339): `gate status --require code+push [--rev <sha>]` reads the
+# newest completed run of this workflow on exactly that commit (repo from the `origin` URL) and is green only on
+# success; no local whole run is asked, and `gate run --push` never runs one. tools/linux_gate.py stays as the
+# by-hand tool for when CI cannot run (CE-67, CE-279; DEC-20), no longer declared as a push check.
+[gate.ci]
+workflow = ".github/workflows/gate.yml"
 
 # The code scope: every file but the records and the prose that only the lint test, and the readers
 # below, read. MEASURED 2026-10-14g by an audit-hook census of the whole suite (every file each test
@@ -128,6 +128,7 @@ readers = [
     # the framework spec, the runbooks, the contract or engine.md, now outside `code` (CE-273, US-27): each test below reads one, so it re-runs on every file
     "tests/test_ci.py::test_the_procedures_runbook_gives_ci_s_by_hand_fallback_and_the_contract_names_the_workflow",
     "tests/test_ci.py::test_the_workflow_installs_dev_and_runs_exactly_the_gate",
+    "tests/test_ci.py::test_the_push_runbook_and_claude_md_ask_no_local_whole_run_where_ci_is_the_gate",  # reads procedures.md and CLAUDE.md (CE-339)
     "tests/test_kit.py::test_the_hazard_label_is_named_where_the_close_rule_is_written",
     "tests/test_kit.py::test_the_kit_and_framework_carry_none_of_this_repos_ids_or_paths",
     "tests/test_kit.py::test_the_kit_contract_carries_framework_6_6_verbatim",

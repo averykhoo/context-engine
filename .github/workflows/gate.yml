@@ -10,11 +10,10 @@
 # `context-engine gate run --tests $(python tools/ci_chunks.py --chunk i --of 4)`. `--of 4` here and the
 # matrix's 1..4 must agree (tests/test_ci.py checks).
 #
-# Timeout sizing (2026-12-20, local measurements, no CI run yet): the whole suite took ~1270 s on
-# Windows and ~430-570 s in a Linux container (install included) on the owner's laptop. A chunk is a
-# quarter: ~2-3 min on Linux plus ~1 min install, ~5-6 min on Windows plus ~2 min install and
-# checkout. The limits (20 Linux, 35 Windows) are about 5x and 4x that: generous, since a hung
-# chunk is the only thing they catch. Tighten them once real durations exist.
+# Timeout sizing (CE-339): measured on CI runs 50641318166 and 50642418237 (2026-12-20) and 51004068917
+# (2026-12-22), whole job times including install: Linux chunks 44-168 s, Windows chunks 110-312 s,
+# lint 30-39 s, the `gate` job 3 s; a run's wall time is ~4.5-5.5 min. The limits (10 min Linux, 15 min
+# Windows) are about 3.5x and 3x the slowest job seen: a hung chunk is the only thing they catch.
 name: gate
 
 on:
@@ -48,7 +47,7 @@ jobs:
   tests:
     name: tests (${{ matrix.os }}, chunk ${{ matrix.chunk }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 35 || 20 }}
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 15 || 10 }}
     strategy:
       fail-fast: false
       matrix:

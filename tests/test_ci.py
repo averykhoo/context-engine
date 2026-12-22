@@ -396,10 +396,26 @@ def test_the_pages_workflow_builds_the_site_with_the_engine_op_at_the_floor_and_
     assert "site" not in WORKFLOW.read_text(encoding="utf-8"), "gate.yml runs the gate, not the site"
 
 
-@pytest.mark.criterion("AC-240")
-def test_this_repo_declares_the_linux_check_as_a_push_check_on_its_rev():
-    """CE-279: `gate run --push` runs tools/linux_gate.py on the commit it resolved, so one command covers the push check.
-    Without `{rev}` it would test HEAD whatever commit the run recorded the result against."""
-    push = tomllib.loads((REPO / "context.toml").read_text(encoding="utf-8"))["gate"]["push"]
-    assert list(push) == ["linux"], push
-    assert push["linux"]["command"] == ["{python}", "tools/linux_gate.py", "{rev}"], push
+@pytest.mark.criterion("AC-275")
+def test_this_repo_declares_its_ci_workflow_as_the_whole_gate_and_no_local_push_check():
+    """CE-339 (DEC-458, DEC-464): `[gate.ci]` names gate.yml, so `gate status --require code+push` reads CI's run on the commit
+    and asks no local whole run; no `[gate.push]` check is declared (tools/linux_gate.py is the by-hand fallback). The
+    workflow keeps the one aggregate `gate` job whose conclusion is the run's."""
+    gate = tomllib.loads((REPO / "context.toml").read_text(encoding="utf-8"))["gate"]
+    assert gate["ci"] == {"workflow": WORKFLOW.relative_to(REPO).as_posix()}, gate
+    assert "push" not in gate, gate
+    assert "gate" in _jobs() and _jobs()["gate"]["needs"] == ["lint", "tests"], _jobs()["gate"]
+
+
+def test_the_push_runbook_and_claude_md_ask_no_local_whole_run_where_ci_is_the_gate():
+    """CE-339: procedures.md § Push and CI has a `[gate.ci]` row (lint, `+push`, a fast-forward) and CLAUDE.md § Gate asks no
+    whole run before a push and no `gate run --push`."""
+    procedures = (REPO / "docs" / "runbooks" / "procedures.md").read_text(encoding="utf-8")
+    push = procedures.split("\n## Push and CI (§6.8)\n", 1)[1].split("\n## ", 1)[0]
+    (row,) = [ln for ln in push.splitlines() if ln.startswith("| — | Where `[gate.ci]`")]
+    for part in ("`lint`", "+push", "fast-forward", "Never a local whole run"):
+        assert part in row, f"the [gate.ci] row lacks {part!r}"
+    gate_section = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("\n## Gate\n", 1)[1].split("\n## ", 1)[0]
+    flat = " ".join(gate_section.split())
+    assert "before a push" not in flat and "gate run --push" not in flat, flat
+    assert "+push --rev" in flat and "fast-forward" in flat

@@ -767,7 +767,7 @@ def test_the_config_template_names_every_key_the_engine_reads_and_parses():
     cfg = C.from_dict(raw)
     assert _keys(C.Config, ("kinds", "working", "routes", "guards", "gate", "housekeeping")) <= set(raw["engine"])
     assert _keys(C.Housekeeping) <= set(raw["housekeeping"]) and cfg.housekeeping.max_writes == 0, "the kit's cap is off (G-W10)"
-    assert _keys(GATE.Gate, ("skip", "parts", "push")) <= set(raw["gate"]) and _keys(GATE.Scope, ("name",)) <= set(raw["gate"]["scopes"]["all"])
+    assert _keys(GATE.Gate, ("skip", "parts", "push", "ci")) <= set(raw["gate"]) and _keys(GATE.Scope, ("name",)) <= set(raw["gate"]["scopes"]["all"])
     assert cfg.gate.scopes and not cfg.gate.command and not cfg.gate.require, "the kit's gate is off until a repo sets its command"
     # [gate.parts] is a commented example (a live table would turn the gate on): uncommented, it
     # parses beside the template's empty `command`, and names every key a part takes (CE-181)
@@ -777,6 +777,10 @@ def test_the_config_template_names_every_key_the_engine_reads_and_parses():
     part = tomllib.loads(example[0].replace("# ", ""))["gate"]["parts"]
     assert len(part) == 1 and set(next(iter(part.values()))) == set(GATE.PART_KEYS)
     assert GATE.from_dict({**raw["gate"], "parts": part}).parts
+    # [gate.ci] is a commented example too (CE-339): uncommented, it parses and names the workflow
+    ci = re.findall(r"^# (\[gate\.ci\]\n# workflow = .*\n)", text, flags=re.MULTILINE)
+    assert len(ci) == 1, "the template's commented [gate.ci] example is missing"
+    assert GATE.from_dict({**raw["gate"], **tomllib.loads(ci[0].replace("# ", ""))["gate"]}).ci.workflow.startswith(".github/workflows/")
     assert _keys(C.Working, C.DEPRECATED_WORKING) <= set(raw["working"])
     assert not set(C.DEPRECATED_WORKING) & set(raw["working"]), "the kit sets a deprecated key (CE-185)"
     assert cfg.working.gate_receipt == C.Working().gate_receipt == C.GATE_RECEIPT, "the template's gate_receipt is the engine's default (CE-192)"
