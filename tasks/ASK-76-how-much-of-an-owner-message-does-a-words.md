@@ -3,13 +3,16 @@ type: Question
 id: ASK-76
 title: How much of an owner message does a words record keep, in a public repo?
 pri: NEXT
-state: open
+state: closed
 deps: []
 source: session 2026-12-22b
 created: 2026-12-22
 moved: 2026-12-22b
-updated: 2026-12-22c
-last_asked: 2026-12-22c
+updated: 2026-12-22d
+last_asked: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
+answered: {on: 2026-12-22, session: 2026-12-22d, decision: DEC-465}
 ---
 
 **Question:** How much of an owner message does a words record keep?
@@ -28,3 +31,5 @@ last_asked: 2026-12-22c
 **Blocks:** the build of the words kind
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): answered by the owner: DEC-465
