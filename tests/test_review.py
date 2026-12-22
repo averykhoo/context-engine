@@ -598,12 +598,19 @@ def test_register_show_engine_reads_the_packaged_register(eng, capsys):
 
 
 @pytest.mark.criterion("AC-29")
-def test_orient_points_at_the_engine_register_in_a_foreign_repo_only(eng):
+def test_orient_points_at_the_engine_register_in_a_foreign_repo_only(eng, monkeypatch):
+    """The engine's own repo is played by a small one whose register is the packaged file: an orient of this repo
+    read every record and cost 170 s under load (CE-340)."""
     e, key = eng
     out = e.orient(key)
     assert f"## Engine register\nEngine register ({context_engine.__version__}): `context-engine register show --engine`" in out
     assert len(out.encode()) <= e.w.orient_max_bytes
-    assert "## Engine register" not in Engine(REPO).orient()  # the engine's own repo is not foreign
+    assert Engine(REPO)._engine_register_line() is None  # this repo's config names the packaged register (a stat, no read)
+    own = e.root / e.w.register
+    own.parent.mkdir(parents=True, exist_ok=True)
+    own.touch()  # it must exist: with no packaged register there is no pointer anywhere
+    monkeypatch.setattr(R, "packaged", lambda: own)
+    assert "## Engine register" not in e.orient(key)
 
 
 def test_the_engines_register_is_outside_the_code_scope_so_a_close_filing_a_residual_keeps_code_covered():
