@@ -3935,6 +3935,34 @@ def test_ask_decide_wants_an_owner_source_an_open_question_and_a_stub(eng, tmp_p
 
 
 @pytest.mark.criterion("AC-206")
+def test_a_deferred_owner_decision_settles_no_question_and_covers_no_accept_and_orient_pokes_the_owner(tmp_path):
+    """CE-344 (DEC-460 call 4): a DEFERRED owner decision is no source for `ask decide` and no cover for
+    `decision accept --covered-by`; each refusal names it and says to ask the owner to resolve it, and
+    orient lists it until the owner has. Another owner source beside it still settles the question."""
+    cfg = copy.deepcopy(CONFIG)
+    cfg["kinds"]["decision"]["enums"] = {"decision_status": ["PROVISIONAL", "BUILT", "ACCEPTED", "DEFERRED", "SUPERSEDED", "REJECTED"]}
+    e = _engine(tmp_path / "r", cfg)
+    key = started(e)
+    assert "Deferred decisions" not in e.orient(key)
+    deferred = e.record_new("decision", "Maybe blue", "the owner leans blue, not yet", {"actor": "owner", "decision_status": "DEFERRED"}, **kw(key)).id
+    standing = _owner(e, key)
+    q1, q2 = (e.ask_new(f"Which colour {n}?", body=ASK_BODY, **kw(key)) for n in range(2))
+    before = _snap(e, q1)
+    with pytest.raises(Refusal, match=rf"{deferred} is the owner's decision but DEFERRED") as ex:
+        _decide(e, key, q1.id, [deferred])
+    assert "ask the owner to resolve it" in str(ex.value) and deferred in str(ex.value)
+    assert _snap(e, q1) == before
+    call = _call(e, key, "Agent call")
+    with pytest.raises(Refusal, match=rf"--covered-by {deferred}` is the owner's decision but DEFERRED") as ex:
+        _accept(e, key, [call], covered_by=deferred)
+    assert "ask the owner to resolve it" in str(ex.value)
+    _decide(e, key, q2.id, [deferred, standing.id])  # its opinion may be weighed beside a standing owner record
+    _accept(e, key, [call], covered_by=standing.id)
+    out = e.orient(key)
+    assert f"## Deferred decisions: ask the owner to resolve them\n- {deferred}: Maybe blue" in out
+
+
+@pytest.mark.criterion("AC-206")
 def test_ask_decide_takes_a_live_story_or_a_charter_goal_as_the_owners_source_and_no_other_story_or_rejected_decision(tmp_path):
     """The three owner sources (a live story, a standing owner decision, a charter goal) each tried alone."""
     cfg = copy.deepcopy(CONFIG)
