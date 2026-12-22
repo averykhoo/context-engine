@@ -8,6 +8,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from context_engine import upgrade
+
 REPO = Path(__file__).resolve().parents[1]
 NOTES = REPO / "docs" / "framework" / "RELEASE-NOTES.md"
 README = REPO / "src" / "context_engine" / "kit" / "README.md"
@@ -57,6 +59,8 @@ def test_every_upgrade_step_is_stamped_and_listed_by_pin():
     opened = re.findall(r"\*\*Upgrade\b", prose)
     stamps = STAMP.findall(prose)
     assert stamps and len(opened) == len(stamps), f"{len(opened) - len(stamps)} upgrade step(s) lack the stamp form {FORM}"
+    assert [s.sha for s in upgrade.steps(text)] == stamps, "upgrade --dry-run reads every stamped step"
+    assert all(s.title and s.text for s in upgrade.steps(text))
     for b in bullets():
         assert len(STAMP.findall(CODE_SPAN.sub("", b))) <= 1, f"two stamps in one bullet: {b[:80]!r}"
     listed = set(HEX_REF.findall(readme_section_4()))
