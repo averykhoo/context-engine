@@ -13,6 +13,46 @@ Select steps by that, never by a section's date: a section's date is when it ope
 landed in it later. Build status is not here: it is on the board, and `context-engine coverage` prints it for each
 component, procedure, guard and operation.
 
+## 0.7, from 2026-12-23: the contract changes
+
+- **The contract is reworded, and every rule leads with bold text.** New: the Claude Code plugin comes first and a hand
+  `claude mcp add` is only the fallback where it cannot be installed; multi-line text goes through a file; a question is
+  triaged before it is raised, and a deferred decision settles none; doubt goes up one tier; every subagent starts as a
+  type without the top level's own tools; code and rules keep their backstory elsewhere (P22). Changed: a code commit
+  needs its own tests, the whole gate belongs to the batch and the push, and CI is that gate only where `[gate.ci]` is
+  declared; a close states its gate tier; a green gate is the whole release decision (P19); the coordinator rule names
+  the size floor; a path commit takes only the op lines naming its paths; a review by the arbiter or the owner accepts an
+  agent's call; a release's tag may be pushed while its session is open. The reasons, a section per rule:
+  `contract-why.md`, beside this file. FRAMEWORK §5.3, §6.2, §6.5, §6.6, §6.9, §6.10, §11.1; DEC-447, DEC-453, DEC-460,
+  DEC-461, DEC-464, DEC-468; CE-330, with CE-207, CE-214, CE-222, CE-228, CE-229, CE-262, CE-296, CE-301, CE-302, CE-305.
+  **Upgrade (at 46e8f6b):** replace `docs/framework/contract.md` with the kit's, and the kit block in `CLAUDE.md` with the
+  new `bootloader.md` block (kit README § 4 step 2). Install the plugin if the repo lacks it; a repo that also ran
+  `claude mcp add` runs `claude mcp remove context-engine --scope local`. Then drop from `CLAUDE.md` what only narrowed
+  0.6 (the size floor, the `--tests` commit). Declare `[gate.ci]` only where CI runs the whole gate; without it nothing
+  changes.
+- **A list-valued `superseded_by` is red.** 0.6 read it and orient named it; now G-D14 fails it, in a record or in
+  `[kinds.*] types`, and nothing else reads it. `init` writes no bundle-root index.md (OKF makes it optional). FRAMEWORK
+  §8.3 G-D14; DEC-449, CE-271.
+  **Upgrade (at 366cc57):** before the first lint, type `superseded_by = "path"` in `context.toml`, then
+  `context-engine record migrate superseded_by`, and again with `--apply`.
+- **A close states its gate tier.** Where `[gate] require` is set, the `guards:` receipt opens with `whole`, `targeted`,
+  `red`, `partial` or `not run`, checked against the run ledger; the whole gate is nagged for past `[working]
+  whole_gate_every` closes, never forced. FRAMEWORK §6.3; DEC-435, DEC-443, CE-309.
+  **Upgrade (at 1f63fb4):** in a repo that sets `[gate] require`, instructions that close sessions lead the receipt with
+  the tier.
+- **Lint G-W14 fails a banner line naming a closed task, question, baton or pause.** `banner set` and `session close`
+  refuse one. FRAMEWORK §8.4 G-W14; DEC-444, DEC-445, CE-324.
+  **Upgrade (at 1090a1b):** `banner show`; drop each such line, or cite the decision instead; `banner set`.
+- **The method runbooks grew.** `fan-out.md` holds the scratch sweep's classes, the long-lived-process rule and the
+  coordinator's bookkeeping; `gate.md` the cadence, the skip report and the close tiers. CE-214, CE-222, CE-257, CE-309.
+  **Upgrade (at 879d033):** copy the kit template's `max_lines` and `max_bytes` for the `gate.md` and `fan-out.md` routes
+  into `context.toml`, or G-D1 fails the new copies.
+- **Smaller changes, with no upgrade step.** `gate run --tests` lets a code commit land on its own tests (CE-306); a
+  commit with paths takes only the op lines naming them (CE-335); `session close` runs the readers its own writes made
+  stale (CE-298); promote, new and dep refuse to put a task in NEXT or NOW over a blocker below NEXT (CE-275, CE-336); a
+  release is its own session that tags an older, pushed, green commit (CE-301); orient and init recommend the plugin
+  (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344).
+
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
 - **`[gate.ci]` lets CI's run on the pushed commit be the whole gate.** Name the workflow, and `gate status --require

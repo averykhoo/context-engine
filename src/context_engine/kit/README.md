@@ -494,7 +494,7 @@ listed here. A lint failure not listed names its own remedy (step 3).
   150 lines and 12500 bytes: raise the `fan-out.md` route's `max_lines` and `max_bytes` in
   `context.toml` to the kit template's, or G-D1 fails on the upgraded copy. A check of the commit
   on CI's platform may be declared as `[gate.push.<name>]` (gate.md).
-- From the commit that added G-W14 (2026-12-12), lint fails a banner line naming a closed task, question,
+- From `1090a1b` (2026-12-12), lint fails a banner line naming a closed task, question,
   baton or pause (G-W14), and `banner set` and `session close` refuse one: `banner show`,
   drop each such line or cite the decision instead of the item, `banner set` (or the close's
   `--banner-file`).
@@ -504,6 +504,13 @@ listed here. A lint failure not listed names its own remedy (step 3).
   copy the kit template's `Manual-mode operation files` `[[routes]]` entry into `context.toml`. The
   per-operation files are the source: an edit of yours goes in the operation's file, never in the
   stitched `manual-mode.md`.
+- From `1f63fb4` (2026-12-12), where `[gate] require` is set, a close's `guards:` receipt opens with its gate tier
+  (`whole`, `targeted`, `red`, `partial` or `not run`): repo instructions that close sessions say so.
+- From `879d033` (2026-12-20), the kit's `gate.md` and `fan-out.md` are longer: copy the template's `max_lines` and
+  `max_bytes` for both routes into `context.toml`, or G-D1 fails the upgraded copies.
+- From `46e8f6b` (2026-12-23), framework 0.7: the new contract and kit block (step 2), and the plugin (§ 1). A repo that also ran
+  `claude mcp add` removes it (`claude mcp remove context-engine --scope local`). Drop from `CLAUDE.md` what only
+  narrowed the 0.6 contract. `[gate.ci]` is opt-in: without it the whole gate stays local.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
