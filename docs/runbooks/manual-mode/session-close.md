@@ -71,6 +71,7 @@ The engine makes them one commit; by hand, commit them together at the end.
    commit is that commit or an ancestor of it, stop at K, else at the newest close before K (the push came mid-session); the newest stop
    wins, and the newest close at or before it ends the count like a `whole:` one. A `--ci` that opens `green` is read against CI first
    (§ context-engine gate status): refuse when CI says red, running or no run, accept with a digest warning when CI cannot be reached.
+   Without `[gate.ci]` (a workflow file alone, or a CI that runs only a few checks, is not CI as the whole gate) none of this applies: a green `ci:` receipt resets nothing, is not checked, and the whole gate stays owed until a local `whole` close.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is

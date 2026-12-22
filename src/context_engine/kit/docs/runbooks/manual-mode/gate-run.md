@@ -35,7 +35,7 @@ with `{rev}` replaced by that sha (unless its newest line on that sha, or on the
 scope's id>}` (computed from the tree right before the check, and only while HEAD is still the sha and the
 scope has no uncommitted change, else `{}`: then the line matches its sha alone), the rest as above.
 The checks run in declared order, one after another, and a failing one does not stop the rest.
-With `[gate.ci]` the local gate is never run here: only the `[gate.push]` checks, and with none declared `--push` is refused (CI is the
+Without `[gate.ci]` (whatever workflows exist) the local whole gate is the push gate and a green CI run is a partial check. With `[gate.ci]` the local gate is never run here: only the `[gate.push]` checks, and with none declared `--push` is refused (CI is the
 push check: lint, push the commit to CI's branch, then `gate status --require <scope>+push`).
 
 With `--detach`: do every check of the arguments first, then start the same command in a

@@ -217,14 +217,17 @@ readers = []
 # [gate.push.linux]
 # command = ["{python}", "tools/ci_on_linux.py", "{rev}"]
 
-# Where a GitHub Actions workflow is the whole gate, name it: [gate.ci]. `gate status --require <scope>+push [--rev <sha>]`
+# Off by default. CI counts as the whole gate ONLY where you declare [gate.ci] (a public repo on free runners, where CI can run
+# everything); a workflow file alone never does. A repo on limited CI minutes (private, free plan) leaves it out: CI runs a few
+# checks, a green run there is a partial check (it never satisfies `+push` and never resets the `whole gate owed` count), and
+# the local whole run stays the push gate. Where a GitHub Actions workflow is the whole gate, name it: [gate.ci]. `gate status --require <scope>+push [--rev <sha>]`
 # then reads that workflow's newest completed run on exactly the commit and is green only on success (no run, running,
 # failed, another commit's, or an unreachable CI is never green); no local whole run is asked and `gate run --push` never
 # runs one. Keys: `workflow` (required, a file under .github/workflows/), `repo` (owner/name; default read from the
 # `remote`'s github.com URL), `remote` (default origin), `provider` (only "github"). Unauthenticated first; a token
 # (GH_TOKEN, GITHUB_TOKEN, then `git credential fill`) is used only after an auth failure and never printed. A green
-# `--ci` receipt at close is checked against CI and stops the `whole gate owed` count. Absent: the local whole gate and
-# push checks, as before.
+# `--ci` receipt at close is checked against CI and stops the `whole gate owed` count. Absent (the default): the local whole
+# gate and push checks.
 # [gate.ci]
 # workflow = ".github/workflows/gate.yml"
 

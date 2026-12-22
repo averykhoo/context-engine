@@ -26,7 +26,7 @@ commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is th
 newest (by `created_at`) counts: green when it is `completed` with conclusion `success`; running when it is not completed; red for any other
 conclusion. No such run, or an answer you cannot read (offline, a rate limit), is not green. Every `[gate.push]` check must also have
 passed on the commit, and, when checking HEAD, the scope has no uncommitted change; no local whole run, readers or parts are asked.
-`--rev <sha>` checks that commit instead of HEAD (the tree is then not looked at). A token, if one is needed, goes only in the request header.
+`--rev <sha>` checks that commit instead of HEAD (the tree is then not looked at). Only `[gate.ci]` makes CI the whole gate: a workflow file alone does not, so without the table CI is never read here, `--rev` is refused, and a green CI run (a private repo with limited minutes runs CI for a few checks) is a partial check that never satisfies `+push`. A token, if one is needed, goes only in the request header.
 Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it. A `--tests` line (`kind` `tests`) whose `tested` holds the `require` scope's id is read apart from the scope's coverage: it passed (the newest such line, with the command now) and covers a *commit*, never `--require`.
 
 **Why:** "did the gate pass on these files?" is answered from the ledger, not from memory. The

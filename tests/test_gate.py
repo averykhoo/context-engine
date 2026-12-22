@@ -1786,6 +1786,25 @@ def test_plain_status_and_require_code_never_call_ci(repo):
 
 
 @pytest.mark.criterion("AC-273")
+def test_a_workflow_file_without_gate_ci_is_never_read_as_the_whole_gate(repo):
+    """Owner scope (2026-12-22): a private repo with few CI minutes runs a workflow for a few checks and keeps the whole
+    gate local, so only `[gate.ci]` makes CI the whole gate. The conftest guard raises if anything reaches CI."""
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / WF).write_text("name: gate\n", encoding="utf-8")
+    g = _committed(repo)  # a committed workflow, no [gate.ci]
+    assert g.ci is None
+    with pytest.raises(Refusal, match=r"no push check and no \[gate.ci\]"):
+        G.status(repo, g, "code+push")
+    g = _committed(repo, push={"linux": {"command": OK}})
+    code, text = G.status(repo, g, "code+push")
+    assert code == 1 and "require code+push: red" in text.splitlines()[-1] and "ci " not in text, text
+    with pytest.raises(Refusal, match="--rev"):
+        G.status(repo, g, "code+push", rev=_head(repo))  # --rev reads CI: not offered without [gate.ci]
+    assert G.run(repo, g, push=True)[0] == 0  # the local whole gate, then the push check
+    assert G.status(repo, g, "code+push")[0] == 0 and any(r.get("part") == "all" for r in G.read_rows(repo / g.ledger))
+
+
+@pytest.mark.criterion("AC-273")
 def test_run_push_with_ci_never_runs_the_local_gate_and_alone_is_refused(repo):
     g = _ci_repo(repo)
     with pytest.raises(Refusal, match=r"CI is this repo's push check"):

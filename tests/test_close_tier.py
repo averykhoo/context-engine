@@ -21,7 +21,7 @@ from context_engine.working import Engine
 
 from conftest import _toml
 from test_commit import _init, git
-from test_gate import CI_CFG, EXCLUDE, OK, RED, _ci_run, _config, _target, gate_of
+from test_gate import CI_CFG, EXCLUDE, OK, RED, WF, _ci_run, _config, _target, gate_of
 from test_working import ACTOR, CONFIG, TODAY
 
 SCOPES = {"code": {"exclude": [*EXCLUDE, "working/**"]}, "all": {}}  # batons live in working/: a record, not code
@@ -520,6 +520,28 @@ def test_without_gate_ci_a_green_ci_receipt_resets_nothing_and_the_wording_is_un
     assert "run `context-engine gate run --detach`, then close `whole`" in line and "CI" not in line
     (gate_line,) = _gate_lines(e)
     assert "3 code closes since" in gate_line and "gate run --detach" in gate_line and "CI is the whole gate" not in gate_line
+
+
+@pytest.mark.criterion("AC-274")
+def test_a_workflow_file_and_a_green_ci_receipt_without_gate_ci_reset_nothing_in_close_or_orient(repo):
+    """Owner scope (2026-12-22): CI is the whole gate only where `[gate.ci]` is declared, never because a workflow file
+    exists; elsewhere a green CI run is a partial check and the local whole gate stays owed. Sabotage: a workflow file
+    on disk read as `[gate.ci]` by `_close_gate` and `_gate_line`."""
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / WF).write_text("name: gate" + chr(10), encoding="utf-8")
+    git(repo, "add", WF)
+    git(repo, "commit", "-q", "-m", "a workflow")
+    e, kA, kB, pushed = _pushed_setup(repo, ci=False)  # the conftest guard raises if CI is asked
+    k3, _ = _new(e, "targeted: 1 passed; lint: clean", ci=f"{pushed[:10]}: green, run 1")
+    k4, out = _new(e, "targeted: 1 passed; lint: clean", ci=f"{pushed[:10]}: green, run 1")  # the receipt is now on the ledger too
+    assert "WARNING: whole gate owed" in out
+    (line,) = L.items(e.read_ledger().get(k4), "Still owed")
+    assert "4 code closes since" in line and "gate run --detach" in line and "CI" not in line
+    (gate_line,) = _gate_lines(e)
+    assert "4 code closes since" in gate_line and "gate run --detach" in gate_line and "CI is the whole gate" not in gate_line
+    assert G.status(repo, gate_of(repo), "code")[0] in (0, 1)  # (plain status makes no network call either)
+    with pytest.raises(Refusal, match=r"no push check and no \[gate.ci\]"):
+        G.status(repo, gate_of(repo), "code+push", rev=pushed)
 
 
 @pytest.mark.criterion("AC-274")
