@@ -3,7 +3,7 @@ type: Task
 id: CE-330
 title: 'Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, DEC-447)'
 brief: 'plan: .scratch/2026-12-11a/contract-07/plan.md; owner reads the wording draft before integration'
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-7]
