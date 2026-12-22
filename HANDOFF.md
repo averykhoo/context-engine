@@ -19,7 +19,7 @@ no session history here (that is `docs/ledger/session-log.md`). The banner carri
 - **The top-level session coordinates (DEC-44, DEC-60):** every task above the size floor goes through subagents that persist
   to files; checks and verification go to agents; the top level keeps owner words, the final call on a verifier's report, and
   trivial bookkeeping.
-- **Every push: gate, then `tools/linux_gate.py` (CI is Linux, this machine Windows), then a CI watcher.**
+- **Every push: lint and the fast checks, then `ci/<sha>` with a CI watcher; CI is the whole gate (`[gate.ci]`, DEC-464).**
 - **The engine commits at milestones (DEC-36);** commit your own work with `context-engine commit <paths> -m`;
   close a task after its work is committed (`task close` carries `Closes:`).
 - **Trailers (DEC-171, DEC-172):** every engine commit writes `Session:` and `Co-Authored-By:` (named from
