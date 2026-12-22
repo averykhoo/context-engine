@@ -405,12 +405,12 @@ The engine makes them one commit; by hand, commit them together at the end.
 6. With a new banner, do § context-engine banner set's steps 2, 3 and 5, under your session
    key.
 7. Last, count the open board items and those at NOW, as the close leaves them (step 4 may have
-   closed one). If NOW holds fewer than its cap (`[working.caps]`, 1 by default) while any item not
-   at HOLD is open, G-W5 is red: the close stands (a warning, never a refusal), but say so in the owner
+   closed one). If NOW holds fewer than its cap (`[working.caps]`, 1 by default) while any task not
+   at HOLD is open (an open owner question alone does not count), G-W5 is red: the close stands (a warning, never a refusal), but say so in the owner
    digest, with G-W5's message, naming the NEXT items (or saying NEXT is empty), and ask the owner
    which one to promote (§ context-engine task promote). Do not pick it yourself. The engine says
    the same at the end of its reply's first line, after `WARNING:`, whoever emptied NOW; it says
-   nothing when NOW is at or over its cap, when nothing but held (HOLD) items is open, or when
+   nothing when NOW is at or over its cap, when nothing but held (HOLD) items or owner questions is open, or when
    `[guards] off` names G-W5.
 8. Only when `[working] question_index` is set: publish the index again, as § context-engine
    session start step 5 does, so a question raised this session stops reading as overdue to the
@@ -971,8 +971,9 @@ records that were valid when written but stale now. A non-empty result is a fail
   `accept` op log line (§ decision accept). *Why: the owner answers a question in one line only when it carries
   what they need to decide; the doc guards and G-I3 skip a deprecated decision as history, so a
   hand-set `status` hides one; an agent's call accepted by hand leaves no record of its review.*
-- **G-W5**: NOW holds exactly 1 open item (if any not at HOLD are open: a board of held items
-  only may leave NOW empty). NEXT holds at most 5.
+- **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
+  items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
+  not on a rank). NEXT holds at most 5.
 - **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
   `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
   `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
@@ -1402,7 +1403,7 @@ engine refuses the close until then, and names each such doc; with `[guards] off
 does not check.
 
 **If the item was at NOW**, count the open items at NOW once it is closed. If NOW holds fewer
-than its cap (`[working.caps]`, 1 by default) while any item not at HOLD stays open, G-W5 is red
+than its cap (`[working.caps]`, 1 by default) while any task not at HOLD stays open (an open owner question alone does not count), G-W5 is red
 from now on: tell the owner, naming the NEXT items (or saying NEXT is empty), and ask which one to
 promote (§ task promote) before you run the gate. Do not pick it yourself. The engine closes
 anyway and says the same at the end of its reply to the close. It says nothing when NOW is still at or

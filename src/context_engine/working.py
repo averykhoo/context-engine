@@ -1290,11 +1290,16 @@ class Engine:
     def _now_short(self, open_: list[Record]) -> str | None:
         """G-W5's NOW rule: while any item not at HOLD is open, NOW holds exactly its cap (a board
         of held items only may leave NOW empty, CE-188). The failure's message when ``open_``
-        breaks it, else None (read by G-W5, by `close` and by `session close`, CE-36, CE-191)."""
+        breaks it, else None (read by G-W5, by `close` and by `session close`, CE-36, CE-191).
+        Only open tasks require a NOW item (CE-352): an owner question waits on the owner, not on a
+        rank, as in ``rerank_due``, so a board of questions alone may leave NOW empty; more than the
+        cap at NOW is still short, whatever sits there."""
         cap = self.w.caps.get("NOW")
         if cap is None or not _unheld(open_):
             return None
         holders = [r.id for r in open_ if r.doc.get("pri") == "NOW"]
+        if len(holders) < cap and not _unheld([r for r in open_ if r.kind.name != self.w.question]):
+            return None
         return None if len(holders) == cap else f"NOW holds {len(holders)} ({_one(holders)}); the cap is exactly {cap}"
 
     def _cap_check(self, pri: str, exclude: str | None = None) -> None:

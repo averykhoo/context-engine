@@ -918,7 +918,7 @@ a pointer row.
 
 **Closing:** a closed item leaves the board, with a `closed:` line in its own `## Log` and its id
 in the session's ledger `rows:`. Nothing is open and done at once. Taking the NOW item off NOW
-(closing it, answering it if it is an owner question, or demoting it) while others not at HOLD stay
+(closing it, answering it if it is an owner question, or demoting it) while tasks not at HOLD stay
 open leaves G-W5 red: the operation still succeeds, and its reply says so and asks the owner which item
 to promote (the engine picks none). When NEXT holds no task, the sprint is over: the re-rank
 (§6.14) proposes what comes next.
@@ -2908,7 +2908,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   `none (needs context)` (§6.5). Not checked: whether a question's parts are any good, a closed question,
   whether whoever ran `decision.accept` reviewed the calls, and whether `covered_by` names an owner record
   (checked at the write).
-- **G-W5:** tier caps: NOW = 1 while any item not at HOLD is open, NEXT ≤ 5.
+- **G-W5:** tier caps: NOW = 1 while any task not at HOLD is open (an open owner question alone does not require a NOW item), NEXT ≤ 5.
 - **G-W6:** ledger receipts are present and well-formed, including `asked:` when a NOW or NEXT
   question exists, and a `guards:` receipt matching `[working] gate_receipt` (by default a gate
   pass count, or a statement that the gate was not run; `''` checks nothing), and a `rows:` line
