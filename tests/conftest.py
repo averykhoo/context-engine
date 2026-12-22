@@ -127,3 +127,18 @@ def _pause_record(eng, paused, actor="claude-code/test"):
     refuses a session without one (CE-293), so a test that pauses writes this first."""
     return eng.store.new("pause", {"title": "half-built", "session": paused, "state": "open", "created": "2026-10-08", "branch": "main", "resume_step": "run the gate",
                                    "uncommitted": [], "evidence": "none", "deferred": []}, "**In flight:** x\n\n**Resume step:** y\n", session=paused, actor=actor)
+
+
+@pytest.fixture(autouse=True)
+def _no_network_no_credential(monkeypatch):
+    """No test reaches GitHub or the machine's credential store (CE-339): `ci._get` raises, `ci._token` finds
+    none, and the token variables are unset. A test that needs the CI reader patches `ci._get` itself."""
+    from context_engine import ci
+
+    def no_network(url, headers):
+        raise AssertionError("a test reached the network")
+
+    monkeypatch.setattr(ci, "_get", no_network)
+    monkeypatch.setattr(ci, "_token", lambda: None)
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)

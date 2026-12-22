@@ -21,7 +21,7 @@ listed, a row with no script, or a script that hard-codes a session key.
 | `check_decision_import.py` | maintained | checks a decision-import file before `decision import`; test: none |
 | `count_context.py` | maintained | counts the bytes of the context a session loads; test: none |
 | `ci_chunks.py` | maintained | the test files of CI chunk i of n (gate.yml, CE-339); weights in `ci_chunk_weights.json`; test: tests/test_ci.py |
-| `linux_gate.py` | maintained | CI's gate job on a commit in a Linux container; run by `gate run --push` as `[gate.push.linux]`; test: tests/test_ci.py |
+| `linux_gate.py` | maintained | CI's gate job on a commit in a Linux container; the by-hand fallback when CI cannot run (CE-339: no longer declared as a push check); test: tests/test_ci.py |
 | `sabotage_ce1.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce113.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce126.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
@@ -60,4 +60,5 @@ listed, a row with no script, or a script that hard-codes a session key.
 | `sabotage_ce78.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce8.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce279.py` | historical | the sabotage CE-279's commit ran, in a copy of the tree; patterns pinned to that commit |
+| `sabotage_ce339.py` | historical | the sabotage CE-339's commits ran, in a copy of the tree; patterns pinned to those commits |
 | `stitch_manual_mode.py` | maintained | stitches `docs/runbooks/manual-mode/` into `manual-mode.md` and mirrors both into the kit; `--check` writes nothing; test: tests/test_manual_mode.py |

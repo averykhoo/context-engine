@@ -8,15 +8,18 @@ rename; it must see untracked files; it must never be invented; and the run ledg
 gitignored, or it sits inside its own id."""
 
 import dataclasses
+import http.server
 import json
 import os
 import re
 import sys
 import shutil
 import subprocess
+import threading
 
 import pytest
 
+from context_engine import ci as CI
 from context_engine import gate as G
 from context_engine.cli import main
 from context_engine.config import load
@@ -33,10 +36,12 @@ EXCLUDE = ["tasks/**", "ledger.md", "ops.jsonl", "HANDOFF.md", "notes/**"]  # th
 SCOPES = {"code": {"exclude": EXCLUDE}, "all": {}}
 
 
-def _config(command=OK, require="code", scopes=SCOPES, parts=None, push=None) -> dict:
+def _config(command=OK, require="code", scopes=SCOPES, parts=None, push=None, ci=None) -> dict:
     gate = {"command": command, "scopes": scopes} if parts is None else {"parts": parts, "scopes": scopes}
     if push:
         gate["push"] = push
+    if ci:
+        gate["ci"] = ci
     if require:
         gate["require"] = require
     return {**CONFIG, "gate": gate}
@@ -1669,3 +1674,161 @@ def test_prune_rechecks_a_run_before_deleting_it(tmp_path, monkeypatch):
     monkeypatch.setattr(D, "classify", classify)
     assert D.prune(d) == []
     assert all(D.state_path(d, r).is_file() for r in ids)
+
+
+# -- CI as the whole gate: [gate.ci] (CE-339, DEC-458, DEC-464) --------------------------------
+
+WF = ".github/workflows/gate.yml"
+CI_CFG = {"workflow": WF, "repo": "o/r"}
+REAL_GET = CI._get  # taken at import, before the conftest fixture stubs it
+
+
+def _ci_run(sha, conclusion="success", status="completed", path=WF, rid=7):
+    return {"id": rid, "head_sha": sha, "path": path, "status": status, "conclusion": conclusion, "created_at": "2026-12-22T10:00:00Z", "run_attempt": 1,
+            "html_url": f"https://github.com/o/r/actions/runs/{rid}", "head_repository": {"full_name": "o/r"}}
+
+
+def _ci_repo(repo, **edits) -> G.Gate:
+    """A repo declaring [gate.ci], its workflow committed (a push needs a clean scope)."""
+    (repo / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
+    (repo / WF).write_text("name: gate\n", encoding="utf-8")
+    return _committed(repo, ci=CI_CFG, **edits)
+
+
+def _fake_ci(monkeypatch, runs_for):
+    """CI answers ``runs_for(sha)`` for the sha in the query; returns the list of shas asked."""
+    asked = []
+
+    def get(url, headers):
+        sha = url.split("head_sha=")[1].split("&")[0]
+        asked.append(sha)
+        return 200, {}, json.dumps({"workflow_runs": runs_for(sha)}).encode()
+
+    monkeypatch.setattr(CI, "_get", get)
+    return asked
+
+
+@pytest.mark.criterion("AC-273")
+def test_require_plus_push_with_ci_is_green_on_a_green_run_with_no_local_gate_run(repo, monkeypatch):
+    g = _ci_repo(repo)
+    assert not G.read_rows(repo / g.ledger)  # no local run of any kind
+    _fake_ci(monkeypatch, lambda sha: [_ci_run(sha)])
+    code, text = G.status(repo, g, "code+push")
+    assert code == 0, text
+    assert f"ci {WF}: green on commit {_head(repo)[:12]} (run 7," in text and text.endswith("require code+push: green")
+    assert not G.read_rows(repo / g.ledger)
+
+
+@pytest.mark.criterion("AC-273")
+@pytest.mark.parametrize("runs,word,remedy", [
+    (lambda sha: [], "NO RUN", "git push origin"),
+    (lambda sha: [_ci_run(sha, status="in_progress", conclusion=None)], "RUNNING", "wait for the CI watcher"),
+    (lambda sha: [_ci_run(sha, conclusion="failure")], "RED (failure)", "red gate"),
+    (lambda sha: [_ci_run(sha, conclusion="cancelled")], "RED (cancelled)", "red gate"),
+    (lambda sha: [_ci_run(sha, path=".github/workflows/pages.yml")], "NO RUN", "git push origin"),
+])
+def test_require_plus_push_with_ci_is_red_for_every_verdict_but_green_and_names_the_step(repo, monkeypatch, runs, word, remedy):
+    g = _ci_repo(repo)
+    _fake_ci(monkeypatch, runs)
+    code, text = G.status(repo, g, "code+push")
+    assert code == 1 and word in text and remedy in text.splitlines()[-1] and ": red: " in text.splitlines()[-1], text
+
+
+@pytest.mark.criterion("AC-273")
+def test_require_plus_push_with_ci_is_red_when_ci_cannot_be_reached(repo, monkeypatch):
+    g = _ci_repo(repo)
+
+    def get(url, headers):
+        raise OSError("offline")
+
+    monkeypatch.setattr(CI, "_get", get)
+    code, text = G.status(repo, g, "code+push")
+    assert code == 1 and "UNKNOWN" in text and "never green" in text.splitlines()[-1]
+
+
+@pytest.mark.criterion("AC-273")
+def test_require_plus_push_with_ci_is_red_on_a_dirty_scope_and_after_head_moves_and_rev_checks_that_commit(repo, monkeypatch):
+    g = _ci_repo(repo)
+    ci_sha = _head(repo)
+    asked = _fake_ci(monkeypatch, lambda sha: [_ci_run(sha)] if sha == ci_sha else [])
+    assert G.status(repo, g, "code+push")[0] == 0
+    (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")  # uncommitted code
+    code, text = G.status(repo, g, "code+push")
+    assert code == 1 and "UNCOMMITTED" in text
+    assert G.status(repo, g, "code+push", rev=ci_sha)[0] == 0  # the commit is checked, not the tree
+    git(repo, "checkout", "-q", "--", "src/a.py")
+    _commit_file(repo, "src/b.py", "b = 2\n")  # HEAD moves: CI has no run on the new commit
+    assert G.status(repo, g, "code+push")[0] == 1 and asked[-1] == _head(repo)
+    code, text = G.status(repo, g, "code+push", rev=ci_sha)
+    assert code == 0 and asked[-1] == ci_sha, text
+    with pytest.raises(Refusal, match="--rev"):
+        G.status(repo, g, "code", rev=ci_sha)
+
+
+@pytest.mark.criterion("AC-273")
+def test_require_plus_push_with_ci_still_needs_each_declared_push_check(repo, monkeypatch):
+    g = _ci_repo(repo, push={"linux": {"command": OK}})
+    _fake_ci(monkeypatch, lambda sha: [_ci_run(sha)])
+    code, text = G.status(repo, g, "code+push")
+    assert code == 1 and "push linux: NOT passed" in text and "gate run --push" in text.splitlines()[-1]
+    assert G.run(repo, g, push=True)[0] == 0  # runs only the check
+    assert G.status(repo, g, "code+push")[0] == 0
+    assert not [r for r in G.read_rows(repo / g.ledger) if r.get("part") == "all"]
+
+
+@pytest.mark.criterion("AC-273")
+def test_plain_status_and_require_code_never_call_ci(repo):
+    g = _ci_repo(repo)  # the conftest guard raises if anything reaches CI
+    assert G.status(repo, g)[0] == 0
+    assert G.status(repo, g, "code")[0] == 1  # not covered: and no network call
+    with pytest.raises(Refusal, match=r"no push check and no \[gate.ci\]"):
+        G.status(repo, gate_of(repo, ci=None), "code+push")
+
+
+@pytest.mark.criterion("AC-273")
+def test_run_push_with_ci_never_runs_the_local_gate_and_alone_is_refused(repo):
+    g = _ci_repo(repo)
+    with pytest.raises(Refusal, match=r"CI is this repo's push check"):
+        G.run(repo, g, push=True)
+    assert not G.read_rows(repo / g.ledger)
+    g = _committed(repo, ci=CI_CFG, push={"linux": {"command": OK}})
+    code, reply = G.run(repo, g, push=True)
+    assert code == 0 and "CI is the whole gate" in reply, reply
+    assert [r["part"] for r in G.read_rows(repo / g.ledger)] == ["linux"]
+
+
+class _Handler(http.server.BaseHTTPRequestHandler):
+    shas: list = []
+
+    def do_GET(self):
+        sha = self.path.split("head_sha=")[1].split("&")[0] if "head_sha=" in self.path else ""
+        _Handler.shas.append(sha)
+        body = json.dumps({"workflow_runs": [_ci_run(sha)] if sha == self.server.want else [_ci_run("f" * 40)]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+@pytest.mark.criterion("AC-272")
+def test_ci_verdict_reaches_status_over_a_real_http_server(repo, monkeypatch):
+    g = _ci_repo(repo)
+    srv = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
+    srv.want = _head(repo)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        monkeypatch.setattr(CI, "API", f"http://127.0.0.1:{srv.server_address[1]}")
+        monkeypatch.setattr(CI, "_get", REAL_GET)
+        code, text = G.status(repo, g, "code+push")
+        assert code == 0, text
+        assert _Handler.shas[-1] == srv.want
+        srv.want = "0" * 40  # the server now holds runs of another commit only
+        assert G.status(repo, g, "code+push")[0] == 1
+    finally:
+        srv.shutdown()
+        srv.server_close()

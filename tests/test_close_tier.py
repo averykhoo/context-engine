@@ -7,10 +7,12 @@ baton is written for it (the arbiter's ruling on DEC-443, 2026-12-12c).
 
 Each test is sabotaged by `tools/sabotage_ce309.py` (the row named in its docstring)."""
 
+import json
 import shutil
 
 import pytest
 
+from context_engine import ci as CI
 from context_engine import gate as G
 from context_engine import ledger as L
 from context_engine.config import load
@@ -19,14 +21,14 @@ from context_engine.working import Engine
 
 from conftest import _toml
 from test_commit import _init, git
-from test_gate import EXCLUDE, OK, RED, _config, _target, gate_of
+from test_gate import CI_CFG, EXCLUDE, OK, RED, _ci_run, _config, _target, gate_of
 from test_working import ACTOR, CONFIG, TODAY
 
 SCOPES = {"code": {"exclude": [*EXCLUDE, "working/**"]}, "all": {}}  # batons live in working/: a record, not code
 
 
-def _cfg(every=0, command=OK, require="code", receipt=None) -> dict:
-    cfg = _config(command=command, require=require, scopes=SCOPES)
+def _cfg(every=0, command=OK, require="code", receipt=None, ci=False) -> dict:
+    cfg = _config(command=command, require=require, scopes=SCOPES, ci=CI_CFG if ci else None)
     cfg["guards"] = {**CONFIG["guards"], "tests": ["tests"]}
     cfg["working"] = {**CONFIG["working"], "whole_gate_every": every, **({} if receipt is None else {"gate_receipt": receipt})}
     return cfg
@@ -62,8 +64,9 @@ def _code_id(root) -> str:
     return G.scope_id(root, g.scopes["code"], G.listing(root, g))
 
 
-def _close(e: Engine, key: str, guards: str, owed=(), **kw) -> str:
-    return e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": guards, "read": "board only"}, owed=list(owed), **kw)
+def _close(e: Engine, key: str, guards: str, owed=(), ci: str = "", **kw) -> str:
+    return e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"],
+                           receipts={"guards": guards, "read": "board only", **({"ci": ci} if ci else {})}, owed=list(owed), **kw)
 
 
 def _new(e: Engine, guards: str, owed=(), **kw) -> tuple[str, str]:
@@ -357,3 +360,174 @@ def test_the_receipt_pattern_is_read_after_the_tier_and_a_red_receipt_needs_only
     assert e._gate_receipt_problem("targeted: lint only") is not None
     assert e._gate_receipt_problem("red: 2 failed, tests/test_x.py::test_a") is None
     assert L.tier("red: ;") == "red" and e._gate_receipt_problem("red: ;") is not None
+
+
+# -- a green CI verdict resets the whole-gate-owed count where [gate.ci] is declared (CE-339, DEC-464) --
+
+
+def _head(root) -> str:
+    return git(root, "rev-parse", "HEAD").strip()
+
+
+def _says(monkeypatch, state="green", sha_runs=None):
+    """CI answers every query with one run of the workflow on the sha asked (``state``: its conclusion),
+    or nothing (``absent``), a running one, or an unreachable CI (``unknown``); returns the shas asked."""
+    asked = []
+
+    def get(url, headers):
+        sha = url.split("head_sha=")[1].split("&")[0]
+        asked.append(sha)
+        if state == "unknown":
+            raise OSError("offline")
+        runs = {"green": [_ci_run(sha)], "red": [_ci_run(sha, conclusion="failure")], "absent": [],
+                "running": [_ci_run(sha, status="in_progress", conclusion=None)]}[state]
+        return 200, {}, json.dumps({"workflow_runs": runs}).encode()
+
+    monkeypatch.setattr(CI, "_get", get)
+    return asked
+
+
+def _pushed_setup(repo, every=2, ci=True):
+    """Two targeted closes, kA then kB; ``pushed`` is HEAD after kB's close, as `git push` would send it."""
+    _write(repo, every=every, ci=ci)
+    e = _engine(repo)
+    assert _tests_run(repo) == 0
+    kA, _ = _targeted_close(e)
+    kB, _ = _targeted_close(e)
+    return e, kA, kB, _head(repo)
+
+
+def _ledger_of(*guards, ci=None) -> L.Ledger:
+    entries = []
+    for i, g in enumerate(guards):
+        rec = {"guards": g, "read": "x", **({"ci": ci[i]} if ci and ci[i] else {})}
+        entries.append(L.Entry(f"2026-10-{i + 1:02d}a", "close", L.render_close(f"2026-10-{i + 1:02d}a", "CE-1", rec, ["s"], [])))
+    return L.Ledger("# Session ledger\n\n---\n\n", list(reversed(entries)))
+
+
+@pytest.mark.criterion("AC-274")
+def test_code_closes_stops_at_the_ci_green_stop():
+    """Sabotage: `ledger.py::code_closes` ignores `ci_stop`."""
+    led = _ledger_of("targeted: 1 passed", "targeted: 1 passed", "not run: records", "targeted: 1 passed", "red: 1 failed")
+    assert L.code_closes(led) == (4, None, False)
+    assert L.code_closes(led, ci_stop="2026-10-02a") == (2, "2026-10-02a", True)  # the stop close ends the count; later ones count, `not run` skipped
+    assert L.code_closes(led, ci_stop="2026-10-03a") == (2, "2026-10-03a", True)  # a `not run` stop close stops it too
+    assert L.code_closes(led, upto="2026-10-04a", ci_stop="2026-10-02a") == (1, "2026-10-02a", True)
+    assert L.code_closes(led, ci_stop="2026-10-09a") == (0, "2026-10-05a", True)  # newest close at or before the stop
+
+
+@pytest.mark.criterion("AC-274")
+def test_the_ci_stop_is_the_pushing_close_not_the_recording_one_and_a_mid_session_push_stops_before_it(repo):
+    """Sabotage: `_ci_green_stop` returns the close that recorded the verdict."""
+    e, kA, kB, pushed = _pushed_setup(repo)
+    assert "session.close " + kB in git(repo, "log", "-1", "--format=%B", pushed) and f"Session: {kB}" in git(repo, "log", "-1", "--format=%B", pushed)
+    led = e.read_ledger()
+    assert e._ci_green_stop(led, f"{pushed[:10]}: green, run 1") == kB  # the pushing close, never the one recording
+    assert e._ci_green_stop(led, f"{pushed[:10]}: red, run 1") is None  # a red verdict resets nothing
+    assert e._ci_green_stop(led) is None
+    kM = e.session_start(actor=ACTOR)  # a session that pushes mid-session and works on
+    (repo / "src" / "a.py").write_text("a = 5\n", encoding="utf-8")
+    assert _tests_run(repo) == 0
+    assert e.commit(["src/a.py"], "CE-1: code", session=kM, actor=ACTOR).startswith("committed ")
+    mid = _head(repo)
+    assert e._pushed_close(mid) is None  # kM has not closed yet: the commit names no close
+    (repo / "src" / "b.py").write_text("b = 3\n", encoding="utf-8")  # work after the push
+    assert _tests_run(repo) == 0
+    _close(e, kM, "targeted: 1 passed; lint: clean")
+    assert e._ci_green_stop(e.read_ledger(), f"{mid[:10]}: green, run 2") == kB  # its later work is not covered: the close before it
+    assert e._ci_green_stop(e.read_ledger(), f"{pushed[:10]}: green, run 1") == kB
+    assert e._ci_green_stop(e.read_ledger(), f"{'0' * 40}: green, run 1") is None  # no such commit
+    assert kA < kB < kM
+
+
+@pytest.mark.criterion("AC-274")
+def test_a_close_recording_a_green_ci_verdict_resets_the_whole_gate_owed_count(repo, monkeypatch):
+    """Sabotage: `_close_gate` ignores the CI stop."""
+    e, kA, kB, pushed = _pushed_setup(repo)
+    asked = _says(monkeypatch, "green")
+    k3, out = _new(e, "targeted: 1 passed; lint: clean", ci=f"{pushed[:10]}: green, run 1")
+    assert "whole gate owed" not in out and "WARNING" not in out, out
+    assert L.items(e.read_ledger().get(k3), "Still owed") == ["nothing"] and asked == [pushed]
+    k4, out4 = _new(e, "targeted: 1 passed; lint: clean")  # the verdict stays on the ledger: still counted from the stop
+    assert "whole gate owed" in out4  # kC and kD are now two code closes after the pushing close kB
+
+
+@pytest.mark.criterion("AC-274")
+def test_without_a_verdict_the_same_closes_nag(repo):
+    e, kA, kB, pushed = _pushed_setup(repo)
+    k3, out = _new(e, "targeted: 1 passed; lint: clean")
+    assert "WARNING: whole gate owed" in out and "CI is the whole gate here" in out + str(L.items(e.read_ledger().get(k3), "Still owed"))
+
+
+@pytest.mark.criterion("AC-274")
+def test_orient_counts_from_the_ci_green_stop(repo, monkeypatch):
+    """Sabotage: `_gate_line` ignores the CI stop."""
+    e, kA, kB, pushed = _pushed_setup(repo)
+    (line,) = _gate_lines(e)
+    assert "2 code closes since" in line and "WHOLE GATE OWED" in line and "CI is the whole gate here" in line and "gate run --detach" not in line
+    _says(monkeypatch, "green")
+    k3, _ = _new(e, "targeted: 1 passed; lint: clean", ci=f"{pushed[:10]}: green, run 1")
+    (line,) = _gate_lines(e)
+    assert f"1 code closes since the last whole-green close ({kB})" in line and "WHOLE GATE OWED" not in line, line
+
+
+@pytest.mark.criterion("AC-274")
+@pytest.mark.parametrize("state", ["red", "absent", "running"])
+def test_a_green_ci_receipt_ci_contradicts_is_refused_before_any_write_and_an_unreachable_ci_warns(repo, monkeypatch, state):
+    """Sabotage: `session_close` skips `_ci_receipt_check`."""
+    e, kA, kB, pushed = _pushed_setup(repo)
+    key = e.session_start(actor=ACTOR)
+    snap = lambda: ((repo / "ledger.md").read_bytes(), (repo / "ops.jsonl").read_bytes(), git(repo, "rev-parse", "HEAD"))  # noqa: E731
+    before = snap()
+    _says(monkeypatch, state)
+    with pytest.raises(Refusal, match=f"says green, but CI says {state} on {pushed[:12]}"):
+        _close(e, key, "targeted: 1 passed", ci=f"{pushed[:10]}: green, run 1")
+    assert snap() == before and e.read_ledger().get(key).kind == "open"
+    assert "closed" in _close(e, key, "targeted: 1 passed", ci=f"{pushed[:10]}: red, run 1")  # a red receipt is not checked and resets nothing
+    k2 = e.session_start(actor=ACTOR)
+    _says(monkeypatch, "unknown")
+    out = _close(e, k2, "targeted: 1 passed", ci=f"{pushed[:10]}: green, run 1")
+    assert "closed" in out and "WARNING: the `ci` receipt says green" in out and "could not be checked" in out
+
+
+@pytest.mark.criterion("AC-274")
+def test_a_ci_green_close_marks_done_the_whole_gate_batons_it_covers_only(repo, monkeypatch):
+    """Sabotage: `_close_batons` marks every `whole gate` baton done."""
+    _write(repo, every=0, ci=True)
+    e = _engine(repo)
+    assert _tests_run(repo) == 0
+    kA = e.session_start(actor=ACTOR)
+    old = _baton(e, kA, "whole gate: skipped in A")
+    other = _baton(e, kA, "an unrelated skipped step")
+    _close(e, kA, "targeted: 1 passed; lint: clean")
+    kB, _ = _targeted_close(e)
+    pushed = _head(repo)
+    kC = e.session_start(actor=ACTOR)
+    new = _baton(e, kC, "whole gate: skipped in C")
+    _says(monkeypatch, "green")
+    out = _close(e, kC, "targeted: 1 passed; lint: clean", ci=f"{pushed[:10]}: green, run 1")
+    assert old in out and _state(e, old) == "done" and "CI green" in str(e.store.get(old).doc.get("evidence"))
+    assert _state(e, new) == "open" and _state(e, other) == "open"
+
+
+@pytest.mark.criterion("AC-274")
+def test_without_gate_ci_a_green_ci_receipt_resets_nothing_and_the_wording_is_unchanged(repo):
+    """Sabotage: the `gate.ci` condition dropped from `_close_gate` and `_gate_line`."""
+    e, kA, kB, pushed = _pushed_setup(repo, ci=False)  # the conftest guard raises if CI is asked
+    k3, out = _new(e, "targeted: 1 passed; lint: clean", ci=f"{pushed[:10]}: green, run 1")
+    assert "WARNING: whole gate owed" in out
+    (line,) = L.items(e.read_ledger().get(k3), "Still owed")
+    assert "run `context-engine gate run --detach`, then close `whole`" in line and "CI" not in line
+    (gate_line,) = _gate_lines(e)
+    assert "3 code closes since" in gate_line and "gate run --detach" in gate_line and "CI is the whole gate" not in gate_line
+
+
+@pytest.mark.criterion("AC-274")
+def test_with_gate_ci_the_owed_line_and_orient_name_the_ci_push_not_a_local_run(repo):
+    """Sabotage: the old wording in both."""
+    e, kA, kB, pushed = _pushed_setup(repo)
+    k3, out = _new(e, "targeted: 1 passed; lint: clean")
+    (line,) = L.items(e.read_ledger().get(k3), "Still owed")
+    assert "push the commit to its CI branch (CI is the whole gate here) and record the verdict with `--ci`" in line and "gate run --detach" not in line
+    (gate_line,) = _gate_lines(e)
+    assert "push the commit to its CI branch" in gate_line and "gate run --detach" not in gate_line

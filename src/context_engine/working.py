@@ -39,6 +39,7 @@ from . import commit as C
 from .actors import committed_actor
 from . import xrepo
 from . import gate as GATE
+from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config
 from .errors import Refusal
@@ -339,6 +340,7 @@ class CloseGate(NamedTuple):
     count: int
     warn: str
     green_id: str
+    ci_stop: str = ""  # the close a green CI verdict covers ([gate.ci], CE-339): the count stops there
 
 
 class Engine:
@@ -562,7 +564,7 @@ class Engine:
             hits += [(parts[0].strip(), f) for f in parts[2].splitlines() if f.strip() and scope.matches(f.strip())]
         return hits
 
-    def _close_gate(self, key: str, guards: str, owed: list[str]) -> CloseGate | None:
+    def _close_gate(self, key: str, guards: str, owed: list[str], ci: str = "") -> CloseGate | None:
         """A close's gate tier, checked against the run ledger before any write (CE-309, DEC-435, DEC-443).
         None (as before) unless `[working] gate_receipt` and `[gate] require` are both set.
 
@@ -574,6 +576,9 @@ class Engine:
         The count of code closes (`ledger.py::code_closes`) never refuses a close: at or past `[working]
         whole_gate_every` a close that is not `whole` gets an engine-written `whole gate owed` Still owed line
         (no baton: DEC-443 nags, the owner turned down forcing).
+
+        With `[gate.ci]` a green CI verdict (a `ci:` receipt of an earlier close, or this close's own ``ci``,
+        already checked against CI) stops the count at the close that pushed it (``_ci_green_stop``, CE-339).
 
         Not checked: the `require` scope only, never its readers; whether a targeted run's tests were the right
         ones; the count reads the ledger outside the lock, so a close landing between this and `_finalise`
@@ -616,15 +621,20 @@ class Engine:
         green = GATE.last_whole_green(rows, gate, scope.name)
         phrase = L.green_phrase(green["id"], green["head"], green["started"]) if green else (L.carried_green(self.read_ledger()) or L.green_phrase("unknown"))
         green_id = here if t == "whole" else (green or {}).get("id", "unknown")
-        n, stop, whole = L.code_closes(self.read_ledger())
+        led = self.read_ledger()
+        ci_stop = (self._ci_green_stop(led, ci) or "") if gate.ci else ""
+        n, stop, whole = L.code_closes(led, ci_stop=ci_stop or None)
         count = 0 if t == "whole" else n + (t in L.CODE_TIERS)
         every = self.w.whole_gate_every
         nag = every > 0 and count >= every and t != "whole"
         line = ""
         if nag:
             since = f"the last whole-green close was {stop}" if whole else f"the newest close with no tier was {stop}" if stop else "no whole-green close is on record"
-            line = f"{WHOLE_GATE_OWED}: {count} code closes since the last whole-green close ({since}), at or past [working] whole_gate_every = {every}: run `context-engine gate run --detach`, then close `whole`"
-        return CloseGate(t, guards.rstrip(" ;.") + phrase, line, count, warn, green_id)
+            since = f"the last close a green CI run covers was {stop}" if ci_stop and stop == ci_stop else since
+            how = ("push the commit to its CI branch (CI is the whole gate here) and record the verdict with `--ci`" if gate.ci
+                   else "run `context-engine gate run --detach`, then close `whole`")
+            line = f"{WHOLE_GATE_OWED}: {count} code closes since the last whole-green close ({since}), at or past [working] whole_gate_every = {every}: {how}"
+        return CloseGate(t, guards.rstrip(" ;.") + phrase, line, count, warn, green_id, ci_stop)
 
     def _close_batons(self, gc: CloseGate, key: str, actor: str) -> str:
         """After a `whole` close's entry is written: every open baton titled `whole gate` (a red or partial
@@ -632,11 +642,14 @@ class Engine:
         nothing here: the nag is a Still owed line, never a baton (DEC-443).
 
         Not checked: a baton of another session titled `whole gate` that was not a close's debt."""
-        if gc.tier != "whole" or not self.w.baton:
+        if (gc.tier != "whole" and not gc.ci_stop) or not self.w.baton:
             return ""
-        done = [r.id for r in self._carried() if r.kind.name == self.w.baton and str(r.doc.get("title", "")).startswith(WHOLE_GATE)]
+        whole = gc.tier == "whole"
+        done = [r.id for r in self._carried() if r.kind.name == self.w.baton and str(r.doc.get("title", "")).startswith(WHOLE_GATE)
+                and (whole or (str(r.doc.get("session") or "") and key_order(str(r.doc.get("session"))) <= key_order(gc.ci_stop)))]
+        evidence = f"whole gate green at {gc.green_id} (close {key})" if whole else f"CI green, which covers the close {gc.ci_stop} (recorded by close {key})"
         for rid in done:
-            self._end(rid, "baton", "done", {"done": key, "evidence": f"whole gate green at {gc.green_id} (close {key})"}, session=key, actor=actor, op="baton.done")
+            self._end(rid, "baton", "done", {"done": key, "evidence": evidence}, session=key, actor=actor, op="baton.done")
         return f"; whole gate green: {_one(done)} done" if done else ""
 
     @_close_readers_after
@@ -715,14 +728,17 @@ class Engine:
         if bad := self._gate_receipt_problem(" ".join(receipts["guards"].split())):
             raise Refusal(bad, f"put the gate's own result line in it (its pass count, e.g. `1112 passed`), or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt in {CONFIG_NAME} to its result line ('' turns the check off; CE-123, CE-192)")
         receipts = dict(receipts)
-        gc = self._close_gate(key, " ".join(receipts["guards"].split()), [*(owed or [])])  # CE-309: the tier, before any write
-        if gc:
-            receipts["guards"] = gc.guards
-            owed = [*(owed or []), *([gc.owed_line] if gc.owed_line else [])]
         if (receipts.get("pushed") or "").strip():  # CE-176, DEC-238: before any write
             receipts["pushed"] = self._pushed_receipt(receipts["pushed"])
         if (receipts.get("ci") or "").strip():  # CE-267: before any write
             receipts["ci"] = self._hash_receipt("ci", receipts["ci"], "`--ci \"<sha>: green|red, <the run's id or URL>\"`")
+            ci_warn = self._ci_receipt_check(receipts["ci"])  # CE-339: a green one is checked against CI
+        else:
+            ci_warn = ""
+        gc = self._close_gate(key, " ".join(receipts["guards"].split()), [*(owed or [])], receipts.get("ci") or "")  # CE-309: the tier, before any write
+        if gc:
+            receipts["guards"] = gc.guards
+            owed = [*(owed or []), *([gc.owed_line] if gc.owed_line else [])]
 
         def check(led: L.Ledger, stub: L.Entry) -> None:
             stated = receipts.get("asked") or ""
@@ -838,6 +854,7 @@ class Engine:
             out += self._close_batons(gc, key, actor)
             out += f"; WARNING: {WHOLE_GATE_OWED} ({gc.count} code closes, whole_gate_every {self.w.whole_gate_every}); say so in the owner digest" if gc.owed_line else ""
             out += f"; WARNING: {gc.warn}" if gc.warn else ""
+        out += f"; WARNING: {ci_warn}" if ci_warn else ""
         if banner:
             out += "; " + self.banner_set(banner, seen, session=key, actor=actor, cites=False)  # G-W14 was checked before the writes; lint reports a cite housekeeping closed since
         elif receipts.get("banner"):
@@ -907,6 +924,57 @@ class Engine:
             if word not in ("green", "red"):
                 raise Refusal(f"the `ci` receipt's note opens with `{word}`, not `green` or `red`", form)
         return " ".join(value.split())
+
+    def _ci_receipt_check(self, receipt: str) -> str:
+        """With ``[gate.ci]``, a `ci` receipt that says `green` is checked against CI for each hash it names
+        (CE-339): a verdict CI contradicts (`red`, `running`, `absent`) is refused before any write; one that
+        could not be checked (`unknown`) is accepted and returned as a warning for the digest. A `red` receipt
+        resets nothing and is not checked; nor is any receipt without `[gate.ci]`.
+
+        Not checked: the receipt's run id or URL."""
+        ci = self.store.config.gate.ci
+        head, _, note = receipt.partition(":")
+        if not ci or (re.split(r"[,\s]+", note.strip())[0]).lower() != "green":
+            return ""
+        warns = []
+        for t in [x for x in re.split(r"[,\s]+", head.strip()) if x]:
+            full = (L._git(self.root, "rev-parse", "--verify", "--quiet", f"{t}^{{commit}}") or "").strip()
+            v = CIR.verdict(self.root, ci, full)
+            if v.state == CIR.UNKNOWN:
+                warns.append(f"the `ci` receipt says green on {t}, but CI could not be checked ({v.detail}): say so in the owner digest")
+            elif v.state != CIR.GREEN:
+                raise Refusal(f"the `ci` receipt says green, but CI says {v.state} on {full[:12]}" + (f" ({v.detail})" if v.detail else ""),
+                              "record what CI says (`red`), or wait for the run to finish and check `context-engine gate status --require <scope>+push --rev <sha>`")
+        return "; ".join(warns)
+
+    def _ci_green_stop(self, led: L.Ledger, extra: str = "") -> str | None:
+        """The close a green CI verdict covers (CE-339, DEC-464): the newest, by key, over the 3 newest `ci:`
+        receipts (and ``extra``, the closing session's own) whose note opens `green`. Each hash resolves to the
+        close that pushed it (``_pushed_close``); when that close's commit is an ancestor of (or is) the hash, the
+        stop is that close, else the newest close before it (the push came mid-session: its later work is not
+        covered). Unresolvable: none. Reads only the ledger and git, never the network.
+
+        Not checked: that the verdict is true (the closing session's own was checked against CI,
+        ``_ci_receipt_check``)."""
+        receipts = [extra] if extra.strip() else []
+        for e in sorted((e for e in led.entries if e.kind == "close" and e.receipt("ci")), key=lambda e: key_order(e.key), reverse=True)[:3]:
+            receipts.append(e.receipt("ci"))
+        best = None
+        closes = sorted((e.key for e in led.entries if e.kind == "close"), key=key_order)
+        for r in receipts:
+            head, _, note = r.partition(":")
+            if (re.split(r"[,\s]+", note.strip())[0]).lower() != "green":
+                continue
+            for t in [x for x in re.split(r"[,\s]+", head.strip()) if x]:
+                full = (L._git(self.root, "rev-parse", "--verify", "--quiet", f"{t}^{{commit}}") or "").strip()
+                k = self._pushed_close(full) if full else None
+                if not k:
+                    continue
+                landed = (L._git(self.root, "log", "-1", "--format=%H", "-F", f"--grep=session.close {k}", full) or "").strip()
+                stop = k if landed else next((c for c in reversed(closes) if key_order(c) < key_order(k)), None)
+                if stop and (best is None or key_order(stop) > key_order(best)):
+                    best = stop
+        return best
 
     def _receipt_names(self, full: str, name: str) -> str | None:
         """The key of the newest close whose ``name`` receipt (`pushed` or `ci`) names a prefix of
@@ -4964,13 +5032,16 @@ class Engine:
         t = L.tier(guards)
         if not t:
             return None
-        n, stop, whole = L.code_closes(led, upto=entry.key)
+        ci_stop = self._ci_green_stop(led) if self.store.config.gate.ci else None
+        n, stop, whole = L.code_closes(led, upto=entry.key, ci_stop=ci_stop)
         m = L.GREEN_RE.search(" ".join((guards or "").split()))
         green = f"{m.group('id')}" + (f" (commit {m.group('head')})" if m.group("head") else "") if m else "none on record"
         out = f"- gate: closed {t}; {n} code closes since the last whole-green close ({stop or 'none'}); whole gate last green at {green}"
         every = self.w.whole_gate_every
         if every and n >= every:
-            out += f"; WHOLE GATE OWED (whole_gate_every = {every}): run `context-engine gate run --detach`, then close `whole`"
+            how = ("push the commit to its CI branch (CI is the whole gate here) and record the verdict with `--ci`" if self.store.config.gate.ci
+                   else "run `context-engine gate run --detach`, then close `whole`")
+            out += f"; WHOLE GATE OWED (whole_gate_every = {every}): {how}"
         return out
 
     def last_active(self, keys: list[str]) -> dict[str, tuple[str, str]]:

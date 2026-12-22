@@ -74,6 +74,12 @@ no commit of its session touched the scope). The claim must match; ``last_whole_
 at the end of the receipt, for blame. Never a refusal for how many closes ran without a whole one: past
 ``[working] whole_gate_every`` the close and orient nag.
 
+**CI as the whole gate** (``[gate.ci]``, CE-339, DEC-458, DEC-464): where a repo names the workflow that runs its whole
+gate (``ci.py``), ``--require <scope>+push`` reads CI's newest completed run of it on exactly the commit instead of
+asking a local whole run, readers or parts: green only for a success; absent, running, red or unreachable CI is never
+green (``status``). ``gate run --push`` then never runs the local gate (``_run_push``). Without the table everything
+above is unchanged; a plain ``gate status`` and ``--require <scope>`` make no network call.
+
 **One gate run per working tree** (G-V3, CE-135). ``gate run`` holds an OS lock on ``run.lock`` in
 the run ledger's directory (``lock.py::RunLock``) from its first command to its last row, every
 part of ``[gate.parts]`` under the one hold, ``--stale``'s plan included. A second run in the same
@@ -99,6 +105,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import ci as CI
 from . import gate_detach as D
 from .errors import Refusal
 from .lock import RunLock
@@ -174,12 +181,13 @@ class Gate:
     skip: tuple[str, ...] = ()  # the engine's own working files (its lock file), never in a scope: set from [engine]
     parts: tuple[Part, ...] = ()  # [gate.parts], in declared order; exclusive with `command` and with scope readers
     push: tuple[PushCheck, ...] = ()  # [gate.push], run by `gate run --push`: checks of the commit
+    ci: CI.CI | None = None  # [gate.ci]: the workflow that is the whole gate; `+push` reads its run on the commit (CE-339)
 
     def argv(self) -> list[str]:
         return _argv(self.command)
 
 
-GATE_KEYS = ("command", "ledger", "parts", "push", "require", "scopes")
+GATE_KEYS = ("ci", "command", "ledger", "parts", "push", "require", "scopes")
 SCOPE_KEYS = ("include", "exclude", "readers")
 PART_KEYS = ("command", "scope")
 PUSH_KEYS = ("command",)
@@ -229,7 +237,7 @@ def from_dict(raw: dict) -> Gate:
         raise Refusal("[gate] sets both `command` and `parts`", "give either `command` or `parts`, not both: one command for the whole gate, or one per part")
     if require and not cmd and not parts:
         raise Refusal("[gate] sets `require` but no `command`", "set the gate command, or unset `require`")
-    return Gate(tuple(cmd), ledger, require, scopes, parts=parts, push=_push(raw.get("push", {}), parts))
+    return Gate(tuple(cmd), ledger, require, scopes, parts=parts, push=_push(raw.get("push", {}), parts), ci=CI.from_dict(raw["ci"]) if "ci" in raw else None)
 
 
 def _parts(table: object, scopes: dict[str, Scope]) -> tuple[Part, ...]:
@@ -602,8 +610,11 @@ def _check_args(gate: Gate, readers: bool, parts: list[str] | None, stale: bool,
         raise Refusal("`--fresh` without `--push`", "`--fresh` re-runs the whole local gate before the push checks: give `--push --fresh`")
     if not gate.command and not gate.parts:
         raise Refusal("[gate] has no `command`", 'set it in context.toml, e.g. command = ["{python}", "-m", "pytest", "-q"]; or run the gate by hand')
+    if push and not gate.push and gate.ci:
+        raise Refusal("`--push` but CI is this repo's push check ([gate.ci]) and no [gate.push] check is declared",
+                      f"run `context-engine lint`, push the commit to its CI branch, then `context-engine gate status --require {gate.require or '<scope>'}+push`")
     if push and not gate.push:
-        raise Refusal("`--push` but [gate] declares no push check", "declare one as [gate.push.<name>] (a command that may hold {rev}), or run `context-engine gate run`")
+        raise Refusal("`--push` but [gate] declares no push check and no [gate.ci]", "declare one as [gate.push.<name>] (a command that may hold {rev}), or run `context-engine gate run`")
     if gate.parts:
         if tests is not None:
             raise Refusal("[gate] declares parts, which take no `--tests`", "run `context-engine gate run --part NAME` (or `--stale`): a part is the targeted run of a gate split into parts")
@@ -814,8 +825,10 @@ def _run_push(root: Path, gate: Gate, ledger: Path, fresh: bool, run_id: str, se
     sha = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()  # resolved once: HEAD may move while a check runs
     _refuse_dirty(root, gate)
     lines, ok = [], True
-    need = "all" if fresh else _local_covered(read_rows(ledger), gate, scope_ids(root, gate))
-    if need:
+    need = "" if gate.ci else "all" if fresh else _local_covered(read_rows(ledger), gate, scope_ids(root, gate))  # CI is the whole gate: never a local run (DEC-464)
+    if gate.ci:
+        lines.append("gate: CI is the whole gate ([gate.ci]): the local gate is not run; `gate status --require <scope>+push` reads CI's run")
+    elif need:
         code, reply = _run_local(root, gate, ledger, need == "readers", None, bool(gate.parts) and not fresh, run_id, session, actor)  # parts: only the stale ones
         ok = ok and code == 0
         lines.append(reply)
@@ -953,9 +966,9 @@ def _verdict(rows: list[dict], gate: Gate, key: str, here: str) -> tuple[bool, s
     return False, f"{key}: NOT covered on {here} ({why})"
 
 
-def _push_lines(root: Path, gate: Gate, rows: list[dict]) -> tuple[list[str], bool]:
-    """A line per push check: passed on HEAD's commit with its command now, or not and why."""
-    sha = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+def _push_lines(root: Path, gate: Gate, rows: list[dict], sha: str | None = None) -> tuple[list[str], bool]:
+    """A line per push check: passed on HEAD's commit (or on ``sha``) with its command now, or not and why."""
+    sha = sha or _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
     content = _head_content(root, gate, sha)
     out, ok = [], True
     for c in gate.push:
@@ -970,24 +983,33 @@ def _push_lines(root: Path, gate: Gate, rows: list[dict]) -> tuple[list[str], bo
     return out, ok
 
 
-def status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
+def status(root: Path, gate: Gate, require: str = "", rev: str = "") -> tuple[int, str]:
     """What ``_status`` says, with a line for each detached run still of interest (``gate_detach.lines``)
     and for each push check (``push <name>: passed on commit ...``). ``--require <scope>+push`` is
     the push's own check (CE-279): what ``<scope>+readers`` (``+parts`` with parts) needs, every push
     check passed on HEAD's commit with its command now, and no uncommitted change in the scope; the
     push checks test the commit, so they are not keyed on the working tree's ids. When the local
     part is red, the remedy names ``gate run --push`` (which runs just what is missing, the readers
-    alone when only they moved), not ``gate run --readers``."""
+    alone when only they moved), not ``gate run --readers``.
+
+    With ``[gate.ci]`` the CI run is the whole gate (``_ci_status``, CE-339): no local run is asked. ``rev``
+    checks that commit instead of HEAD (the tree is then not looked at)."""
     if not gate.scopes:
         raise Refusal("[gate] declares no scopes", "declare one, e.g. [gate.scopes.all] (include defaults to every file)")
     name, _, tail = require.partition("+")
     rows = read_rows(root / gate.ledger)
     ledger_dir = (root / gate.ledger).parent
+    if rev and tail != "push":
+        raise Refusal("`--rev` without `--require <scope>+push`", "`--rev` names the commit the push check reads: give `--require <scope>+push --rev <sha>`")
     if tail == "push":
-        if not gate.push:
-            raise Refusal(f"`--require {require}` but [gate] declares no push check", "declare one as [gate.push.<name>], or require the scope alone")
+        if not gate.push and not gate.ci:
+            raise Refusal(f"`--require {require}` but [gate] declares no push check and no [gate.ci]", "declare one as [gate.push.<name>] or [gate.ci], or require the scope alone")
         if name not in gate.scopes:
             raise Refusal(f"no gate scope named {name!r}", f"name one of: {', '.join(sorted(gate.scopes))}")
+        if gate.ci:
+            return _ci_status(root, gate, require, name, rev, rows, ledger_dir)
+        if rev:
+            raise Refusal("`--rev` but [gate] declares no [gate.ci]", "`--rev` reads CI's run on that commit; without CI the push checks test HEAD")
         base = f"{name}+parts" if gate.parts else f"{name}+readers" if gate.scopes[name].readers else name
         code, text = _status(root, gate, base)
         body = text.splitlines()
@@ -1008,6 +1030,45 @@ def status(root: Path, gate: Gate, require: str = "") -> tuple[int, str]:
     last = [body.pop()] if require else []
     pl = _push_lines(root, gate, rows)[0] if gate.push else []
     return code, "\n".join([*D.lines(ledger_dir), *body, *pl, *last])
+
+
+def _ci_status(root: Path, gate: Gate, require: str, name: str, rev: str, rows: list[dict], ledger_dir: Path) -> tuple[int, str]:
+    """``--require <scope>+push`` where ``[gate.ci]`` is declared (CE-339, DEC-464): green iff CI's verdict on the
+    commit is green, every declared push check passed on it, and (checking HEAD) the scope has no uncommitted
+    change. No local whole run, readers or parts are asked: CI's run is the whole gate.
+
+    Not checked: that the workflow runs the whole suite (``ci.py``)."""
+    ci = gate.ci
+    if not (root / ci.workflow).is_file():
+        raise Refusal(f"[gate.ci] `workflow` {ci.workflow} is not in the tree", "point it at the workflow file that runs the whole gate")
+    if rev.startswith("-"):
+        raise Refusal(f"`--rev` {rev!r} is an option", "give a commit hash")
+    sha = _git(root, "rev-parse", "--verify", f"{rev or 'HEAD'}^{{commit}}").decode().strip()
+    v = CI.verdict(root, ci, sha)
+    s12 = sha[:12]
+    where = f" (run {v.run_id}, {v.url})" if v.run_id else ""
+    line = {CI.GREEN: f"ci {ci.workflow}: green on commit {s12}{where}",
+            CI.RUNNING: f"ci {ci.workflow}: RUNNING on commit {s12}{where}",
+            CI.RED: f"ci {ci.workflow}: RED ({v.detail}) on commit {s12}{where}",
+            CI.ABSENT: f"ci {ci.workflow}: NO RUN on commit {s12}",
+            CI.UNKNOWN: f"ci {ci.workflow}: UNKNOWN ({v.detail}) on commit {s12}"}[v.state]
+    pl, pok = _push_lines(root, gate, rows, sha) if gate.push else ([], True)
+    dirty = [] if rev else _dirty_in(root, gate.scopes[name])
+    out = [*D.lines(ledger_dir), line, *pl]
+    if dirty:
+        out.append(f"{name}: UNCOMMITTED changes ({', '.join(dirty[:3])}{' ...' if len(dirty) > 3 else ''}): CI tested the commit, not the working tree")
+    if v.state == CI.GREEN and pok and not dirty:
+        return 0, "\n".join([*out, f"require {require}: green"])
+    if v.state != CI.GREEN:
+        why = {CI.ABSENT: f"push the commit to the branch CI runs on (`git push origin {sha}:ci/{sha}`) and watch it",
+               CI.RUNNING: "wait for the CI watcher's verdict, then run this again",
+               CI.RED: "the failing run is a red gate: fix it in a new session, then push the fix to its CI branch",
+               CI.UNKNOWN: "check the run by hand (the Actions page for that commit; manual-mode gate-status) or retry: an unreachable CI is never green"}[v.state]
+    elif not pok:
+        why = "a push check has not passed on the commit: run `context-engine gate run --push`"
+    else:
+        why = "commit the changes above: CI tested the commit, not the working tree"
+    return 1, "\n".join([*out, f"require {require}: red: {why}"])
 
 
 def _dirty_in(root: Path, scope: Scope) -> list[str]:

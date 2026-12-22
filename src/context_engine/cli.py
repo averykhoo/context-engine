@@ -346,7 +346,7 @@ def build() -> argparse.ArgumentParser:
     gr.add_argument("--readers", action="store_true", help="run only the scopes' readers: the tests that read files outside a scope")
     gr.add_argument("--part", dest="parts", action="append", metavar="NAME", help="with [gate.parts]: run this part only; repeat for each")
     gr.add_argument("--stale", action="store_true", help="with [gate.parts]: run only the stale parts (not fresh on their scope, or not covering `require`)")
-    gr.add_argument("--push", action="store_true", help="the whole push check: the local gate where no green run covers it, then every [gate.push.<name>] check on HEAD's commit")
+    gr.add_argument("--push", action="store_true", help="the whole push check: the local gate where no green run covers it, then every [gate.push.<name>] check on HEAD's commit; with [gate.ci] never the local gate (CI is the whole gate: only [gate.push] checks run)")
     gr.add_argument("--fresh", action="store_true", help="with --push: re-run the local gate and every push check even where a green run covers them")
     gr.add_argument("--tests", nargs="+", metavar="NODEID", help="run only these tests (pytest node ids or paths) and the scopes' readers, and record it for `context-engine commit`: a commit's code paths are taken on it while the code is unchanged; never the push")
     gr.add_argument("--detach", action="store_true", help="start the run as a child that outlives this command and return at once with its run id; `gate status` and `gate wait <id>` read it")
@@ -355,7 +355,8 @@ def build() -> argparse.ArgumentParser:
     gw.add_argument("id", help="the run id `gate run --detach` printed")
     gw.add_argument("--timeout", type=float, default=None, metavar="SECONDS", help="give up after this long (default: wait for it)")
     gs = _sub(ga, "status", "each scope's id here and whether a green run covers it; with parts, each part fresh or stale")
-    gs.add_argument("--require", default="", metavar="SCOPE", help="exit 1 unless this scope is covered; <scope>+readers: its readers too; <scope>+parts: every part fresh too; <scope>+push: the push checks passed on HEAD too")
+    gs.add_argument("--require", default="", metavar="SCOPE", help="exit 1 unless this scope is covered; <scope>+readers: its readers too; <scope>+parts: every part fresh too; <scope>+push: the push checks passed on HEAD too (with [gate.ci]: CI's run of its workflow on the commit is green, and no local whole run is asked)")
+    gs.add_argument("--rev", default="", metavar="SHA", help="with --require <scope>+push and [gate.ci]: read CI's run on this commit instead of HEAD (for the fast-forward push after HEAD moved); the working tree is then not looked at")
 
     cr = _sub(groups, "criterion", "criteria rows of [working] criteria, written one row at a time (FRAMEWORK §3.3, §6.2 step 3)").add_subparsers(dest="op", required=True)
     crn = _sub(cr, "new", "draft a criterion: append one row to a criteria table, every other byte of the file unchanged")

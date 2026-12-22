@@ -445,17 +445,23 @@ def carried_green(led: Ledger) -> str | None:
     return None
 
 
-def code_closes(led: Ledger, upto: str | None = None) -> tuple[int, str | None, bool]:
+def code_closes(led: Ledger, upto: str | None = None, ci_stop: str | None = None) -> tuple[int, str | None, bool]:
     """``(n, key, whole)``: the closes since the last whole-green close, newest first (with ``upto``, only
     keys at or before it). `not run` is skipped, ``CODE_TIERS`` add one; it stops at a `whole` close
     (``whole`` True) or at a tier-less one (legacy, closed under the whole-gate rule; ``whole`` False), and
     ``key`` is where it stopped (None: it ran out of closes).
+
+    ``ci_stop`` (CE-339, DEC-464): the key of a close a green CI verdict covers (``working.py::Engine._ci_green_stop``,
+    only where ``[gate.ci]`` is declared): the newest close at or before it stops the count like a `whole` one
+    (``whole`` True), `not run` included.
 
     Source is the session ledger, never the run ledger (gitignored, per checkout: gate.py's docstring)."""
     n = 0
     closes = sorted((e for e in led.entries if e.kind == "close" and (upto is None or key_order(e.key) <= key_order(upto))), key=lambda e: key_order(e.key), reverse=True)
     for e in closes:
         t = tier(e.receipt("guards"))
+        if ci_stop and key_order(e.key) <= key_order(ci_stop):
+            return n, e.key, True
         if t == "not run":
             continue
         if t == "whole":

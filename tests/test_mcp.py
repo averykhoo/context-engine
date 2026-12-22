@@ -94,7 +94,7 @@ CALLS = {
     "banner_show": ([], {}),
     "banner_set": (["--seen", "abc", "--text", "new"], {"seen": "abc", "text": "new"}),
     "gate_run": (["--readers"], {"readers": True}),
-    "gate_status": (["--require", "code"], {"require": "code"}),
+    "gate_status": (["--require", "code", "--rev", "abc"], {"require": "code", "rev": "abc"}),
     "gate_wait": (["20260101T000000-ab12", "--timeout", "5"], {"id": "20260101T000000-ab12", "timeout": 5.0}),
 }
 TOOLS = {n for n, o in ops.OPS.items() if o.mcp}  # every operation but the CLI-only ones (gate runs, FRAMEWORK §8.0.2)
