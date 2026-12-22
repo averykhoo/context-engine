@@ -7,13 +7,36 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-22b · kind: open
+## 2026-12-22b · kind: close
 
-- **opened:** 2026-12-22T13:31:40+08:00 by claude-code/opus-5.6
 - **continues:** 2026-12-22a
-- **start head:** 8375beb4c7e379548de79dcf43956c6f0ff04afa
 - **tasks:** CE-348
-- **asked:** ASK-76
+- **rows:** CE-348 (closed); CE-349 (filed); ASK-75 (answered); ASK-76 (raised); DEC-462 (owner);
+  DEC-463 (PROVISIONAL)
+- **receipts:**
+  - guards: not run: no commit of this session touched the scope; lint: clean; whole gate last green
+    at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, DEC-462, the CE-348 plan in full, the second opinion, FRAMEWORK §3.2
+  - asked: ASK-76
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - Migration plan done (CE-348): words get their own SAID-n records; all 37 stories here move in
+    one mechanical commit; nothing built
+  - DEC-463 PROVISIONAL, for the owner to push back on: a story proves owner intent only through the
+    words it cites; an invented story may cite none but must state its idea; ships as 0.8. Silent
+    accepts: 0
+  - ASK-76 raised: whole messages with marked cuts (recommended), or only the relevant passages
+- **Still owed:**
+  - Owner: ASK-76, and the go-ahead to build CE-349
+  - After the cutover: ask about retiring US-26 and merging US-33 into US-29
+  - Push when the owner asks (ci/<sha>, CI watcher, fast-forward main)
+  - Rerank (NEXT holds no task); owner: the 0.7 batch (calls 2, 3, 5-9, 11-18)
+  - whole gate owed: at or past whole_gate_every = 5 code closes since 2026-12-15c
+  - whole gate owed: 5 code closes since the last whole-green close (the last whole-green close was
+    2026-12-15c), at or past [working] whole_gate_every = 5: run `context-engine gate run --detach`,
+    then close `whole`
+- **start head:** 8375beb4c7e379548de79dcf43956c6f0ff04afa
 
 ---
 
