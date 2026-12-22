@@ -212,8 +212,8 @@ max_width = 100    # G-D1; provenance: MEASURED 2026-11-26, widest line 98, unde
 component = "Contract's reasons"
 path = "docs/framework/contract-why.md"
 mode = "replaced in place, by hand, LIVING, engine repo only (not in the kit): one section per rule of docs/framework/contract.md, changed in the commit that adds or rewords the rule; tests/test_contract_why.py keeps the two in step (CE-331, DEC-436)"
-max_lines = 340    # G-D1; provenance: MEASURED 2026-12-18, 262 lines for 18 rules, plus about a quarter and room for the 0.7 rules; wrong if a rule's reason is cut to stay under it
-max_bytes = 18000  # G-D1; provenance: MEASURED 2026-12-18, 13.7 KB, plus about a quarter; wrong as above
+max_lines = 500    # G-D1; provenance: MEASURED 2026-12-23, 379 lines for the 22 rules of 0.7, plus about a third: a backstop, not a budget, since only a lookup by heading reads this file (DEC-452); wrong if a rule's reason is cut to stay under it
+max_bytes = 30000  # G-D1; provenance: MEASURED 2026-12-23, about 22200 bytes, plus about a third (DEC-452); wrong as above
 max_width = 100    # G-D1; provenance: MEASURED 2026-12-18, widest line 100, the prose wrap of FRAMEWORK; wrong if wrapping splits a link or a backtick span
 
 [[routes]]

@@ -1414,12 +1414,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** reduce: orient byte cap and rank ordering in working.py; notice disappears once the clone is marked
 - **from:** CE-177, session 2026-11-07e
 
-## INV-201: Contract open issue: the 0.6 release notes already say the contract changes, and whether the MCP-server-is-optional wording in kit/contract.md can change within 0.6 or needs 0.7 is undecided; the builder left the contract untouched, so contract wording still calls MCP optional
+## INV-201: (retired 2026-12-22d: the 0.7 contract recommends the plugin and drops the MCP-server-is-optional rule) Contract open issue: the 0.6 release notes already say the contract changes, and whether the MCP-server-is-optional wording in kit/contract.md can change within 0.6 or needs 0.7 is undecided; the builder left the contract untouched, so contract wording still calls MCP optional
 
 - **affects:** adopters reading the contract, and the owner
 - **why not eliminated:** a framework version rule is the owner's call
 - **control:** individual: lint G-D0 keeps contract.md equal to kit/contract.md; owner ruling on 0.6 vs 0.7
 - **from:** CE-177, session 2026-11-07e
+- **retired:** session 2026-12-22d (claude-code/claude-sonnet-5-5): the 0.7 contract recommends the plugin and drops the MCP-server-is-optional rule; kept so its id is never reused
 
 ## INV-202: No test covers a mark-write failure through the MCP tool itself (verifier item E6); only the lower layer is tested
 
@@ -1750,19 +1751,21 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** reduce: tests/test_method_runbooks.py::test_an_adopted_repo_that_loses_a_method_runbook_or_outgrows_it_is_red (the window is not checked)
 - **from:** CE-219, session 2026-11-11a
 
-## INV-249: CE-228's dep op left deps [], so it is tied to CE-207 only in prose (Do it with CE-207)
+## INV-249: (retired 2026-12-22d: CE-207 and CE-228 landed in one commit) CE-228's dep op left deps [], so it is tied to CE-207 only in prose (Do it with CE-207)
 
 - **affects:** the coordinator ordering CE-228 after CE-207
 - **why not eliminated:** the engine's deps field was not set for this link, so the ordering lives in prose only
 - **control:** reduce: none enforced; the link is in CE-228's body text
 - **from:** CE-219, session 2026-11-11a
+- **retired:** session 2026-12-22d (claude-code/claude-sonnet-5-5): CE-207 and CE-228 landed in one commit; kept so its id is never reused
 
-## INV-250: FRAMEWORK section 6.6's coordinator bullet still reads each task, even a lone one until CE-228
+## INV-250: (retired 2026-12-22d: §6.6's coordinator bullet names the size floor) FRAMEWORK section 6.6's coordinator bullet still reads each task, even a lone one until CE-228
 
 - **affects:** readers of section 6.6 until CE-228 closes
 - **why not eliminated:** CE-228 owns the edit and is a separate open task
 - **control:** reduce: the new paragraph directly under that bullet names the exception; CE-228 closes the gap
 - **from:** CE-219, session 2026-11-11a
+- **retired:** session 2026-12-22d (claude-code/claude-sonnet-5-5): §6.6's coordinator bullet names the size floor; kept so its id is never reused
 
 ## INV-251: Running gate run with CE_AGENT set makes about 14 session tests fail
 
@@ -2010,12 +2013,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** reduce: the sleep-bound stopwatch is gone; failures now need a 2s git stall, and INV-284 stays open
 - **from:** CE-338, session 2026-12-20b
 
-## INV-286: the 0.6 contract sentence on what commit takes is wrong for a path commit until 0.7
+## INV-286: (retired 2026-12-22d: the 0.7 contract says what a path commit takes) the 0.6 contract sentence on what commit takes is wrong for a path commit until 0.7
 
 - **affects:** adopters reading contract.md
 - **why not eliminated:** owner ruled it may ship before 0.7 (DEC-457)
 - **control:** reduce: CE-330 comment carries the new sentence
 - **from:** CE-335, session 2026-12-20b
+- **retired:** session 2026-12-22d (claude-code/claude-sonnet-5-5): the 0.7 contract says what a path commit takes; kept so its id is never reused
 
 ## INV-287: removing the epic label with task set, or task reopen of a low blocker, can still leave a blocked task in NOW/NEXT
 

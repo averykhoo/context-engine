@@ -81,9 +81,8 @@ claude mcp add --scope local context-engine -- <engine-python> -m context_engine
 ```
 
 This lives in `~/.claude.json`, not in the repo, because the interpreter path is machine-specific;
-restart Claude Code once after it. Do not run it beside the plugin, and the contract's own
-`claude mcp add` bullet (the kit contract still carries it, and orient says so while it does) is not
-to be run where the plugin is. A repo that did both removes the hand registration:
+restart Claude Code once after it. Do not run it beside the plugin. A repo that did both removes
+the hand registration:
 `claude mcp remove context-engine --scope local`.
 The CLI carries every operation, and FRAMEWORK §11.1 keeps the server out of the framework's
 minimum set until the §8.0.3 trial reports. Until a tool call reaches the engine, orient shows an
@@ -450,8 +449,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - Whatever the pin, keep the old environment renamed until lint and the gate are green (step 1).
 - From `9f01cf3` (2026-12-02), OKF v0.3: `superseded_by = "path"` in the decision and story kinds'
   `types`; `context-engine record migrate superseded_by`, then `--apply`; a bundle-root index.md with
-  `okf_version: "0.3"` in each bundle directory. Until 0.7 lint
-  stays green without them, and orient names what is left.
+  `okf_version: "0.3"` in each bundle directory. From `366cc57` (2026-12-18, framework 0.7) lint
+  (G-D14) is red on a list-valued `superseded_by`, in a record or in `types`: run the migration first.
 - From `f4fac3b` (2026-12-11), G-D15 fails a C0 control byte or DEL in a routed doc or a record: run lint and
   remove each byte it names (TAB, LF, CR and UTF-8 pass; a stamped decision or story body is a notice, not a red).
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
@@ -481,7 +480,7 @@ listed here. A lint failure not listed names its own remedy (step 3).
   (no code change)`), sets `[working] gate_receipt` to a pattern its receipts match, or `''`;
   otherwise the newest close fails G-W6 and every later close of that form is refused. Check the
   newest close's `guards:` line in the ledger against the default pattern before the re-pin.
-- From `baf3912` (2026-11-08), register the MCP server once per machine (§ 1).
+- From `baf3912` (2026-11-08), the MCP server is part of set-up: install the plugin, which brings it (§ 1).
 - From `e9eab4b` (2026-11-16), an agent's `decision accept` needs `--covered-by <owner record>` or
   `--gap`; repo instructions that accept as an agent add one.
 - From `d401ff1` (2026-12-06), an agent's call becomes BUILT only through `decision accept <ids>
@@ -513,10 +512,12 @@ listed here. A lint failure not listed names its own remedy (step 3).
 
 ## 5. The gate
 
-`<this repo's own test command> && context-engine lint`, from the repo root, before every
-commit that touches code or tests (the engine's own commits of its writes excepted;
-your own `context-engine commit` does not run the gate, so run the gate before it),
-and before every push. A commit of only records and prose needs `context-engine lint` and, where
+`<this repo's own test command> && context-engine lint`, from the repo root. Before every commit
+that touches code or tests, run that change's own tests (`gate run --tests <its tests>`) or the
+whole gate (the engine's own commits of its writes excepted; your own `context-engine commit` does
+not run the gate, so run it before). The whole gate runs before every push: locally, unless the
+repo declares `[gate.ci]`, which makes CI's green run on the pushed commit the whole gate; without
+it a green CI run is a partial check. A commit of only records and prose needs `context-engine lint` and, where
 the scope names readers, the readers: not the test command. A slow part (a fuzz or
 property sweep) is keyed on a scope holding only the logic it exercises, so prose never stales it. Guards the engine does not
 run yet are checked by hand (FRAMEWORK §11.1).

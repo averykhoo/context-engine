@@ -2,9 +2,9 @@
 section in `docs/framework/contract-why.md`, in the contract's order, and every section answers one rule.
 
 A rule is a top-level bullet or paragraph under a `## ` heading of the contract; a list set directly
-under a paragraph is that paragraph's own. A rule with a bold lead is keyed by it (the why section's
-heading is the lead, its trailing `:` or `.` dropped); a rule with none is keyed by the `rule:` line of
-its section, which gives the rule's first words, and the section says `lead: derived`. Each section says
+under a paragraph is that paragraph's own. Every rule has a bold lead, which keys it (the why section's
+heading is the lead, its trailing `:` or `.` dropped); a rule with none fails. Each section opens with a
+`rule:` line giving the rule's first words, and says
 how its reason is known and where the record is, as `principles-why.md` does (P4); every id and path it
 cites exists in this repo.
 
@@ -80,12 +80,12 @@ def _pair(contract: str, why: str) -> list[str]:
         bad.append(f"the contract has {len(rs)} rules, the why-file {len(ss)} sections")
     for i, ((key, body), (heading, sec)) in enumerate(zip(rs, ss), 1):
         said = _rule_line(sec)
-        if not said or not _flat(body).startswith(said):
+        if not key:
+            bad.append(f"rule {i} ({_flat(body)[:40]!r}): no bold lead, which is what its section is headed by")
+        elif not said or not _flat(body).startswith(said):
             bad.append(f"rule {i} ({_flat(body)[:40]!r}): section {heading!r} has no `rule:` line that opens it ({said!r})")
-        elif key and key != heading:
+        elif key != heading:
             bad.append(f"rule {i}: its bold lead is {key!r}, its section is headed {heading!r}")
-        elif not key and not re.search(r"^- \*\*lead:\*\* derived", sec, re.M):
-            bad.append(f"rule {i}: no bold lead, so section {heading!r} must say `- **lead:** derived`")
     heads = [h for h, _ in ss]
     bad += [f"two sections are headed {h!r}" for h in sorted(set(heads)) if heads.count(h) > 1]
     return bad
@@ -124,21 +124,21 @@ def test_every_record_the_contract_why_file_cites_exists():
 
 # -- the guards themselves, on small texts (a guard is believed once it has been seen to fail) --------------
 
-C = "# c\n\n## A\n\n- **One rule.** says a thing\n- plain rule here\n\n**Lead:** para\n- child\n"
+C = "# c\n\n## A\n\n- **One rule.** says a thing\n- **Plain.** plain rule here\n\n**Lead:** para\n- child\n"
 W = ("# w\n\n## One rule\n\n- **rule:** **One rule.** says\n- **known:** READ\n- **record:** DEC-1\n\n"
-     "## Plain\n\n- **lead:** derived\n- **rule:** plain rule here\n- **known:** READ\n- **record:** DEC-1\n\n"
+     "## Plain\n\n- **rule:** **Plain.** plain rule here\n- **known:** READ\n- **record:** DEC-1\n\n"
      "## Lead\n\n- **rule:** **Lead:** para\n- **known:** READ\n- **record:** DEC-1\n")
 
 
 def test_the_pairing_accepts_a_matching_pair_and_reads_a_child_list_as_part_of_its_rule():
-    assert [k for k, _ in rules(C)] == ["One rule", "", "Lead"]
+    assert [k for k, _ in rules(C)] == ["One rule", "Plain", "Lead"]
     assert _pair(C, W) == []
 
 
-def test_the_pairing_names_a_rule_without_a_section_a_renamed_lead_and_a_missing_derived_mark():
+def test_the_pairing_names_a_rule_without_a_section_a_renamed_lead_and_a_rule_with_no_lead():
     dropped = W.replace("## Lead\n\n- **rule:** **Lead:** para\n- **known:** READ\n- **record:** DEC-1\n", "")
     assert any("3 rules, the why-file 2" in b for b in _pair(C, dropped))
     assert any("bold lead is 'Lead'" in b for b in _pair(C, W.replace("## Lead", "## Leader")))
-    assert any("lead:** derived" in b for b in _pair(C, W.replace("- **lead:** derived\n", "")))
+    assert any("no bold lead" in b for b in _pair(C.replace("**Plain.** ", ""), W))
     assert any("no `rule:` line" in b for b in _pair(C, W.replace("plain rule here\n- **known", "other words\n- **known")))
     assert any("two sections" in b for b in _pair(C, W.replace("## Plain", "## Lead")))

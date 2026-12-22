@@ -16,8 +16,8 @@ for each record of any kind whose `superseded_by` is such a value:
 4. Log one `migrate` line per file, with `fields` `["superseded_by"]` (table above), and commit.
 The dry run (no `--apply`) is steps 1 and 3 on paper: one line per record,
 `DEC-a: superseded_by [DEC-b] -> DEC-b-the-slug.md`, and the `context.toml` edit to make; it writes
-nothing. A second run finds nothing to migrate. Orient names the records still in the list shape
-until framework 0.7, when G-D14 turns red on them.
+nothing. A second run finds nothing to migrate. Since framework 0.7 lint (G-D14) is red
+on a record still in the list shape, and nothing else reads the list.
 
 **Why:** OKF v0.3 §6 defines `superseded_by` as one path, so a reader that follows it opens the
 file; a list of ids is no path. The frontmatter is not covered by `body_sha`, so the rewrite leaves
