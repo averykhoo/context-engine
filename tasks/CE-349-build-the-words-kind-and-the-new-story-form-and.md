@@ -3,14 +3,14 @@ type: Task
 id: CE-349
 title: Build the words kind and the new story form, and migrate this repo's stories (DEC-462)
 brief: Plan slices 1 to 5, in sequence; waits for the owner's go-ahead
-pri: LATER
+pri: NEXT
 state: open
 deps: [ASK-76]
 goals: [G-2, G-5, G-6]
 source: session 2026-12-22b
 created: 2026-12-22
-moved: 2026-12-22b
-updated: 2026-12-22b
+moved: 2026-12-22d
+updated: 2026-12-22d
 ---
 
 Build the split of owner words from user stories and migrate this repo (DEC-462), following docs/evidence/words-stories-split-plan-2026-12-22.md: its Rulings section first, which overrides the plan below it, then slices 1 to 5 in order. Slices 6 to 8 (release, other repos, removal of the old form) are filed when slice 5 is done.
@@ -27,3 +27,5 @@ Waits for the owner's go-ahead to build.
 - DEC-462
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): DEC-467 (owner): build approved. DEC-466: use the linking that exists; no permanent split command, a migration-only step is acceptable. DEC-465: whole message, sanitized with readable placeholders such as {person name}; this replaces the plan's marked cuts. Re-scope the plan to the smallest build before building; runs after CE-339 and CE-330.
