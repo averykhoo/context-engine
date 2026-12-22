@@ -3,7 +3,7 @@
 LIVING. Orientation note (FRAMEWORK §5.1). The banner holds durable lines only, replaced when one changes;
 no session history here (that is `docs/ledger/session-log.md`). The banner carries exactly one session key.
 
-## Banner (2026-12-12c)
+## Banner (2026-12-22d)
 
 - **This repo builds the whole framework** (`docs/framework/FRAMEWORK.md`) to deploy across the owner's repos (DEC-10); the
   record engine (§8.0) runs this repo's own records, and the repo dogfoods the framework as it is built (DEC-35).
@@ -27,8 +27,9 @@ no session history here (that is `docs/ledger/session-log.md`). The banner carri
 - **Procedures: `docs/runbooks/procedures.md`**, by hand in `manual-mode.md`; when the engine errors, do it by hand (US-11).
 - **CRLF:** merge with `git -c core.autocrlf=false`; kit copies must stay LF and byte-equal.
 - **Owner rules:** `fable` only when asked (DEC-18); every process has a by-hand fallback (DEC-20). **The repo is PUBLIC:
-  ask before every push; push only on a green gate** (DEC-22). Close eagerly, in the turn the last task finishes; after the
-  owner replies, start the next session with `session start --continues <key>` (DEC-31, DEC-163; --continues is DEC-166).
+  push a branch without asking (DEC-470); ask before `main`, a tag or a release, on a green gate** (DEC-22). Close
+  eagerly, in the turn the last task finishes; after the owner replies, start the next session with
+  `session start --continues <key>` (DEC-31, DEC-163; --continues is DEC-166).
 
 ## Open batons and pause records
 
