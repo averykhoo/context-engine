@@ -2030,3 +2030,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** only the close's own writes are covered
 - **control:** collective: procedures step 7 reads gate status --require <scope>+readers before a push, and the push gate runs everything
 - **from:** CE-298, session 2026-12-20b
+
+## INV-289: The new CI reader is untried against live CI until the first push; a green --ci receipt is accepted with a warning when CI is unreachable
+
+- **affects:** the owner, who could clear a whole-gate nag on an unchecked receipt
+- **why not eliminated:** the engine cannot reach GitHub offline
+- **control:** reduce: close warns, the push's CI watcher and gate status --rev check the exact commit
+- **from:** CE-339, session 2026-12-22d

@@ -4,13 +4,15 @@ id: CE-339
 title: 'CI is the whole gate: Linux+Windows chunked jobs; push to ci/<sha>, fast-forward main on green; gate status accepts the CI verdict'
 brief: 'DEC-458: drop local whole gate and linux_gate before push; local path stays the fallback (DEC-20)'
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-12-20b
 created: 2026-12-20
-moved: 2026-12-20b
+moved: 2026-12-22d
 updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 CI is the whole gate: Linux+Windows chunked jobs; push to ci/<sha>, fast-forward main on green; gate status accepts the CI verdict.
@@ -30,3 +32,5 @@ CI is the whole gate: Linux+Windows chunked jobs; push to ci/<sha>, fast-forward
 - 2026-12-20b (claude-code/sonnet-5.5): Workflow part done in 681b2a58 (gate.yml matrix ubuntu+windows x 4 chunks, lint job, aggregate gate job, tools/ci_chunks.py, test_ci pins); verifier PASS. Remaining: engine gate status --require code+push accepting a green CI run, push runbook rewrite, CLAUDE.md sentence (proposal in .scratch/2026-12-20b/ce-339/claude-md-proposal.md), replace weight table with measured durations after first ci/ run, pre-existing red tests/test_portability.py (CE-320 test_gate.py:273) must be fixed before first ci/ push.
 - 2026-12-22c (claude-code/opus-5.6): DEC-464 (owner): the local gate before a push is lint and fast checks only; the whole gate is CI. So gate status --require code+push, CLAUDE.md § Gate and the push runbook must ask for lint plus the targeted run, never a local whole run. Also: the 'whole gate owed' nag ([working] whole_gate_every) counts local whole runs only; a green CI run on a pushed commit must reset it (CI was green on 4ebb335e, yet closes 2026-12-21a to 2026-12-22b nagged).
 - 2026-12-22d (claude-code/sonnet-5.5): escalated: planner->fable, 5 calls (rulings in .scratch/2026-12-22d/ce-339/rulings.md, PROVISIONAL, ruled_by fable)
+- 2026-12-22d (claude-code/sonnet-5.5): closed: CE-339: close; engine half of CI is the whole gate, opt-in via [gate.ci]; verifier PASS
+  residual risk: INV-289
