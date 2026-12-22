@@ -2,14 +2,14 @@
 type: Task
 id: CE-204
 title: "Specify US-23: criteria and experiments for the planner's model, the agent split and compaction"
-pri: LATER
+pri: SOMEDAY
 state: open
 deps: []
 goals: [G-1]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
-updated: 2026-11-07e
+moved: 2026-12-22d
+updated: 2026-12-22d
 ---
 
 Specify US-23 (owner, 2026-11-08): draft its criteria as `planned` rows of docs/criteria.md, then file the experiments they need.
@@ -32,3 +32,7 @@ Still open, each needing a design before it runs:
 
 - docs/evidence/us23-planner-and-cost-2026-11-08.md
 - US-23
+
+## Log
+
+- 2026-12-22d (claude-code/opus-5.6): rerank: no milestone exit criterion needs it; US-23 is undated

@@ -3,14 +3,14 @@ type: Task
 id: CE-255
 title: 'Redesign P2: read liveness from git history or op lines instead of declaring it (DEC-348)'
 brief: Hand edits stay legal; mtime is not tracked by git
-pri: LATER
+pri: SOMEDAY
 state: open
 deps: []
 goals: [G-7]
 source: session 2026-11-25a
 created: 2026-11-26
-moved: 2026-11-25a
-updated: 2026-11-25a
+moved: 2026-12-22d
+updated: 2026-12-22d
 ---
 
 Redesign P2 (every artifact declares how it changes and whether it is kept current): can liveness be read from git history or engine op lines instead of being declared? (DEC-348)
@@ -29,3 +29,5 @@ The owner, DEC-348's amendments: "We might be able to get away with reading the 
 - `docs/decisions/DEC-348-*.md`
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): rerank: no milestone exit criterion needs it; DEC-348 says later
