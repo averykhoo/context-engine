@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-349
+title: Build the words kind and the new story form, and migrate this repo's stories (DEC-462)
+brief: Plan slices 1 to 5, in sequence; waits for the owner's go-ahead
+pri: LATER
+state: open
+deps: [ASK-76]
+goals: [G-2, G-5, G-6]
+source: session 2026-12-22b
+created: 2026-12-22
+moved: 2026-12-22b
+updated: 2026-12-22b
+---
+
+Build the split of owner words from user stories and migrate this repo (DEC-462), following docs/evidence/words-stories-split-plan-2026-12-22.md: its Rulings section first, which overrides the plan below it, then slices 1 to 5 in order. Slices 6 to 8 (release, other repos, removal of the old form) are filed when slice 5 is done.
+
+Waits for the owner's go-ahead to build.
+
+## Traps
+
+- Before any agent-written story exists, `working.py::Engine._owner_record` must stop counting a live story as owner authority.
+
+## Read first
+
+- docs/evidence/words-stories-split-plan-2026-12-22.md
+- DEC-462
+
+## Log
