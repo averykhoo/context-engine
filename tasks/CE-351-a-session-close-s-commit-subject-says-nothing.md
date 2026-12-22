@@ -1,0 +1,31 @@
+---
+type: Task
+id: CE-351
+title: Engine-written commit subjects say little in a commit or pipeline list
+brief: 'Owner: suboptimal, look into it later; pushes end on the close commit, so its subject titles the pipeline'
+pri: LATER
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-12-22d
+created: 2026-12-22
+moved: 2026-12-22d
+updated: 2026-12-22d
+---
+
+The owner, 2026-12-22, with a screenshot of a GitLab pipelines page in an adopting repo:
+
+> i know this is the correct commit message for a session close but it's not super helpful when looking at the pipelines, no need to investigate immediately though, just note it as suboptimal and we'll look into it later
+
+The page titles each pipeline with the pushed commit's subject. The close is committed last and then pushed, so the rows read `engine: session.close 2026-12-22c` and `engine: session.close 2026-12-22b`, which say nothing about what the push contains.
+
+Not investigated yet, at the owner's request.
+
+## Traps
+
+## Read first
+
+## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Owner, 2026-12-22, second screenshot ("more commit messages from this repo"): the commit list of the same adopting repo (task prefix DCI). 9 of its 11 commits that day start `engine:` and mostly list operations and ids, not what was asked, answered or changed: "engine: new ASK-5, ask.answer ASK-5, ask.answer 2026-12-22c (+1 more)", "engine: new ASK-3, new DEC-4, ask.answer ASK-3 (+1 more)", "engine: session.abandon 2026-12-22a, new BATON-2 (+1 more)". So the scope is every engine-written subject, not only the close. Also odd: "ask.answer 2026-12-22c" names a session where a question id would be expected. The two that lead with a task id and a description ("DCI-14: browser request check for T3 (AC-6) and pinned spec-entry count (AC-5)") read well.
+- 2026-12-22d (claude-code/opus-5.6): Owner, 2026-12-22: "you can message the `xt-10e7c603f78f-cuddly-clock` agent later to see what that engine did to produce that message, might be a bug". First step when this is picked up: ask that session (ListAgents, then SendMessage) which engine version and which commands produced "ask.answer 2026-12-22c" and "ask.answer 2026-12-22b". If the session is gone, read that repo's op log for those commits instead. If it is a bug, file it as its own task.
