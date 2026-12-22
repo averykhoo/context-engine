@@ -7,10 +7,29 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-22c · kind: open
+## 2026-12-22c · kind: close
 
-- **opened:** 2026-12-22T15:38:55+08:00 by claude-code/opus-5.6
 - **continues:** 2026-12-22b
+- **rows:** DEC-464 (owner); CE-339 (comment); CE-349 (explained)
+- **receipts:**
+  - guards: not run: no commit of this session touched the scope; lint: clean; the code is covered
+    by the targeted run of 2026-12-21; whole gate last green at g1/code:870149530a828689 (commit
+    8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, CE-339, gate.yml, procedures § Push and CI, the 0.7 wording draft's calls
+  - asked: ASK-76
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+- **summary** (the owner digest):
+  - DEC-464: before a push the local gate is lint and fast checks; the whole gate runs in CI
+  - push requested (owner: "okay to push"); CI verdict owed
+  - The whole gate owed warning is false here: it does not count CI runs; noted on CE-339. Silent
+    accepts: 0
+- **Still owed:**
+  - CI verdict on this push (ci/<sha>), then fast-forward main
+  - Owner: ASK-76, the go-ahead for CE-349, the 0.7 batch (calls 2, 3, 5-9, 11-18), the rerank
+  - whole gate owed: 5 code closes since the last whole-green close (the last whole-green close was
+    2026-12-15c), at or past [working] whole_gate_every = 5: run `context-engine gate run --detach`,
+    then close `whole`
 - **start head:** 2d01ec65b9ff9b6361162c6f0502f6b4c67a45d8
 
 ---

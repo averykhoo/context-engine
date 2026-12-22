@@ -8,8 +8,8 @@ deps: []
 source: session 2026-12-22b
 created: 2026-12-22
 moved: 2026-12-22b
-updated: 2026-12-22b
-last_asked: 2026-12-22b
+updated: 2026-12-22c
+last_asked: 2026-12-22c
 ---
 
 **Question:** How much of an owner message does a words record keep?
