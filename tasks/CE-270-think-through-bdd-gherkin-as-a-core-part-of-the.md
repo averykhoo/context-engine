@@ -4,13 +4,15 @@ id: CE-270
 title: Think through BDD / Gherkin as a core part of the engine (US-26)
 brief: Design call only, no build; Fable's opinion first; criteria (AC-n) and G-T5 are the likeliest overlap
 pri: SOMEDAY
-state: open
+state: closed
 deps: []
 goals: [G-2, G-7]
 source: session 2026-12-02a
 created: 2026-12-02
 moved: 2026-12-22d
 updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 Think through whether BDD / Gherkin should be a core part of the context engine (US-26). This is a design question; build nothing yet.
@@ -117,3 +119,5 @@ an engine change needed to bind: Gherkin stays as it is now, one named form in Â
 ## Log
 
 - 2026-12-22d (claude-code/opus-5.6): rerank: no exit criterion needs it; the fable opinion US-26 asked for is in the body, only the owner's answer is left
+- 2026-12-22d (claude-code/opus-5.6): closed: settled by DEC-468: Gherkin is an optional form for criteria, not core; nothing to build now
+  residual risk: none

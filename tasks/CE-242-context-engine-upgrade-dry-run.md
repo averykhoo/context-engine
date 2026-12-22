@@ -35,3 +35,4 @@ Specify it from CE-241's field evidence (both repos' upgrade Logs, and what CE-2
 
 - 2026-12-12b (claude-code/opus-5.5): US-34 (owner 2026-12-12b): upgrade safely and mostly automatically. This dry run is its first step; the applying half (replace kit, re-pin, lint+gate, roll back on red) is to be specified after it.
 - 2026-12-22d (claude-code/opus-5.6): rerank: 0.7 plan step 4, wanted before any adopter upgrades (G-6). Order: after CE-330 starts, before adopters upgrade.
+- 2026-12-22d (claude-code/opus-5.6): DEC-468 (owner): build it here; running it in an adopting repo waits for the owner's word.
