@@ -1296,6 +1296,24 @@ def test_cli_close_of_the_only_now_item_exits_zero_and_prints_the_warning(eng, c
 
 
 @pytest.mark.criterion("AC-55")
+def test_an_open_question_alone_does_not_require_a_now_item_but_an_open_task_does(eng):
+    """CE-352: G-W5's NOW rule counts tasks, as `rerank_due` does: a board whose only open item is an
+    owner question (waiting on the owner, not on a rank) may leave NOW empty, in lint and in the
+    close warning alike; an open task still requires one."""
+    key = started(eng)
+    now = task(eng, key, "Now", pri="NOW")
+    eng.ask_new("Which way?", body=ASK_BODY, pri="NEXT", **kw(key))
+    out = eng.close(now.id, "done", **kw(key))
+    assert out == f"{now.id}: closed (done)", out  # only the question is left open: no warning
+    assert guards(eng, "G-W5") == []
+    t = task(eng, key, "Later task")
+    assert [f.message for f in guards(eng, "G-W5")] == ["NOW holds 0 (none); the cap is exactly 1"]  # an open task requires one
+    assert "G-W5 is red" in eng._now_refill()
+    eng.promote(t.id, "NOW", **kw(key))
+    assert guards(eng, "G-W5") == []
+
+
+@pytest.mark.criterion("AC-55")
 def test_answering_an_owner_question_at_now_says_g_w5_is_red_like_a_close(eng):
     """CE-36: `ask answer` closes a board item too; a question at NOW leaves NOW short."""
     key = started(eng)
@@ -3914,6 +3932,34 @@ def test_ask_decide_wants_an_owner_source_an_open_question_and_a_stub(eng, tmp_p
     q3 = bare.ask_new("Which?", body=ASK_BODY, **kw("2026-10-08a"))
     with pytest.raises(Refusal, match=r"\[working\] ledger names no ledger"):
         bare.ask_decide(q3.id, "why", title="T", sources=[o2.id], opinion="o", opinion_by="fable", **kw("2026-10-08a"))
+
+
+@pytest.mark.criterion("AC-206")
+def test_a_deferred_owner_decision_settles_no_question_and_covers_no_accept_and_orient_pokes_the_owner(tmp_path):
+    """CE-344 (DEC-460 call 4): a DEFERRED owner decision is no source for `ask decide` and no cover for
+    `decision accept --covered-by`; each refusal names it and says to ask the owner to resolve it, and
+    orient lists it until the owner has. Another owner source beside it still settles the question."""
+    cfg = copy.deepcopy(CONFIG)
+    cfg["kinds"]["decision"]["enums"] = {"decision_status": ["PROVISIONAL", "BUILT", "ACCEPTED", "DEFERRED", "SUPERSEDED", "REJECTED"]}
+    e = _engine(tmp_path / "r", cfg)
+    key = started(e)
+    assert "Deferred decisions" not in e.orient(key)
+    deferred = e.record_new("decision", "Maybe blue", "the owner leans blue, not yet", {"actor": "owner", "decision_status": "DEFERRED"}, **kw(key)).id
+    standing = _owner(e, key)
+    q1, q2 = (e.ask_new(f"Which colour {n}?", body=ASK_BODY, **kw(key)) for n in range(2))
+    before = _snap(e, q1)
+    with pytest.raises(Refusal, match=rf"{deferred} is the owner's decision but DEFERRED") as ex:
+        _decide(e, key, q1.id, [deferred])
+    assert "ask the owner to resolve it" in str(ex.value) and deferred in str(ex.value)
+    assert _snap(e, q1) == before
+    call = _call(e, key, "Agent call")
+    with pytest.raises(Refusal, match=rf"--covered-by {deferred}` is the owner's decision but DEFERRED") as ex:
+        _accept(e, key, [call], covered_by=deferred)
+    assert "ask the owner to resolve it" in str(ex.value)
+    _decide(e, key, q2.id, [deferred, standing.id])  # its opinion may be weighed beside a standing owner record
+    _accept(e, key, [call], covered_by=standing.id)
+    out = e.orient(key)
+    assert f"## Deferred decisions: ask the owner to resolve them\n- {deferred}: Maybe blue" in out
 
 
 @pytest.mark.criterion("AC-206")

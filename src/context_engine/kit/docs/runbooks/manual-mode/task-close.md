@@ -75,7 +75,7 @@ engine refuses the close until then, and names each such doc; with `[guards] off
 does not check.
 
 **If the item was at NOW**, count the open items at NOW once it is closed. If NOW holds fewer
-than its cap (`[working.caps]`, 1 by default) while any item not at HOLD stays open, G-W5 is red
+than its cap (`[working.caps]`, 1 by default) while any task not at HOLD stays open (an open owner question alone does not count), G-W5 is red
 from now on: tell the owner, naming the NEXT items (or saying NEXT is empty), and ask which one to
 promote (§ task promote) before you run the gate. Do not pick it yourself. The engine closes
 anyway and says the same at the end of its reply to the close. It says nothing when NOW is still at or
