@@ -10,7 +10,7 @@ goals: [G-1]
 source: session 2026-12-20b
 created: 2026-12-20
 moved: 2026-12-20b
-updated: 2026-12-22c
+updated: 2026-12-22d
 ---
 
 CI is the whole gate: Linux+Windows chunked jobs; push to ci/<sha>, fast-forward main on green; gate status accepts the CI verdict.
@@ -29,3 +29,4 @@ CI is the whole gate: Linux+Windows chunked jobs; push to ci/<sha>, fast-forward
 - 2026-12-20b (claude-code/opus-5.5): Design note (owner asked 2026-12-20b whether the branch could test one OS and whether the merge re-runs the suite): promotion is a fast-forward of main to the tested SHA (no merge commit), so gate.yml triggers on ci/** pushes and workflow_dispatch only, not on main. Start with Linux and Windows in parallel on every ci/ push (wall time = the slower job); measure Windows' overhead on the first runs; fallback if too slow: Windows only when src/, tests/, the kit or pyproject.toml change. Agent's recommendation, owner not yet decided.
 - 2026-12-20b (claude-code/sonnet-5.5): Workflow part done in 681b2a58 (gate.yml matrix ubuntu+windows x 4 chunks, lint job, aggregate gate job, tools/ci_chunks.py, test_ci pins); verifier PASS. Remaining: engine gate status --require code+push accepting a green CI run, push runbook rewrite, CLAUDE.md sentence (proposal in .scratch/2026-12-20b/ce-339/claude-md-proposal.md), replace weight table with measured durations after first ci/ run, pre-existing red tests/test_portability.py (CE-320 test_gate.py:273) must be fixed before first ci/ push.
 - 2026-12-22c (claude-code/opus-5.6): DEC-464 (owner): the local gate before a push is lint and fast checks only; the whole gate is CI. So gate status --require code+push, CLAUDE.md § Gate and the push runbook must ask for lint plus the targeted run, never a local whole run. Also: the 'whole gate owed' nag ([working] whole_gate_every) counts local whole runs only; a green CI run on a pushed commit must reset it (CI was green on 4ebb335e, yet closes 2026-12-21a to 2026-12-22b nagged).
+- 2026-12-22d (claude-code/sonnet-5.5): escalated: planner->fable, 5 calls (rulings in .scratch/2026-12-22d/ce-339/rulings.md, PROVISIONAL, ruled_by fable)
