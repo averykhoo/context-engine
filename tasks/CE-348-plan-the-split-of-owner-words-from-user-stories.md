@@ -4,13 +4,15 @@ id: CE-348
 title: Plan the split of owner words from user stories, and the migration (ASK-75)
 brief: Design only; words to stories is many-to-many; existing stories are append-only and hashed
 pri: NEXT
-state: open
+state: closed
 deps: []
 goals: [G-2, G-5, G-6]
 source: session 2026-12-22b
 created: 2026-12-22
 moved: 2026-12-22b
 updated: 2026-12-22b
+status: deprecated
+closed: 2026-12-22b
 ---
 
 Plan how owner words become their own record kind, apart from user stories, and how existing records migrate (ASK-75, option A). Design only: build nothing in this task.
@@ -36,3 +38,7 @@ A plan is tracked in the repo covering the words kind and its links, what a stor
 - CE-330 (the 0.7 contract bump)
 
 ## Log
+
+- 2026-12-22b (claude-code/opus-5.6): escalated: planner->fable, the plan's six open calls; four ruled in DEC-463, one is ASK-76, retiring US-26 and merging US-33 put off until after the cutover
+- 2026-12-22b (claude-code/opus-5.6): closed: plan tracked in docs/evidence/words-stories-split-plan-2026-12-22.md, with rulings in DEC-463; the build is CE-349
+  residual risk: none
