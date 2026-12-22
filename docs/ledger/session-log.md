@@ -7,6 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-22a · kind: close
+
+- **rows:** ASK-75 (raised)
+- **receipts:**
+  - guards: not run: no commit of this session touched the scope; lint: clean; whole gate last green
+    at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, procedures § Intake, FRAMEWORK §3.2 and §6.2, the stories, CE-270, DEC-73
+  - asked: ASK-75
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-12c
+  - ci: 4ebb335e: green, https://github.com/averykhoo/context-engine/actions/runs/50642418237
+- **summary** (the owner digest):
+  - ASK-75 filed from the owner's words: should verbatim owner words be a separate record from user
+    stories? Recommendation: yes, a new words kind, new intake only; nothing built. Silent accepts:
+    0
+  - CI for the last push, 4ebb335e, is green (gate and pages)
+- **Still owed:**
+  - Owner's answer to ASK-75
+  - Push when the owner asks (ci/<sha>, CI watcher, fast-forward main)
+  - Rerank (NEXT holds no task); owner: the 0.7 batch (calls 2, 3, 5-9, 11-18)
+  - whole gate owed: at or past whole_gate_every = 5 code closes since 2026-12-15c
+  - whole gate owed: 5 code closes since the last whole-green close (the last whole-green close was
+    2026-12-15c), at or past [working] whole_gate_every = 5: run `context-engine gate run --detach`,
+    then close `whole`
+- **start head:** fd65d1c67931b3899cc332cc3f469ffb0c2456ff
+
+---
+
 ## 2026-12-21a · kind: close
 
 - **continues:** 2026-12-20b
