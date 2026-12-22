@@ -3,13 +3,16 @@ type: Question
 id: ASK-75
 title: Should verbatim owner words be a separate record from user stories?
 pri: NEXT
-state: open
+state: closed
 deps: []
 source: session 2026-12-22a
 created: 2026-12-22
 moved: 2026-12-22a
-updated: 2026-12-22a
-last_asked: 2026-12-22a
+updated: 2026-12-22b
+last_asked: 2026-12-22b
+status: deprecated
+closed: 2026-12-22b
+answered: {on: 2026-12-22, session: 2026-12-22b, decision: DEC-462}
 ---
 
 **Question:** Should verbatim owner words be a separate record from user stories?
@@ -38,3 +41,5 @@ Today a story IS the owner's words: FRAMEWORK §3.2 has the body verbatim, appen
 **Blocks:** none
 
 ## Log
+
+- 2026-12-22b (claude-code/opus-5.6): answered by the owner: DEC-462
