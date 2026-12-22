@@ -100,8 +100,8 @@ This repo's values for those steps:
   "<decision title>"`. Write owner words to a file with the Write tool, not a heredoc (heredocs
   here can mangle backslashes and quotes).
 - Clean close: `context-engine task list` is the board; HANDOFF keeps no copy. `session close`
-  takes one `--summary` per line of the digest, at most 7. **Ask before every push, and push only
-  on a green gate** (DEC-22); close, then push (US-25); every push gets a CI watcher (global `CLAUDE.md`).
+  takes one `--summary` per line of the digest, at most 7. **Push a branch without asking (DEC-470);
+  ask before `main`, a tag or a release, on a green gate** (DEC-22), after the close (US-25). Every push: a CI watcher.
 
 ## Rules
 
