@@ -11,3 +11,7 @@ amends: [DEC-22]
 ---
 
 Btw I think pushing to a branch shouldn't need my say so, since that's how code is run, so Claude can just push whenever
+
+## Amendments
+
+- **2026-12-22d (claude-code/opus-5.6):** see DEC-471 (a call recorded as its own decision)
