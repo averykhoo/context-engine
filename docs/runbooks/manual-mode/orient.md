@@ -47,6 +47,13 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
    then, each only when it has a line, in this order:
+   - a `Deferred decisions: ask the owner to resolve them` part (its bytes come with part 4's): one
+     `- <id>: <title>` line for each owner's own decision (`actor` `owner` or `human:<id>`, in any case, no
+     `ruled_by`) whose `decision_status` is `DEFERRED`, whether or not a question waits on it, then one
+     sentence: a deferred decision settles no question at triage (§ context-engine ask decide, § context-engine
+     decision accept `--covered-by`), ask the owner to resolve it; it stays listed until their words are recorded
+     (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`), since
+     `decision accept` takes only a PROVISIONAL one; the rest is `decision index`;
    - a `Next work waits on parked items: tell the owner` part (its bytes come with part 4's):
      for each open NOW or NEXT item, and each board id on a banner line holding the word
      `next`, whose `deps` names an open SOMEDAY or HOLD item, `- <id> (<pri>, named next in the

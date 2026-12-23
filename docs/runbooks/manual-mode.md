@@ -579,6 +579,13 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
    then, each only when it has a line, in this order:
+   - a `Deferred decisions: ask the owner to resolve them` part (its bytes come with part 4's): one
+     `- <id>: <title>` line for each owner's own decision (`actor` `owner` or `human:<id>`, in any case, no
+     `ruled_by`) whose `decision_status` is `DEFERRED`, whether or not a question waits on it, then one
+     sentence: a deferred decision settles no question at triage (§ context-engine ask decide, § context-engine
+     decision accept `--covered-by`), ask the owner to resolve it; it stays listed until their words are recorded
+     (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`), since
+     `decision accept` takes only a PROVISIONAL one; the rest is `decision index`;
    - a `Next work waits on parked items: tell the owner` part (its bytes come with part 4's):
      for each open NOW or NEXT item, and each board id on a banner line holding the word
      `next`, whose `deps` names an open SOMEDAY or HOLD item, `- <id> (<pri>, named next in the
@@ -1727,7 +1734,12 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
 4. Stop if there are no sources, if one names no record (resolve an alias as elsewhere) and no
    charter goal, if the question itself is listed, or if none is owner-authored: a story with
    `story_status: live`, a decision whose `actor` is `owner` or `human:<id>` (any case, no
-   `ruled_by`) that is not SUPERSEDED or REJECTED, or a charter goal id.
+   `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
+   A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
+   it is passed over (the question closes on the other). When it is all that was owner-authored,
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
+   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
+   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of
@@ -2610,7 +2622,9 @@ refuse, and write nothing, when:
 - an id names no decision (a range must not span a number no decision has), or a record that is
   not a decision;
 - `--covered-by` and `--gap` are both given;
-- `--covered-by` names no record or charter goal, or one that is not the owner's;
+- `--covered-by` names no record or charter goal, or one that is not the owner's (an owner's decision that is
+  DEFERRED covers nothing: say it is DEFERRED and ask the owner to resolve it, as § context-engine ask decide
+  step 4 says how it is cleared);
 - your actor is not the owner's (`human:<id>`), a decision named is an agent's call (not the owner's
   own), and neither `--covered-by` nor `--gap` is given;
 - your actor is not the owner's and an agent's call named has `refs` naming an open question: say

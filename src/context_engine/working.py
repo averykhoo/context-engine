@@ -159,7 +159,8 @@ BANNER_REST = "`context-engine banner show`"  # where orient says the rest of a 
 RERANK_HOW = "The full rerank is procedures.md § Rerank: run it now that NEXT is empty, or whenever the owner asks."
 RERANK_REST = "procedures.md § Rerank"
 DEFERRED_HOW = ("A deferred decision settles no question at triage (`ask decide`, `decision accept --covered-by`). "
-                "Ask the owner to resolve it, one way or the other: they deferred it, so something may still be open for them.")
+                "Ask the owner to resolve it, one way or the other: they deferred it, so something may still be open for them. "
+                "It stays listed until their words are recorded (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`); `decision accept` takes only a PROVISIONAL one.")
 # The held tier (CE-188, DEC-162): an open item at it is never ready, so G-W5's NOW rule, the empty-NOW
 # warnings and `rerank_due` leave it out, and `parked_deps` flags a dep on it. Read by its literal name,
 # like NOW, NEXT and SOMEDAY: a repo whose `pri` enum lacks it gets none of this.
@@ -2792,7 +2793,7 @@ class Engine:
     def _owner_record(self, ref: str, goals: set[str] | None) -> tuple[str | None, bool]:
         """(the id ``ref`` names, whether it is the owner's): a charter goal (in ``goals``), a live
         story, or the owner's own decision that stands (``decisions.owners_own``, not SUPERSEDED or
-        REJECTED). (None, False) when it names no record or goal. The test `ask decide` applies to its
+        REJECTED or DEFERRED). (None, False) when it names no record or goal. The test `ask decide` applies to its
         sources and `decision accept --covered-by` to its record (CE-218, CE-237)."""
         if goals is not None and ref in goals:
             return ref, True
@@ -2822,7 +2823,7 @@ class Engine:
     def _deferred_remedy(did: str) -> str:
         """What to do about a deferred decision named as a source: poke the owner to resolve it (DEC-460 call 4)."""
         return (f"treat {did} as no decision and ask the owner to resolve it (`decision show {did}`, then `ask new` it as a question, or put it to the owner in chat); "
-                "an agent may still weigh its stated opinion, but only another owner record is a source")
+                "an agent may still weigh its stated opinion, but only another owner record is a source; it is cleared by the owner's recorded words, then `decision set` REJECTED or BUILT, or `decision supersede`")
 
     def _open_questions(self, refs: list[Any]) -> list[str]:
         """The ids in ``refs`` that name an open owner question (`[working] question`, `state: open`); none when no question kind is set (CE-237)."""
