@@ -4,13 +4,15 @@ id: CE-229
 title: Add the question triage line to the kit contract's Who decides rule at the next contract version bump (CE-217)
 brief: 'Wait for a version bump: changing it now turns G-D0 red in every adopting repo'
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-11-11a
 created: 2026-11-11
-moved: 2026-11-11a
-updated: 2026-11-12a
+moved: 2026-12-22d
+updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 Add the question triage line to the kit contract's Who decides rule at the next contract version bump (CE-217).
@@ -33,3 +35,4 @@ Add it in both `src/context_engine/kit/contract.md` and `docs/framework/contract
 ## Log
 
 - 2026-11-12a (claude-code/claude-opus-5-5): fable design review (2026-11-12, docs/evidence/fable-review-dec-328-336-2026-11-12.md note 3 and DEC-336): FRAMEWORK 5.3 item 1 admits 'this document's principles' as a derivation source, while ask decide requires at least one owner record; the op is right, so fold a clarifying clause into this bump. Also decide whether a DEFERRED owner decision may count as a source (the code counts it today).
+- 2026-12-22d (claude-code/opus-5.6): closed: Carried by framework 0.7 (46e8f6b5, CE-330); verified independently; CI green on bfb34f80 (run 51237426368)
