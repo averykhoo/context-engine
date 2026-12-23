@@ -158,6 +158,9 @@ MCP_MARK = "mcp-seen"  # in the lockfile's directory: the MCP server has reached
 BANNER_REST = "`context-engine banner show`"  # where orient says the rest of a cut banner is
 RERANK_HOW = "The full rerank is procedures.md § Rerank: run it now that NEXT is empty, or whenever the owner asks."
 RERANK_REST = "procedures.md § Rerank"
+DEFERRED_HOW = ("A deferred decision settles no question at triage (`ask decide`, `decision accept --covered-by`). "
+                "Ask the owner to resolve it, one way or the other: they deferred it, so something may still be open for them. "
+                "It stays listed until their words are recorded (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`); `decision accept` takes only a PROVISIONAL one.")
 # The held tier (CE-188, DEC-162): an open item at it is never ready, so G-W5's NOW rule, the empty-NOW
 # warnings and `rerank_due` leave it out, and `parked_deps` flags a dep on it. Read by its literal name,
 # like NOW, NEXT and SOMEDAY: a repo whose `pri` enum lacks it gets none of this.
@@ -1290,11 +1293,16 @@ class Engine:
     def _now_short(self, open_: list[Record]) -> str | None:
         """G-W5's NOW rule: while any item not at HOLD is open, NOW holds exactly its cap (a board
         of held items only may leave NOW empty, CE-188). The failure's message when ``open_``
-        breaks it, else None (read by G-W5, by `close` and by `session close`, CE-36, CE-191)."""
+        breaks it, else None (read by G-W5, by `close` and by `session close`, CE-36, CE-191).
+        Only open tasks require a NOW item (CE-352): an owner question waits on the owner, not on a
+        rank, as in ``rerank_due``, so a board of questions alone may leave NOW empty; more than the
+        cap at NOW is still short, whatever sits there."""
         cap = self.w.caps.get("NOW")
         if cap is None or not _unheld(open_):
             return None
         holders = [r.id for r in open_ if r.doc.get("pri") == "NOW"]
+        if len(holders) < cap and not _unheld([r for r in open_ if r.kind.name != self.w.question]):
+            return None
         return None if len(holders) == cap else f"NOW holds {len(holders)} ({_one(holders)}); the cap is exactly {cap}"
 
     def _cap_check(self, pri: str, exclude: str | None = None) -> None:
@@ -2785,7 +2793,7 @@ class Engine:
     def _owner_record(self, ref: str, goals: set[str] | None) -> tuple[str | None, bool]:
         """(the id ``ref`` names, whether it is the owner's): a charter goal (in ``goals``), a live
         story, or the owner's own decision that stands (``decisions.owners_own``, not SUPERSEDED or
-        REJECTED). (None, False) when it names no record or goal. The test `ask decide` applies to its
+        REJECTED or DEFERRED). (None, False) when it names no record or goal. The test `ask decide` applies to its
         sources and `decision accept --covered-by` to its record (CE-218, CE-237)."""
         if goals is not None and ref in goals:
             return ref, True
@@ -2797,7 +2805,25 @@ class Engine:
         d = srec.doc
         if str(d.get("story_status")) == "live":  # a story: the kind is the repo's own name for it, `story_status` is FRAMEWORK §3.2's
             return sid, True
-        return sid, srec.kind.name == self._role("decision") and D.owners_own(d) and str(d.get(D.STATUS_KEY)) not in ("SUPERSEDED", "REJECTED")
+        return sid, srec.kind.name == self._role("decision") and D.owners_own(d) and str(d.get(D.STATUS_KEY)) not in ("SUPERSEDED", "REJECTED", "DEFERRED")
+
+    def _deferred_owner_decision(self, ref: str) -> str | None:
+        """The id ``ref`` names when it is an owner's own decision the owner deferred (CE-344,
+        DEC-460 call 4): no decision stands on the question, so it is no source for `ask decide`
+        and no cover for `decision accept --covered-by` (``_owner_record``); else None."""
+        try:
+            sid, _ = self.store.resolve(ref)
+            srec = self.store.get(sid)
+        except Refusal:
+            return None
+        d = srec.doc
+        return sid if srec.kind.name == self.w.decision and D.owners_own(d) and str(d.get(D.STATUS_KEY)) == "DEFERRED" else None
+
+    @staticmethod
+    def _deferred_remedy(did: str) -> str:
+        """What to do about a deferred decision named as a source: poke the owner to resolve it (DEC-460 call 4)."""
+        return (f"treat {did} as no decision and ask the owner to resolve it (`decision show {did}`, then `ask new` it as a question, or put it to the owner in chat); "
+                "an agent may still weigh its stated opinion, but only another owner record is a source; it is cleared by the owner's recorded words, then `decision set` REJECTED or BUILT, or `decision supersede`")
 
     def _open_questions(self, refs: list[Any]) -> list[str]:
         """The ids in ``refs`` that name an open owner question (`[working] question`, `state: open`); none when no question kind is set (CE-237)."""
@@ -2874,6 +2900,9 @@ class Engine:
                 raise Refusal(f"{rid} is listed as its own source", "a question is not what it was derived from")
             owner_sourced = owner_sourced or own
         if not owner_sourced:
+            if deferred := [d for s in sources if (d := self._deferred_owner_decision(s))]:  # CE-344
+                raise Refusal(f"{', '.join(deferred)} is the owner's decision but DEFERRED, so it settles nothing and is no source for {rid}",
+                              self._deferred_remedy(deferred[0]))
             raise Refusal(f"none of the sources {', '.join(sources)} is the owner's (a live story, an owner decision that stands, or a charter goal)",
                           "an agent's own earlier call is not what a question is derived from; ask the owner, or add the owner's record it follows from")
         q = self.store.get(rid)
@@ -3796,6 +3825,8 @@ class Engine:
             sid, own = self._owner_record(covered_by, G.known_goals(self)[0])
             if sid is None:
                 raise Refusal(f"`--covered-by {covered_by}` names no record or charter goal", "name the owner record the acceptance rests on by its id")
+            if not own and self._deferred_owner_decision(covered_by):  # CE-344
+                raise Refusal(f"`--covered-by {covered_by}` is the owner's decision but DEFERRED, so it covers nothing", self._deferred_remedy(sid))
             if not own:
                 raise Refusal(f"`--covered-by {covered_by}` is not an owner record (a live story, a charter goal, or an owner's decision that stands)",
                               "an agent's call covers nothing: cite the owner's record the calls follow from, or `--gap` when there is none and they are cheap to undo; otherwise ask the owner (FRAMEWORK §6.5)")
@@ -4934,6 +4965,9 @@ class Engine:
         due = self.rerank_due()
         if due:
             sections.append(Part("Rerank due: tell the owner", "\n".join(f"- {d}" for d in due) + "\n" + RERANK_HOW, RERANK_REST, rank=1))
+        deferred = self.deferred_owner_decisions()
+        if deferred:  # CE-344
+            sections.append(Part("Deferred decisions: ask the owner to resolve them", "\n".join(deferred) + "\n" + DEFERRED_HOW, "`context-engine decision index`", rank=1))
         parked = self.parked_deps()
         if parked:  # CE-116
             sections.append(Part("Next work waits on parked items: tell the owner", "\n".join(parked), "`context-engine task show <id>`", rank=1))
@@ -5107,6 +5141,18 @@ class Engine:
         if path is not None and path.is_file() and (last := G.last_rerank(path.read_text(encoding="utf-8"))):
             line += f" (last rerank: {last})"
         return [line]
+
+    def deferred_owner_decisions(self) -> list[str]:
+        """One line per owner's decision whose status is DEFERRED (CE-344, DEC-460 call 4): it settles no
+        question at triage, so the owner is asked to resolve it. Orient says it at every session
+        start until the owner has (`decision set`, or a decision that supersedes it).
+
+        Not checked: whether any open question waits on it (a deferred decision is named whether or not one does)."""
+        if not self.w.decision:
+            return []
+        with self.store.skipping_unreadable():
+            heads = self.store.heads(self.w.decision)
+        return [f"- {r.id}: {r.doc.get('title')}" for r in heads if D.owners_own(r.doc) and str(r.doc.get(D.STATUS_KEY)) == "DEFERRED"]
 
     def plans_to_freeze(self) -> list[str]:
         """Each ACTIVE-PLAN doc G-D4 reads whose named board items are all closed, with how to

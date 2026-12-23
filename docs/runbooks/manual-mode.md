@@ -406,12 +406,12 @@ The engine makes them one commit; by hand, commit them together at the end.
 6. With a new banner, do § context-engine banner set's steps 2, 3 and 5, under your session
    key.
 7. Last, count the open board items and those at NOW, as the close leaves them (step 4 may have
-   closed one). If NOW holds fewer than its cap (`[working.caps]`, 1 by default) while any item not
-   at HOLD is open, G-W5 is red: the close stands (a warning, never a refusal), but say so in the owner
+   closed one). If NOW holds fewer than its cap (`[working.caps]`, 1 by default) while any task not
+   at HOLD is open (an open owner question alone does not count), G-W5 is red: the close stands (a warning, never a refusal), but say so in the owner
    digest, with G-W5's message, naming the NEXT items (or saying NEXT is empty), and ask the owner
    which one to promote (§ context-engine task promote). Do not pick it yourself. The engine says
    the same at the end of its reply's first line, after `WARNING:`, whoever emptied NOW; it says
-   nothing when NOW is at or over its cap, when nothing but held (HOLD) items is open, or when
+   nothing when NOW is at or over its cap, when nothing but held (HOLD) items or owner questions is open, or when
    `[guards] off` names G-W5.
 8. Only when `[working] question_index` is set: publish the index again, as § context-engine
    session start step 5 does, so a question raised this session stops reading as overdue to the
@@ -579,6 +579,13 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
    then, each only when it has a line, in this order:
+   - a `Deferred decisions: ask the owner to resolve them` part (its bytes come with part 4's): one
+     `- <id>: <title>` line for each owner's own decision (`actor` `owner` or `human:<id>`, in any case, no
+     `ruled_by`) whose `decision_status` is `DEFERRED`, whether or not a question waits on it, then one
+     sentence: a deferred decision settles no question at triage (§ context-engine ask decide, § context-engine
+     decision accept `--covered-by`), ask the owner to resolve it; it stays listed until their words are recorded
+     (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`), since
+     `decision accept` takes only a PROVISIONAL one; the rest is `decision index`;
    - a `Next work waits on parked items: tell the owner` part (its bytes come with part 4's):
      for each open NOW or NEXT item, and each board id on a banner line holding the word
      `next`, whose `deps` names an open SOMEDAY or HOLD item, `- <id> (<pri>, named next in the
@@ -972,8 +979,9 @@ records that were valid when written but stale now. A non-empty result is a fail
   `accept` op log line (§ decision accept). *Why: the owner answers a question in one line only when it carries
   what they need to decide; the doc guards and G-I3 skip a deprecated decision as history, so a
   hand-set `status` hides one; an agent's call accepted by hand leaves no record of its review.*
-- **G-W5**: NOW holds exactly 1 open item (if any not at HOLD are open: a board of held items
-  only may leave NOW empty). NEXT holds at most 5.
+- **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
+  items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
+  not on a rank). NEXT holds at most 5.
 - **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
   `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
   `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
@@ -1403,7 +1411,7 @@ engine refuses the close until then, and names each such doc; with `[guards] off
 does not check.
 
 **If the item was at NOW**, count the open items at NOW once it is closed. If NOW holds fewer
-than its cap (`[working.caps]`, 1 by default) while any item not at HOLD stays open, G-W5 is red
+than its cap (`[working.caps]`, 1 by default) while any task not at HOLD stays open (an open owner question alone does not count), G-W5 is red
 from now on: tell the owner, naming the NEXT items (or saying NEXT is empty), and ask which one to
 promote (§ task promote) before you run the gate. Do not pick it yourself. The engine closes
 anyway and says the same at the end of its reply to the close. It says nothing when NOW is still at or
@@ -1726,7 +1734,12 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
 4. Stop if there are no sources, if one names no record (resolve an alias as elsewhere) and no
    charter goal, if the question itself is listed, or if none is owner-authored: a story with
    `story_status: live`, a decision whose `actor` is `owner` or `human:<id>` (any case, no
-   `ruled_by`) that is not SUPERSEDED or REJECTED, or a charter goal id.
+   `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
+   A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
+   it is passed over (the question closes on the other). When it is all that was owner-authored,
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
+   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
+   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of
@@ -2609,7 +2622,9 @@ refuse, and write nothing, when:
 - an id names no decision (a range must not span a number no decision has), or a record that is
   not a decision;
 - `--covered-by` and `--gap` are both given;
-- `--covered-by` names no record or charter goal, or one that is not the owner's;
+- `--covered-by` names no record or charter goal, or one that is not the owner's (an owner's decision that is
+  DEFERRED covers nothing: say it is DEFERRED and ask the owner to resolve it, as § context-engine ask decide
+  step 4 says how it is cleared);
 - your actor is not the owner's (`human:<id>`), a decision named is an agent's call (not the owner's
   own), and neither `--covered-by` nor `--gap` is given;
 - your actor is not the owner's and an agent's call named has `refs` naming an open question: say

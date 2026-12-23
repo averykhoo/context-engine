@@ -133,12 +133,12 @@ The engine makes them one commit; by hand, commit them together at the end.
 6. With a new banner, do § context-engine banner set's steps 2, 3 and 5, under your session
    key.
 7. Last, count the open board items and those at NOW, as the close leaves them (step 4 may have
-   closed one). If NOW holds fewer than its cap (`[working.caps]`, 1 by default) while any item not
-   at HOLD is open, G-W5 is red: the close stands (a warning, never a refusal), but say so in the owner
+   closed one). If NOW holds fewer than its cap (`[working.caps]`, 1 by default) while any task not
+   at HOLD is open (an open owner question alone does not count), G-W5 is red: the close stands (a warning, never a refusal), but say so in the owner
    digest, with G-W5's message, naming the NEXT items (or saying NEXT is empty), and ask the owner
    which one to promote (§ context-engine task promote). Do not pick it yourself. The engine says
    the same at the end of its reply's first line, after `WARNING:`, whoever emptied NOW; it says
-   nothing when NOW is at or over its cap, when nothing but held (HOLD) items is open, or when
+   nothing when NOW is at or over its cap, when nothing but held (HOLD) items or owner questions is open, or when
    `[guards] off` names G-W5.
 8. Only when `[working] question_index` is set: publish the index again, as § context-engine
    session start step 5 does, so a question raised this session stops reading as overdue to the
