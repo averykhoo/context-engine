@@ -1,0 +1,28 @@
+---
+type: Task
+id: CE-353
+title: 'A yes to a DEFERRED decision: name the new-decision-plus-supersede route'
+brief: Both refusals point at each other today; no page names the route
+pri: LATER
+state: open
+deps: []
+goals: [G-2]
+source: session 2026-12-22d
+created: 2026-12-23
+moved: 2026-12-22d
+updated: 2026-12-22d
+---
+
+When the owner answers a DEFERRED decision with "yes, do it", the route is a new owner decision (or `ask answer`) that supersedes the deferred one. No page or message says so: `decision set` to ACCEPTED points at `decision accept`, which refuses too. The clearing text offers REJECTED, BUILT or supersede, so an agent could mark an unbuilt yes as BUILT. Found by CE-344's second verifier, 2026-12-23.
+
+Done when both refusals and the by-hand pages name that route, and these are settled too: "cleared only by" is not strictly true (`decision set` to PROVISIONAL also clears it); the clearing text leaves out `--speaker owner` and reads as if supersede needs an amend first; `decision supersede` takes a DEFERRED decision as the replacement for a standing one.
+
+## Traps
+
+- none yet
+
+## Read first
+
+- `src/context_engine/working.py` (`DEFERRED_HOW`, `_deferred_remedy`)
+
+## Log
