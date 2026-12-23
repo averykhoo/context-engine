@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-20a
 created: 2026-12-20
 moved: 2026-12-20a
-updated: 2026-12-20a
+updated: 2026-12-22d
 ---
 
 CLI op to regenerate the stitched manual-mode.md in an adopter repo (CE-325 follow-up).
@@ -24,3 +24,5 @@ CLI op to regenerate the stitched manual-mode.md in an adopter repo (CE-325 foll
 - none yet
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-kit-small-plan-2026-12-23.md

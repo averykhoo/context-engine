@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-21a
 created: 2026-12-21
 moved: 2026-12-21a
-updated: 2026-12-21a
+updated: 2026-12-22d
 ---
 
 Tests clear CE_AGENT (and other CE_* env) so a lead's environment does not fail session-starting tests.
@@ -24,3 +24,5 @@ Tests clear CE_AGENT (and other CE_* env) so a lead's environment does not fail 
 - none yet
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-kit-small-plan-2026-12-23.md
