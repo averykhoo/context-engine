@@ -288,7 +288,8 @@ the hook says so in the session's context and the server does not start. In a re
 
 Commit this in `.claude/settings.json` to enable it for every clone. It enables the plugin and does not install
 it: each clone must still install it (since Claude Code 2.1.349 an interactive session does not load an enabled
-plugin nobody installed), and orient names a missing install:
+plugin nobody installed). Orient names a missing install when it can read Claude Code's install list, and
+otherwise gives the command as a hint:
 
 ```json
 {
@@ -476,6 +477,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   (G-D14) is red on a list-valued `superseded_by`, in a record or in `types`: run the migration first.
 - From `f4fac3b` (2026-12-11), G-D15 fails a C0 control byte or DEL in a routed doc or a record: run lint and
   remove each byte it names (TAB, LF, CR and UTF-8 pass; a stamped decision or story body is a notice, not a red).
+- From `4ddf3b3` (2026-12-23, framework 0.7), `upgrade` adds the six agent types to `.claude/agents/`: commit them.
+  Install the plugin once on each machine, even where `.claude/settings.json` enables it (§ Claude Code plugin).
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
   numbered paragraph lead or a top-level ordered item is a section, so lint again first. From
   `319971a` (2026-11-17), `context-engine record waive <id> G-D3 "<exact text>" --reason "<why>"`
