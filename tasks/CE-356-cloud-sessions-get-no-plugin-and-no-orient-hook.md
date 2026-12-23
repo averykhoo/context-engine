@@ -30,3 +30,5 @@ Done when a fresh cloud session in an adopting repo orients by itself, or the RE
 - `src/context_engine/kit/README.md` § Claude Code plugin
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Same gap on a local machine, reported by an adopting repo's session, 2026-12-23. Its committed `.claude/settings.json` has had `extraKnownMarketplaces` and `enabledPlugins` for context-engine since 2026-12-20. The marketplace was cloned there, but the plugin was never installed (`claude plugin list` does not show it), so its agent types, skills and hooks were absent. Why the settings alone did not install it is not established; that session runs non-interactively over Remote Control, which may matter (its guess). Nothing said so: `orient` reports "MCP server not seen", not "plugin enabled in settings but not loaded". Suggested: `orient` or lint warns when the settings enable the plugin and it is not installed or loaded, and names the fix.

@@ -37,3 +37,5 @@ To judge, not promised: a hook that refuses session tools to subagents only, for
 - `plugin/agents/watcher.md`; `docs/runbooks/fan-out.md` § Watchers
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Reported by the adopting repo's session, 2026-12-23 (its own test, not repeated here; Claude Code 2.1.353, Windows). A `watcher` subagent, from `plugin/agents/watcher.md` copied unchanged to `.claude/agents/`, could not reach the session-archive tool in a Remote Control session whose parent had it: ToolSearch by exact name and by keyword both found nothing, while Monitor loaded. An earlier run with a local MCP server gave the same result and its hand-back worked. So the tools list does keep MCP tools out, and the "tried once" item is met in substance. Not yet shown: that copy watching a real CI run. Bash is still unrestricted. A copied agent file was not found right after copying and was picked up some minutes later without a restart: the by-hand text should say "it may take a few minutes, or a restart".
