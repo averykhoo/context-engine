@@ -283,7 +283,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-220 | The plugin's Workflow hook's refusal names, quoted as `'context-engine:<name>'`, exactly the default type and the role types a workflow agent can take (reader, builder, verifier, watcher; not the lead, which needs the Agent tool a workflow agent lacks), each one of the plugin's agents | DEC-361, DEC-362 | tested |
 | AC-224 | Every agent definition the plugin ships (plugin/agents/*.md) and every one this repo keeps (.claude/agents/*.md) names its model in its frontmatter, one of haiku, sonnet or opus, so none inherits its caller's model; the role types' and the worker's own values are AC-217's and AC-213's | DEC-369 | tested |
 | AC-277 | `init` writes the plugin's six agent types into `.claude/agents/`, byte-equal to the plugin's, and leaves an agent file the repo already has as it is | DEC-474, DEC-475 | planned |
-| AC-278 | `orient` says when Claude Code's settings enable the context-engine plugin and it is not installed on this machine, and names the install command; it says nothing of it when the plugin is installed | DEC-474, DEC-475 | planned |
+| AC-278 | `orient` says when Claude Code's settings enable the context-engine plugin and its install list has no install for this repo, and names the install command; when that list cannot be read it gives the command only as a hint; it says nothing of it when the plugin is installed | DEC-474, DEC-475 | planned |
 | AC-279 | The kit's watcher text starts a CI watcher as the watcher type, never as a general type, and the type's own text says finishing is handing back the report and nothing else | DEC-474, DEC-475 | planned |
 
 ## Housekeeping (CE-6)
