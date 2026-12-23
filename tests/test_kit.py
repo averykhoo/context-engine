@@ -591,11 +591,11 @@ def test_merge_settings_refuses_a_settings_file_changed_after_its_plan_and_keeps
 
 @pytest.mark.criterion("AC-57")
 def test_an_inline_kit_block_is_left_for_the_upgrade_and_the_contract_still_lands(tmp_path):
-    inline = f"# Ours\n\n{B.BEGIN}\nframework: 0.6\n\n### Gate\n\n`make test && context-engine lint`\n{B.END}\n"
+    inline = f"# Ours\n\n{B.BEGIN}\nframework: 0.7\n\n### Gate\n\n`make test && context-engine lint`\n{B.END}\n"
     (tmp_path / "CLAUDE.md").write_text(inline, encoding="utf-8")
     out = B.init(tmp_path, TASK)
     assert (tmp_path / "CLAUDE.md").read_text(encoding="utf-8") == inline
-    assert f"CLAUDE.md (holds a kit 0.6 block that inlines the rules: replace it with kit/{B.BOOTLOADER} by hand, kit README § Upgrade)" in out, out
+    assert f"CLAUDE.md (holds a kit 0.7 block that inlines the rules: replace it with kit/{B.BOOTLOADER} by hand, kit README § Upgrade)" in out, out
     assert (tmp_path / B.CONTRACT_DEST).exists()
     assert "## 4. Upgrade" in (B.KIT / "README.md").read_text(encoding="utf-8")
     boot = tmp_path / "boot"
@@ -846,6 +846,41 @@ def test_the_contract_pins_the_framework_and_starts_a_session_alone():
     assert "if you already hold one (after a resume, `/clear` or compaction), keep it, do not run `session start` again" in flat, "the keyless hook re-fires on compaction"
     assert "where they narrow or override a rule here, `CLAUDE.md` wins" in flat, "the owner changes a grant in an owner-loaded file they may edit"
     assert "a failing hook is silent" in flat, "the fallback says why it exists"
+
+
+def _contract_rules() -> dict[str, str]:
+    """The kit contract's rules, bold lead -> its text on one line."""
+    from test_contract_why import rules
+
+    text = (B.KIT / B.CONTRACT).read_text(encoding="utf-8").replace("\r\n", "\n")
+    return {lead: " ".join(body.split()) for lead, body in rules(text)}
+
+
+def test_the_contract_names_the_plugin_first_and_a_hand_registration_only_as_its_fallback():
+    """DEC-461: an agent in a repo with the plugin registers nothing; `claude mcp add` is only the fallback."""
+    rules = _contract_rules()
+    bullet = rules["The plugin is strongly recommended"]
+    assert f"`{B.PLUGIN_INSTALL}`" in bullet and "Where it is loaded there is nothing to register or restart" in bullet, bullet
+    before, _, after = bullet.partition("`claude mcp add`")
+    assert "Only where the plugin cannot be installed" in before and "never beside the plugin" in after, bullet
+    assert B.PLUGIN_INSTALL in before, "the plugin comes first"
+    assert [lead for lead, body in rules.items() if "claude mcp add" in body] == ["The plugin is strongly recommended"]
+
+
+@pytest.mark.parametrize("lead, says", [
+    ("The gate", ("It runs locally unless the repo opts in to CI as its whole gate (`[gate.ci]` in `context.toml`",
+                  "Without `[gate.ci]` a green CI run is a partial check", "A `--tests` run never makes a push green")),
+    ("Push", ("CI's where `[gate.ci]` is declared",)),
+    ("Triage before raising", ("an owner's decision that stands, never a deferred one", "not the principles alone")),
+    ("Commit on a green gate whenever the session changed something",
+     ("takes only the uncommitted op lines naming a path it carries", "`commit -m` with no paths takes the session's own lines of its lane")),
+    ("Keep the backstory out of code and rules", ("names the task or decision that holds the why", "never inline")),
+])
+def test_the_0_7_contract_keeps_what_its_rulings_say(lead, says):
+    """DEC-464 (CI by opt-in), DEC-460 call 4 (deferred), CE-335 (a path commit), DEC-453 (the backstory)."""
+    body = _contract_rules()[lead]
+    for phrase in says:
+        assert phrase in body, f"{lead}: lost {phrase!r}"
 
 
 # -- no leaks from this repo ----------------------------------------------------------------

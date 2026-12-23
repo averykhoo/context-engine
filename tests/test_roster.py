@@ -69,8 +69,8 @@ def test_the_build_ladder_puts_only_a_pinned_code_build_on_the_reading_tier():
     """§6.6's size floor and build ladder (DEC-173, DEC-177, DEC-326): the planner and the verifier
     run on the most tier, the builder on the reading tier only for a pinned code build, and every
     fix from the second FAIL on the most tier; the floor's checks are summed over the whole task;
-    the floor is the coordinator rule's one exception, and P11 says the same. The kit contract
-    names the floor only at the next contract version bump (CE-228)."""
+    the floor is the coordinator rule's one exception, and P11 says the same. The coordinator bullet
+    names the floor, in FRAMEWORK and in the kit contract (CE-228)."""
     _, rows = roster()
     assert rows["planner"]["Model"] == "most" and rows["verifier"]["Model"] == "most", (rows["planner"], rows["verifier"])
     b = rows["builder, fixer"]["Model"]
@@ -88,6 +88,9 @@ def test_the_build_ladder_puts_only_a_pinned_code_build_on_the_reading_tier():
         assert phrase in ladder, phrase
     p11 = " ".join(text[text.index("**P11.") : text.index("**P12.")].split())
     assert "The top-level session coordinates: every task above the size floor, even a lone one, goes to a subagent" in p11, p11
+    kit = (REPO / "src" / "context_engine" / "kit" / "contract.md").read_text(encoding="utf-8")
+    for where, t in (("FRAMEWORK §6.6", six), ("the kit contract", kit)):
+        assert "goes to its own subagent through ultracode, unless its edits are under the size floor (§6.6)" in " ".join(t.split()), where
 
 
 HOUSEKEEPER = REPO / ".claude" / "agents" / "housekeeper.md"

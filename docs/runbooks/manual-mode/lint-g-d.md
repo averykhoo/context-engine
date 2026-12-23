@@ -149,7 +149,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   frontmatter: a key typed with a config type that cannot hold its shape (a list key as `str`) is red,
   and so is a value of another shape (an absent, null, `""` or `[]` value is fine; a scalar or a bare
   mapping for a list key is fine). A list-valued `superseded_by` (a record, or `types` saying `list`)
-  is not red until framework 0.7: orient names it. *Why: a key OKF defines, written in another shape,
+  is red since framework 0.7: `record migrate superseded_by` rewrites it. *Why: a key OKF defines, written in another shape,
   is misread by every other OKF consumer.*
 - **G-D15**: no C0 control byte or DEL (0x00-0x08, 0x0B, 0x0C, 0x0E-0x1F, 0x7F; TAB, LF and CR are text) in a
   routed doc or a record file, read as bytes: one red per file naming the first byte's line, its place in the

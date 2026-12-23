@@ -36,7 +36,7 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    (the opinion otherwise as given):
 
    ```
-   Agent decision closing ASK-n, PROVISIONAL until the owner confirms it (`decision accept` on this decision) or overturns it (`ask answer ASK-n`).
+   Agent decision closing ASK-n, PROVISIONAL until it is reviewed, by the arbiter under FRAMEWORK §6.5's list (recorded as `accepted_by`, never as the owner's agreement) or by the owner (`decision accept` on this decision), or overturned (`ask answer ASK-n`).
 
    <why>
 
@@ -52,7 +52,7 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    Stamp its `body_sha` at once.
 8. On the question set `state: closed`, `status: deprecated`, `closed: <key>`, `last_asked:
    <key>`, `agent_decided: {on: <today>, session: <key>, decision: DEC-n}` and `updated`. Append
-   `- <key> (<actor>): decided by the agent, PROVISIONAL until the owner confirms or overturns it: DEC-n`.
+   `- <key> (<actor>): decided by the agent, PROVISIONAL until it is reviewed (`decision accept`) or overturned (`ask answer`): DEC-n`.
 9. In your stub, delete any `- **decided:**` line and add one at the end, as § ask raised does for
    `asked:`: `- **decided:** <every question id decided so far this session>`, comma-space
    joined. Op log: `ask.decide`, id your key, the ledger's path, fields `["decided"]`.

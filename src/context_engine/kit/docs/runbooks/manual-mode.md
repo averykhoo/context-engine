@@ -618,11 +618,10 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      one line while `[working] decision_index` is set, saying the engine no longer writes a
      decision index: delete the key from `context.toml`, and `git rm` the index file when it
      exists; `decision index` prints the listing and `site build <dir>` publishes it; the rest is
-     FRAMEWORK §6.5. It also holds the OKF notices (G-D14): a `types` entry or records still in
-     a shape OKF v0.3 deprecates (a list-valued `superseded_by`), with the remedy, until 0.7;
+     FRAMEWORK §6.5;
    - an `MCP server not seen: the plugin is recommended` part (its bytes come with parts 6 and 7's): one line
      while `<lockfile dir>/mcp-seen` (by default `.context/mcp-seen`) is absent, naming the
-     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names no install command and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. Apart from it, while the imported contract (`docs/framework/contract.md`, beside the file `[engine] contract` names) still holds the text `claude mcp add`, a part `MCP: the plugin registers the server` says the plugin brings the server, not to run that bullet, that one restart after `claude plugin install` is enough, and `claude mcp remove context-engine --scope local` for a repo that did both (whatever the mark or the plugin setting say). By hand: `ls
+     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names no install command and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
      .context/mcp-seen`;
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
@@ -936,7 +935,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   frontmatter: a key typed with a config type that cannot hold its shape (a list key as `str`) is red,
   and so is a value of another shape (an absent, null, `""` or `[]` value is fine; a scalar or a bare
   mapping for a list key is fine). A list-valued `superseded_by` (a record, or `types` saying `list`)
-  is not red until framework 0.7: orient names it. *Why: a key OKF defines, written in another shape,
+  is red since framework 0.7: `record migrate superseded_by` rewrites it. *Why: a key OKF defines, written in another shape,
   is misread by every other OKF consumer.*
 - **G-D15**: no C0 control byte or DEL (0x00-0x08, 0x0B, 0x0C, 0x0E-0x1F, 0x7F; TAB, LF and CR are text) in a
   routed doc or a record file, read as bytes: one red per file naming the first byte's line, its place in the
@@ -1753,7 +1752,7 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    (the opinion otherwise as given):
 
    ```
-   Agent decision closing ASK-n, PROVISIONAL until the owner confirms it (`decision accept` on this decision) or overturns it (`ask answer ASK-n`).
+   Agent decision closing ASK-n, PROVISIONAL until it is reviewed, by the arbiter under FRAMEWORK §6.5's list (recorded as `accepted_by`, never as the owner's agreement) or by the owner (`decision accept` on this decision), or overturned (`ask answer ASK-n`).
 
    <why>
 
@@ -1769,7 +1768,7 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    Stamp its `body_sha` at once.
 8. On the question set `state: closed`, `status: deprecated`, `closed: <key>`, `last_asked:
    <key>`, `agent_decided: {on: <today>, session: <key>, decision: DEC-n}` and `updated`. Append
-   `- <key> (<actor>): decided by the agent, PROVISIONAL until the owner confirms or overturns it: DEC-n`.
+   `- <key> (<actor>): decided by the agent, PROVISIONAL until it is reviewed (`decision accept`) or overturned (`ask answer`): DEC-n`.
 9. In your stub, delete any `- **decided:**` line and add one at the end, as § ask raised does for
    `asked:`: `- **decided:** <every question id decided so far this session>`, comma-space
    joined. Op log: `ask.decide`, id your key, the ledger's path, fields `["decided"]`.
@@ -2467,8 +2466,8 @@ for each record of any kind whose `superseded_by` is such a value:
 4. Log one `migrate` line per file, with `fields` `["superseded_by"]` (table above), and commit.
 The dry run (no `--apply`) is steps 1 and 3 on paper: one line per record,
 `DEC-a: superseded_by [DEC-b] -> DEC-b-the-slug.md`, and the `context.toml` edit to make; it writes
-nothing. A second run finds nothing to migrate. Orient names the records still in the list shape
-until framework 0.7, when G-D14 turns red on them.
+nothing. A second run finds nothing to migrate. Since framework 0.7 lint (G-D14) is red
+on a record still in the list shape, and nothing else reads the list.
 
 **Why:** OKF v0.3 §6 defines `superseded_by` as one path, so a reader that follows it opens the
 file; a list of ids is no path. The frontmatter is not covered by `body_sha`, so the rewrite leaves
@@ -2537,8 +2536,8 @@ one lock. `status: deprecated` is OKF's word for "kept for history, no longer cu
 
 Lint (G-D3) reads `superseded_by` as that path: a bare file name (no `/`, `..` or scheme) of a file
 beside the record whose own `id` is the id its name leads with, and the mirror and cycle checks run on
-that id. A file name with another id inside, or none, is red; the old list of ids is read until
-framework 0.7 (§ context-engine record migrate).
+that id. A file name with another id inside, or none, is red, and so is the old list of
+ids since framework 0.7 (§ context-engine record migrate rewrites it).
 
 ### context-engine decision set
 

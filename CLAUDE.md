@@ -1,7 +1,7 @@
 # context-engine: contract
 
-<!-- context-engine kit 0.6 begin -->
-framework: 0.6
+<!-- context-engine kit 0.7 begin -->
+framework: 0.7
 
 This repo runs the context-engineering framework through `context-engine`. Its rules are the file
 imported on the next line, which the framework owns: an upgrade replaces it whole, so it is never
@@ -10,7 +10,7 @@ not in your context, read that file; if it is missing, run the engine's lint
 (`<engine-python> -m context_engine lint`), which names the fix.
 
 @docs/framework/contract.md
-<!-- context-engine kit 0.6 end -->
+<!-- context-engine kit 0.7 end -->
 
 Engine mode since 2026-10-08f (CE-8); manual mode is the fallback (US-11).
 
@@ -107,7 +107,7 @@ This repo's values for those steps:
 
 - **Never run `context-engine init` here** (it holds the kit's sources). Close eagerly, without asking (DEC-31).
 - **Coordinator** (DEC-16, DEC-44, DEC-60; contract § Rules): every task above the size floor (FRAMEWORK §6.6,
-  DEC-173; narrows the contract until CE-228) to an ultracode subagent; checks and verification to agents.
+  DEC-173) to an ultracode subagent; checks and verification to agents.
   Tiers (DEC-45, DEC-326, DEC-369): least haiku (watchers, polls); reading sonnet, the default (task owner,
   census, a diff review under the floor, code an opus planner pinned); most opus (planner, verifier, adversarial
   review, every fix after the 2nd FAIL). Each plugin agent names its model. A planner's non-empty `## Open calls`

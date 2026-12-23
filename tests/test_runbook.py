@@ -284,13 +284,15 @@ def test_a_question_is_triaged_before_it_reaches_the_owner():
     fw = " ".join(_text(FRAMEWORK).split())
     five3 = fw[fw.index("### 5.3 ") : fw.index("### 5.4 ")]
     for want in ("**Triage before raising.**", "**derivable:**", "the arbiter (§6.6)",
-                 "**cheap to undo and leaving the direction unchanged**", "`## Second opinion`"):
+                 "**cheap to undo and leaving the direction unchanged**", "`## Second opinion`",
+                 "DEFERRED decision counts as no decision"):
         assert want in five3, f"FRAMEWORK §5.3 lost {want!r}"
     assert "The agent never answers its own question" not in five3
     have = procedures()
     intake = {r[0]: r for r in table_rows(have["Intake"][1])}["4"][1]
     for want in ("**Derivable**", "arbiter", "`## Second opinion`",
-                 "**Cheap to undo and leaving the direction unchanged**", "**The rest**"):
+                 "**Cheap to undo and leaving the direction unchanged**", "**The rest**",
+                 "none superseded, rejected or deferred"):
         assert want in intake, f"procedures § Intake step 4 lost {want!r}"
     start = {r[0]: r for r in table_rows(have["Session start"][1])}["3"][1]
     assert start.startswith("Triage each question"), start

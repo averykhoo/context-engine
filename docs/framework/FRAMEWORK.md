@@ -1,6 +1,6 @@
 # A context-engineering framework for agent-built repos
 
-**LIVING. Framework 0.6. Status: DRAFT.** This is the framework: what it is for, its rules,
+**LIVING. Framework 0.7. Status: DRAFT.** This is the framework: what it is for, its rules,
 components, procedures and guards, written for whoever uses it, owner or agent. It is the source
 of truth for what the `context-engine` repo builds.
 
@@ -1025,12 +1025,16 @@ into the flat directory once the schema carries `state` (§11.4).
 - **Triage before raising.** Before a question is filed, and before an open one is raised again
   at session start, the session sorts it into one of three:
   1. **derivable:** the answer follows from records it can cite (the charter's goals, the owner's
-     stories, the owner's decisions not superseded, this document's principles), adds no goal,
+     live stories, the owner's decisions that stand, so none superseded, rejected or deferred; this
+     document's principles may support it, never ground it alone), adds no goal,
      priority or preference, and is not a call P8 keeps for the owner (a push, a release, a
      published tag, deleting untracked files, owner words, anything outside the repo). The
      session asks the arbiter (§6.6) for one second opinion, then records its own decision,
      PROVISIONAL, citing its sources (§6.5). If the arbiter finds it not derivable, or picks
-     another option, it is not derivable: it goes to the owner carrying both views;
+     another option, it is not derivable: it goes to the owner carrying both views. An owner's
+     DEFERRED decision counts as no decision: the arbiter decides the question, and may weigh the
+     opinion that decision states, unless P8 or §6.5's list keeps the call for the owner; and the
+     owner is asked to resolve the deferred decision, since they may have had more to consider;
   2. **cheap to undo and leaving the direction unchanged** (P8): the agent decides it, PROVISIONAL,
      even when neither it nor a second opinion is sure; no `ASK-n` row is opened and no second
      opinion is needed;
@@ -1316,7 +1320,9 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
 1. **Record it verbatim, now.** Behaviour-shaped intent goes into a story (a new story, an
    amendment, or a PRD section). Choice-shaped intent goes into a decision with
    `actor: owner`, or a charter edit. A ruling the owner delegates is recorded apart from
-   the owner's words, with `ruled_by` (§6.5). Tell the owner, in one line, which it became. Engine
+   the owner's words, with `ruled_by` (§6.5). Tell the owner, in one line, which it became.
+   Multi-line text (owner words, a body, a commit message) goes through a file, never a shell
+   here-string: the wrong shell's form does not fail, it mangles the text. Engine
    operations: `record new story` / `record amend`, or `record new decision` (or `ask answer`
    for an answer to an `ASK-n`), with `actor: owner`. Owner words that are an *amendment* are recorded
    `record amend --speaker owner` (or `human:<id>`): the header keeps the recording agent, the engine writes
@@ -1510,7 +1516,8 @@ reported a problem and the agent decided the fix).
   on, split on `-`, `_` and `.`, a leading `claude`, a date (8 digits), `v1:0` and `latest` dropped,
   runs of 1-2 digits joined by `.`, the rest by `-`. The exact id stays in the clone's uncommitted
   state (`.context/actors.jsonl`); history keeps the ids it was written with, and a trial groups by
-  the committed form, which maps old and new alike.
+  the committed form, which maps old and new alike. A repo's `CLAUDE.md` may narrow the committed
+  form further (to a role, say).
 - **A ruling made on the owner's delegation** (the owner said "you decide", and an agent or
   another human made the call) is not the owner's decision. It is `actor: owner asked`, and
   `ruled_by:` names who ruled (never `owner`). Its text holds the owner's delegating words,
@@ -1770,9 +1777,9 @@ pushed into agents, only verdicts kept.
 
 **The coordinator:** the top-level session coordinates and does not do the work itself. It takes
 this role for every request, one task or several, and by default whenever the board is worked.
-- each task, even a lone one, goes to its own subagent through ultracode; that agent owns the
-  task end to end, can persist (not `Explore`), and pushes the work down again, to its own
-  subagents or a workflow;
+- each task, even a lone one, goes to its own subagent through ultracode, unless its edits are
+  under the size floor (§6.6); that agent owns the task end to end, can persist (not `Explore`),
+  and pushes the work down again, to its own subagents or a workflow;
 - told to check something, the coordinator sends an agent; to verify, it sends another agent,
   never the one that did the work, and the work a commit, a push or a record write carries is
   verified that way first;
@@ -1831,8 +1838,7 @@ The floor is the coordinator rule's one exception (above). Under it, the coordin
 agent on the reading tier, edits directly; the gate, lint and a by-path commit still apply, and
 one read-only agent on the reading tier reviews the diff, with no fix rounds: its FAIL lifts the
 task above the floor. The coordinator judges the checks before it sends the task out, and that
-review judges them again on the final diff. A repo takes the floor up by naming it in its own
-contract, which narrows the coordinator rule there.
+review judges them again on the final diff.
 
 Above the floor, every task runs the build ladder:
 1. a planner on the most tier reads the code and writes the design: the behaviour, the rejected
@@ -2027,8 +2033,9 @@ Working instructions may come from any of these three sources; a grant may not.
    environment and is never installed into the repo's own, so the repo never imports it; it lives
    inside the repo's folder, so everything the repo runs is there, and a clone rebuilds it at the
    ref the ledger names. A kit change made in the engine repo reaches the repo only when its pin
-   moves (the upgrade procedure, §8.0). The plugin brings the MCP server (§8.0.2, §11.2): the
-   owner installs it once per machine and restarts Claude Code once after, and orient names the
+   moves (the upgrade procedure, §8.0). The plugin is strongly recommended where the harness is
+   Claude Code: it brings the `SessionStart` hook, the default subagent type and the MCP server
+   (§8.0.2, §11.2). The owner installs it once per machine and restarts Claude Code once after, and orient names the
    step until a tool call reaches the engine; the CLI is the fallback and carries every operation,
    and the server stays out of the minimum set until the §8.0.3 trial reports (§11.1). A
    hand `claude mcp add` is only for where the plugin cannot be installed.
@@ -2065,7 +2072,8 @@ procedures. The agent sessions absorb the cost:
    followed by a blank line and another trailer is no trailer to git, so the commit reads as
    foreign (the template is `manual-mode.md` § context-engine commit). The engine writes that
    paragraph on every commit it makes, `Co-Authored-By:` included, read from the actor's model.
-   One task per commit, its
+   An agent commits whenever the gate is green and the session changed something (P9): a green
+   tree is the cheapest place to resume from. One task per commit, its
    id leading the title (`<id>: what changed`, the prefix the repo's own `[kinds.task]
    prefix`). The task's close carries `Closes: <id>` in its own commit
    (§5.5 rule 4), not its work commits; a commit made outside the engine that finishes a task
@@ -3159,18 +3167,19 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 **Procedures:** intake, start/resume, clean close, pause, bootstrap.
 
 **Tooling:** the record engine's CLI, and the tier-0 housekeeping script (§6.11). The MCP server
-is not in the minimum set until the §8.0.3 trial reports; where wanted, the plugin (§11.2) brings it,
-and the CLI stays the fallback.
+is not in the minimum set until the §8.0.3 trial reports. The plugin (§6.9, §11.2) brings it and, though
+outside the minimum set, is strongly recommended in Claude Code; the CLI stays the fallback.
 
 **The gate** of an adopting repo is its own test command followed by `context-engine lint`, run
-from the repo root before every commit that touches code or tests, and before every push; a
-commit of only records and prose needs `context-engine lint` (and the readers), not the test
+from the repo root: before every commit that touches code or tests, that change's own tests or the
+whole gate; before every push, the whole gate (locally, or CI's run where the repo opts in with
+`[gate.ci]`, §6.8); a commit of only records and prose needs `context-engine lint` (and the readers), not the test
 command; the engine's own commits of its writes run no gate (§5.5 rule 4). The kit's contract
 (§6.9) states it; the test command itself is in `CLAUDE.md` § Gate. **The code gate runs only
 when its code changed** (G-V1): where `[gate]` names the test command and a code scope,
 `context-engine gate run` records each run against the scope's content id, a commit whose code
 scope already has a green run needs only lint (and the scope's readers, after a hand edit to a
-file the scope leaves out); a task's commit of code needs a green targeted run (`gate run --tests`) or a whole run on that id, and the close and the push run the whole gate. A repo without `[gate]` runs the whole gate before every commit that touches code or tests; a commit of only records and prose needs only lint there too.
+file the scope leaves out); a task's commit of code needs a green targeted run (`gate run --tests`) or a whole run on that id, the push takes the whole gate, and the close states its tier (§6.3 item 2). A repo without `[gate]` keeps the same cadence by hand; a commit of only records and prose needs only lint there too.
 
 **Guards:** G-D0, G-D1, G-D2, G-D3, G-D8, G-D10, G-I2, G-T1, G-T2, G-W1, G-W2, G-W4, G-W6.
 `context-engine lint` runs every one (plus the record schemas, G-D11, G-R1 and the other built
@@ -3199,7 +3208,7 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
 | `session.start` stubs are in use | G-W11 |
 | a task is above the design-review threshold (§5.2) | `review_triggers` and `register` in `[working]`; G-W12, G-W13 |
 | a bundle directory is declared OKF | G-D11 |
-| sessions skip a procedure's steps, or the hook and MCP set-up per machine is friction | the engine's Claude Code plugin: a skill per procedure that points at its runbook section, the `SessionStart` hook and the MCP server, each run with the repo's own pinned engine (kit README § Claude Code plugin) |
+| the harness is Claude Code (strongly recommended, §6.9): sessions otherwise skip a procedure's steps, and the hook and MCP set-up is per machine | the engine's Claude Code plugin: a skill per procedure that points at its runbook section, the `SessionStart` hook and the MCP server, each run with the repo's own pinned engine (kit README § Claude Code plugin) |
 | subagents start with tools only the top-level session uses (a remote-control bridge's, for one), or that their role never uses | the plugin's default subagent type and its two hooks, and its role types (§6.6, kit README § Claude Code plugin) |
 
 ### 11.4 Migration (existing repos)

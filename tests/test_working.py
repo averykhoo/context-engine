@@ -2884,23 +2884,23 @@ def test_a_malformed_route_is_refused_at_load(tmp_path, route, says):
 GATE_STUB = "<this repo's own test command>"  # the kit's Gate placeholder, which G-D0 fails (CE-71)
 
 
-def pinned(eng, text, version="0.6.0.dev0", name="CLAUDE.md"):
+def pinned(eng, text, version="0.7.0.dev0", name="CLAUDE.md"):
     (eng.root / name).write_text(text, encoding="utf-8", newline="")
     return [(f.path, f.message, f.remedy) for f in eng.lint_contract(version)]
 
 
 @pytest.mark.criterion("AC-35")
-@pytest.mark.parametrize("text", ["framework: 0.6\n", "# c\n\nframework: 0.6.*\n", "framework: 0.6 (engine mode since CE-8)\r\n", "framework:0.6"])
+@pytest.mark.parametrize("text", ["framework: 0.7\n", "# c\n\nframework: 0.7.*\n", "framework: 0.7 (engine mode since CE-8)\r\n", "framework:0.7"])
 def test_a_framework_pin_equal_to_the_engines_major_minor_passes(eng, text):
     assert pinned(eng, text) == []
-    assert pinned(eng, text, version="0.6.17") == []  # the engine's patch number is its own
+    assert pinned(eng, text, version="0.7.17") == []  # the engine's patch number is its own
 
 
 @pytest.mark.criterion("AC-35")
 @pytest.mark.parametrize("text, version, says, remedy", [
     ("framework: 0.4\n", "0.5.0.dev0", "`framework: 0.4` does not match the installed engine 0.5.0.dev0 (framework 0.5)", "otherwise run an engine 0.4.x"),
     ("framework: 1.5\n", "0.5.0", "`framework: 1.5` does not match the installed engine 0.5.0 (framework 0.5)", "set `framework: 0.5`"),
-    ("framework: 0.5.*\n", "0.6.1", "`framework: 0.5.*` does not match the installed engine 0.6.1 (framework 0.6)", "follow the upgrade procedure"),
+    ("framework: 0.5.*\n", "0.7.1", "`framework: 0.5.*` does not match the installed engine 0.7.1 (framework 0.7)", "follow the upgrade procedure"),
 ])
 def test_a_framework_pin_with_another_major_minor_fails_lint_naming_the_remedy(eng, text, version, says, remedy):
     [(path, message, rem)] = pinned(eng, text, version)
@@ -2918,19 +2918,19 @@ def test_a_framework_pin_with_another_major_minor_fails_lint_naming_the_remedy(e
 ])
 def test_a_missing_or_garbled_framework_pin_fails_lint(eng, text, says):
     [(_, message, remedy)] = pinned(eng, text)
-    assert message.startswith(says) and "framework: 0.6" in remedy
+    assert message.startswith(says) and "framework: 0.7" in remedy
 
 
 @pytest.mark.criterion("AC-35")
 def test_every_pin_and_the_kit_block_marker_must_match(eng):
-    stale = "framework: 0.6\n\n<!-- context-engine kit 0.5 begin -->\nframework: 0.5\n<!-- context-engine kit 0.5 end -->\n"
+    stale = "framework: 0.7\n\n<!-- context-engine kit 0.5 begin -->\nframework: 0.5\n<!-- context-engine kit 0.5 end -->\n"
     got = pinned(eng, stale)
-    assert [m for _, m, _ in got] == ["`framework: 0.5` does not match the installed engine 0.6.0.dev0 (framework 0.6)", "holds the kit 0.5 block, but the installed engine is framework 0.6"]
+    assert [m for _, m, _ in got] == ["`framework: 0.5` does not match the installed engine 0.7.0.dev0 (framework 0.7)", "holds the kit 0.5 block, but the installed engine is framework 0.7"]
     assert "kit/bootloader.md" in got[1][2]
-    current = "framework: 0.6\n\n" + (K.KIT / K.BOOTLOADER).read_text(encoding="utf-8").replace(GATE_STUB, "make test")
+    current = "framework: 0.7\n\n" + (K.KIT / K.BOOTLOADER).read_text(encoding="utf-8").replace(GATE_STUB, "make test")
     copy_contract(eng)
     assert pinned(eng, current) == []
-    assert [m for _, m, _ in pinned(eng, current.replace("0.6", "0.5"))] == ["`framework: 0.5` does not match the installed engine 0.6.0.dev0 (framework 0.6)"] * 2 + ["holds the kit 0.5 block, but the installed engine is framework 0.6"]
+    assert [m for _, m, _ in pinned(eng, current.replace("0.7", "0.5"))] == ["`framework: 0.5` does not match the installed engine 0.7.0.dev0 (framework 0.7)"] * 2 + ["holds the kit 0.5 block, but the installed engine is framework 0.7"]
 
 
 # -- G-D0's bootloader half (CE-38): the kit block and the contract it imports ----------------
@@ -2963,7 +2963,7 @@ def test_a_missing_import_target_fails_g_d0(eng):
 
 
 @pytest.mark.criterion("AC-58")
-@pytest.mark.parametrize("edit", [lambda t: t.replace("Never reuse or renumber an id.", "Never reuse an id."), lambda t: t + "\nour own rule\n", lambda t: t.replace("framework: 0.6", "framework: 0.7")])
+@pytest.mark.parametrize("edit", [lambda t: t.replace("Never reuse or renumber an id", "Never reuse an id"), lambda t: t + "\nour own rule\n", lambda t: t.replace("framework: 0.7", "framework: 0.8")])
 def test_an_imported_contract_that_is_not_the_engines_fails_g_d0(eng, edit):
     copy_contract(eng, edit((K.KIT / K.CONTRACT).read_text(encoding="utf-8")))
     [(path, message, remedy)] = pinned(eng, booted())
@@ -2998,16 +2998,16 @@ def test_a_contract_that_is_not_utf8_is_a_red_and_orient_still_runs(eng, where):
 @pytest.mark.criterion("AC-58")
 def test_the_inline_block_from_before_the_bootloader_fails_g_d0_naming_the_upgrade(eng):
     copy_contract(eng)
-    inline = f"# Ours\n\n{K.BEGIN}\nframework: 0.6\n\n### Gate\n\n`make test`\n{K.END}\n"
+    inline = f"# Ours\n\n{K.BEGIN}\nframework: 0.7\n\n### Gate\n\n`make test`\n{K.END}\n"
     [(path, message, remedy)] = pinned(eng, inline)
-    assert path == "CLAUDE.md" and message == "holds a kit 0.6 block that copies the framework's rules instead of importing them"
+    assert path == "CLAUDE.md" and message == "holds a kit 0.7 block that copies the framework's rules instead of importing them"
     assert "`## Gate`" in remedy and "kit/bootloader.md" in remedy and "kit README § Upgrade" in remedy
 
 
 @pytest.mark.criterion("AC-58")
 @pytest.mark.parametrize("edit, says", [
-    (lambda t: t.replace("is never\nedited here", "may be\nedited here"), "the text between the kit 0.6 markers is not the engine's kit/bootloader.md block"),
-    (lambda t: t.replace(f"{K.END}\n", ""), "has the kit 0.6 begin marker but no end marker after it"),
+    (lambda t: t.replace("is never\nedited here", "may be\nedited here"), "the text between the kit 0.7 markers is not the engine's kit/bootloader.md block"),
+    (lambda t: t.replace(f"{K.END}\n", ""), "has the kit 0.7 begin marker but no end marker after it"),
 ])
 def test_a_hand_edited_bootloader_fails_g_d0(eng, edit, says):
     copy_contract(eng)
@@ -3037,7 +3037,7 @@ def test_a_missing_contract_fails_lint_and_the_contract_can_be_mapped(eng, tmp_p
     assert (f.path, f.message) == ("CLAUDE.md", "the contract CLAUDE.md does not exist") and "[engine]" in f.remedy
     (tmp_path / "context.toml").write_text(_toml({**CONFIG, "engine": {**CONFIG["engine"], "contract": "AGENTS.md"}}), encoding="utf-8")
     mapped = Engine(tmp_path, today=lambda: TODAY)
-    assert pinned(mapped, "framework: 0.4\n", name="AGENTS.md")[0][:2] == ("AGENTS.md", "`framework: 0.4` does not match the installed engine 0.6.0.dev0 (framework 0.6)")
+    assert pinned(mapped, "framework: 0.4\n", name="AGENTS.md")[0][:2] == ("AGENTS.md", "`framework: 0.4` does not match the installed engine 0.7.0.dev0 (framework 0.7)")
 
 
 # -- the other working-state guards (G-W1, G-W2, G-W5, G-W6) -------------------------------
@@ -3800,6 +3800,7 @@ def _settings(base, name, plugins):
 def test_orient_tells_an_enabled_plugin_from_an_unregistered_one(eng, where, monkeypatch):
     """CE-280: with the plugin enabled in any of the three settings files, orient says the server is
     not called yet, offers no install command and no `claude mcp add`; the first tool call clears it."""
+    copy_contract(eng)
     assert PLUGIN_PART not in eng.orient(None) and MCP_PART in eng.orient(None)
     plugins = {"context-engine@context-engine": True}
     if where == "user":
@@ -3812,6 +3813,7 @@ def test_orient_tells_an_enabled_plugin_from_an_unregistered_one(eng, where, mon
     assert "claude mcp add" not in body and "plugin install" not in body and "CLI carries every operation" in body, body
     eng.mark_mcp()
     assert PLUGIN_PART not in eng.orient(None) and MCP_PART not in eng.orient(None)
+    assert "claude mcp add" not in eng.orient(None)  # the contract names it only as a fallback: no orient note beside it (DEC-461)
 
 
 @pytest.mark.criterion("AC-195")
@@ -3870,7 +3872,8 @@ def test_ask_decide_closes_the_question_with_a_provisional_agent_decision_never_
     qq = eng.store.get(q.id)
     assert qq.doc.get("state") == "closed" and qq.doc.get("status") == "deprecated" and qq.doc.get("answered") is None
     assert qq.doc.get("agent_decided") == {"on": TODAY, "session": key, "decision": dec.id}
-    assert f"decided by the agent, PROVISIONAL until the owner confirms or overturns it: {dec.id}" in qq.doc.body
+    assert f"decided by the agent, PROVISIONAL until it is reviewed (`decision accept`) or overturned (`ask answer`): {dec.id}" in qq.doc.body
+    assert "until the owner confirms" not in qq.doc.body
     assert eng.read_ledger().get(key).field("decided") == q.id
     assert [f for f in eng.lint() if f.guard == "G-W4"] == []
 
@@ -4220,26 +4223,3 @@ def test_the_close_quotes_every_owner_spoken_amendment_made_this_session(eng):
     assert (eng.root / "ledger.md").read_bytes() == before
     eng.session_close(key, actor=ACTOR, rows="x", summary=[f'{d1}: the owner said "yes,  do   it"'], receipts=receipts())
     assert eng.read_ledger().get(key).receipt("spoken") == f"1: {d1}"
-
-
-NOTE_PART = "## MCP: the plugin registers the server\n"
-
-
-@pytest.mark.criterion("AC-195")
-def test_orient_says_the_plugin_brings_the_server_while_the_contract_has_the_mcp_add_bullet(eng):
-    """CE-346: while the imported contract carries `claude mcp add`, orient says not to run it, names the
-    one restart and the cleanup; with no bullet (the 0.7 contract) the line is absent; the mark and an
-    enabled plugin do not hide it, since the bullet still misleads."""
-    clean = (K.KIT / K.CONTRACT).read_text(encoding="utf-8").replace("claude mcp add", "claude plugin install")
-    copy_contract(eng, clean)
-    assert NOTE_PART not in eng.orient(None)
-    copy_contract(eng, clean + "\n- register it: `claude mcp add --scope local x`\n")
-    out = eng.orient(None)
-    assert NOTE_PART in out, out
-    body = out.split(NOTE_PART, 1)[1].split("\n", 1)[0]
-    assert "do not run the contract's `claude mcp add` bullet" in body and "claude plugin install" in body, body
-    assert "claude mcp remove context-engine --scope local" in body and "one restart" in body, body
-    eng.mark_mcp()
-    _settings(eng.root / ".claude", "settings.local.json", {"context-engine@context-engine": True})
-    assert NOTE_PART in eng.orient(None), "the mark and an enabled plugin leave the bullet misleading"
-    assert MCP_PART not in eng.orient(None) and PLUGIN_PART not in eng.orient(None), "mcp_unseen is untouched"

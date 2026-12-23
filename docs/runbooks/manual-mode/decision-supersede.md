@@ -14,5 +14,5 @@ one lock. `status: deprecated` is OKF's word for "kept for history, no longer cu
 
 Lint (G-D3) reads `superseded_by` as that path: a bare file name (no `/`, `..` or scheme) of a file
 beside the record whose own `id` is the id its name leads with, and the mirror and cycle checks run on
-that id. A file name with another id inside, or none, is red; the old list of ids is read until
-framework 0.7 (§ context-engine record migrate).
+that id. A file name with another id inside, or none, is red, and so is the old list of
+ids since framework 0.7 (§ context-engine record migrate rewrites it).

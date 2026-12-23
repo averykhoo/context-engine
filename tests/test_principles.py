@@ -25,13 +25,15 @@ from context_engine import review as R
 
 REPO = Path(__file__).resolve().parents[1]
 FRAMEWORK = REPO / "docs" / "framework" / "FRAMEWORK.md"
-# principles cited by number elsewhere (review.py: P17, P18; the contract: P7, P8; the sabotage
+# principles cited by number elsewhere (review.py: P17, P18; the contract: P3, P8, P9, P16, P19, P20, P22; the sabotage
 # runbook: P7, P20; the release notes: P20, P21): renumbering breaks them
 PINNED = {
     1: "One home per statement",
     3: "Stable ids",
     7: "Every tracked text component has a schema and a cap",
     8: "Owner attention is the scarcest resource",
+    9: "Skip what can be recovered; never skip what would be lost",
+    16: "Every programmatic process has a by-hand fallback",
     17: "Design for safety",
     18: "Design for maintainability",
     19: "A green gate is the whole release decision",
@@ -236,7 +238,7 @@ def test_p7_keeps_its_sabotage_line_and_points_at_p20():
     assert "(p20" in head, "P7's headline points at P20, which widens it to every check (DEC-349)"
     bullet = [b for b in raw.split("\n") if b.lstrip().startswith("- Sabotage what a guard protects")]
     assert len(bullet) == 1 and "(P20)" in bullet[0], (
-        "P7 keeps its sabotage bullet, which the kit contract cites as FRAMEWORK P7, and the bullet itself points at P20"
+        "P7 keeps its sabotage bullet, which the sabotage runbook cites, and the bullet itself points at P20"
     )
 
 

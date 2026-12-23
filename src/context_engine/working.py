@@ -2936,7 +2936,7 @@ class Engine:
         dec = self.store.new(self._role("decision"), fields, body, session=session, actor=actor)
         decided = {"on": self.today(), "session": session, "decision": dec.id}
         self._board_set(rid, {"state": "closed", "status": "deprecated", "closed": session, "last_asked": session, "agent_decided": decided}, session=session, actor=actor, check=check,
-                        body=self._log_line(session, actor, f"decided by the agent, PROVISIONAL until the owner confirms or overturns it: {dec.id}"), op="ask.decide")
+                        body=self._log_line(session, actor, f"decided by the agent, PROVISIONAL until it is reviewed (`decision accept`) or overturned (`ask answer`): {dec.id}"), op="ask.decide")
         self._stub_decided(rid, session=session, actor=actor)
         return (f"{rid}: decided by the agent as {dec.id} (PROVISIONAL), closed; {self._unblocked(rid, q, was)}; "
                 f"put `{_decided_line(rid, dec.id)}` in this session's close summary")
@@ -4531,23 +4531,6 @@ class Engine:
                 return named[0] is True
         return False
 
-    def mcp_contract_note(self) -> list[str]:
-        """Orient's line while the repo's imported contract (``K.CONTRACT_DEST``) still carries the `claude mcp add` bullet
-        (the kit contract's 'To register it, once per machine'): the plugin brings the server, so the
-        bullet is not to be run. Shown whenever the contract text has the bullet, whatever
-        ``plugin_enabled`` says (it reads local settings only and can miss, and the mark clears after
-        the first tool call while the bullet still misleads); gone by itself once the contract drops it."""
-        rel = self.store.config.contract  # CLAUDE.md; the contract it imports sits beside it (as _bootloader resolves it)
-        path = (self.root / rel).parent / K.CONTRACT_DEST if rel else None
-        try:
-            text = path.read_bytes().decode("utf-8-sig") if path is not None and path.is_file() else ""
-        except (OSError, UnicodeDecodeError):
-            return []
-        if "claude mcp add" not in text:
-            return []
-        return ["- the plugin brings the MCP server: do not run the contract's `claude mcp add` bullet; one restart, after `claude plugin install`, "
-                "is the only restart needed; if you already did both, `claude mcp remove context-engine --scope local`"]
-
     def mcp_unseen(self) -> list[str]:
         """Orient's notice while no MCP tool call has reached this clone (DEC-155, CE-177). With the
         plugin enabled (``plugin_enabled``) it says the server has not been called yet and offers no
@@ -4995,9 +4978,6 @@ class Engine:
         unseen = self.mcp_unseen()
         if unseen:  # CE-177, DEC-155: setup registers the MCP server; the first tool call clears this
             sections.append(Part("MCP server not seen: plugin enabled, not called yet" if self.plugin_enabled() else "MCP server not seen: the plugin is recommended", "\n".join(unseen), "kit README § Claude Code plugin", rank=2))
-        mcp_note = self.mcp_contract_note()
-        if mcp_note:  # CE-346: the contract's mcp-add bullet outlives the plugin until the 0.7 contract
-            sections.append(Part("MCP: the plugin registers the server", "\n".join(mcp_note), "kit README § Claude Code plugin", rank=2))
         upstream = self.upstream_lines()
         if upstream:  # CE-114
             sections.append(Part("Upstream", "\n".join(upstream), "`git status -sb`; `git reflog show @{upstream}`", rank=2))
