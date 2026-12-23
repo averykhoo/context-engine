@@ -205,11 +205,13 @@ is all there is.
 
 The owner's attention is the scarcest resource (P8), so a call the agent can undo cheaply is the
 agent's: recorded PROVISIONAL under its own actor and flagged in the digest, not asked. What
-cannot be undone, a push, a release, a published tag, deleting untracked files, is the owner's.
+cannot be undone, a push of `main`, a release, a published tag, deleting untracked files, is the
+owner's.
 A delegated call is still its maker's: recording it as the owner's would put words in the owner's
 mouth, which the record's whole worth rests on not doing.
 
-- **record:** DEC-22, commits and pushes ask before every push; DEC-384, an agent's call is
+- **record:** DEC-22, commits and pushes ask before every push; DEC-470, a branch needs no
+  permission; DEC-384, an agent's call is
   reviewed by the arbiter or the owner and the acceptance recorded as such; US-24, questions carry
   a recommendation.
 

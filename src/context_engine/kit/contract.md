@@ -121,9 +121,9 @@ this role for every request, one task or several, and by default whenever the bo
   depth: the plugin's `context-engine:worker`, which its hooks pick; without the plugin, name one.
 - **Who decides** (FRAMEWORK P8): a call that is cheap to undo, in time and tokens, is the
   agent's, recorded PROVISIONAL with its own actor and flagged in the close digest, not raised as
-  a question. A local commit or a record write is cheap to undo; a push, a release, a published
-  tag, deleting untracked files, owner words and anything outside the repo are not, and stay the
-  owner's. A call the owner delegates ("you decide") is still the call of whoever made it:
+  a question. A local commit, a record write or a branch push is cheap to undo; a push of
+  `main`, a release, a published tag, a pull request, deleting untracked files, owner words and
+  anything else outside the repo are not, and stay the owner's. A call the owner delegates ("you decide") is still the call of whoever made it:
   recorded with `ruled_by`, apart from the owner's words, never as `actor: owner`, and
   PROVISIONAL like any agent's call (FRAMEWORK §6.5).
 - **Triage before raising** (§5.3): a question the owner's recorded intent settles (a goal, a live
@@ -154,7 +154,7 @@ this role for every request, one task or several, and by default whenever the bo
   `Co-Authored-By:` there, as every engine commit does; the template is in
   `docs/runbooks/manual-mode.md` § context-engine commit.
 - **Push** (§6.8): a branch other than `main` is pushed without asking, since that is how CI runs
-  the code; `main`, a tag, a release and a pull request need the owner's permission. A push hold,
+  the code (`main` means the repo's main branch, whatever its name); `main`, a tag, a release and a pull request need the owner's permission. A push hold,
   or this repo's own rules, can narrow that (limited CI minutes may). The gate comes first, for
   exactly that commit: where `[gate.ci]` is declared, lint and the checks the commits took before a
   branch push, and CI's green run before `main` moves to it by fast-forward; otherwise the whole
