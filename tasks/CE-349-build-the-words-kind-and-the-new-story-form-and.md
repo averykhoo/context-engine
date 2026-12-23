@@ -3,7 +3,7 @@ type: Task
 id: CE-349
 title: Build the words kind and the new story form, and migrate this repo's stories (DEC-462)
 brief: Plan slices 1 to 5, in sequence; waits for the owner's go-ahead
-pri: NEXT
+pri: NOW
 state: open
 deps: [ASK-76]
 goals: [G-2, G-5, G-6]
@@ -31,3 +31,4 @@ Waits for the owner's go-ahead to build.
 - 2026-12-22d (claude-code/opus-5.6): DEC-467 (owner): build approved. DEC-466: use the linking that exists; no permanent split command, a migration-only step is acceptable. DEC-465: whole message, sanitized with readable placeholders such as {person name}; this replaces the plan's marked cuts. Re-scope the plan to the smallest build before building; runs after CE-339 and CE-330.
 - 2026-12-22d (claude-code/opus-5.6): Probe in a throwaway clone (2026-12-22): config alone gives the words kind (record new words -> SAID-1, stamped) and a story with words=[SAID-1,SAID-2]; the key needs types words = list or it is stored as a string. Still missing: an agent-authored story is refused (actor), a story citing SAID-99 is accepted at write time, why SAID-1 finds no citer, and stories are append-only so a statement cannot be edited. Lint was not seen to finish in the probe. Planner: start from these gaps, not from the plan's slices.
 - 2026-12-22d (claude-code/opus-5.6): DEC-468 (owner): after the cutover, retire US-26 and merge US-33 into US-29, quoting the owner's words; the other repos' migration waits for the owner's word.
+- 2026-12-22d (claude-code/opus-5.6): Built on branch ce-349 (0e4f6e5f, pushed), off by default. Rehearsed on a clone: 37 stories, words unchanged. Owed: the verifier's verdict (statements against the words), merge, then the cutover here (plan § Hand-over), US-26 retired and US-33 merged into US-29 (DEC-468).
