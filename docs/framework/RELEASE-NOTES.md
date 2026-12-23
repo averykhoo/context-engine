@@ -55,7 +55,8 @@ component, procedure, guard and operation.
   commit with paths takes only the op lines naming them (CE-335); `session close` runs the readers its own writes made
   stale (CE-298); promote, new and dep refuse to put a task in NEXT or NOW over a blocker below NEXT (CE-275, CE-336); a
   release is its own session that tags an older, pushed, green commit (CE-301); orient and init recommend the plugin
-  (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344).
+  (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344); an
+  open question alone no longer needs a NOW item (CE-352).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

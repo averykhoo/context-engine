@@ -328,8 +328,8 @@ order: its tag must name a commit already pushed and green on CI, while the rele
 Where CI is the whole gate the commit reaches CI's branch before `main`, so `main` never holds a
 commit nothing has proved.
 
-- **record:** the owner's words on branch pushes, quoted above (their decision record is on
-  `main`, not yet in this branch: cite it here once merged); DEC-22; US-25; US-18, CI divergence
+- **record:** DEC-470, a branch needs no permission; DEC-471, a branch is any but `main`; DEC-22;
+  US-25; US-18, CI divergence
   replicated locally; DEC-405, `gate run --push` skips a covered local gate; DEC-458, DEC-464 and
   CE-339, CI's branch first; DEC-417 and DEC-431, the release tag's exception
   (`docs/evidence/fable-rulings-ask63-2026-12-08.md`); CE-301, the runbooks and FRAMEWORK §6.8;
