@@ -872,6 +872,7 @@ def test_the_contract_names_the_plugin_first_and_a_hand_registration_only_as_its
                   "Without `[gate.ci]` a green CI run is a partial check", "A `--tests` run never makes a push green")),
     ("Push", ("a branch other than `main` is pushed without asking", "`main`, a tag, a release and a pull request need the owner's permission",
               "CI's green run before `main` moves to it by fast-forward")),
+    ("Who decides", ("a branch push is cheap to undo", "a push of `main`, a release, a published tag, a pull request")),
     ("Triage before raising", ("an owner's decision that stands, never a deferred one", "not the principles alone")),
     ("Commit on a green gate whenever the session changed something",
      ("takes only the uncommitted op lines naming a path it carries", "`commit -m` with no paths takes the session's own lines of its lane")),

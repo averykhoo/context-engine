@@ -1671,8 +1671,8 @@ until committed.
 
 Without `--grant`, stop before step 2 if the title is empty: the decision needs one.
 
-**A one-off permission** (`--grant`, no `--title`): the owner said yes to one thing (a push, a
-release) and made no choice that later work must keep, so no decision is written. Step 1 as
+**A one-off permission** (`--grant`, no `--title`): the owner said yes to one thing (a push of
+`main`, a release) and made no choice that later work must keep, so no decision is written. Step 1 as
 above, then, in place of steps 2 and 3:
 
 1. Stop, before writing anything, if a title, a ruling or `ruled_by` is given (a ruling is a call:
