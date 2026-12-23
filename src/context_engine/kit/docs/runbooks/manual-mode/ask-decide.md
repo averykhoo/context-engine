@@ -17,8 +17,9 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
 4. Stop if there are no sources, if one names no record (resolve an alias as elsewhere) and no
    charter goal, if the question itself is listed, or if none is owner-authored: a story with
    `story_status: live` (where the repo keeps owner words apart, `[guards] words`: only a story that is
-   not invented and cites a record holding the owner's words, or a words record whose actor is the
-   owner's), a decision whose `actor` is `owner` or `human:<id>` (any case, no
+   not invented and cites a record holding the owner's words, or a words record of the owner's that
+   still counts: its `status` is unset or `stable`, and either no retired story lists it in `words` or
+   some story that is neither `retired` nor `invented` does too), a decision whose `actor` is `owner` or `human:<id>` (any case, no
    `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
    A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
    it is passed over (the question closes on the other). When it is all that was owner-authored,

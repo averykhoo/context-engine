@@ -41,7 +41,7 @@ from . import xrepo
 from . import gate as GATE
 from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
-from .config import CONFIG_NAME, Config
+from .config import CONFIG_NAME, Config, Kind
 from .errors import Refusal
 from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line
 
@@ -2791,7 +2791,8 @@ class Engine:
 
     def _owner_record(self, ref: str, goals: set[str] | None) -> tuple[str | None, bool]:
         """(the id ``ref`` names, whether it is the owner's): a charter goal (in ``goals``), a live
-        story, or the owner's own decision that stands (``decisions.owners_own``, not SUPERSEDED or
+        story (a record of the stories' kind, whatever keys another carries), the owner's words where they are
+        kept apart (``_owner_words``), or the owner's own decision that stands (``decisions.owners_own``, not SUPERSEDED or
         REJECTED or DEFERRED). (None, False) when it names no record or goal. The test `ask decide` applies to its
         sources and `decision accept --covered-by` to its record (CE-218, CE-237)."""
         if goals is not None and ref in goals:
@@ -2803,23 +2804,43 @@ class Engine:
             return None, False
         d = srec.doc
         if srec.kind.name == self.store.config.guards.words:  # the owner's words, kept apart from the stories (CE-349)
-            return sid, D.owners_own(d)
+            return sid, self._owner_words(sid)
         if G.statements(self) and srec.kind.name == self.store.config.guards.stories:  # an agent's statement: only through the words it cites
             return sid, str(d.get("story_status")) == "live" and not d.get("invented") and any(self._owner_words(str(w)) for w in D.as_list(d.get("words")))
-        if str(d.get("story_status")) == "live":  # a story: the kind is the repo's own name for it, `story_status` is FRAMEWORK §3.2's
+        if self._holds_stories(srec.kind) and str(d.get("story_status")) == "live":
             return sid, True
         return sid, srec.kind.name == self._role("decision") and D.owners_own(d) and str(d.get(D.STATUS_KEY)) not in ("SUPERSEDED", "REJECTED", "DEFERRED")
 
-    def _owner_words(self, ref: str) -> bool:
-        """Whether ``ref`` names a record that holds the owner's words (CE-349): a words record whose actor is
-        the owner's, or an owner's decision that stands. Never follows a story, so a story citing itself ends here."""
+    def _holds_stories(self, kind: Kind) -> bool:
+        """Whether ``kind`` holds the stories: the one `[guards] stories` names, or, where that is unset, one of type
+        `Story` or that declares a `story_status`. A `story_status` on any other record proves nothing (CE-349)."""
+        if stories := self.store.config.guards.stories:
+            return kind.name == stories
+        return kind.type == "Story" or "story_status" in (*kind.enums, *kind.required)
+
+    def _apart_hint(self) -> str:
+        """What a refusal of an owner record adds where the owner's words are kept apart (CE-349); "" elsewhere."""
+        return ("; a story counts only through owner words it cites, an invented one never does, and a words record stops counting once every story citing it is retired"
+                if G.statements(self) else "")
+
+    def _owner_words(self, ref: str, *, withdrawing: bool = False) -> bool:
+        """Whether ``ref`` names a record that holds the owner's words (CE-349, FRAMEWORK §3.2): an owner's decision that
+        stands, or a words record of the owner's, not deprecated, that no retired story cites unless a story that is
+        neither retired nor invented cites it too. ``withdrawing`` (`record retire`) leaves the citing stories out, so one
+        message may withdraw several stories. A cited story is never followed, so one citing itself ends here."""
         try:
             sid, _ = self.store.resolve(ref)
             srec = self.store.get(sid)
         except Refusal:
             return False
         if srec.kind.name == self.store.config.guards.words:
-            return D.owners_own(srec.doc)
+            if not D.owners_own(srec.doc) or str(srec.doc.get("status") or "stable") != "stable":
+                return False
+            if withdrawing or not G.statements(self):
+                return True
+            citing = [s for _, _, s in G._stories(self) if sid in map(str, D.as_list(s.get("words")))]
+            retired = [s for s in citing if s.get("story_status") == "retired"]
+            return not retired or any(s.get("story_status") != "retired" and not s.get("invented") for s in citing)
         if srec.kind.name == self._role("decision"):
             return self._owner_record(ref, None)[1]
         return False
@@ -2921,7 +2942,7 @@ class Engine:
                 raise Refusal(f"{', '.join(deferred)} is the owner's decision but DEFERRED, so it settles nothing and is no source for {rid}",
                               self._deferred_remedy(deferred[0]))
             raise Refusal(f"none of the sources {', '.join(sources)} is the owner's (a live story, an owner decision that stands, or a charter goal)",
-                          "an agent's own earlier call is not what a question is derived from; ask the owner, or add the owner's record it follows from; a story counts only through owner words it cites, and an invented one never does")
+                          "an agent's own earlier call is not what a question is derived from; ask the owner, or add the owner's record it follows from" + self._apart_hint())
         q = self.store.get(rid)
         if q.doc.get("state") != "open":
             raise Refusal(f"{rid} is already closed", "record a new decision instead")
@@ -3369,6 +3390,9 @@ class Engine:
         new = G.statements(self)  # the owner's words kept apart: the story is an agent's statement (CE-349)
         problems = [] if "G-I2" in off else G.statement_problems(self, fields) if new else G.story_problems(fields)
         if "G-I2" not in off:
+            if new:  # not read at rest: a retirement or a deprecation would turn another story red with no edit to blame
+                gone = [str(w) for w in D.as_list(fields.get("words")) if (k := self.store.series_of(str(w))) and k.name == self.store.config.guards.words and not self._owner_words(str(w))]
+                problems += [f"cites {w}, which no longer counts as the owner's words (every story citing it is retired, or it is not in its live state): to bring the intent back, record the owner's new message and cite that" for w in gone if not any(w in p for p in problems)]
             if str(fields.get("story_status")) == "retired":
                 problems.insert(0, "would be created as `retired`, which only `record retire` sets (it records who retired a story and why)")
             preset = [f"`{k}`" for k in G.RETIRE_KEYS if k in fields] + (["`status: deprecated`"] if str(fields.get("status")) == "deprecated" else [])
@@ -3520,7 +3544,7 @@ class Engine:
         cited: list[str] = []
         if apart and by != "agent":
             for ref in dict.fromkeys(ID_RE.findall(why)):
-                if self._owner_words(ref):
+                if self._owner_words(ref, withdrawing=True):
                     cited.append(self.store.resolve(ref)[0])
             if not cited:
                 raise Refusal(f"the owner's withdrawal of {rid} names no record holding their words",
@@ -3540,6 +3564,9 @@ class Engine:
                     raise Refusal(f"{rid} is already retired (`record retire` in session {done.get('session')})", "a retirement is final: to bring the intent back, record it as a new story (`record new story`) with the owner's words")
                 raise Refusal(f"{rid} was retired by `record retire` in session {done.get('session')}, and a hand edit has since made it `{now}`",
                               "a retirement is never undone: restore `story_status: retired` and `status: deprecated` from git (`git log -p` on the file); to bring the intent back, record a new story (`record new story`)")
+            if cited and set(cited) <= set(map(str, D.as_list(o.get("words")))):
+                raise Refusal(f"{', '.join(cited)} is what {rid} already rests on, so it does not withdraw it",
+                              "record the owner's withdrawing words as their own record (`record new <words kind> --set actor=owner`) and name that id in `--why`")
             if new:
                 n = recs[new].doc
                 if n.get("story_status") == "retired":
@@ -3871,7 +3898,7 @@ class Engine:
                 raise Refusal(f"`--covered-by {covered_by}` is the owner's decision but DEFERRED, so it covers nothing", self._deferred_remedy(sid))
             if not own:
                 raise Refusal(f"`--covered-by {covered_by}` is not an owner record (a live story, a charter goal, or an owner's decision that stands)",
-                              "an agent's call covers nothing: cite the owner's record the calls follow from, or `--gap` when there is none and they are cheap to undo; otherwise ask the owner (FRAMEWORK §6.5); a story counts only through owner words it cites, and an invented one never does")
+                              "an agent's call covers nothing: cite the owner's record the calls follow from, or `--gap` when there is none and they are cheap to undo; otherwise ask the owner (FRAMEWORK §6.5)" + self._apart_hint())
             basis = sid
         calls = [i for i in todo if not D.owners_own(docs[i])]
         reviewers: dict[str, str] = {}

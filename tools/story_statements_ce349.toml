@@ -1,26 +1,28 @@
 # The statements of the 16 stories whose title names where they came from, not what they ask for (CE-349, DEC-462, DEC-463).
 # Input to tools/migrate_story_words.py: each table is one story; `statement` is what the story says from now on (the
 # owner's words move whole into a words record), `title` (optional) replaces a title that names its origin. The other
-# stories use their title as their statement.
+# stories use their title as their statement. A statement keeps the owner's hedges, exceptions and conditions, and says no
+# more than their words do.
 
 [US-9]
 statement = """
-The whole system FRAMEWORK.md describes is built and can be deployed across all the owner's repos. There is one versioned implementation, used here first and adopted elsewhere afterwards. It is text in a repo that Claude Code manages: the owner never has to start or manage a server.
+The end goal is to build the entire system described in FRAMEWORK.md as something the owner can deploy across all their repos. There is one versioned implementation, which starts in this repo and is dogfooded here; how new repos adopt it is figured out after that. It should just be text in a repo that Claude Code manages: a server the owner has to start and manage is an anti-goal, though it can start its own server as a ritual if needed.
 """
 
 [US-12]
 statement = """
-Sessions note what worked well and what could be improved, so that this framework, and each project that uses it, can be reviewed from time to time and improved. The owner starts such a review by hand for now, as a task.
+At some point the owner will need to take stock of how this framework is working out and improve it, so sessions need to note, in a sort of after-action review, what worked well and what could be improved; the owner has not really thought this through. The after-action review and a periodic review are for both the project and this framework, which is itself a project, so it applies to itself. The owner triggers this by hand for now, so it can just be a task, and does not need it built right now.
 """
 
 [US-14]
 statement = """
-The framework takes over the ideas of design for safety and design for maintainability. They are written as principles, with the F.A.M.E. questions, so a project can use them at its design stage and the intent can be worked out again if the process goes wrong.
+The principles of design for safety and design for maintainability seem relevant to the framework, although nothing here is a building. The owner said okay to the agent's proposal: first a hierarchy of controls as a principle and a residual-risk register that travels with the work, then, as a task, a design review with the F.A.M.E. questions when a task above a threshold is promoted to NOW. The principles and the F.A.M.E. acronym are added too, since they might be used at a project's architectural design stage, and if something goes wrong with the process the intent can be re-derived from the principles.
 """
 
 [US-17]
+title = "The framework runs from files it owns; CLAUDE.md carries only a short bootloader pointer, and the framework's own agent roles are defined in it"
 statement = """
-The framework runs from files it owns. CLAUDE.md holds only a short pointer to them, so the framework does not depend on the owner leaving CLAUDE.md alone. Every agent role it uses is defined in the framework, not in someone's global settings.
+The rule that the top level coordinates belongs in the framework, not in CLAUDE.md, since an adopted framework should not depend on the user making no changes to CLAUDE.md. The owner's thinking, open to better ideas, is that CLAUDE.md holds only a short pointer, like a bootloader, so the framework runs without too much changing in CLAUDE.md. The coordinator agent, and any scout or explorer agents the framework uses, should be defined or listed in the framework, copied in from a global config if that is where they are now, unless only Claude's default or built-in agents are used, in which case this is not needed.
 """
 
 [US-20]
@@ -30,24 +32,24 @@ A green gate is enough to ship, as a principle of the framework. Tests are autom
 """
 
 [US-21]
-title = "Sessions are cheap enough to close eagerly"
+title = "Closing eagerly fits ephemeral conversations and long-lived sessions fit design; maybe cheap enough sessions end the need for long-lived ones"
 statement = """
-Closing a session as soon as its work is done suits short conversations, and long-lived sessions suit design talks. If starting and closing a session is made cheap enough, long-lived sessions are not needed.
+The owner feels that closing eagerly is a better fit for ephemeral conversations, while long-lived sessions are better for design conversations. Maybe, if sessions can be made cheap enough, long-lived sessions will never be needed.
 """
 
 [US-23]
 statement = """
-The owner can see measured numbers for what keeps cost low and quality high: whether a stronger planner makes a difference and for which tasks, how to split work between agents, whether compaction helps or loses information, and which mechanical tasks a small model can take.
+The owner has no numbers on whether the planner makes a difference and with what kind of tasks, though they are pretty sure it does, so maybe a few tokens are spent on running a sonnet planner in parallel and having another agent compare the plans. How to split work between agents (100k tokens times 5, 250k times 2, or 500k with one) is to be worked out with caching and context rot in mind, and auto-compaction, which might save more tokens than dividing the work and might give better results or might forget things, maybe needs an experiment. Mechanical tasks can go to haiku, and the owner asks whether its 30k context can be cut down, or whether one haiku agent can be kept around, compacted and given all the mechanical tasks, although for haiku this is not super important.
 """
 
 [US-24]
 statement = """
-A question to the owner comes with its context and a recommendation. Where the answer follows from the project's goals or the owner's earlier decisions, an agent decides it with fable's opinion instead of asking. Where the choice is cheap to undo and does not change the project's direction, the agent goes ahead with something reasonable.
+Whenever there are questions, the agent gives context and makes recommendations when it asks, and where possible gets fable's opinion instead of asking the owner, if the question can be decided from first principles from the project goals or the owner's other decisions. If a choice can be reversed without too much cost and does not change the project direction, the agent just goes ahead with something reasonable, even if it or fable is not fully sure. When the owner asks what the open questions are, each comes with context and a recommendation, and with fable's opinion too if there is no clear recommendation.
 """
 
 [US-25]
 statement = """
-When the owner asks for a push, the session is closed first and the close is pushed with the work, so nobody who pulls finds a session that looks open or dead. If CI then fails, a new session fixes it. Checks run at the push cost the agent no attention and no extra tokens.
+When the owner asks for a push, the session is closed first and the close goes out in that push, so the owner's pushes are mostly complete: someone else pulling does not wonder why a session is still open, and a session on another PC does not assume an agent died and close it a second time. If CI then has an issue, a new session is opened to fix it. The extra check before a push, which re-runs the tests that read the records, is fine as long as it takes zero extra tokens, and ideally the agent should not need to think about it before continuing.
 """
 
 [US-26]
@@ -67,24 +69,24 @@ A task on the board can be marked as a bug.
 """
 
 [US-31]
-title = "Lint catches a bad id in written records early"
+title = "Lint catches a run-together or unresolved id in written records earlier"
 statement = """
-An id that names no record, or several ids run together, is caught by a check when the text is written, not found later.
+Lint should be used to catch a run-together or unresolved id in a written record earlier in the future. The case is put into the context engine feedback too, with the cited example.
 """
 
 [US-32]
-title = "The engine's record commits do not break a repo's own checks"
+title = "Tests on docs probably should not cover the engine's record commits; engine records and Lean are deconflicted"
 statement = """
-A repo's own checks and the engine's records do not block each other: a check over the docs does not cover the engine's record commits, so a record can always be written and the check can still pass.
+If a record commit breaks a repo's Lean check, and updating Lean needs a record, the two may never reconcile. Tests on docs probably should not cover the engine's record commits, since otherwise that breaks the sequencing. How to deconflict engine records and Lean should be figured out, and this goes into the context engine feedback with this specific case as a study.
 """
 
 [US-33]
-title = "The kit states the time limit on a background command"
+title = "The 2-hour limit on a background command is added to the context engine feedback"
 statement = """
-The kit tells agents that the harness stops a background command after a time limit, so a longer job is started another way.
+The harness stops a background command after 2 hours, and that time limit is added to the context engine feedback.
 """
 
 [US-36]
 statement = """
-A subagent doing one engine operation by hand reads only the part of the manual it needs. How the manual is split is chosen by total token cost, counting everything else a subagent loads and the effect of caching; where the arithmetic is not enough, it is measured.
+Manual mode is broken up so that a coordinator tells subagents to do things and a subagent needs only a fraction of it, and so a lot less context. Some possible splits are compared by total token cost, and the owner wants the cheapest, counting the rest of the overhead (Claude Code itself, the remote control feature, memory files, CLAUDE.md), which is expected to shift the sweet spot, and cache hits and timeouts; a subagent probably should read the shared part as well as its own. If the maths does not work out, it can be found by experiment, for example by starting a subagent without the plugin in a CLI and checking its context size.
 """

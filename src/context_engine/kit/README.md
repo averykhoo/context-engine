@@ -534,11 +534,13 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `reader_docs` once the README cites no id).
 
 **Optional: the owner's words apart from the stories.** A repo may keep the owner's words in a kind of their own, which
-its stories cite (FRAMEWORK §3.2). Nothing changes until `context.toml` does: declare the words kind (the commented
-`[kinds.words]` example in the template), make the stories kind `mode = "replaced"` with `words = "list"` in its `types`,
-and set `[guards] words` to the words kind. A repo whose stories already hold owner words moves them first with the
-engine repo's `tools/migrate_story_words.py` (a dry run by default, `--apply` to write; it needs a statement for each
-story, in a file you write), then runs lint. There is no upgrade step.
+its stories cite (FRAMEWORK §3.2). Nothing changes until `context.toml` does, and there is no upgrade step. In order:
+1. Switch the config: declare the words kind (the commented `[kinds.words]` example in the template), make the stories
+   kind `mode = "replaced"` with `words = "list"` in its `types`, and set `[guards] words` to the words kind.
+2. If stories already hold owner words, lint is now red on them, so migrate at once with the engine repo's
+   `tools/migrate_story_words.py` (it refuses until the config is switched; a dry run by default, `--apply` to write). A story's
+   title becomes its statement unless the statements file you pass gives it another.
+3. Run lint, then commit the config, the records and the op log together.
 
 ## 5. The gate
 

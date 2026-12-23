@@ -634,12 +634,18 @@ as above, and a repo that sets neither changes nothing on upgrade.
   red in G-I2 at rest. Whether a cited decision was superseded later is not read at rest, since no edit would be to blame.
 - **An invented story** states in `invented:` the idea it illustrates, may cite nothing, needs no criterion (G-T1), and
   never proves owner intent. `invented` is a sentence, not a flag.
-- **Owner authority** (`ask.decide` sources, `decision.accept` `covered_by`): a words record counts when its actor is the
-  owner's; a story counts only when it is `live`, not invented, and at least one record in its `words` counts, a words
-  record or an owner's decision that stands. A statement never counts by itself.
-- **Retiring** (`record.retire`): by the owner, `why` must name a record that holds their withdrawing words, which is
-  added to the story's `words`; by an agent, the successor's `words` must include every id in the old story's. The
-  reason goes on a dated line under `## Log`. **`record.confirm` is refused:** record the owner's words, add the id to
+- **Owner authority** (`ask.decide` sources, `decision.accept` `covered_by`): a story counts only when it is `live`, not
+  invented, and at least one record in its `words` counts, a words record or an owner's decision that stands. A statement
+  never counts by itself. A words record counts when its actor is the owner's and its `status` is unset or `stable`,
+  until a story citing it is retired and no other story, neither retired nor invented, cites it. So withdrawn words stop
+  counting; so do the words that withdrew them, which the retired story cites too, unless another story cites them for
+  something else they ask. `record.new` refuses a story citing words that no longer count: the owner's new message brings
+  an intent back. At rest this is not read (a retirement would turn another story red with no edit to blame), so an id
+  added to a standing story's `words` by hand makes those words count again, and git shows who added it.
+- **Retiring** (`record.retire`): by the owner, `why` must name a record that holds their withdrawing words, one the story
+  does not already cite, which is added to the story's `words`; one message may withdraw several stories. Where the same
+  message asks for something else, record that story first, then retire the old one. By an agent, the successor's
+  `words` must include every id in the old story's. The reason goes on a dated line under `## Log`. **`record.confirm` is refused:** record the owner's words, add the id to
   `words:` and set `story_status: live` by hand; G-I2 checks it.
 - **`why(id)`** on a words record or a decision also lists the stories whose `words` hold it and the tasks whose
   `source:` names it.
@@ -1036,7 +1042,7 @@ into the flat directory once the schema carries `state` (§11.4).
   that is not an agent (its decision's `actor` is `agent (<model>)`, derived from the caller's,
   never `owner` or `owner asked`); an empty title, reasoning or opinion; no `sources`, an id that
   is no record or charter goal, or none owner-authored (a live story, an owner decision that
-  stands, a charter goal; where the owner's words are kept apart, a story only through the owner words it cites); an opinion by the owner; a `## ` heading line in the reasoning or the
+  stands, a charter goal; where the owner's words are kept apart, words that still count, and a story only through those it cites, §3.2); an opinion by the owner; a `## ` heading line in the reasoning or the
   opinion; a question that is not open, or carries `answered:`; and a session with no open ledger
   stub. It mints the decision (PROVISIONAL, `refs` naming the question and the sources, no
   `answers:`; the body holds the reasoning, `Derived from:` and the arbiter's opinion verbatim

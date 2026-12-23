@@ -60,7 +60,8 @@ not stamped (skip step 4): stop unless `actor` is `agent (<who wrote it>)`, it h
 live, unspecified or unconfirmed, `goals` is as above, and every id in `words` is a record of the words kind or a
 decision. A `live` or `unspecified` story whose `words` cites no record holding the owner's words (a words record, or a
 decision whose `actor` is `owner` or `human:<id>`) is refused, unless it has `invented: <the idea it illustrates>`, a
-sentence that is not empty, `true`, `false`, `yes` or `no`; an invented story may cite nothing. The reply says `created`,
+sentence that is not empty, `true`, `false`, `yes` or `no`; an invented story may cite nothing. Stop too if any words record
+in `words` no longer counts (§ context-engine ask decide, step 4): record the owner's new message and cite that. The reply says `created`,
 not `created and stamped`, for a record with no `body_sha`.
 
 **Why:** owner intent is recorded verbatim, now (§6.2), and a record stamped when it is created can

@@ -59,8 +59,9 @@ enums = { story_status = ["live", "unspecified", "unconfirmed", "retired"] }  # 
 types = { aliases = "list", date = "date", goals = "list", supersedes = "list", superseded_by = "path" }   # goals: the charter's GOAL-n ids; the links only `record retire` writes
 
 # Optional: keep the owner's words in a kind of their own, apart from the stories (FRAMEWORK §3.2). Uncomment this table,
-# make [kinds.story] above `mode = "replaced"` with `words = "list"` in its `types` (a repo with stories already
-# recorded migrates them first: README § 4), and set `words = "words"` in [guards] below. A repo that does none of this is unchanged.
+# make [kinds.story] above `mode = "replaced"` with `words = "list"` in its `types`, and set `words = "words"` in [guards]
+# below; then a repo with stories already recorded migrates them (README § 4; a story's title is its statement
+# unless you write another). A repo that does none of this is unchanged.
 # [kinds.words]
 # type = "Words"
 # prefix = "SAID"

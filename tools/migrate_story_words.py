@@ -15,9 +15,13 @@ is not switched; a story with a hash was not spoken by `owner` or `human:<id>` (
 repo that has them); a body holds an amendment an operation wrote (`corrected:`, `waived:`, `owner's words (by`,
 `see <id> (a call recorded`), whose op line is matched by record id; a body does not match its stored hash (words as
 typed); the statements file names a record that is no story, or holds an empty statement; with --apply, the stories or
-words directory has uncommitted changes. Everything is written in one all-or-nothing write; afterwards every hash is
-re-read from disk and G-I2 is run over the stories, exit 1 on any difference."""
+words directory has uncommitted changes. Everything is written as one: afterwards every hash is re-read from disk and G-I2
+is run over the stories (exit 1 on any difference), and on any failure, a write's, the op log's or that check's, the
+records and the op log are put back as they were. A run cut off before it could do that is found by the next one: a
+migrated record with no op line is refused."""
 import argparse
+import contextlib
+import json
 import os
 import re
 import subprocess
@@ -53,6 +57,53 @@ def dirty(root: Path, dirs: list[str]) -> list[str]:
     return r.stdout.splitlines() if r.returncode == 0 else []
 
 
+def unlogged(engine: Engine) -> list[str]:
+    """The ids an earlier, cut-off run wrote without their op line: a words record with `migrated_from` needs its `new`
+    line, and the story it came from its `migrate` line."""
+    st = engine.store
+    logged = set()
+    log = st.root / st.config.oplog
+    for line in log.read_bytes().decode("utf-8", errors="replace").splitlines() if log.is_file() else []:
+        with contextlib.suppress(ValueError):
+            op = json.loads(line)
+            if isinstance(op, dict):
+                logged.add((op.get("op"), op.get("id")))
+    out = []
+    wkind = st.config.kind(st.config.guards.words)
+    for path in st._files(wkind):
+        rid, story = st._id_of(wkind, path), st.read(path).get("migrated_from")
+        if rid and story:
+            out += [i for op, i in (("new", rid), ("migrate", str(story))) if (op, i) not in logged]
+    return sorted(out, key=lambda i: (number(i), i))
+
+
+@contextlib.contextmanager
+def undone_on_failure(store, paths: list[Path]):
+    """Put every path and the op log back as they were when the block raises. The caller holds the store's lock, so
+    nobody else has appended to the log meanwhile."""
+    log = store.root / store.config.oplog
+    before = {p: (p.read_bytes() if p.exists() else None) for p in [*paths, log]}
+    made = [d for d in dict.fromkeys(p.parent for p in paths) if not d.exists()]
+    try:
+        for d in made:
+            d.mkdir(parents=True)
+        yield
+    except BaseException:
+        stuck = []
+        for p, data in before.items():
+            try:
+                if (p.read_bytes() if p.exists() else None) != data:
+                    store._replace(p, data)
+            except OSError:
+                stuck.append(p)
+        for d in made:
+            with contextlib.suppress(OSError):
+                d.rmdir()
+        for p in stuck:
+            print(f"NOT PUT BACK: {p}: restore it from git", file=sys.stderr)
+        raise
+
+
 def plan(engine: Engine, statements: dict) -> list[dict]:
     """Every story to migrate, as a dict, or a refusal naming the record. Writes nothing."""
     st = engine.store
@@ -60,6 +111,9 @@ def plan(engine: Engine, statements: dict) -> list[dict]:
     if not G.statements(engine):
         raise stop("the config is not switched: set [guards] words, make the stories kind `replaced` and type `words = \"list\"` in it, then run again")
     skind, wkind = cfg.kind(cfg.guards.stories), cfg.kind(cfg.guards.words)
+    if lost := unlogged(engine):
+        raise stop(f"an earlier run was cut off: {', '.join(lost)} written with no op line. Restore {skind.dir} from git, delete the {wkind.prefix}-n files git does not track in {wkind.dir}, "
+                   f"drop from {cfg.oplog} the uncommitted `new` and `migrate` lines of that run, then run again")
     stories, todo = {}, []
     for path in st._files(skind):
         rid = st._id_of(skind, path)
@@ -144,6 +198,21 @@ def build(engine: Engine, items: list[dict], actor: str) -> list[Record]:
     return recs
 
 
+class CheckFailed(Exception):
+    """The re-read after the write found differences; ``args[0]`` lists them."""
+
+
+def differences(root: Path, items: list[dict]) -> list[str]:
+    """What is wrong on disk after the write: a words record whose hash is not its story's, or anything G-I2 says."""
+    fresh = Engine(root)
+    bad = []
+    for it in items:
+        wrec = fresh.store.get(it["words"])
+        if wrec.doc.get("body_sha") != it["sha"] or okf.typed_sha(wrec.doc.body) != it["sha"]:
+            bad.append(f"{it['words']}: the hash on disk is not {it['sha']}")
+    return bad + [f"{f.path}: {f.message}" for f in G.story_fields(fresh)]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", type=Path, required=True)
@@ -170,8 +239,8 @@ def main(argv: list[str] | None = None) -> int:
     for it in items:
         how = "written" if it["statement"] else "title"
         print(f"{it['story']} -> {it['words']}  {it['sha'][:19]} ok  statement: {how}")
-    print(f"{len(items)} stories {'migrated' if args.apply else 'would be migrated (dry run: nothing written)'}")
     if not args.apply:
+        print(f"{len(items)} stories would be migrated (dry run: nothing written)")
         return 0
     cfg = engine.store.config
     held = dirty(root, [cfg.kind(cfg.guards.stories).dir, cfg.kind(cfg.guards.words).dir])
@@ -181,23 +250,21 @@ def main(argv: list[str] | None = None) -> int:
     try:
         with store._lock():
             recs = build(engine, items, actor)
-            for r in recs:
-                r.path.parent.mkdir(parents=True, exist_ok=True)
             wrote = {it["story"]: it["fields"] for it in items}
-            store._write_all(recs, lambda r: store._log("new" if r.kind.name == cfg.guards.words else "migrate", r.id, r.path, session, actor,
-                                                        list(r.doc.data.keys()) if r.kind.name == cfg.guards.words else wrote[r.id], False))
+            with undone_on_failure(store, [r.path for r in recs]):
+                store._write_all(recs, lambda r: store._log("new" if r.kind.name == cfg.guards.words else "migrate", r.id, r.path, session, actor,
+                                                            list(r.doc.data.keys()) if r.kind.name == cfg.guards.words else wrote[r.id], False))
+                if bad := differences(root, items):
+                    raise CheckFailed(bad)
+    except CheckFailed as err:
+        for line in err.args[0]:
+            print(f"FAILED: {line}", file=sys.stderr)
+        print("nothing was migrated: the records and the op log are as they were", file=sys.stderr)
+        return 1
     except Refusal as r:
         raise stop(f"{r.message} ({r.remedy})") from None
-    fresh = Engine(root)  # re-read from disk
-    bad = []
-    for it in items:
-        wrec = fresh.store.get(it["words"])
-        if wrec.doc.get("body_sha") != it["sha"] or okf.typed_sha(wrec.doc.body) != it["sha"]:
-            bad.append(f"{it['words']}: the hash on disk is not {it['sha']}")
-    bad += [f"{f.path}: {f.message}" for f in G.story_fields(fresh)]
-    for line in bad:
-        print(f"FAILED: {line}", file=sys.stderr)
-    return 1 if bad else 0
+    print(f"{len(items)} stories migrated")
+    return 0
 
 
 if __name__ == "__main__":

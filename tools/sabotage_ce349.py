@@ -34,6 +34,14 @@ AGENT = sel(T, "test_an_agent_retires_a_story_only_for_a_successor_citing_the_sa
 CONFIRM = sel(T, "test_confirm_is_refused_in_the_new_form")
 SITE = sel(T, "test_the_site_pages_the_words_and_marks_invented_stories")
 LOG = sel(T, "test_update_log_is_refused_on_an_append_only_record_and_nothing_is_written")
+WITHDRAWN = sel(T, "test_words_stop_counting_once_every_story_citing_them_is_retired")
+SHARED = sel(T, "test_words_a_standing_story_still_cites_count_though_another_was_retired", "test_a_message_that_withdraws_one_story_and_asks_for_another_counts_through_the_new_one")
+STATE = sel(T, "test_a_words_record_not_in_its_live_state_does_not_count")
+OWNKIND = sel(T, "test_only_a_story_counts_by_its_story_status")
+HINT = sel(T, "test_the_refusal_speaks_of_cited_words_only_where_they_are_kept_apart")
+OWNWORDS = sel(T, "test_a_storys_own_words_do_not_withdraw_it_and_one_message_may_withdraw_two")
+LOGFAIL = sel(TM, "test_an_op_log_failure_puts_the_records_and_the_log_back")
+CUTOFF = sel(TM, "test_a_run_cut_off_before_its_op_lines_is_found_by_the_next")
 OLD = sel("tests/test_intent.py", "test_a_whole_chain_is_green")
 
 CASES = [
@@ -60,7 +68,7 @@ CASES = [
     ("auth-words", [(W, "if srec.kind.name == self.store.config.guards.words:  # the owner's words, kept apart", "if False:  # the owner's words, kept apart")], AUTH, "a words record is no owner record"),
     ("decide-invented", [(W, ' and not d.get("invented") and any(', " and any("), (W, 'any(self._owner_words(str(w)) for w in D.as_list(d.get("words")))', "True")], DECIDE, "ask decide takes an invented story as the owner's"),
     ("decide-live-alone", [(W, 'and any(self._owner_words(str(w)) for w in D.as_list(d.get("words")))', "")], DECIDE, "ask decide takes a story resting on an agent's call as the owner's"),
-    ("decide-deferred", [(W, 'not in ("SUPERSEDED", "REJECTED", "DEFERRED")\n\n    def _owner_words', 'not in ("SUPERSEDED", "REJECTED")\n\n    def _owner_words')], DECIDE, "a story citing only a DEFERRED owner decision counts as the owner's"),
+    ("decide-deferred", [(W, 'not in ("SUPERSEDED", "REJECTED", "DEFERRED")\n\n    def _holds_stories', 'not in ("SUPERSEDED", "REJECTED")\n\n    def _holds_stories')], DECIDE, "a story citing only a DEFERRED owner decision counts as the owner's"),
     ("decide-words", [(W, "if srec.kind.name == self.store.config.guards.words:  # the owner's words, kept apart", "if False:  # the owner's words, kept apart")], DECIDE, "ask decide refuses a words record as its source"),
     ("why-stories", [(W, "if g.stories and G.statements(self):", "if False:")], WHY, "why skips the stories that cite the id"),
     ("why-source-substring", [(W, 'if src and word.search(" ".join(str(x) for x in D.as_list(src)) if isinstance(src, list) else str(src)):', "if src and target in str(src):")], WHY, "a task's source matched as a substring"),
@@ -71,9 +79,26 @@ CASES = [
     ("site-words", [(S, "*self.board, self.words) if k))", "*self.board) if k))")], SITE, "the words kind left out of the site's kinds"),
     ("store-log", [("src/context_engine/store.py", 'if r.kind.mode == "append-only":\n                    raise Refusal(f"{i} is an append-only record"', 'if False:\n                    raise Refusal(f"{i} is an append-only record"')], LOG, "store.update takes a log line on an append-only record"),
 ]
+CASES += [
+    ("withdrawn-count", [(W, "return not retired or any(", "return True or any(")], WITHDRAWN, "words count though every story citing them is retired"),
+    ("withdrawn-decide", [(W, "return not retired or any(", "return True or any(")], DECIDE, "ask decide takes withdrawn words as its source"),
+    ("withdrawn-invented", [(W, ' and not s.get("invented") for s in citing)', " for s in citing)")], WITHDRAWN, "an invented story brings withdrawn words back"),
+    ("withdrawn-shared", [(W, 'return not retired or any(s.get("story_status") != "retired" and not s.get("invented") for s in citing)', "return not retired")], SHARED[:1], "one retired story silences words another still cites"),
+    ("withdrawn-mixed", [(W, 'return not retired or any(s.get("story_status") != "retired" and not s.get("invented") for s in citing)', "return not retired")], SHARED[1:], "a message named by a retire never counts, though a live story cites it"),
+    ("words-state", [(W, ' or str(srec.doc.get("status") or "stable") != "stable"', "")], STATE, "a deprecated or draft words record counts"),
+    ("new-cites-withdrawn", [(W, "for w in gone if not any(w in p for p in problems)]", "for w in []]")], WITHDRAWN, "record new takes a story citing withdrawn words"),
+    ("new-cites-deprecated", [(W, "for w in gone if not any(w in p for p in problems)]", "for w in []]")], STATE, "record new takes a story citing deprecated words"),
+    ("retire-own-words", [(W, 'if cited and set(cited) <= set(map(str, D.as_list(o.get("words")))):', "if False:")], OWNWORDS, "a story's own words withdraw it"),
+    ("retire-two", [(W, "self._owner_words(ref, withdrawing=True)", "self._owner_words(ref)")], OWNWORDS, "one message cannot withdraw a second story"),
+    ("kind-hole", [(W, 'if self._holds_stories(srec.kind) and str(d.get("story_status")) == "live":', 'if str(d.get("story_status")) == "live":')], OWNKIND, "an agent's decision with story_status: live is an owner record"),
+    ("kind-unset-type", [(W, 'return kind.type == "Story" or "story_status" in', 'return "story_status" in')], OWNKIND, "with [guards] stories unset a Story kind declaring no story_status does not count"),
+    ("kind-unset-key", [(W, 'return kind.type == "Story" or "story_status" in (*kind.enums, *kind.required)', 'return kind.type == "Story"')], OWNKIND, "with [guards] stories unset a kind declaring story_status does not count"),
+    ("kind-unset-any", [(W, 'return kind.type == "Story" or "story_status" in', 'return True or "story_status" in')], OWNKIND, "with [guards] stories unset any record with story_status: live counts"),
+    ("hint-off", [(W, "                if G.statements(self) else \"\")", "                if True else \"\")")], HINT, "the cited-words text shown where words are not kept apart"),
+]
 # the migration script's cases (tools/migrate_story_words.py) are appended by the same file below
 CASES += [
-    ("mig-dry-run", [(M, "    if not args.apply:\n        return 0", "    if False:\n        return 0")], sel(TM, "test_the_dry_run_writes_nothing"), "the dry run writes"),
+    ("mig-dry-run", [(M, "    if not args.apply:\n", "    if False:\n")], sel(TM, "test_the_dry_run_writes_nothing"), "the dry run writes"),
     ("mig-drop-amendment", [(M, "doc.set_body(old_body)", "doc.set_body(old_body.split('## Amendments')[0])")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "the last amendment dropped while copying"),
     ("mig-hash-compare", [(M, "if new_sha != old_sha:", "if False:")], sel(TM, "test_a_copy_whose_hash_is_not_the_storys_is_refused_and_nothing_is_written"), "the hash comparison dropped"),
     ("mig-not-switched", [(M, "if not G.statements(engine):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "the config-switched refusal dropped"),
@@ -84,10 +109,16 @@ CASES += [
     ("mig-empty-statement", [(M, "if empty:", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "an empty statement accepted"),
     ("mig-uncommitted", [(M, "    if held:", "    if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "uncommitted stories overwritten"),
     ("mig-no-session", [(M, "if not session or not who:", "if False:")], sel(TM, "test_the_script_refuses_without_a_session_and_an_actor"), "a run with no session accepted"),
-    ("mig-after-check", [(M, "return 1 if bad else 0", "return 0")], sel(TM, "test_a_red_check_after_the_write_exits_1"), "a red check after the write exits 0"),
+    ("mig-after-check", [(M, "raise CheckFailed(bad)", "pass")], sel(TM, "test_a_red_check_after_the_write_exits_1_and_puts_everything_back"), "a red check after the write exits 0 and stays written"),
     ("mig-series", [(M, "number(rid) if fresh else max(used, default=0) + 1", "number(rid)")], sel(TM, "test_a_words_series_that_exists_is_continued"), "an existing words series not continued"),
     ("mig-op-fields", [(M, "if before.get(k) != sdoc.data.get(k)]", "]")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "an op line names fields its story did not change"),
-    ("mig-two-writes", [(M, "store._write_all(recs, lambda r:", "(lambda *a: [store._write(r.path, r.doc) for r in recs])(recs, lambda r:")], sel(TM, "test_a_write_failing_halfway_leaves_the_tree_unchanged"), "separate writes instead of one all-or-nothing write"),
+    ("mig-two-writes", [(M, "store._write_all(recs, lambda r:", "(lambda *a: [store._write(r.path, r.doc) for r in recs])(recs, lambda r:"), (M, "store._replace(p, data)", "pass")], sel(TM, "test_a_write_failing_halfway_leaves_the_tree_unchanged"), "separate writes with nothing put back"),
+    ("mig-undo", [(M, "store._replace(p, data)", "pass")], LOGFAIL, "an op log failure leaves the records written"),
+    ("mig-undo-check", [(M, "store._replace(p, data)", "pass")], sel(TM, "test_a_red_check_after_the_write_exits_1_and_puts_everything_back"), "a red check leaves the records written"),
+    ("mig-undo-log", [(M, "for p in [*paths, log]}", "for p in paths}")], LOGFAIL, "the op log keeps the lines of a run that was undone"),
+    ("mig-undo-dir", [(M, "                d.rmdir()", "                pass")], LOGFAIL, "the words directory a failed run made stays"),
+    ("mig-cut-off", [(M, "if lost := unlogged(engine):", "if lost := []:")], CUTOFF, "a re-run says nothing about missing op lines"),
+    ("mig-cut-off-story", [(M, 'for op, i in (("new", rid), ("migrate", str(story)))', 'for op, i in (("new", rid),)')], CUTOFF, "a missing `migrate` line not found"),
     ("mig-statements-file", [("tools/story_statements_ce349.toml", "[US-36]", "[US-3600]")], sel(TM, "test_the_tracked_statements_file_has_the_sixteen_ids_of_the_plan"), "one statement's id changed"),
 ]
 

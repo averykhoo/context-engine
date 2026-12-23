@@ -50,7 +50,7 @@ def repo(tmp_path, monkeypatch):
     old_story(tmp_path, "US-2", crlf=True)
     old_story(tmp_path, "US-3", extra="via: remote-control session x\n")
     old_story(tmp_path, "US-4", status="retired", extra="status: deprecated\n")
-    old_story(tmp_path, "US-5", actor="human:avery")
+    old_story(tmp_path, "US-5", actor="human:morgan")
     write(tmp_path, "ops.jsonl", json.dumps({"at": "2026-12-01T00:00:00Z", "session": "2026-12-01a", "actor": "claude-code/test", "op": "retire", "id": "US-4", "path": "docs/stories/US-4-s.md", "fields": ["story_status", "status", "body"], "mechanical": False}) + "\n")
     (tmp_path / "statements.toml").write_text(TOML, encoding="utf-8")
     return tmp_path
@@ -165,10 +165,13 @@ def test_a_copy_whose_hash_is_not_the_storys_is_refused_and_nothing_is_written(r
 
 
 @pytest.mark.criterion("AC-289")
-def test_a_red_check_after_the_write_exits_1(repo, monkeypatch, capsys):
+def test_a_red_check_after_the_write_exits_1_and_puts_everything_back(repo, monkeypatch, capsys):
+    before = tree(repo)
     monkeypatch.setattr(mig.G, "story_fields", lambda e: [Failure("G-I2", "docs/stories/US-1-s.md", "US-1: broken", "fix it")])
     assert run(repo, "--apply") == 1
-    assert "FAILED: docs/stories/US-1-s.md: US-1: broken" in capsys.readouterr().err
+    out = capsys.readouterr()
+    assert "FAILED: docs/stories/US-1-s.md: US-1: broken" in out.err and "stories migrated" not in out.out
+    assert tree(repo) == before
 
 
 @pytest.mark.criterion("AC-289")
@@ -194,6 +197,48 @@ def test_a_write_failing_halfway_leaves_the_tree_unchanged(repo, monkeypatch):
         run(repo, "--apply")
     assert len(calls) == 3
     monkeypatch.setattr(Store, "_write", real)
+    assert tree(repo) == before
+
+
+@pytest.mark.criterion("AC-289")
+@pytest.mark.parametrize("nth", [1, 6, 10])
+@pytest.mark.parametrize("had_log", [True, False])
+def test_an_op_log_failure_puts_the_records_and_the_log_back(repo, monkeypatch, nth, had_log):
+    """The ``nth`` op line fails half written; ten are due (five words records, five stories)."""
+    if not had_log:
+        (repo / "ops.jsonl").unlink()
+    before = tree(repo)
+    real, calls = Store._log, []
+
+    def flaky(self, *a, **k):
+        calls.append(a)
+        if len(calls) == nth:
+            with open(self.root / self.config.oplog, "a", encoding="utf-8") as f:
+                f.write('{"at": "2026-')
+            raise OSError("disk full")
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(Store, "_log", flaky)
+    with pytest.raises(OSError):
+        run(repo, "--apply")
+    monkeypatch.setattr(Store, "_log", real)
+    assert len(calls) == nth and tree(repo) == before and not (repo / "docs/words").exists()
+    if had_log:  # without US-4's `retire` line G-I2 is rightly red
+        assert run(repo, "--apply") == 0
+
+
+@pytest.mark.criterion("AC-289")
+@pytest.mark.parametrize("op, rid", [("new", "SAID-3"), ("migrate", "US-3")])
+def test_a_run_cut_off_before_its_op_lines_is_found_by_the_next(repo, capsys, op, rid):
+    assert run(repo, "--apply") == 0
+    log = repo / "ops.jsonl"
+    keep = [ln for ln in log.read_text(encoding="utf-8").splitlines() if (json.loads(ln)["op"], json.loads(ln)["id"]) != (op, rid)]
+    log.write_text("\n".join(keep) + "\n", encoding="utf-8")
+    before = tree(repo)
+    for flags in ((), ("--apply",)):
+        with pytest.raises(SystemExit) as err:
+            run(repo, *flags)
+        assert err.value.code == 2 and f"an earlier run was cut off: {rid} written with no op line" in capsys.readouterr().err
     assert tree(repo) == before
 
 

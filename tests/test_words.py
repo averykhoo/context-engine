@@ -90,7 +90,7 @@ def test_config_load_checks_the_words_kind(tmp_path):
 @pytest.mark.criterion("AC-285")
 def test_a_words_record_takes_only_a_humans_actor_at_write_and_at_rest(repo):
     e = build(repo)
-    assert e.record_new("words", "second", "more words", {"actor": "human:avery"}, **W).id == "SAID-2"
+    assert e.record_new("words", "second", "more words", {"actor": "human:morgan"}, **W).id == "SAID-2"
     for actor in (AGENT, "claude-code/x"):
         with pytest.raises(Refusal, match="neither `owner` nor `human:<id>`"):
             e.record_new("words", "bad", "w", {"actor": actor}, **W)
@@ -244,6 +244,116 @@ def test_ask_decide_takes_owner_words_and_a_cited_story_as_its_source_and_refuse
     assert decide(q, "US-1").startswith(f"{q}: decided by the agent as ")
     q2 = e.ask_new("Which one?", body=ASK_BODY, **w).id
     assert decide(q2, "SAID-1").startswith(f"{q2}: decided by the agent as ")
+    said(e, "never mind that one")
+    e.retire("US-1", "SAID-2: never mind that one", by="owner", **w)
+    q3 = e.ask_new("Which now?", body=ASK_BODY, **w).id
+    for src in ("US-1", "SAID-1", "SAID-2"):
+        with pytest.raises(Refusal, match="every story citing it is retired"):
+            decide(q3, src)
+
+
+def said(e: Engine, body: str, **extra) -> str:
+    return e.record_new("words", body, body, {"actor": "owner", "date": "2026-12-22", **extra}, **W).id
+
+
+def agent_call(root, n: int) -> str:
+    decision(root, f"DEC-{n}", actor="claude-code/test", status="PROVISIONAL")
+    return f"DEC-{n}"
+
+
+def counts_everywhere(e: Engine, repo, ref: str, want: bool) -> None:
+    """The three places that ask whether ``ref`` is the owner's agree: the shared test `ask decide` and `decision
+    accept --covered-by` read, the accept itself, and (for a words record) a new live story citing it."""
+    assert e._owner_record(ref, None)[1] is want, ref
+    did = agent_call(repo, 50 + len(list((repo / "docs/decisions").glob("*.md"))))
+    before = snapshot(repo)
+    if want:
+        assert did in e.decision_accept([did], covered_by=ref, **W)
+    else:
+        with pytest.raises(Refusal, match="is not an owner record"):
+            e.decision_accept([did], covered_by=ref, **W)
+        assert snapshot(repo) == before
+        if ref.startswith("SAID"):
+            for more in ("", ", DEC-1"):  # beside an owner's decision too: the new story would make the words count again
+                with pytest.raises(Refusal, match=f"cites {ref}, which no longer counts as the owner's words"):
+                    e.record_new("story", "Again", "s", {**NEW, "words": f"[{ref}{more}]"}, **W)
+            assert snapshot(repo) == before
+
+
+@pytest.mark.criterion("AC-287")
+def test_words_stop_counting_once_every_story_citing_them_is_retired(repo):
+    e = build(repo)
+    assert said(e, "never mind that one") == "SAID-2" and said(e, "another message") == "SAID-3"
+    counts_everywhere(e, repo, "SAID-1", True)
+    e.retire("US-1", "SAID-2: never mind that one", by="owner", **W)
+    counts_everywhere(e, repo, "SAID-1", False)  # the withdrawn words
+    counts_everywhere(e, repo, "SAID-2", False)  # the withdrawal is cited by the story it retired, and by no other
+    counts_everywhere(e, repo, "US-1", False)
+    counts_everywhere(e, repo, "SAID-3", True)  # no story cites it
+    hand_story(repo, "US-3", words="[SAID-1]", extra="invented: an idea on withdrawn words\n")
+    counts_everywhere(e, repo, "SAID-1", False)  # an invented story does not bring words back
+
+
+@pytest.mark.criterion("AC-287")
+@pytest.mark.parametrize("status", ["live", "unspecified", "unconfirmed"])
+def test_words_a_standing_story_still_cites_count_though_another_was_retired(repo, status):
+    e = build(repo)
+    hand_story(repo, "US-3", words="[SAID-1]", status=status)
+    said(e, "drop the first one, keep the other")
+    e.retire("US-1", "SAID-2: drop the first one", by="owner", **W)
+    counts_everywhere(e, repo, "SAID-1", True)
+    assert e._owner_record("US-3", None)[1] is (status == "live")
+
+
+@pytest.mark.criterion("AC-287")
+def test_a_message_that_withdraws_one_story_and_asks_for_another_counts_through_the_new_one(repo):
+    e = build(repo)
+    said(e, "not that; do this instead")
+    new = e.record_new("story", "Do this", "s", {**NEW, "words": "[SAID-2]"}, **W).id
+    e.retire("US-1", "SAID-2: not that", by="owner", superseded_by=new, **W)
+    counts_everywhere(e, repo, "SAID-2", True)
+    counts_everywhere(e, repo, new, True)
+
+
+@pytest.mark.criterion("AC-287")
+@pytest.mark.parametrize("status", ["deprecated", "draft"])
+def test_a_words_record_not_in_its_live_state_does_not_count(repo, status):
+    e = build(repo)
+    ref = said(e, "old words", status=status)
+    counts_everywhere(e, repo, ref, False)
+    hand_story(repo, "US-3", words=f"[{ref}]")
+    assert not e._owner_record("US-3", None)[1]
+    counts_everywhere(e, repo, said(e, "good words", status="stable"), True)
+
+
+@pytest.mark.criterion("AC-287")
+@pytest.mark.parametrize("form", ["apart", "old", "unset-by-type", "unset-by-key"])
+def test_only_a_story_counts_by_its_story_status(repo, form):
+    """An agent's decision or task carrying `story_status: live` is no owner record, in either form of repo."""
+    if form == "apart":
+        e = build(repo)
+    else:
+        c = config(**({} if form == "old" else {"stories": "", "charter": ""}))
+        kind = "Story"
+        if form == "unset-by-key":  # a repo's own type for its stories: the declared key tells them
+            kind = c["kinds"]["story"]["type"] = "Wish"
+            c["kinds"]["story"]["enums"] = {"story_status": ["live", "retired"]}
+        e = build(repo, c)
+        write(repo, "docs/stories/US-4-o.md", f"---\ntype: {kind}\nid: US-4\ntitle: t\nactor: owner\ndate: 2026-12-22\nstory_status: live\ngoals: [G-1]\n---\n\nw\n")
+        assert e._owner_record("US-4", None) == ("US-4", True)
+    for rel, rid, head in (("docs/decisions/DEC-8-s.md", "DEC-8", "type: Decision\nactor: claude-code/test\ndecision_status: PROVISIONAL"),
+                           ("tasks/CE-8-s.md", "CE-8", "type: Task\nactor: owner\npri: LATER\nstate: open\nstatus: draft")):
+        write(repo, rel, f"---\n{head}\nid: {rid}\ntitle: t\nstory_status: live\n---\n\nb\n")
+        assert e._owner_record(rid, None) == (rid, False)
+
+
+@pytest.mark.criterion("AC-287")
+def test_the_refusal_speaks_of_cited_words_only_where_they_are_kept_apart(repo):
+    for c, apart in ((wcfg(), True), (config(), False)):
+        e = build(repo, c)
+        with pytest.raises(Refusal, match="is not an owner record") as err:
+            e.decision_accept(["DEC-2"], covered_by="DEC-2", **W)
+        assert ("counts only through owner words" in err.value.remedy) is apart
 
 
 # -- why -----------------------------------------------------------------------------------
@@ -285,6 +395,25 @@ def test_retire_in_the_new_form_names_owner_words_and_logs_under_log(repo):
     assert "US-1" in " ".join(e.why("SAID-2"))
     with pytest.raises(Refusal, match="already retired"):
         e.retire("US-1", "SAID-2: again", by="owner", **W)
+
+
+@pytest.mark.criterion("AC-286")
+def test_a_storys_own_words_do_not_withdraw_it_and_one_message_may_withdraw_two(repo):
+    e = build(repo)
+    hand_story(repo, "US-3", words="[SAID-1, DEC-1]")
+    before = snapshot(repo)
+    for sid, why in (("US-1", "SAID-1: not wanted any more"), ("US-3", "SAID-1, DEC-1: not wanted")):
+        with pytest.raises(Refusal, match="already rests on, so it does not withdraw it"):
+            e.retire(sid, why, by="owner", **W)
+    assert snapshot(repo) == before
+    said(e, "never mind both")
+    e.retire("US-1", "SAID-2: never mind both", by="owner", **W)
+    e.retire("US-3", "SAID-2: never mind both", by="owner", **W)  # though SAID-2 is no source for a call by now
+    assert not e._owner_record("SAID-1", None)[1] and lint(e, "G-I2") == []
+    dead = said(e, "x", status="deprecated")
+    hand_story(repo, "US-4", words="[DEC-1]")
+    with pytest.raises(Refusal, match="names no record holding their words"):
+        e.retire("US-4", f"{dead}: x", by="owner", **W)
 
 
 @pytest.mark.criterion("AC-286")

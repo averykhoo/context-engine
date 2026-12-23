@@ -1739,8 +1739,9 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
 4. Stop if there are no sources, if one names no record (resolve an alias as elsewhere) and no
    charter goal, if the question itself is listed, or if none is owner-authored: a story with
    `story_status: live` (where the repo keeps owner words apart, `[guards] words`: only a story that is
-   not invented and cites a record holding the owner's words, or a words record whose actor is the
-   owner's), a decision whose `actor` is `owner` or `human:<id>` (any case, no
+   not invented and cites a record holding the owner's words, or a words record of the owner's that
+   still counts: its `status` is unset or `stable`, and either no retired story lists it in `words` or
+   some story that is neither `retired` nor `invented` does too), a decision whose `actor` is `owner` or `human:<id>` (any case, no
    `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
    A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
    it is passed over (the question closes on the other). When it is all that was owner-authored,
@@ -2302,7 +2303,8 @@ not stamped (skip step 4): stop unless `actor` is `agent (<who wrote it>)`, it h
 live, unspecified or unconfirmed, `goals` is as above, and every id in `words` is a record of the words kind or a
 decision. A `live` or `unspecified` story whose `words` cites no record holding the owner's words (a words record, or a
 decision whose `actor` is `owner` or `human:<id>`) is refused, unless it has `invented: <the idea it illustrates>`, a
-sentence that is not empty, `true`, `false`, `yes` or `no`; an invented story may cite nothing. The reply says `created`,
+sentence that is not empty, `true`, `false`, `yes` or `no`; an invented story may cite nothing. Stop too if any words record
+in `words` no longer counts (§ context-engine ask decide, step 4): record the owner's new message and cite that. The reply says `created`,
 not `created and stamped`, for a record with no `body_sha`.
 
 **Why:** owner intent is recorded verbatim, now (§6.2), and a record stamped when it is created can
@@ -2467,9 +2469,12 @@ name this step). `record retire <id> --by <who> --why "<words>" [--superseded-by
 **Where the repo keeps owner words apart** (`[guards] words`, stories `replaced`): the story has no hash and no
 amendments, so step 2's hash and words-as-typed checks do not apply, and the reason goes on a dated line under
 `## Log` (`- <session> (<actor>): retired (by <who>): <why>`, appended as a task's log is), not under `## Amendments`.
-`--by owner`: stop unless `--why` names at least one record holding the owner's withdrawing words (a words record, or
-the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`), and add those ids to the story's
-`words`. `--by agent`: stop unless the successor's `words` include every id in the story's `words`.
+`--by owner`: stop unless `--why` names at least one record holding the owner's withdrawing words (a words record whose
+`status` is unset or `stable`, or the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`) that
+the story's `words` does not list yet: its own words do not withdraw it. Add those ids to the story's `words`. From then on
+no words record among them, old or new, is a source for a call or a new story, unless a story that is neither `retired`
+nor `invented` cites them (§ context-engine ask decide, step 4), so where the same message asks for something else, record
+that story before this retire. `--by agent`: stop unless the successor's `words` include every id in the story's `words`.
 
 **Why:** a story is the owner's words, so retiring one is owner intent, as recording it is: who
 decided and why are kept with the story, under its amendments, and the op log line is what lint
@@ -2632,7 +2637,7 @@ amendment's actor is whoever recorded it, so the engine cannot tell an agent's c
 there. Such a decision stays PROVISIONAL and the reply lists it (id, how many amendments, by whom);
 read its amendments (`decision show <id> --section Amendments`) and accept it by id. `--covered-by <id>` names the owner record the acceptance rests on: a
 live story, a charter goal, or an owner's own decision that stands, as § context-engine ask decide reads
-its sources (where the repo keeps owner words apart, a story counts only through the owner words it cites). An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
+its sources (where the repo keeps owner words apart, a words record counts until every story citing it is retired, and a story counts only through the owner words it cites). An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
 record new, or § context-engine ask answer), then accepted `--covered-by` that decision. `--gap` says no
 record covers the calls, for calls cheap to undo.
 
