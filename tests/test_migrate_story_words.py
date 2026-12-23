@@ -5,11 +5,12 @@ import json
 import subprocess
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from context_engine import okf
-from context_engine.store import Store
+from context_engine.store import Failure, Store
 from context_engine.working import Engine
 
 from test_intent import CHARTER, write
@@ -114,8 +115,16 @@ def hand(root, rel: str, old: str, new: str) -> None:
 
 
 @pytest.mark.criterion("AC-289")
-@pytest.mark.parametrize("what", ["unswitched", "agent-story", "corrected", "edited-body", "unknown-id", "empty-statement", "uncommitted"])
-def test_the_script_refuses_what_it_must_and_writes_nothing(repo, what):
+@pytest.mark.parametrize("what, why", [
+    ("unswitched", "the config is not switched"),
+    ("agent-story", "an agent's reconstruction is not migrated here"),
+    ("corrected", "holds an amendment an operation wrote"),
+    ("edited-body", "no longer matches its `body_sha`"),
+    ("unknown-id", "names US-99, which is no story"),
+    ("empty-statement", "US-5 has an empty statement"),
+    ("uncommitted", "uncommitted changes under the stories or words directory"),
+])
+def test_the_script_refuses_what_it_must_and_writes_nothing(repo, capsys, what, why):
     if what == "unswitched":
         c = wcfg(words="")
         c["guards"].pop("words")
@@ -137,6 +146,25 @@ def test_the_script_refuses_what_it_must_and_writes_nothing(repo, what):
     with pytest.raises(SystemExit) as err:
         run(repo, "--apply")
     assert err.value.code == 2 and tree(repo) == before
+    assert why in capsys.readouterr().err  # its own refusal, not a later check's
+
+
+@pytest.mark.criterion("AC-289")
+def test_a_copy_whose_hash_is_not_the_storys_is_refused_and_nothing_is_written(repo, monkeypatch, capsys):
+    fake = SimpleNamespace(**{k: getattr(okf, k) for k in ("new_document", "typed_sha")}, body_sha=lambda body: "sha256:" + "0" * 64)
+    monkeypatch.setattr(mig, "okf", fake)
+    before = tree(repo)
+    with pytest.raises(SystemExit) as err:
+        run(repo, "--apply")
+    assert err.value.code == 2 and tree(repo) == before
+    assert "is not the story's" in capsys.readouterr().err
+
+
+@pytest.mark.criterion("AC-289")
+def test_a_red_check_after_the_write_exits_1(repo, monkeypatch, capsys):
+    monkeypatch.setattr(mig.G, "story_fields", lambda e: [Failure("G-I2", "docs/stories/US-1-s.md", "US-1: broken", "fix it")])
+    assert run(repo, "--apply") == 1
+    assert "FAILED: docs/stories/US-1-s.md: US-1: broken" in capsys.readouterr().err
 
 
 @pytest.mark.criterion("AC-289")

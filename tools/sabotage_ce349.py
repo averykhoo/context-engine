@@ -26,6 +26,7 @@ NEWOK = sel(T, "test_a_new_story_is_an_unhashed_statement_citing_owner_words")
 REFUSED = sel(T, "test_a_new_story_that_breaks_a_rule_is_refused_and_nothing_is_written")
 REST = sel(T, "test_at_rest_the_same_rules_are_red")
 INVENTED = sel(T, "test_an_invented_story_states_its_idea_and_needs_no_criterion")
+DECIDE = sel(T, "test_ask_decide_takes_owner_words_and_a_cited_story_as_its_source_and_refuses_an_invented_one")
 AUTH = sel(T, "test_a_story_proves_owner_intent_only_through_the_words_it_cites")
 WHY = sel(T, "test_why_a_words_record_lists_the_stories_decisions_and_tasks_that_cite_it")
 RETIRE = sel(T, "test_retire_in_the_new_form_names_owner_words_and_logs_under_log")
@@ -57,6 +58,10 @@ CASES = [
     ("auth-invented", [(W, ' and not d.get("invented") and any(', " and any(")], AUTH, "an invented story counts as owner's"),
     ("auth-recursion", [(W, 'if srec.kind.name == self._role("decision"):\n            return self._owner_record(ref, None)[1]\n        return False', "return self._owner_record(ref, None)[1]")], AUTH, "_owner_words follows stories"),
     ("auth-words", [(W, "if srec.kind.name == self.store.config.guards.words:  # the owner's words, kept apart", "if False:  # the owner's words, kept apart")], AUTH, "a words record is no owner record"),
+    ("decide-invented", [(W, ' and not d.get("invented") and any(', " and any("), (W, 'any(self._owner_words(str(w)) for w in D.as_list(d.get("words")))', "True")], DECIDE, "ask decide takes an invented story as the owner's"),
+    ("decide-live-alone", [(W, 'and any(self._owner_words(str(w)) for w in D.as_list(d.get("words")))', "")], DECIDE, "ask decide takes a story resting on an agent's call as the owner's"),
+    ("decide-deferred", [(W, 'not in ("SUPERSEDED", "REJECTED", "DEFERRED")\n\n    def _owner_words', 'not in ("SUPERSEDED", "REJECTED")\n\n    def _owner_words')], DECIDE, "a story citing only a DEFERRED owner decision counts as the owner's"),
+    ("decide-words", [(W, "if srec.kind.name == self.store.config.guards.words:  # the owner's words, kept apart", "if False:  # the owner's words, kept apart")], DECIDE, "ask decide refuses a words record as its source"),
     ("why-stories", [(W, "if g.stories and G.statements(self):", "if False:")], WHY, "why skips the stories that cite the id"),
     ("why-source-substring", [(W, 'if src and word.search(" ".join(str(x) for x in D.as_list(src)) if isinstance(src, list) else str(src)):', "if src and target in str(src):")], WHY, "a task's source matched as a substring"),
     ("retire-owner-ref", [(W, "            if not cited:", "            if False:")], RETIRE, "an owner's retire needs no record of their words"),
@@ -70,13 +75,17 @@ CASES = [
 CASES += [
     ("mig-dry-run", [(M, "    if not args.apply:\n        return 0", "    if False:\n        return 0")], sel(TM, "test_the_dry_run_writes_nothing"), "the dry run writes"),
     ("mig-drop-amendment", [(M, "doc.set_body(old_body)", "doc.set_body(old_body.split('## Amendments')[0])")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "the last amendment dropped while copying"),
-    ("mig-hash-compare", [(M, "if new_sha != old_sha:", "if False:")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "the hash comparison dropped"),
+    ("mig-hash-compare", [(M, "if new_sha != old_sha:", "if False:")], sel(TM, "test_a_copy_whose_hash_is_not_the_storys_is_refused_and_nothing_is_written"), "the hash comparison dropped"),
     ("mig-not-switched", [(M, "if not G.statements(engine):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "the config-switched refusal dropped"),
     ("mig-agent-story", [(M, "if not G.CONFIRM_BY_RE.fullmatch(actor):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "agent-reconstructed stories accepted"),
     ("mig-amend-entry", [(M, "if OP_ENTRY_RE.search(body):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "op-owned amendment entries accepted"),
     ("mig-edited-body", [(M, "if okf.typed_sha(body) != stored:", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "an edited body accepted"),
     ("mig-unknown-id", [(M, "if unknown:", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "a statement for an unknown story accepted"),
     ("mig-empty-statement", [(M, "if empty:", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "an empty statement accepted"),
+    ("mig-uncommitted", [(M, "    if held:", "    if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "uncommitted stories overwritten"),
+    ("mig-no-session", [(M, "if not session or not who:", "if False:")], sel(TM, "test_the_script_refuses_without_a_session_and_an_actor"), "a run with no session accepted"),
+    ("mig-after-check", [(M, "return 1 if bad else 0", "return 0")], sel(TM, "test_a_red_check_after_the_write_exits_1"), "a red check after the write exits 0"),
+    ("mig-series", [(M, "number(rid) if fresh else max(used, default=0) + 1", "number(rid)")], sel(TM, "test_a_words_series_that_exists_is_continued"), "an existing words series not continued"),
     ("mig-two-writes", [(M, "store._write_all(recs, lambda r:", "(lambda *a: [store._write(r.path, r.doc) for r in recs])(recs, lambda r:")], sel(TM, "test_a_write_failing_halfway_leaves_the_tree_unchanged"), "separate writes instead of one all-or-nothing write"),
     ("mig-statements-file", [("tools/story_statements_ce349.toml", "[US-36]", "[US-3600]")], sel(TM, "test_the_tracked_statements_file_has_the_sixteen_ids_of_the_plan"), "one statement's id changed"),
 ]
@@ -113,7 +122,7 @@ def main() -> int:
             env = {**os.environ, "PYTHONPYCACHEPREFIX": tempfile.mkdtemp(prefix="pyc-"), "PYTHONPATH": str(copy / "src")}
             r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *tests], cwd=copy, env=env, capture_output=True, text=True)
             red = r.returncode != 0 and "failed" in r.stdout
-            first = next((ln for ln in r.stdout.splitlines() if ln.startswith("FAILED")), "no FAILED line")
+            first = next((ln for ln in r.stdout.splitlines() if ln.startswith("FAILED tests/")), "no FAILED line")
             print(f"{'Sabotage' if red else 'NOT RED'}: {what} -> {first.removeprefix('FAILED ').split(' - ')[0]} red", flush=True)
             bad += not red
         finally:

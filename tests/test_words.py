@@ -9,9 +9,10 @@ from context_engine.config import from_dict
 from context_engine.errors import Refusal
 from context_engine.working import Engine
 
-from conftest import _toml
+from conftest import ASK_BODY, _toml
 from test_intent import CHARTER, W, config, edit, reds, write
 from test_retire import snapshot
+from test_working import NOTE
 
 AGENT = "agent (claude-code/test)"
 WORDS_KIND = {"type": "Words", "prefix": "SAID", "dir": "docs/words", "mode": "append-only", "required": ["title", "actor", "date"], "types": {"date": "date"}}
@@ -215,6 +216,34 @@ def test_decision_accept_covered_by_takes_a_cited_story_and_refuses_an_invented_
     with pytest.raises(Refusal, match="an invented one never does"):
         e.decision_accept(["DEC-6"], covered_by="US-2", **W)
     assert "DEC-6" in e.decision_accept(["DEC-6"], covered_by="SAID-1", **W)
+
+
+@pytest.mark.criterion("AC-287")
+def test_ask_decide_takes_owner_words_and_a_cited_story_as_its_source_and_refuses_an_invented_one(repo):
+    c = wcfg()
+    board = {"mode": "replaced", "dir": "tasks", "required": ["title", "pri", "state"], "enums": c["kinds"]["task"]["enums"]}
+    c["kinds"]["question"] = {**board, "type": "Question", "prefix": "ASK"}
+    c["working"] |= {"board": ["task", "question"], "question": "question", "ledger": "docs/ledger/ledger.md", "handoff": "HANDOFF.md"}
+    write(repo, "HANDOFF.md", NOTE.format(key="2026-12-21a"))
+    write(repo, "docs/ledger/ledger.md", "# Session ledger\n\nNewest first.\n")
+    e = build(repo, c)
+    w = {"session": e.session_start(actor=W["actor"]), "actor": W["actor"]}
+
+    def decide(qid: str, src: str) -> str:
+        return e.ask_decide(qid, "It follows.", title="This way", sources=[src], opinion="Agreed.", opinion_by="claude-code/other", **w)
+
+    hand_story(repo, "US-3", words="[DEC-2]")  # rests on an agent's call alone
+    decision(repo, "DEC-4", status="DEFERRED")
+    hand_story(repo, "US-4", words="[DEC-4]")  # rests on an owner's decision that settles nothing yet
+    q = e.ask_new("Which way?", body=ASK_BODY, **w).id
+    before = snapshot(repo)
+    for src in ("US-2", "US-3", "US-4"):  # US-2 is invented
+        with pytest.raises(Refusal, match="an invented one never does"):
+            decide(q, src)
+    assert snapshot(repo) == before
+    assert decide(q, "US-1").startswith(f"{q}: decided by the agent as ")
+    q2 = e.ask_new("Which one?", body=ASK_BODY, **w).id
+    assert decide(q2, "SAID-1").startswith(f"{q2}: decided by the agent as ")
 
 
 # -- why -----------------------------------------------------------------------------------

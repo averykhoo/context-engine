@@ -43,7 +43,7 @@ from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config
 from .errors import Refusal
-from .store import log_line, ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order
+from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 SILENT_PHRASE = "accepted silently"  # the count `session close` wants in the summary when a reviewer accepted calls unflagged (CE-237, DEC-391)
@@ -1458,8 +1458,7 @@ class Engine:
         return self.store.set(rid, changes, session=session, actor=actor, unset=unset, body=body, check=check, mechanical=mechanical, op=op, as_=as_)
 
     def _log_line(self, session: str, actor: str, text: str) -> Callable[[str], str]:
-        lines = text.strip().splitlines()
-        line = f"- {session} ({actor}): {lines[0]}" + "".join(f"\n  {ln}" for ln in lines[1:])
+        line = log_line(session, actor, text)
         return lambda body: okf.append_to_section(body, "Log", line)
 
     def set(self, rid: str, raw: dict[str, str], *, session: str, actor: str, unset: tuple[str, ...] = (), mechanical: bool = False) -> str:
