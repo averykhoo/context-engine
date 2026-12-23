@@ -1291,7 +1291,7 @@ class Engine:
     # -- the board (FRAMEWORK §5.2) -----------------------------------------------------
 
     def _now_short(self, open_: list[Record]) -> str | None:
-        """G-W5's NOW rule: while any item not at HOLD is open, NOW holds exactly its cap (a board
+        """G-W5's NOW rule: while any task not at HOLD is open, NOW holds exactly its cap (a board
         of held items only may leave NOW empty, CE-188). The failure's message when ``open_``
         breaks it, else None (read by G-W5, by `close` and by `session close`, CE-36, CE-191).
         Only open tasks require a NOW item (CE-352): an owner question waits on the owner, not on a
@@ -1765,7 +1765,7 @@ class Engine:
 
     def _now_left(self, was: list[str]) -> str:
         """CE-36: taking an item off NOW (`close`, `ask answer`, a demoting `promote`) can leave NOW
-        below its cap while items not at HOLD stay open, which fails G-W5 at the next gate. Say so in the op's
+        below its cap while tasks not at HOLD stay open, which fails G-W5 at the next gate. Say so in the op's
         reply, with the remedy; never refuse, never promote: the next NOW item is the owner's call.
         Quiet when G-W5 is off, and when NOW is still at or over its cap (refilling is then not
         the remedy; G-W5 says what is)."""
@@ -1775,11 +1775,11 @@ class Engine:
         return f"; {left}" if left else ""
 
     def _now_refill(self) -> str:
-        """G-W5's message and remedy for a NOW below its cap while items not at HOLD stay open,
+        """G-W5's message and remedy for a NOW below its cap while tasks not at HOLD stay open,
         without the leading "; ", or "" when there is nothing to say (CE-36, CE-191, CE-188): G-W5
         is off, [working] names no board kinds (`_board` would refuse, and `session_close` calls
-        this after it has written), there is no NOW cap, NOW is at or over its cap, or nothing
-        but held items is open (`_now_short`). Shared by
+        this after it has written), there is no NOW cap, NOW is at or over its cap, or only
+        held items and questions are open (`_now_short`). Shared by
         `_now_left` (which op emptied NOW) and `session_close` (the board as the close leaves it),
         so the two cannot drift. Both call it after they have written, so it never refuses: a
         board record that does not parse (a hand edit in progress, legal under G-5) is passed
