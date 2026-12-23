@@ -382,3 +382,4 @@ back through the digest (FRAMEWORK §3.3).
 | AC-273 | with [gate.ci], gate status --require <scope>+push asks no local whole gate (CI's run on the commit, the declared push checks and a clean scope decide), and gate run --push never runs one | DEC-464 | tested |
 | AC-274 | with [gate.ci], a green CI verdict a close records with --ci, checked against CI, stops the whole-gate-owed count at the pushing close in close and orient, and clears the whole gate batons it covers; without [gate.ci] a --ci receipt resets nothing | DEC-464, DEC-458 | tested |
 | AC-275 | this repo declares its CI workflow as the whole gate ([gate.ci]) and no local push check | DEC-458, DEC-464 | tested |
+| AC-276 | upgrade --dry-run lists the release-note steps the pin lacks by ancestry and the lint failures left once the new kit is in place, and writes nothing in the repo | US-34 | tested |

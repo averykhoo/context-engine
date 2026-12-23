@@ -55,6 +55,11 @@ component, procedure, guard and operation.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
+- **`context-engine upgrade --dry-run` says what an upgrade will ask.** Run from a clone of the new engine, it lists the
+  release-note steps the pin lacks (by ancestry), the kit files an upgrade replaces, the lint failures left once the new kit
+  is in place, and the config the engine no longer reads; it writes nothing in the repo. CLI only. FRAMEWORK §8.0; US-34,
+  CE-242. No upgrade step.
+
 - **`[gate.ci]` lets CI's run on the pushed commit be the whole gate.** Name the workflow, and `gate status --require
   <scope>+push [--rev <sha>]` reads its newest completed run on exactly that commit (green only on success; an unreachable CI is
   never green) instead of asking a local whole run; `gate run --push` then never runs one, and a green `--ci` receipt, checked

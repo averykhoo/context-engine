@@ -2516,7 +2516,8 @@ that does not trigger fails silently (P7), and the contract must hold in every s
   version, the decision kind's `decision_status` enum must hold ACCEPTED (§6.5; `init` never edits
   an existing `context.toml`). `orient` opens with these failures,
   so a session whose contract did not load is told at once.
-- **Upgrade procedure:** read every release-note step (`RELEASE-NOTES.md` beside this document)
+- **Upgrade procedure:** `context-engine upgrade --dry-run`, run from a clone of the new engine,
+  prints what follows for this repo and writes nothing. Read every release-note step (`RELEASE-NOTES.md` beside this document)
   whose `**Upgrade (at <sha>):**` commit the pin lacks (`git merge-base --is-ancestor <sha> <pin>`
   exits 1, in a clone of the engine), and the kit README's steps by pin; bump the engine's pinned
   ref (rebuild its environment, `.context-engine/env/`, at the new ref, §6.9 step 2, keeping the
@@ -2624,7 +2625,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Checks | `lint(working)`: failures only, each with its remedy; `working` runs only the working-state guards (CLI `lint [--working]`); `plan.check(path)`: each path and `file::symbol` a plan cites that does not resolve, by G-D3's rules, read before its build (§6.6, the build ladder; CLI `plan check <path>`, exit 1 when any fails or the plan cites nothing) |
 | Register | `register.show(engine)`: the residual-risk register, or with `engine` the installed engine's own; `register.retire(id, why, into)`: an entry retired in place, or merged into a live one, never deleted (§7.4) |
 | Docs | `doc.freeze(path, note)`: a FROZEN line above a doc's liveness line, or, in a doc that declares none, after its title, else first after its frontmatter, else as its first line (§6.7, §7.2); `doc.archive(path, to, why, lines)`: a whole doc or file into an archive directory with its redirect row, or the lines named pruned into it (§7.3) |
-| Adoption | `init(prefix, dry_run, merge_settings, skip_settings)`: writes the kit into the repo (§6.9) |
+| Adoption | `init(prefix, dry_run, merge_settings, skip_settings)`: writes the kit into the repo (§6.9); `upgrade(dry_run, pin)`: what an upgrade will ask, read-only; CLI only, from a clone of the new engine (§8.0) |
 | Commits | `commit(paths, message, sweep)`: the session's own commit by path, with its op log lines HEAD lacks (every line with `sweep`) and the files they name; refuses when lint fails on a path it carries; runs no gate (§5.5 rule 4) |
 | Gate | `gate.status(require)`: each gate scope's content id and whether a green run covers it (§8.5 G-V1); the run itself is CLI only (`gate run`, `gate wait`), out of the MCP's scope |
 | **Housekeeping (`hk_`)** | `hk.run(phase, check, anyway)` (CLI `hk run <start\|close>`: each phase's tier-0 operations in order, §6.11; `anyway` runs a plan bigger than `[housekeeping] max_writes`, on the owner's word, G-W10); `hk.expire_batons` (CLI `baton expire`); `hk.close(id, commit, ledger, scan)` (CLI `hk close`; checks the `Closes:` trailer in git, §6.11); `hk.stamp_asked` (CLI `hk stamp`: `last_asked` from the ids `asked` receipts open with); `hk.comment(id, text, commit, scan, since)` (CLI `hk comment`: a commit becomes a dated comment on the task its title leads with, §6.11); not built: `hk.ratchet` (no ratcheting floor exists until G-V2's; it waits on the board as its own item, with G-V2's floors) |
@@ -2632,7 +2633,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 The `hk_` set has its own prefix so a housekeeping agent's allowlist can name only those tools
 (§6.11).
 
-**Out of scope for the MCP:** `.feature` files and code; gate runs; prose documents (beyond the
+**Out of scope for the MCP:** `.feature` files and code; gate runs; the upgrade's dry run; prose documents (beyond the
 FROZEN line `doc.freeze` adds and the move `doc.archive` makes); and every
 judgement: the session makes it by calling an operation, the tool never makes it.
 
