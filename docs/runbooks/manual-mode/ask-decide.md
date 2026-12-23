@@ -16,9 +16,15 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    sections; this also keeps a `## Amendments` line, whose text would fall outside `body_sha`, out).
 4. Stop if there are no sources, if one names no record (resolve an alias as elsewhere) and no
    charter goal, if the question itself is listed, or if none is owner-authored: a story with
-   `story_status: live` (where the repo keeps owner words apart, `[guards] words`: only a story that is not invented and cites
-   a record holding the owner's words, or a words record whose actor is the owner's), a decision whose `actor` is `owner` or `human:<id>` (any case, no
-   `ruled_by`) that is not SUPERSEDED or REJECTED, or a charter goal id.
+   `story_status: live` (where the repo keeps owner words apart, `[guards] words`: only a story that is
+   not invented and cites a record holding the owner's words, or a words record whose actor is the
+   owner's), a decision whose `actor` is `owner` or `human:<id>` (any case, no
+   `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
+   A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
+   it is passed over (the question closes on the other). When it is all that was owner-authored,
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
+   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
+   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of

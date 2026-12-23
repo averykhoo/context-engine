@@ -370,6 +370,22 @@ commit messages and code comments keep the old ids.
 
 ## 4. Upgrade (FRAMEWORK §8.0)
 
+**Before you start:** have the new engine say what the upgrade will ask. Clone the engine in full,
+check out the ref to move to, and run the clone's engine on this repo with the repo's present
+interpreter, so nothing is installed (Bash; in PowerShell set `$env:PYTHONPATH = '<dir>/src'`
+first):
+
+    git clone https://github.com/averykhoo/context-engine <dir>
+    PYTHONPATH=<dir>/src <engine-python> -m context_engine --root <repo> upgrade --dry-run
+
+It prints the release-note steps the pin lacks (by ancestry, not by a section's date), the kit
+files step 2 replaces, the lint failures left once the new kit is in place (some guards run only
+then, so a lint before the upgrade understates it), and the config the engine no longer reads. It
+writes nothing in the repo. It reads the pin from `.context-engine/env/`; `--from <commit>` gives
+it when the env does not. Run it BEFORE step 1 renames the env. It takes three lints, so allow
+minutes in a large repo. It does not check the repo's gate, its own scripts or prose the upgrade
+makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
+
 1. Rebuild the engine's environment, `.context-engine/env/` (§ 1), at the new ref. First find
    every process running the engine from it, such as an MCP server another Claude Code
    conversation started (Windows: `Get-CimInstance Win32_Process | Where-Object {

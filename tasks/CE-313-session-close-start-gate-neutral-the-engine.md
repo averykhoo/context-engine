@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-12-11b
 created: 2026-12-11
 moved: 2026-12-11b
-updated: 2026-12-11b
+updated: 2026-12-22d
 ---
 
 Session close/start gate-neutral: the engine enforces receipt and id-shape checks itself so repos need not scan records
@@ -27,3 +27,5 @@ Depends on CE-312 (id-shape refusal); owner words US-31, US-32. Bears on the 0.7
 - graph-reachability-zanzibar-index docs/context-engine-feedback.md, '2026-12-07: record commits and the gate's freshness keys fight over sequencing'
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-lint-ids-plan-2026-12-23.md

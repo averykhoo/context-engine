@@ -580,6 +580,13 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
    then, each only when it has a line, in this order:
+   - a `Deferred decisions: ask the owner to resolve them` part (its bytes come with part 4's): one
+     `- <id>: <title>` line for each owner's own decision (`actor` `owner` or `human:<id>`, in any case, no
+     `ruled_by`) whose `decision_status` is `DEFERRED`, whether or not a question waits on it, then one
+     sentence: a deferred decision settles no question at triage (§ context-engine ask decide, § context-engine
+     decision accept `--covered-by`), ask the owner to resolve it; it stays listed until their words are recorded
+     (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`), since
+     `decision accept` takes only a PROVISIONAL one; the rest is `decision index`;
    - a `Next work waits on parked items: tell the owner` part (its bytes come with part 4's):
      for each open NOW or NEXT item, and each board id on a banner line holding the word
      `next`, whose `deps` names an open SOMEDAY or HOLD item, `- <id> (<pri>, named next in the
@@ -1731,9 +1738,15 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    sections; this also keeps a `## Amendments` line, whose text would fall outside `body_sha`, out).
 4. Stop if there are no sources, if one names no record (resolve an alias as elsewhere) and no
    charter goal, if the question itself is listed, or if none is owner-authored: a story with
-   `story_status: live` (where the repo keeps owner words apart, `[guards] words`: only a story that is not invented and cites
-   a record holding the owner's words, or a words record whose actor is the owner's), a decision whose `actor` is `owner` or `human:<id>` (any case, no
-   `ruled_by`) that is not SUPERSEDED or REJECTED, or a charter goal id.
+   `story_status: live` (where the repo keeps owner words apart, `[guards] words`: only a story that is
+   not invented and cites a record holding the owner's words, or a words record whose actor is the
+   owner's), a decision whose `actor` is `owner` or `human:<id>` (any case, no
+   `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
+   A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
+   it is passed over (the question closes on the other). When it is all that was owner-authored,
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
+   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
+   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of
@@ -2641,7 +2654,9 @@ refuse, and write nothing, when:
 - an id names no decision (a range must not span a number no decision has), or a record that is
   not a decision;
 - `--covered-by` and `--gap` are both given;
-- `--covered-by` names no record or charter goal, or one that is not the owner's;
+- `--covered-by` names no record or charter goal, or one that is not the owner's (an owner's decision that is
+  DEFERRED covers nothing: say it is DEFERRED and ask the owner to resolve it, as § context-engine ask decide
+  step 4 says how it is cleared);
 - your actor is not the owner's (`human:<id>`), a decision named is an agent's call (not the owner's
   own), and neither `--covered-by` nor `--gap` is given;
 - your actor is not the owner's and an agent's call named has `refs` naming an open question: say
@@ -3203,3 +3218,29 @@ must not lose a byte of what it has: it maps its components onto the routes inst
 them (FRAMEWORK §11.4). The engine also refuses a file that appears while it runs (it creates
 each one only if it is still absent) and a `CLAUDE.md` that changed since it read it; by hand,
 `git status` before committing shows the same.
+
+### context-engine upgrade
+
+Say what moving this repo's engine pin to a newer engine will ask, and write nothing in the repo
+(FRAMEWORK §8.0). The engine runs it from a clone of the new engine; by hand:
+1. Clone the engine in full (not shallow) and check out the ref to move to.
+2. Find the pin: `commit_id` in `.context-engine/env/.../context_engine-*.dist-info/direct_url.json`;
+   without one, the ref in the repo's install line or in its latest upgrade's ledger line.
+3. In the clone's `docs/framework/RELEASE-NOTES.md`, for each `**Upgrade (at <sha>):**` run
+   `git merge-base --is-ancestor <sha> <pin>` in the clone: exit 1 means the step is owed, 0 means
+   the pin is past it, anything else is no answer (fetch the missing history). Read each owed step.
+4. Copy the repo somewhere temporary (a git clone of it, plus its files on disk). There do kit
+   README § 4, step 2: the new kit block, the new contract, the new runbooks, leaving a runbook that
+   differs from the old kit's (the old kit is in the env's `context_engine/kit/`) for a merge by
+   hand. Run the new engine's lint in the copy and keep its failures. Ignore one that names a file
+   git ignores: the copy lacks it.
+5. Look in `context.toml` for `[working] decision_index` (no longer read) and an empty `[gate] command`.
+6. Delete the copy. Write nothing in the repo.
+
+It runs from a clone, takes three lints (the repo as it is, the copy before the kit goes in, the
+copy after), so allow minutes in a large repo, and it does not check the repo's gate, its own
+scripts or prose the upgrade makes stale.
+
+**Why:** some guards run only once the new kit block is in place, so a lint before the upgrade
+understates what the upgrade asks, and a release-notes section's date misleads about which steps
+are owed: ancestry of the pin says.

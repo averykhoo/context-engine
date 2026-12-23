@@ -241,8 +241,8 @@ back ([why](principles-why.md#p8-owner-attention)).
 - **The "who decides" test**, in this order:
   - **reversibility first:** a call that is cheap to undo, in time and tokens, is the agent's,
     whatever kind of call it is. A local commit or a record write is cheap to undo: git reverts
-    it. A push, a release, a published tag, deleting untracked files, owner words and anything
-    outside the repo are not, and stay the owner's;
+    it. A push of the main branch, a release, a published tag, deleting untracked files, owner words and anything
+    outside the repo are not, and stay the owner's (a branch can be deleted, so its push is the agent's, §6.8);
   - then the kind of call: agents make engineering and architecture calls and record their
     reasoning; goals, priorities and genuine preferences that are not cheap to undo go to the
     owner;
@@ -410,7 +410,7 @@ waits on one cannot ship while the owner is away
   left as the check's settled form; while the item is open, the board shows the gap.
 - A check that cannot be automated yet keeps its item open, saying what automating it needs; it
   is not closed by accepting it.
-- The owner's permission to push (§6.8) and their sign-off on criteria (§3.3) are decisions,
+- The owner's permission to move the main branch, tag or release (§6.8) and their sign-off on criteria (§3.3) are decisions,
   not checks: they stay the owner's (P8), and a green gate does not stand in for them.
 
 **P20. No check is believed until it has caught a regression, real or injected.** A check that
@@ -995,7 +995,7 @@ into the flat directory once the schema carries `state` (§11.4).
   derivable, by the agent's own decision (`ask.decide`, below): PROVISIONAL, never `actor: owner`,
   never `answers:`, written and the question closed in one write, named in the close digest, and
   superseded by the owner's decision if the owner answers it later. `task close ASK-n` is refused, and its remedy
-  names `ask answer`. **A one-off permission** (the owner says yes to one thing, a push or a release,
+  names `ask answer`. **A one-off permission** (the owner says yes to one thing, a push of `main` or a release,
   making no choice that later work must keep) is the one answer that mints no decision:
   `ask answer --grant` writes the words verbatim into the question's own `## Grant`
   section, `Owner, granting ASK-n: *"<words>"*`, and its `answered:` holds that section's hash in
@@ -1055,7 +1055,7 @@ into the flat directory once the schema carries `state` (§11.4).
   1. **derivable:** the answer follows from records it can cite (the charter's goals, the owner's
      live stories, the owner's decisions that stand, so none superseded, rejected or deferred; this
      document's principles may support it, never ground it alone), adds no goal,
-     priority or preference, and is not a call P8 keeps for the owner (a push, a release, a
+     priority or preference, and is not a call P8 keeps for the owner (a push of the main branch, a release, a
      published tag, deleting untracked files, owner words, anything outside the repo). The
      session asks the arbiter (§6.6) for one second opinion, then records its own decision,
      PROVISIONAL, citing its sources (§6.5). If the arbiter finds it not derivable, or picks
@@ -1487,8 +1487,8 @@ numbered for citation (the order is below):
    the scope names readers the close requires `<scope>+readers` and re-runs just the readers
    (`gate run --readers`) when the close's writes left them uncovered. Where the gate is split
    into parts, the close re-runs just the stale parts (`gate run --stale`), the ones keyed on a
-   scope its writes moved, and requires `<scope>+parts`. Push only with
-   permission, then watch CI (§6.8).
+   scope its writes moved, and requires `<scope>+parts`. Push a branch freely and the main
+   branch only with permission, then watch CI (§6.8).
 8. **Owner digest in chat** (§5.6, at most 7 lines). A pause gives the same digest, shorter.
 
 **The order is not the numbering.** Items 2–4 and 6 are engine operations (`session.close`,
@@ -2015,8 +2015,9 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
   partial check that neither satisfies `+push` nor resets the owed count), the whole gate locally, and CI's job by hand
   (P16); where CI runs on a different platform from the session's machine and is not read that way, also run CI's job
   for that platform locally, in a container set up like CI's runner (`gate.md`);
-- push only with permission;
-- a push the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
+- a push of a branch other than the main branch needs no permission, since that is how CI runs the code; the main
+  branch, a tag, a release and a pull request need it;
+- a push of the main branch the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
   holds no open session; the digest says the push is requested and its CI verdict owed, never that it was made;
   the next session records that verdict in its close;
 - the one exception is a release's tag: a release is its own session, after the work it ships
@@ -2030,7 +2031,8 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
 The steps in order: `procedures.md` § Push and CI.
 
 **A push hold**, when the owner imposes one, is a single line at the top of the contract naming
-the hold and where it is recorded.
+the hold and where it is recorded. It, or the repo's own rules, narrows the branch rule above: a
+repo with limited CI minutes may hold branch pushes too.
 
 ### 6.9 Bootstrap (a new repo)
 
@@ -2301,7 +2303,8 @@ first undo.
    commits it undoes; a deleted file is committed by path too.
 7. **Close** as a clean close (§6.3), whose `rows:` say how each item touched ended (`rolled
    back`), with one summary line `rolled back: <commits>; kept: <ids>; left: <paths or none>`,
-   and every **left** file in `Still owed:` and a baton. Push only with permission (§6.8).
+   and every **left** file in `Still owed:` and a baton. Push a branch freely and the main branch only with
+   permission (§6.8).
 
 **Scope.** The session's own work, in its own live session. Work of a session already closed is
 rolled back by a follow-up session (`session start --follows <key>`, §6.3) doing items 0 to 6 for
@@ -2548,7 +2551,8 @@ that does not trigger fails silently (P7), and the contract must hold in every s
   version, the decision kind's `decision_status` enum must hold ACCEPTED (§6.5; `init` never edits
   an existing `context.toml`). `orient` opens with these failures,
   so a session whose contract did not load is told at once.
-- **Upgrade procedure:** read every release-note step (`RELEASE-NOTES.md` beside this document)
+- **Upgrade procedure:** `context-engine upgrade --dry-run`, run from a clone of the new engine,
+  prints what follows for this repo and writes nothing. Read every release-note step (`RELEASE-NOTES.md` beside this document)
   whose `**Upgrade (at <sha>):**` commit the pin lacks (`git merge-base --is-ancestor <sha> <pin>`
   exits 1, in a clone of the engine), and the kit README's steps by pin; bump the engine's pinned
   ref (rebuild its environment, `.context-engine/env/`, at the new ref, §6.9 step 2, keeping the
@@ -2656,7 +2660,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Checks | `lint(working)`: failures only, each with its remedy; `working` runs only the working-state guards (CLI `lint [--working]`); `plan.check(path)`: each path and `file::symbol` a plan cites that does not resolve, by G-D3's rules, read before its build (§6.6, the build ladder; CLI `plan check <path>`, exit 1 when any fails or the plan cites nothing) |
 | Register | `register.show(engine)`: the residual-risk register, or with `engine` the installed engine's own; `register.retire(id, why, into)`: an entry retired in place, or merged into a live one, never deleted (§7.4) |
 | Docs | `doc.freeze(path, note)`: a FROZEN line above a doc's liveness line, or, in a doc that declares none, after its title, else first after its frontmatter, else as its first line (§6.7, §7.2); `doc.archive(path, to, why, lines)`: a whole doc or file into an archive directory with its redirect row, or the lines named pruned into it (§7.3) |
-| Adoption | `init(prefix, dry_run, merge_settings, skip_settings)`: writes the kit into the repo (§6.9) |
+| Adoption | `init(prefix, dry_run, merge_settings, skip_settings)`: writes the kit into the repo (§6.9); `upgrade(dry_run, pin)`: what an upgrade will ask, read-only; CLI only, from a clone of the new engine (§8.0) |
 | Commits | `commit(paths, message, sweep)`: the session's own commit by path, with its op log lines HEAD lacks (every line with `sweep`) and the files they name; refuses when lint fails on a path it carries; runs no gate (§5.5 rule 4) |
 | Gate | `gate.status(require)`: each gate scope's content id and whether a green run covers it (§8.5 G-V1); the run itself is CLI only (`gate run`, `gate wait`), out of the MCP's scope |
 | **Housekeeping (`hk_`)** | `hk.run(phase, check, anyway)` (CLI `hk run <start\|close>`: each phase's tier-0 operations in order, §6.11; `anyway` runs a plan bigger than `[housekeeping] max_writes`, on the owner's word, G-W10); `hk.expire_batons` (CLI `baton expire`); `hk.close(id, commit, ledger, scan)` (CLI `hk close`; checks the `Closes:` trailer in git, §6.11); `hk.stamp_asked` (CLI `hk stamp`: `last_asked` from the ids `asked` receipts open with); `hk.comment(id, text, commit, scan, since)` (CLI `hk comment`: a commit becomes a dated comment on the task its title leads with, §6.11); not built: `hk.ratchet` (no ratcheting floor exists until G-V2's; it waits on the board as its own item, with G-V2's floors) |
@@ -2664,7 +2668,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 The `hk_` set has its own prefix so a housekeeping agent's allowlist can name only those tools
 (§6.11).
 
-**Out of scope for the MCP:** `.feature` files and code; gate runs; prose documents (beyond the
+**Out of scope for the MCP:** `.feature` files and code; gate runs; the upgrade's dry run; prose documents (beyond the
 FROZEN line `doc.freeze` adds and the move `doc.archive` makes); and every
 judgement: the session makes it by calling an operation, the tool never makes it.
 

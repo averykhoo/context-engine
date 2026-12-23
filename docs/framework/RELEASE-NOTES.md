@@ -37,6 +37,10 @@ component, procedure, guard and operation.
   `claude mcp add` runs `claude mcp remove context-engine --scope local`. Then drop from `CLAUDE.md` what only narrowed
   0.6 (the size floor, the `--tests` commit). Declare `[gate.ci]` only where CI runs the whole gate; without it nothing
   changes.
+- **A branch push needs no permission.** An agent pushes any branch but `main` without asking, since that is how CI runs
+  the code; `main`, a tag, a release and a pull request still need the owner's permission, and the gate rules are as
+  before. A push hold or the repo's own `CLAUDE.md` can narrow it (a repo with limited CI minutes may hold branch
+  pushes). FRAMEWORK §6.8, P8; CE-330. No upgrade step.
 - **A list-valued `superseded_by` is red.** 0.6 read it and orient named it; now G-D14 fails it, in a record or in
   `[kinds.*] types`, and nothing else reads it. `init` writes no bundle-root index.md (OKF makes it optional). FRAMEWORK
   §8.3 G-D14; DEC-449, CE-271.
@@ -58,9 +62,15 @@ component, procedure, guard and operation.
   commit with paths takes only the op lines naming them (CE-335); `session close` runs the readers its own writes made
   stale (CE-298); promote, new and dep refuse to put a task in NEXT or NOW over a blocker below NEXT (CE-275, CE-336); a
   release is its own session that tags an older, pushed, green commit (CE-301); orient and init recommend the plugin
-  (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344).
+  (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344); an
+  open question alone no longer needs a NOW item (CE-352).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
+
+- **`context-engine upgrade --dry-run` says what an upgrade will ask.** Run from a clone of the new engine, it lists the
+  release-note steps the pin lacks (by ancestry), the kit files an upgrade replaces, the lint failures left once the new kit
+  is in place, and the config the engine no longer reads; it writes nothing in the repo. CLI only. FRAMEWORK §8.0; US-34,
+  CE-242. No upgrade step.
 
 - **`[gate.ci]` lets CI's run on the pushed commit be the whole gate.** Name the workflow, and `gate status --require
   <scope>+push [--rev <sha>]` reads its newest completed run on exactly that commit (green only on success; an unreachable CI is

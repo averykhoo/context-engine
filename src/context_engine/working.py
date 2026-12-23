@@ -159,7 +159,8 @@ BANNER_REST = "`context-engine banner show`"  # where orient says the rest of a 
 RERANK_HOW = "The full rerank is procedures.md § Rerank: run it now that NEXT is empty, or whenever the owner asks."
 RERANK_REST = "procedures.md § Rerank"
 DEFERRED_HOW = ("A deferred decision settles no question at triage (`ask decide`, `decision accept --covered-by`). "
-                "Ask the owner to resolve it, one way or the other: they deferred it, so something may still be open for them.")
+                "Ask the owner to resolve it, one way or the other: they deferred it, so something may still be open for them. "
+                "It stays listed until their words are recorded (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`); `decision accept` takes only a PROVISIONAL one.")
 # The held tier (CE-188, DEC-162): an open item at it is never ready, so G-W5's NOW rule, the empty-NOW
 # warnings and `rerank_due` leave it out, and `parked_deps` flags a dep on it. Read by its literal name,
 # like NOW, NEXT and SOMEDAY: a repo whose `pri` enum lacks it gets none of this.
@@ -1290,7 +1291,7 @@ class Engine:
     # -- the board (FRAMEWORK §5.2) -----------------------------------------------------
 
     def _now_short(self, open_: list[Record]) -> str | None:
-        """G-W5's NOW rule: while any item not at HOLD is open, NOW holds exactly its cap (a board
+        """G-W5's NOW rule: while any task not at HOLD is open, NOW holds exactly its cap (a board
         of held items only may leave NOW empty, CE-188). The failure's message when ``open_``
         breaks it, else None (read by G-W5, by `close` and by `session close`, CE-36, CE-191).
         Only open tasks require a NOW item (CE-352): an owner question waits on the owner, not on a
@@ -1764,7 +1765,7 @@ class Engine:
 
     def _now_left(self, was: list[str]) -> str:
         """CE-36: taking an item off NOW (`close`, `ask answer`, a demoting `promote`) can leave NOW
-        below its cap while items not at HOLD stay open, which fails G-W5 at the next gate. Say so in the op's
+        below its cap while tasks not at HOLD stay open, which fails G-W5 at the next gate. Say so in the op's
         reply, with the remedy; never refuse, never promote: the next NOW item is the owner's call.
         Quiet when G-W5 is off, and when NOW is still at or over its cap (refilling is then not
         the remedy; G-W5 says what is)."""
@@ -1774,11 +1775,11 @@ class Engine:
         return f"; {left}" if left else ""
 
     def _now_refill(self) -> str:
-        """G-W5's message and remedy for a NOW below its cap while items not at HOLD stay open,
+        """G-W5's message and remedy for a NOW below its cap while tasks not at HOLD stay open,
         without the leading "; ", or "" when there is nothing to say (CE-36, CE-191, CE-188): G-W5
         is off, [working] names no board kinds (`_board` would refuse, and `session_close` calls
-        this after it has written), there is no NOW cap, NOW is at or over its cap, or nothing
-        but held items is open (`_now_short`). Shared by
+        this after it has written), there is no NOW cap, NOW is at or over its cap, or only
+        held items and questions are open (`_now_short`). Shared by
         `_now_left` (which op emptied NOW) and `session_close` (the board as the close leaves it),
         so the two cannot drift. Both call it after they have written, so it never refuses: a
         board record that does not parse (a hand edit in progress, legal under G-5) is passed
@@ -2792,7 +2793,7 @@ class Engine:
     def _owner_record(self, ref: str, goals: set[str] | None) -> tuple[str | None, bool]:
         """(the id ``ref`` names, whether it is the owner's): a charter goal (in ``goals``), a live
         story, or the owner's own decision that stands (``decisions.owners_own``, not SUPERSEDED or
-        REJECTED). (None, False) when it names no record or goal. The test `ask decide` applies to its
+        REJECTED or DEFERRED). (None, False) when it names no record or goal. The test `ask decide` applies to its
         sources and `decision accept --covered-by` to its record (CE-218, CE-237)."""
         if goals is not None and ref in goals:
             return ref, True
@@ -2840,7 +2841,7 @@ class Engine:
     def _deferred_remedy(did: str) -> str:
         """What to do about a deferred decision named as a source: poke the owner to resolve it (DEC-460 call 4)."""
         return (f"treat {did} as no decision and ask the owner to resolve it (`decision show {did}`, then `ask new` it as a question, or put it to the owner in chat); "
-                "an agent may still weigh its stated opinion, but only another owner record is a source")
+                "an agent may still weigh its stated opinion, but only another owner record is a source; it is cleared by the owner's recorded words, then `decision set` REJECTED or BUILT, or `decision supersede`")
 
     def _open_questions(self, refs: list[Any]) -> list[str]:
         """The ids in ``refs`` that name an open owner question (`[working] question`, `state: open`); none when no question kind is set (CE-237)."""

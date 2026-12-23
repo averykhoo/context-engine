@@ -3,7 +3,7 @@ type: Task
 id: CE-330
 title: 'Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, DEC-447)'
 brief: 'plan: .scratch/2026-12-11a/contract-07/plan.md; owner reads the wording draft before integration'
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-7]
@@ -41,3 +41,6 @@ Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, 
 - 2026-12-22d (claude-code/opus-5.6): DEC-467 (owner): off HOLD, start 0.7; first aim is DEC-461's bullet (plugin first, no claude mcp add). Runs after CE-339, whose push and gate text it shares.
 - 2026-12-22d (claude-code/opus-5.6): rerank: sprint order is CE-344's code, CE-330, CE-242, CE-349, CE-340 (task list sorts a tier by id, so it does not show this)
 - 2026-12-22d (claude-code/opus-5.6): DEC-468 (owner): the 14 open wording calls go with the draft's recommendations. Release 0.7 here only: no adopting repo is upgraded, messaged or touched until the owner says they are free.
+- 2026-12-22d (claude-code/sonnet-5.5): From CE-339: contract.md § Gate and § Push need one sentence each: where context.toml declares [gate.ci] CI on the exact commit is the whole gate (no local whole run before a push); otherwise the local whole run stays the push gate and CI is a partial check. Contract text was left untouched by CE-339.
+- 2026-12-22d (claude-code/opus-5.6): DEC-470: the owner says pushing to a branch needs no permission. The 0.7 Push rule still says 'push only with permission'; show the owner a branch/main split with the reworded rules before 0.7 is pushed. Procedures § Push and CI, FRAMEWORK 6.8 and the push-and-ci skill say the same and follow it.
+- 2026-12-22d (claude-code/opus-5.6): DEC-470 (owner's amendment): branch pushes without permission are part of the framework, so 0.7 carries it: a branch needs no permission; main, tags, releases and pull requests do (DEC-471). Built on branch push-rule, from ce-330 at 40214c5a; merged after ce-330.

@@ -153,10 +153,13 @@ this role for every request, one task or several, and by default whenever the bo
   line anywhere else leaves the commit foreign. `context-engine commit` adds `Session:` and
   `Co-Authored-By:` there, as every engine commit does; the template is in
   `docs/runbooks/manual-mode.md` § context-engine commit.
-- **Push** (§6.8): only with permission, and only on a green whole gate for exactly that commit: a
-  local run, or CI's where `[gate.ci]` is declared (the commit goes to CI's branch first, and the
-  main branch moves to it by fast-forward once CI is green). A push the owner asks for comes after
-  the clean close and carries its commit (a release's tag excepted: its own session pushes it while
+- **Push** (§6.8): a branch other than `main` is pushed without asking, since that is how CI runs
+  the code; `main`, a tag, a release and a pull request need the owner's permission. A push hold,
+  or this repo's own rules, can narrow that (limited CI minutes may). The gate comes first, for
+  exactly that commit: where `[gate.ci]` is declared, lint and the checks the commits took before a
+  branch push, and CI's green run before `main` moves to it by fast-forward; otherwise the whole
+  gate, run locally. A `main` push the owner asks for comes after the clean close and carries its
+  commit (a release's tag excepted: its own session pushes it while
   open, on a commit older than the session, already on `main` and green on CI, never `HEAD`). Every
   push gets a background CI watcher, keyed on its hash, and is not done until it reports; the
   watcher only watches. A release also follows `docs/runbooks/release.md`.

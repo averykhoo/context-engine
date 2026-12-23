@@ -62,6 +62,10 @@ def build() -> argparse.ArgumentParser:
     ini.add_argument("--merge-settings", action="store_true", help="the owner said yes: add the SessionStart hook to an existing .claude/settings.local.json")
     ini.add_argument("--skip-settings", action="store_true", help="the owner said no: leave an existing .claude/settings.local.json alone; with none, write no hook (the Claude Code plugin runs orient)")
 
+    up = _sub(groups, "upgrade", "what moving this repo's engine pin to the running engine will ask (FRAMEWORK §8.0); run it from a clone of the new engine")
+    up.add_argument("--dry-run", action="store_true", help="required: say what the upgrade asks, write nothing; the upgrade itself is by hand (kit README § 4)")
+    up.add_argument("--from", dest="pin", default="", metavar="COMMIT", help="the engine commit this repo is pinned to; default: the one .context-engine/env/ was installed from")
+
     s = _sub(groups, "session", "open, close or pause a framework session (FRAMEWORK §6.1, §6.3, §6.4)").add_subparsers(dest="op", required=True)
     ss = _sub(s, "start", "open a session: mint its key and write the ledger stub; run it first, every session")
     link = ss.add_mutually_exclusive_group()
@@ -409,6 +413,7 @@ def build() -> argparse.ArgumentParser:
 # (group, verb) -> the operation in ``ops.OPS``. The CLI spells `context-engine <group> <verb>`.
 CLI_OPS = {
     ("init", None): "init",
+    ("upgrade", None): "upgrade",
     ("session", "start"): "session_start",
     ("session", "close"): "session_close",
     ("session", "pause"): "session_pause",

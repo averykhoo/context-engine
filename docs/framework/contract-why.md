@@ -311,12 +311,16 @@ rule matters for the by-hand path.
 
 ## Push
 
-- **rule:** **Push** (§6.8): only with permission, and only on a green whole gate for exactly that
+- **rule:** **Push** (§6.8): a branch other than `main` is pushed without asking, since that is how
 - **known:** READ
 
-A push cannot be taken back and publishes to others, so it is the owner's. A red gate pushed is a
-red CI run for everyone. The push comes after the clean close so the pushed history carries the
-close. A CI watcher keyed on the commit hash is what turns "pushed" into "known good", and it only
+A push to `main`, a tag or a release cannot be taken back and publishes to others, so it is the
+owner's. A branch can be deleted, and pushing it is how CI runs the code, so asking first would only
+stall the run (owner: "pushing to a branch shouldn't need my say so, since that's how code is
+run"; a branch is read as any branch but `main`). A repo with limited CI minutes may still
+hold branch pushes, and says so in its own rules. A red gate pushed is a red CI run for everyone.
+The `main` push comes after the clean close so the pushed history carries the close.
+A CI watcher keyed on the commit hash is what turns "pushed" into "known good", and it only
 watches so that it cannot change what it reports on. A release cannot follow the close-then-push
 order: its tag must name a commit already pushed and green on CI, while the release session's own
 `HEAD` holds its open stub. So the tag is the one push made while open, on an older commit.
@@ -324,10 +328,12 @@ order: its tag must name a commit already pushed and green on CI, while the rele
 Where CI is the whole gate the commit reaches CI's branch before `main`, so `main` never holds a
 commit nothing has proved.
 
-- **record:** DEC-22; US-25; US-18, CI divergence replicated locally; DEC-405, `gate run --push`
-  skips a covered local gate; DEC-458, DEC-464 and CE-339, CI's branch first; DEC-417 and DEC-431,
-  the release tag's exception (`docs/evidence/fable-rulings-ask63-2026-12-08.md`); CE-301, the
-  runbooks and FRAMEWORK §6.8; `docs/runbooks/release.md`.
+- **record:** DEC-470, a branch needs no permission; DEC-471, a branch is any but `main`; DEC-22;
+  US-25; US-18, CI divergence
+  replicated locally; DEC-405, `gate run --push` skips a covered local gate; DEC-458, DEC-464 and
+  CE-339, CI's branch first; DEC-417 and DEC-431, the release tag's exception
+  (`docs/evidence/fable-rulings-ask63-2026-12-08.md`); CE-301, the runbooks and FRAMEWORK §6.8;
+  `docs/runbooks/release.md`.
 
 ## How to delegate, persist, watch and build in rounds
 

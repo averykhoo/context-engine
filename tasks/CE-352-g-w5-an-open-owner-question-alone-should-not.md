@@ -22,3 +22,5 @@ Done when an open question alone does not require a NOW item, in lint and in the
 ## Read first
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): CI run 51221949631 went red on tests/test_hold.py, which still pinned the old rule; test and AC-193 updated, and seen red with the exemption removed.

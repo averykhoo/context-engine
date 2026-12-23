@@ -100,8 +100,8 @@ workflow = ".github/workflows/gate.yml"
 # below, read. MEASURED 2026-10-14g by an audit-hook census of the whole suite (every file each test
 # opened, listed or started a process in); tests/conftest.py's scope guard fails any other test
 # that touches an excluded path, so a new reader cannot slip in unseen. The readers are re-run on
-# every file (`gate run --readers`): the lint test, the OKF byte round-trip over every record, an
-# orient of this repo, the "ritual" sweep, which reads HANDOFF.md, and the plugin launcher's LF check,
+# every file (`gate run --readers`): the lint test, the OKF byte round-trip over every record,
+# the "ritual" sweep, which reads HANDOFF.md, and the plugin launcher's LF check,
 # whose `git check-attr` runs in the repo (CE-77), and the why-file's citation check, which lists the
 # record directories (CE-254).
 # The spec, the runbooks, engine.md and CLAUDE.md left the scope on 2026-12-05c (CE-273, US-27: a prose
@@ -113,12 +113,14 @@ workflow = ".github/workflows/gate.yml"
 # REGISTER.md ([working] register, package data) left the scope on 2026-12-12 (CE-297): a task close filing a
 # residual no longer stales code. MEASURED 2026-12-12a by the scope guard over the whole suite: 70 tests opened or
 # listed it, 63 only through orient's engine-register line, which now only stats it; the 7 left are readers.
+# MEASURED 2026-12-23 (CE-340), 1019 reader tests, 772 s under load: lint 212 s, the upgrade-stamp test 323 s (now one
+# git process), an orient of this repo 170 s (no longer a reader), the rest 67 s. Re-running only the readers whose
+# files changed would skip about 36 s of it (5%), so every reader runs every time.
 [gate.scopes.code]
 exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "CLAUDE.md", "src/context_engine/REGISTER.md"]
 readers = [
     "tests/test_repo_records.py::test_this_repos_records_pass_lint",
     "tests/test_okf.py::test_every_record_in_this_repo_round_trips_byte_identical",
-    "tests/test_review.py::test_orient_points_at_the_engine_register_in_a_foreign_repo_only",
     "tests/test_kit.py::test_no_living_framework_text_says_ritual",
     "tests/test_plugin.py::test_the_launcher_keeps_lf_line_endings_on_every_checkout",  # git check-attr in the repo (CE-77)
     "tests/test_coverage_status.py::test_every_enforced_home_resolves_names_no_lint_id_and_a_tested_criterion",  # reads docs/criteria.md (CE-164)

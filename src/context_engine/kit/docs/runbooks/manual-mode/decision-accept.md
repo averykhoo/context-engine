@@ -38,7 +38,9 @@ refuse, and write nothing, when:
 - an id names no decision (a range must not span a number no decision has), or a record that is
   not a decision;
 - `--covered-by` and `--gap` are both given;
-- `--covered-by` names no record or charter goal, or one that is not the owner's;
+- `--covered-by` names no record or charter goal, or one that is not the owner's (an owner's decision that is
+  DEFERRED covers nothing: say it is DEFERRED and ask the owner to resolve it, as § context-engine ask decide
+  step 4 says how it is cleared);
 - your actor is not the owner's (`human:<id>`), a decision named is an agent's call (not the owner's
   own), and neither `--covered-by` nor `--gap` is given;
 - your actor is not the owner's and an agent's call named has `refs` naming an open question: say

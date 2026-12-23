@@ -96,6 +96,7 @@ CALLS = {
     "gate_run": (["--readers"], {"readers": True}),
     "gate_status": (["--require", "code", "--rev", "abc"], {"require": "code", "rev": "abc"}),
     "gate_wait": (["20260101T000000-ab12", "--timeout", "5"], {"id": "20260101T000000-ab12", "timeout": 5.0}),
+    "upgrade": (["--dry-run", "--from", "abc"], {"dry_run": True, "pin": "abc"}),
 }
 TOOLS = {n for n, o in ops.OPS.items() if o.mcp}  # every operation but the CLI-only ones (gate runs, FRAMEWORK §8.0.2)
 CLI_VERB = {name: verb for verb, name in cli.CLI_OPS.items()}
@@ -144,7 +145,7 @@ def test_every_cli_subcommand_is_one_operation_and_every_operation_one_tool(root
             return {t.name for t in (await c.list_tools()).tools}
 
     assert asyncio.run(names()) == TOOLS
-    assert set(ops.OPS) - TOOLS == {"gate_run", "gate_wait"}, "only a gate run and its wait are kept out of the MCP (FRAMEWORK §8.0.2)"
+    assert set(ops.OPS) - TOOLS == {"gate_run", "gate_wait", "upgrade"}, "only a gate run, its wait and an upgrade's dry run are kept out of the MCP (FRAMEWORK §8.0.2)"
 
 
 def _same(params: dict) -> dict:

@@ -23,6 +23,7 @@ from . import bootstrap
 from . import gate as G
 from . import guards as GD
 from . import ledger as L
+from . import upgrade as UP
 from .commit import Outcome
 from .errors import Refusal
 from .store import check_lane
@@ -131,6 +132,14 @@ def _rel(e: Engine, path) -> str:
 def init(root: Path, c: Caller, prefix: dict[str, str] | None = None, dry_run: bool = False, merge_settings: bool = False, skip_settings: bool = False) -> tuple[int, str]:
     """Write the adoption kit's missing files into the repo (config, kit block, contract, hook, skeletons, `.context-engine/` appended to the repo's .gitignore, and the op log's merge=union line to its .gitattributes); never overwrites. `prefix` maps kind -> id prefix, 2 to 5 capitals; on a repo with no context.toml it must name task (init refuses without it; a dry run warns). An existing .claude/settings.local.json without the hook refuses until the owner chooses: merge_settings (yes) or skip_settings (no)."""
     return 0, bootstrap.init(root, prefix or {}, dry_run=dry_run, merge_settings=merge_settings, skip_settings=skip_settings)
+
+
+@op(write=False, engine=False, mcp=False)  # CLI only: it runs from the new engine's clone, never the installed engine an MCP server is
+def upgrade(root: Path, c: Caller, dry_run: bool = False, pin: str = "") -> tuple[int, str]:
+    """What moving this repo's engine pin to the running engine will ask, writing nothing: the release-note steps the pin lacks, the kit files to replace, lint as it will be once they are, and the config no longer read. `pin`: the current pin, when `.context-engine/env/` does not name it. Exits 1 when this engine refuses context.toml, since the report is then partial."""
+    if not dry_run:
+        raise Refusal("only `upgrade --dry-run` is built (CE-242)", "pass --dry-run to see what an upgrade asks; do the upgrade by hand, kit README § 4")
+    return UP.dry_run(root, pin)
 
 
 # -- sessions (FRAMEWORK §6.1, §6.3, §6.4) ---------------------------------------------

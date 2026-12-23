@@ -115,9 +115,12 @@ def test_hold_is_on_the_task_kind_only_in_the_kit_and_here(rel):
 
 
 @pytest.mark.criterion("AC-193")
-def test_an_open_question_is_not_held(tmp_path):
+def test_a_question_beside_a_held_task_may_leave_now_empty_but_an_open_task_may_not(tmp_path):
+    """CE-352: neither a held task nor an open question requires a NOW item; an open task does."""
     e = held(tmp_path)
     key = started(e)
     task(e, key, "Held", pri="HOLD")
     e.ask_new("A question", body=ASK_BODY, pri="LATER", **kw(key))
+    assert guards(e, "G-W5") == []
+    task(e, key, "Later")
     assert [f.message for f in guards(e, "G-W5")] == ["NOW holds 0 (none); the cap is exactly 1"]

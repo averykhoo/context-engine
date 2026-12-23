@@ -231,3 +231,5 @@ stitch, if a `context-engine` subcommand has no file, or if a file has no **Why*
 ## Bootstrap
 
 - [context-engine init](init.md)
+
+- [context-engine upgrade](upgrade.md)
