@@ -4,13 +4,15 @@ id: CE-242
 title: context-engine upgrade --dry-run
 brief: Specify from CE-241's two upgrades, then build; read-only; promote when the 0.7 contract bump is planned
 pri: NEXT
-state: open
+state: closed
 deps: [CE-241]
 goals: [G-6, G-3]
 source: session 2026-11-17b
 created: 2026-11-17
 moved: 2026-12-22d
 updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 context-engine upgrade --dry-run: what an upgrade from the pinned ref will ask, before it is done.
@@ -36,3 +38,4 @@ Specify it from CE-241's field evidence (both repos' upgrade Logs, and what CE-2
 - 2026-12-12b (claude-code/opus-5.5): US-34 (owner 2026-12-12b): upgrade safely and mostly automatically. This dry run is its first step; the applying half (replace kit, re-pin, lint+gate, roll back on red) is to be specified after it.
 - 2026-12-22d (claude-code/opus-5.6): rerank: 0.7 plan step 4, wanted before any adopter upgrades (G-6). Order: after CE-330 starts, before adopters upgrade.
 - 2026-12-22d (claude-code/opus-5.6): DEC-468 (owner): build it here; running it in an adopting repo waits for the owner's word.
+- 2026-12-22d (claude-code/opus-5.6): closed: upgrade --dry-run (1a0c542d); verified independently; CI green on bfb34f80 (run 51237426368)

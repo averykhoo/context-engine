@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-06e
 created: 2026-11-06
 moved: 2026-12-12c
-updated: 2026-12-18a
+updated: 2026-12-22d
 ---
 
 Pick up audio-workspace's context-engine feedback: `C:/Users/user/PycharmProjects/audio-workspace/docs/context-engine-feedback.md` (one entry per item, newest last). From 2026-11-06e, audio-workspace's `CLAUDE.md` tells its sessions to add entries there, so the file keeps growing. Read it whole, take every entry since the last pick-up into records here (a task, a comment on an existing one, or owner words through intake), and record in this item's Log which entry numbers were taken. Do not edit the entries there: the file's header says fixes are marked here.
@@ -51,3 +51,5 @@ The adhoc trial's feedback was taken in already (CE-7; frozen copy `docs/evidenc
 - 2026-12-11a (claude-code/opus-5.5): rerank: to NEXT: adopter feedback (G-6) should feed the 0.7 plan before it freezes
 - 2026-12-11b (claude-code/sonnet-5.5): pick-up 2026-12-11b: filed CE-310..CE-322 (13 tasks) and ASK-74 (strike/redact); comments on CE-309, CE-297, CE-220, CE-215, CE-249, CE-280, CE-274, CE-307; next pick-up starts: audio-workspace entry 19; adhoc after '2026-12-06: build verdict-critical code on opus'; zanzibar after '2026-12-10: criterion set cannot choose which marker file is the claimant'; intervals after '2026-12-10 · decision supersede takes OLD then NEW'; python-peass after '2026-12-07: what the adoption review and its fix ran into (engine pin 9062e76)'. Sources now include python-peass (and intervals has a file).
 - 2026-12-18a (claude-code/opus-5.5): 2026-12-18a pick-up: census in .scratch/2026-12-18a/adopter-feedback.md; audio-workspace next starts at entry 19; adhoc 2026-12-12 gate-snapshot entry and intervals 2026-12-12 tasks= entry filed as new tasks; intervals supersede-undo commented on CE-215; python-peass 12-12 entries already on CE-280 and CE-317.
+- 2026-12-22d (claude-code/opus-5.6): Owner, 2026-12-23 (verbatim): 'you can read all the local pc repos for feedback. i don't think repos on other pcs have feedback set up? but you can try messaging the agents on other pcs to see if they have stuff to say'. A reader is collecting every local repo's new entries; the one reachable session on another PC (Dsai container) was asked, with CE-351's commit-message question.
+- 2026-12-22d (claude-code/opus-5.6): Pick-up 2026-12-23: 35 entries in five files, one new (audio-workspace 19: CE-357); another PC's session: CE-355, CE-358, CE-351; two agents without the plugin: CE-356. Next starting points and each repo's 0.7 upgrade notes: docs/evidence/engine-feedback-2026-12-23.md

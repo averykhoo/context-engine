@@ -5,7 +5,7 @@ title: "Actor strings: committed records name the model by a normalized display 
 actor: owner
 decided: 2026-11-10
 session: 2026-11-10a
-decision_status: ACCEPTED
+decision_status: BUILT
 answers: ASK-37
 body_sha: sha256:73b06405f6a233488187f2567d5c4b038a78b097163c74a567e443e0f4e806e4
 ---

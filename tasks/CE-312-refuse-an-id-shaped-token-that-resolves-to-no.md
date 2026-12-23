@@ -29,3 +29,4 @@ Fix sketch: refuse the write before stamping, in session close, comment, record 
 ## Log
 
 - 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-lint-ids-plan-2026-12-23.md
+- 2026-12-22d (claude-code/opus-5.6): Zanzibar's note, read 2026-12-23: the check must let text quote a bad token as an example (a code span, say), or the bug cannot be described.

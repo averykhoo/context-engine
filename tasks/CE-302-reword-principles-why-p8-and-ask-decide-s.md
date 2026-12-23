@@ -4,13 +4,15 @@ id: CE-302
 title: Reword principles-why P8 and ask decide's PROVISIONAL line at the next contract version bump (DEC-394)
 brief: Not before a contract version bump; a reviewer's acceptance never reads as the owner's
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-3, G-7]
 source: session 2026-12-09a
 created: 2026-12-09
-moved: 2026-12-09a
-updated: 2026-12-18a
+moved: 2026-12-22d
+updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 Reword the two texts that still say an agent's call stays PROVISIONAL until the owner confirms it, at the next contract version bump (DEC-394, DEC-389, DEC-390).
@@ -35,3 +37,4 @@ The owner ruled (DEC-394, "Okay to all recommendations" on the CE-237 r2 questio
 ## Log
 
 - 2026-12-18a (claude-code/sonnet-5.5): code and docs halves landed (ask.decide body and log line text, principles-why P8, pinned by tests); the contract line (Decision status rule) remains for the 0.7 integration
+- 2026-12-22d (claude-code/opus-5.6): closed: Carried by framework 0.7 (46e8f6b5, CE-330); verified independently; CI green on bfb34f80 (run 51237426368)

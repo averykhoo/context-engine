@@ -4,13 +4,15 @@ id: CE-207
 title: Add P19's line to the kit contract's Gate section at the next contract version bump (CE-194)
 brief: 'Wait for a version bump: changing it now turns G-D0 red in every adopting repo'
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-3, G-7]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
-updated: 2026-11-07e
+moved: 2026-12-22d
+updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 Add P19's line to the kit contract's Gate section at the next contract version bump (CE-194).
@@ -29,3 +31,5 @@ Suggested line, for the contract's Gate section: "A green gate is the whole rele
 - src/context_engine/kit/contract.md (§ Gate)
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): closed: Carried by framework 0.7 (46e8f6b5, CE-330); verified independently; CI green on bfb34f80 (run 51237426368)
