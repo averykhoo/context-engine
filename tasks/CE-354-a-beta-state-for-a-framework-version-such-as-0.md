@@ -1,0 +1,32 @@
+---
+type: Task
+id: CE-354
+title: A beta state for a framework version, such as 0.7-beta, until it is frozen
+brief: Owner's idea, form not chosen; settle before 0.7 is frozen
+pri: LATER
+state: open
+deps: []
+goals: [G-2]
+source: session 2026-12-22d
+created: 2026-12-23
+moved: 2026-12-22d
+updated: 2026-12-22d
+---
+
+The owner, 2026-12-23: "Maybe we need a way to have 0.7 beta or something like that". An idea to design, not yet a ruling.
+
+Context: a framework version has no frozen point today. `main` holds 0.7, no other repo has adopted it, and changing the contract after one has means that repo must replace its copy again, though both say `framework: 0.7`.
+
+Sketch (the agent's, PROVISIONAL): the contract says `framework: 0.7-beta` until the version is frozen, so an adopter knows the text may still change; orient and `upgrade --dry-run` say so; freezing drops the suffix, dates the release notes and is the point after which a contract change needs a new version. To settle: what freezes it (the owner's word, after a trial on one repo), whether it is tagged, and what an adopter on the beta must do at the freeze.
+
+Done when the owner has picked a form and a version can be told apart as beta or frozen by lint, orient and the upgrade preview.
+
+## Traps
+
+- none yet
+
+## Read first
+
+- FRAMEWORK §8.0 (upgrade), `docs/framework/RELEASE-NOTES.md`
+
+## Log
