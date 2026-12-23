@@ -870,14 +870,15 @@ def test_the_contract_names_the_plugin_first_and_a_hand_registration_only_as_its
 @pytest.mark.parametrize("lead, says", [
     ("The gate", ("It runs locally unless the repo opts in to CI as its whole gate (`[gate.ci]` in `context.toml`",
                   "Without `[gate.ci]` a green CI run is a partial check", "A `--tests` run never makes a push green")),
-    ("Push", ("CI's where `[gate.ci]` is declared",)),
+    ("Push", ("a branch other than `main` is pushed without asking", "`main`, a tag, a release and a pull request need the owner's permission",
+              "CI's green run before `main` moves to it by fast-forward")),
     ("Triage before raising", ("an owner's decision that stands, never a deferred one", "not the principles alone")),
     ("Commit on a green gate whenever the session changed something",
      ("takes only the uncommitted op lines naming a path it carries", "`commit -m` with no paths takes the session's own lines of its lane")),
     ("Keep the backstory out of code and rules", ("names the task or decision that holds the why", "never inline")),
 ])
 def test_the_0_7_contract_keeps_what_its_rulings_say(lead, says):
-    """DEC-464 (CI by opt-in), DEC-460 call 4 (deferred), CE-335 (a path commit), DEC-453 (the backstory)."""
+    """DEC-464 (CI by opt-in), DEC-470 (a branch push needs no permission), DEC-460 call 4 (deferred), CE-335 (a path commit), DEC-453 (the backstory)."""
     body = _contract_rules()[lead]
     for phrase in says:
         assert phrase in body, f"{lead}: lost {phrase!r}"

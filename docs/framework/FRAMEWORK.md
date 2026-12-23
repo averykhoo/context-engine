@@ -241,8 +241,8 @@ back ([why](principles-why.md#p8-owner-attention)).
 - **The "who decides" test**, in this order:
   - **reversibility first:** a call that is cheap to undo, in time and tokens, is the agent's,
     whatever kind of call it is. A local commit or a record write is cheap to undo: git reverts
-    it. A push, a release, a published tag, deleting untracked files, owner words and anything
-    outside the repo are not, and stay the owner's;
+    it. A push of the main branch, a release, a published tag, deleting untracked files, owner words and anything
+    outside the repo are not, and stay the owner's (a branch can be deleted, so its push is the agent's, §6.8);
   - then the kind of call: agents make engineering and architecture calls and record their
     reasoning; goals, priorities and genuine preferences that are not cheap to undo go to the
     owner;
@@ -410,7 +410,7 @@ waits on one cannot ship while the owner is away
   left as the check's settled form; while the item is open, the board shows the gap.
 - A check that cannot be automated yet keeps its item open, saying what automating it needs; it
   is not closed by accepting it.
-- The owner's permission to push (§6.8) and their sign-off on criteria (§3.3) are decisions,
+- The owner's permission to move the main branch, tag or release (§6.8) and their sign-off on criteria (§3.3) are decisions,
   not checks: they stay the owner's (P8), and a green gate does not stand in for them.
 
 **P20. No check is believed until it has caught a regression, real or injected.** A check that
@@ -967,7 +967,7 @@ into the flat directory once the schema carries `state` (§11.4).
   derivable, by the agent's own decision (`ask.decide`, below): PROVISIONAL, never `actor: owner`,
   never `answers:`, written and the question closed in one write, named in the close digest, and
   superseded by the owner's decision if the owner answers it later. `task close ASK-n` is refused, and its remedy
-  names `ask answer`. **A one-off permission** (the owner says yes to one thing, a push or a release,
+  names `ask answer`. **A one-off permission** (the owner says yes to one thing, a push of `main` or a release,
   making no choice that later work must keep) is the one answer that mints no decision:
   `ask answer --grant` writes the words verbatim into the question's own `## Grant`
   section, `Owner, granting ASK-n: *"<words>"*`, and its `answered:` holds that section's hash in
@@ -1027,7 +1027,7 @@ into the flat directory once the schema carries `state` (§11.4).
   1. **derivable:** the answer follows from records it can cite (the charter's goals, the owner's
      live stories, the owner's decisions that stand, so none superseded, rejected or deferred; this
      document's principles may support it, never ground it alone), adds no goal,
-     priority or preference, and is not a call P8 keeps for the owner (a push, a release, a
+     priority or preference, and is not a call P8 keeps for the owner (a push of the main branch, a release, a
      published tag, deleting untracked files, owner words, anything outside the repo). The
      session asks the arbiter (§6.6) for one second opinion, then records its own decision,
      PROVISIONAL, citing its sources (§6.5). If the arbiter finds it not derivable, or picks
@@ -1457,8 +1457,8 @@ numbered for citation (the order is below):
    the scope names readers the close requires `<scope>+readers` and re-runs just the readers
    (`gate run --readers`) when the close's writes left them uncovered. Where the gate is split
    into parts, the close re-runs just the stale parts (`gate run --stale`), the ones keyed on a
-   scope its writes moved, and requires `<scope>+parts`. Push only with
-   permission, then watch CI (§6.8).
+   scope its writes moved, and requires `<scope>+parts`. Push a branch freely and the main
+   branch only with permission, then watch CI (§6.8).
 8. **Owner digest in chat** (§5.6, at most 7 lines). A pause gives the same digest, shorter.
 
 **The order is not the numbering.** Items 2–4 and 6 are engine operations (`session.close`,
@@ -1983,8 +1983,9 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
   partial check that neither satisfies `+push` nor resets the owed count), the whole gate locally, and CI's job by hand
   (P16); where CI runs on a different platform from the session's machine and is not read that way, also run CI's job
   for that platform locally, in a container set up like CI's runner (`gate.md`);
-- push only with permission;
-- a push the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
+- a push of a branch other than the main branch needs no permission, since that is how CI runs the code; the main
+  branch, a tag, a release and a pull request need it;
+- a push of the main branch the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
   holds no open session; the digest says the push is requested and its CI verdict owed, never that it was made;
   the next session records that verdict in its close;
 - the one exception is a release's tag: a release is its own session, after the work it ships
@@ -1998,7 +1999,8 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
 The steps in order: `procedures.md` § Push and CI.
 
 **A push hold**, when the owner imposes one, is a single line at the top of the contract naming
-the hold and where it is recorded.
+the hold and where it is recorded. It, or the repo's own rules, narrows the branch rule above: a
+repo with limited CI minutes may hold branch pushes too.
 
 ### 6.9 Bootstrap (a new repo)
 
@@ -2269,7 +2271,8 @@ first undo.
    commits it undoes; a deleted file is committed by path too.
 7. **Close** as a clean close (§6.3), whose `rows:` say how each item touched ended (`rolled
    back`), with one summary line `rolled back: <commits>; kept: <ids>; left: <paths or none>`,
-   and every **left** file in `Still owed:` and a baton. Push only with permission (§6.8).
+   and every **left** file in `Still owed:` and a baton. Push a branch freely and the main branch only with
+   permission (§6.8).
 
 **Scope.** The session's own work, in its own live session. Work of a session already closed is
 rolled back by a follow-up session (`session start --follows <key>`, §6.3) doing items 0 to 6 for
