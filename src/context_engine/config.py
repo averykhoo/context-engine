@@ -145,6 +145,7 @@ class Guards:
     coverage_maps: str = ""  # G-D12: a repo-relative glob of dated coverage maps; the newest by the date and session letters in its file name is read
     charter: str = ""  # G-I1: the charter, whose table rows led by a goal id (`GOAL-n`, or `G-n`) are the goals a story's `goals` may name; unset is off
     stories: str = ""  # G-I1, G-I2, G-T1, G-T6: the record kind holding the stories; unset turns all four off
+    words: str = ""  # the append-only kind holding the owner's words apart from the stories (CE-349); with `stories` `replaced`, the new story form. Unset: stories hold the words, as before
     task_goals: str = ""  # G-I1: the board kind whose open items must name the charter goals they serve in `goals` (CE-99, DEC-64); unset is off
     tests: tuple[str, ...] = ()  # G-T2: files and directories whose claims trace tests and drivers to criteria; empty is off. G-V5 reads it too: a required gate scope must keep these
     claim: str = CLAIM  # G-T2: a regex whose one group is the criterion id a test or driver claims
@@ -321,6 +322,14 @@ def from_dict(raw: dict) -> Config:
         raise Refusal(f"[guards] `off` names {unknown[0]!r}, which lint does not report", f"use guard ids lint reports: {', '.join(LINT_IDS)}")
     if g.get("stories") and g["stories"] not in kinds:
         raise Refusal(f"[guards] `stories` names kind {g['stories']!r}, which is not declared", f"name the stories' kind ({', '.join(sorted(kinds))}), or unset it")
+    if g.get("words"):
+        if g["words"] not in kinds:
+            raise Refusal(f"[guards] `words` names kind {g['words']!r}, which is not declared", f"name the words' kind ({', '.join(sorted(kinds))}), or unset it")
+        if kinds[g["words"]].mode != "append-only":
+            raise Refusal(f"[guards] `words` names kind {g['words']!r}, whose mode is {kinds[g['words']].mode!r}", "the owner's words are append-only: set `mode = \"append-only\"` on that kind, or unset `words`")
+        sk = kinds.get(g.get("stories", ""))
+        if sk is not None and sk.mode == "replaced" and sk.types.get("words") != "list":
+            raise Refusal(f"kind {sk.name!r} holds stories that cite words, but its `types` does not make `words` a list", f"add `words = \"list\"` to `types` of [kinds.{sk.name}]")
     if g.get("task_goals") and g["task_goals"] not in kinds:
         raise Refusal(f"[guards] `task_goals` names kind {g['task_goals']!r}, which is not declared", f"name the tasks' kind ({', '.join(sorted(kinds))}), or unset it")
     try:

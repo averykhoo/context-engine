@@ -2,6 +2,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 ### context-engine record amend
 
+Where the repo keeps owner words apart (`[guards] words`), stop if `<id>` is a record of the words kind: a later message is a new record (§ context-engine record new), and its id goes in `words:` of the story it bears on; a slip in one is § context-engine record correct.
+
 The only body change an append-only record takes (the engine takes the text as an argument, or
 written to a file and passed with `--file`). If the record is stamped, its hash must match
 first. If there is no `## Amendments` heading, add one at the end. Then append a blank line and

@@ -13,13 +13,14 @@ listings:
 2. `decisions.html`: § context-engine decision index's groups and lines, each id a link to its
    page, `superseded by` ids too.
 3. `stories.html`: the stories (`[guards] stories`) by `story_status` in the kind's enum order:
-   id, title, actor, date.
+   id, title, actor, date. Where the repo keeps owner words apart (`[guards] words`), say an agent wrote the statements,
+   mark each story with `invented`, and list the words records at the bottom.
 4. `board.html`: the open items of every `[working] board` kind by tier in `pri`'s enum order,
    by prefix and number, with their `brief`; then every closed item, with its `closed` key.
 5. `coverage.html`: § context-engine coverage's tables, or why it is not available here.
 6. `register.html`: each `## <prefix>-n` entry of `[working] register` (`RISK-n`, or the
    prefix a register kept from before uses) with its fields, anchored `#<prefix>-n`.
-7. One page per decision, story and board item at `<kind>/<id>.html`: its path, its frontmatter
+7. One page per decision, story, words record and board item at `<kind>/<id>.html`: its path, its frontmatter
    keys and values, and its body as escaped, wrapped markdown text (not rendered).
 
 On every page, an id the site holds (a record above, or an entry id in the register) is a link to it,

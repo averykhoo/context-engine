@@ -509,7 +509,7 @@ text around it is rewritten ([why](principles-why.md#p22-a-backstory-kept-apart)
 | Contract vs residual-risk register | The register holds residual risks, the traps a session must know, not a second contract. |
 | Residual-risk register (durable) vs unverified hazards (volatile) | Merged, a durable lesson would be deleted whenever a hazard is "fixed". |
 | Status vs method | Runbooks survive when the status around them is archived. |
-| Stories vs criteria | The owner speaks in stories, not test-grade prose; criteria must be precise. The gap between the two is accepted, guarded (G-T1, G-T6) and kept in step (§6.1). |
+| Stories vs criteria | The owner speaks in stories, not test-grade prose; criteria must be precise. The gap between the two is accepted, guarded (G-T1, G-T6) and kept in step (§6.1). A repo may also keep the owner's words in a kind of their own, which its stories cite (§3.2). |
 | Ledger vs archive | The ledger records events; the archive receives pruned material verbatim and never repairs it. |
 
 ---
@@ -615,6 +615,34 @@ retired story is history: G-I1, G-I2's provenance checks and G-T1 do not read it
 
 PRD sections are not separate files, so a PRD-form repo maps stories onto PRD sections through
 `context.toml` and keeps G-D10 off for them until it adopts story files.
+
+**Words kept apart from stories (opt-in).** A repo may keep the owner's words in a kind of their own, apart from the
+stories, by naming that kind in `[guards] words` and making its stories kind `replaced` (§8.0.1). Anything else behaves
+as above, and a repo that sets neither changes nothing on upgrade.
+- **A words record is one whole message** of the owner's (or of a `human:<id>`), verbatim, with `actor: owner` or
+  `human:<id>` and nothing else (`record.new`, and G-I2 at rest). It is append-only and hashed like any append-only
+  record; `record.amend` is refused, because a later message is a new record. What the owner was answering goes below
+  their words on lines that start `AGENT:`.
+- **Placeholders.** Records may be published and a stamped one cannot be trimmed, so secrets, personal details and
+  other people's names are replaced by readable placeholders before the record is written (`{person name}`,
+  `{email address}`, `{access token}`, `{company name}`). Reread the text as a stranger would. No guard can judge this.
+- **A story is then an agent's statement** of what the words ask for, written and edited by hand like a task body: its
+  `actor` is `agent (<who wrote it>)`, it has no `body_sha` and no amendments, and git is its history. Its `words:` list
+  the records it rests on: words records, and decisions. Where the statement and the words disagree, the words win.
+- **A story that is `live` or `unspecified` cites at least one record holding the owner's words** (a words record, or a
+  decision whose actor is the owner's), and every id in `words` is a words record or a decision: refused at `record.new`,
+  red in G-I2 at rest. Whether a cited decision was superseded later is not read at rest, since no edit would be to blame.
+- **An invented story** states in `invented:` the idea it illustrates, may cite nothing, needs no criterion (G-T1), and
+  never proves owner intent. `invented` is a sentence, not a flag.
+- **Owner authority** (`ask.decide` sources, `decision.accept` `covered_by`): a words record counts when its actor is the
+  owner's; a story counts only when it is `live`, not invented, and at least one record in its `words` counts, a words
+  record or an owner's decision that stands. A statement never counts by itself.
+- **Retiring** (`record.retire`): by the owner, `why` must name a record that holds their withdrawing words, which is
+  added to the story's `words`; by an agent, the successor's `words` must include every id in the old story's. The
+  reason goes on a dated line under `## Log`. **`record.confirm` is refused:** record the owner's words, add the id to
+  `words:` and set `story_status: live` by hand; G-I2 checks it.
+- **`why(id)`** on a words record or a decision also lists the stories whose `words` hold it and the tasks whose
+  `source:` names it.
 
 **Intake classification (§6.2):**
 - **behaviour-shaped intent** ("the user can…", "when X then Y") becomes a story;
@@ -1008,7 +1036,7 @@ into the flat directory once the schema carries `state` (§11.4).
   that is not an agent (its decision's `actor` is `agent (<model>)`, derived from the caller's,
   never `owner` or `owner asked`); an empty title, reasoning or opinion; no `sources`, an id that
   is no record or charter goal, or none owner-authored (a live story, an owner decision that
-  stands, a charter goal); an opinion by the owner; a `## ` heading line in the reasoning or the
+  stands, a charter goal; where the owner's words are kept apart, a story only through the owner words it cites); an opinion by the owner; a `## ` heading line in the reasoning or the
   opinion; a question that is not open, or carries `answered:`; and a session with no open ledger
   stub. It mints the decision (PROVISIONAL, `refs` naming the question and the sources, no
   `answers:`; the body holds the reasoning, `Derived from:` and the arbiter's opinion verbatim
@@ -1318,7 +1346,9 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
 ### 6.2 Intake: the owner gives intent
 
 1. **Record it verbatim, now.** Behaviour-shaped intent goes into a story (a new story, an
-   amendment, or a PRD section). Choice-shaped intent goes into a decision with
+   amendment, or a PRD section); where the owner's words are kept apart (§3.2), the words become a words
+   record first and a story citing it second, and a plain work request becomes a words record and a task whose
+   `source:` names it. Choice-shaped intent goes into a decision with
    `actor: owner`, or a charter edit. A ruling the owner delegates is recorded apart from
    the owner's words, with `ruled_by` (§6.5). Tell the owner, in one line, which it became.
    Multi-line text (owner words, a body, a commit message) goes through a file, never a shell
@@ -1597,7 +1627,8 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   an acceptance names who made it and a reviewer's never reads as the owner's agreement, and
   `covered_by:`, the owner record it rests on, or `gap`. A caller that is not the owner (its actor is
   not `human:<id>`) accepting an agent's call gives `covered_by` (a live story, a charter goal, or an
-  owner's decision that stands, as `ask.decide` reads its sources) or `gap` (no record covers the call,
+  owner's decision that stands, as `ask.decide` reads its sources; where the owner's words are kept apart, a story
+  counts only through the owner words it cites, and the covering sentence is quoted from those words, never from the statement) or `gap` (no record covers the call,
   and it is cheap to undo), never both, and is refused while that call's `refs` name an open question.
   It refuses an id that names no decision and a decision that is not PROVISIONAL, naming its status;
 - `decision.link(id, target, rel)` links a task, story, criterion, decision or `file::symbol`,
@@ -1607,7 +1638,8 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
 - `decision.find(text, tag, status, links_to)` gives one-line rows, `decision.show(id, section)`
   one decision, `decision.import(path)` migrates a log (below), and **`why(target)`** gives, for a
   task, criterion, decision or `file::symbol`, the decisions that link it, each with the field
-  that does.
+  that does; where the owner's words are kept apart, also the stories whose `words` hold it and the tasks whose
+  `source:` names it.
 
 Writing a decision costs only its own text; no session opens the log to append to it. What each
 operation refuses, case by case: `manual-mode.md`, one section per operation.
@@ -1661,7 +1693,7 @@ only when it is unsure or context is missing. A call reaches the arbiter by the 
 last step, never the first. At each task's close (§6.3 item 4a), the task's calls still
 PROVISIONAL go to the arbiter as one batch, in one call, never fanned out (§6.6); it gets each decision's text,
 the records it cites and the task's diff. It sorts each call by this list. Conditions read record fields and diff
-paths; an *owner record* is a live story, a charter goal, or an owner's decision that stands. First match from the
+paths; an *owner record* is a live story (where the owner's words are kept apart, only through the owner words it cites), a charter goal, or an owner's decision that stands. First match from the
 top wins.
 
 - **Ask the owner** (blocks that item and its dependents; work continues elsewhere). The call stays PROVISIONAL
@@ -2538,8 +2570,8 @@ modes (P2):
 
 | Change mode | Kinds | The engine enforces |
 |---|---|---|
-| **append-only** | decisions, stories, deviations (§3.5) | a `body_sha` over the original body; `amend` appends a dated entry and is the only body change (`correct` is the logged exception for every append-only kind, §6.5, and keeps the stamp); G-D10 recomputes the hash with logged corrections undone |
-| **replaced body, tool-owned frontmatter** | tasks, owner questions (`ASK-n`) | frontmatter changes only through operations carrying the session key; bodies are hand-edited or set one section at a time (`task.section`) |
+| **append-only** | decisions, stories, deviations (§3.5), the owner's words where kept apart (§3.2) | a `body_sha` over the original body; `amend` appends a dated entry and is the only body change (`correct` is the logged exception for every append-only kind, §6.5, and keeps the stamp); G-D10 recomputes the hash with logged corrections undone |
+| **replaced body, tool-owned frontmatter** | tasks, owner questions (`ASK-n`); stories, where the owner's words are kept apart (§3.2: the statement is hand-edited, with no hash) | frontmatter changes only through operations carrying the session key; bodies are hand-edited or set one section at a time (`task.section`) |
 | **session-stamped** (`mode = "stamped"`) | batons, pause records | a session key on creation; expiry after two sessions; housekeeping converts the expired ones |
 
 **Not record kinds:** criteria (they live in `.feature` files or a criteria doc, plus test
@@ -2662,6 +2694,10 @@ doc measured before the trial starts.
   keys changed, not their values), a hand-rewritten `actor`, a retired story's later frontmatter
   (history), that the retirement's or confirmation's amendment is still there, that `supersedes`
   mirrors `superseded_by`, and an op log line written by hand (trusted, as G-W7 trusts it).
+  Where the owner's words are kept apart (§3.2): a words record has an actor of `owner` or `human:<id>`; a story is
+  `agent (<who>)`, has no `body_sha`, cites in `words` only words records or decisions, and, when `live` or
+  `unspecified` and not invented, at least one record holding the owner's words; `invented` states an idea; no
+  confirmation is read.
 - **G-I3:** a ruling made on the owner's delegation is not stamped as the owner's. Every
   current decision with `ruled_by` names someone other than `owner`, has an `actor` that is not
   `owner` or `human:<id>` alone (both matched in any case), and holds the owner's delegating words
@@ -2694,7 +2730,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 
 ### 8.2 Trace and existence guards
 - **G-T1:** every `live` story has a criterion that is not retired, or is `unspecified` and an
-  open board item names it. Which item specifies it is judgement; the guard counts any mention.
+  open board item names it. Which item specifies it is judgement; the guard counts any mention. A `live` story with
+  `invented` set, where the owner's words are kept apart, needs no criterion (§3.2).
 - **G-T2:** every `tested` or `manual` criterion is claimed by a test or driver, every
   annotation resolves, and every status is from the vocabulary (§3.3).
 - **G-T3 (existence, against code):** every file, `file::symbol` and route named in the

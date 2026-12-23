@@ -16,7 +16,7 @@ amendment's actor is whoever recorded it, so the engine cannot tell an agent's c
 there. Such a decision stays PROVISIONAL and the reply lists it (id, how many amendments, by whom);
 read its amendments (`decision show <id> --section Amendments`) and accept it by id. `--covered-by <id>` names the owner record the acceptance rests on: a
 live story, a charter goal, or an owner's own decision that stands, as § context-engine ask decide reads
-its sources. An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
+its sources (where the repo keeps owner words apart, a story counts only through the owner words it cites). An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
 record new, or § context-engine ask answer), then accepted `--covered-by` that decision. `--gap` says no
 record covers the calls, for calls cheap to undo.
 

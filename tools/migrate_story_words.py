@@ -1,0 +1,201 @@
+"""Move the owner's words out of the stories (CE-349, DEC-462, DEC-463, DEC-466): for each story that still holds them
+(an append-only story with `body_sha`), make a words record that carries the whole body under the SAME hash, and
+rewrite the story as an agent's statement citing it. Migration-only, reusable by another repo that kept its stories as
+the owner's words.
+
+Usage: <interpreter> tools/migrate_story_words.py --root <repo> --statements <file.toml> [--apply]
+
+The repo's `context.toml` must already be switched (`[guards] words` set, the stories kind `replaced`, `words = "list"`
+in its types). Without --apply nothing is written, not even a lock file. Reads CE_SESSION and CE_ACTOR from the
+environment (the actor is written into each statement as `agent (<actor>)`); refuses when either is missing.
+
+The statements file has one table per story, `[US-9]`, with `statement = \"\"\"...\"\"\"` and optionally `title = "..."`;
+a story with no entry keeps its title as its statement. Refuses, before any write and naming the record, when: the config
+is not switched; a story with a hash was not spoken by `owner` or `human:<id>` (an agent's reconstruction waits for the
+repo that has them); a body holds an amendment an operation wrote (`corrected:`, `waived:`, `owner's words (by`,
+`see <id> (a call recorded`), whose op line is matched by record id; a body does not match its stored hash (words as
+typed); the statements file names a record that is no story, or holds an empty statement; with --apply, the stories or
+words directory has uncommitted changes. Everything is written in one all-or-nothing write; afterwards every hash is
+re-read from disk and G-I2 is run over the stories, exit 1 on any difference."""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from context_engine import guards as G  # noqa: E402
+from context_engine import okf  # noqa: E402
+from context_engine.actors import committed_actor  # noqa: E402
+from context_engine.errors import Refusal  # noqa: E402
+from context_engine.store import Record  # noqa: E402
+from context_engine.working import Engine  # noqa: E402
+
+OP_ENTRY_RE = re.compile(r"^- \*\*\S+ \([^\n]*?\):\*\* (?:corrected:|waived:|owner's words \(by|see \S+ \(a call recorded)", re.MULTILINE)
+KEEP = ("actor", "date", "via")  # the story's own provenance, which the words record takes over
+
+
+def number(rid: str) -> int:
+    return int(rid.rsplit("-", 1)[1])
+
+
+def stop(msg: str) -> "SystemExit":
+    print(f"refused: {msg}", file=sys.stderr)
+    return SystemExit(2)
+
+
+def dirty(root: Path, dirs: list[str]) -> list[str]:
+    """Uncommitted changes under ``dirs``; [] outside a git work tree."""
+    r = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--", *dirs], capture_output=True, text=True)
+    return r.stdout.splitlines() if r.returncode == 0 else []
+
+
+def plan(engine: Engine, statements: dict) -> list[dict]:
+    """Every story to migrate, as a dict, or a refusal naming the record. Writes nothing."""
+    st = engine.store
+    cfg = st.config
+    if not G.statements(engine):
+        raise stop("the config is not switched: set [guards] words, make the stories kind `replaced` and type `words = \"list\"` in it, then run again")
+    skind, wkind = cfg.kind(cfg.guards.stories), cfg.kind(cfg.guards.words)
+    stories, todo = {}, []
+    for path in st._files(skind):
+        rid = st._id_of(skind, path)
+        if rid is None:
+            continue
+        doc = st.read(path)
+        stories[rid] = (path, doc)
+        if doc.get("body_sha"):
+            todo.append(rid)
+    todo.sort(key=number)
+    unknown = [n for n in statements if n not in stories]
+    if unknown:
+        raise stop(f"the statements file names {unknown[0]}, which is no story")
+    empty = [n for n, v in statements.items() if n in todo and not str(v.get("statement", "x")).strip()]
+    if empty:
+        raise stop(f"{empty[0]} has an empty statement in the statements file")
+    for rid in todo:
+        path, doc = stories[rid]
+        actor = str(doc.get("actor") or "")
+        if not G.CONFIRM_BY_RE.fullmatch(actor):
+            raise stop(f"{rid} has actor `{actor}`: an agent's reconstruction is not migrated here (only `owner` or `human:<id>`)")
+        body = doc.body
+        if OP_ENTRY_RE.search(body):
+            raise stop(f"{rid} holds an amendment an operation wrote (`corrected:`, `waived:`, `owner's words (by`, `see <id> (a call recorded`), whose op line is matched by record id: move it by hand")
+        stored = str(doc.get("body_sha"))
+        try:
+            if okf.typed_sha(body) != stored:
+                raise stop(f"{rid}'s body no longer matches its `body_sha`: restore it from git first")
+        except ValueError as err:
+            raise stop(f"{rid}: {err}") from None
+    used = set(st.ids_in_use(wkind))
+    created = st.created_ids()
+    fresh = not used  # an empty words series: SAID-n equals US-n
+    out = []
+    for rid in todo:
+        n = number(rid) if fresh else max(used, default=0) + 1
+        while n in used or f"{wkind.prefix}-{n}" in created:
+            n += 1
+        used.add(n)
+        entry = statements.get(rid, {})
+        path, doc = stories[rid]
+        out.append({"story": rid, "words": f"{wkind.prefix}-{n}", "path": path, "doc": doc, "title": str(entry.get("title") or doc.get("title") or ""), "statement": str(entry.get("statement") or "").strip(),
+                    "sha": str(doc.get("body_sha"))})
+    return out
+
+
+def build(engine: Engine, items: list[dict], actor: str) -> list[Record]:
+    """The records to write: each words record (the old body, hash unchanged) and each rewritten story."""
+    st = engine.store
+    cfg = st.config
+    skind, wkind = cfg.kind(cfg.guards.stories), cfg.kind(cfg.guards.words)
+    recs: list[Record] = []
+    for it in items:
+        old = it["doc"]
+        old_body = old.body
+        fields = {"title": str(old.get("title") or it["story"]), **{k: old.get(k) for k in KEEP if old.get(k) is not None}, "migrated_from": it["story"]}
+        wdoc = okf.new_document({"type": wkind.type, "id": it["words"], **fields}, old_body, newline=old.newline)
+        wdoc.set_body(old_body)
+        wdoc.set("body_sha", okf.body_sha(wdoc.body))
+        new_sha = wdoc.get("body_sha")
+        old_sha = it["sha"]
+        if new_sha != old_sha:
+            raise stop(f"{it['story']}: the words record's hash {new_sha} is not the story's {old_sha}")
+        if wdoc.body != old_body:
+            raise stop(f"{it['story']}: the words record's body is not the story's")
+        wpath = st.root / wkind.dir / st.file_name(it["words"], fields)
+        st._validate(wkind, wdoc, wpath)
+        recs.append(Record(it["words"], wkind, wpath, wdoc))
+        sdoc = it["doc"]
+        sdoc.delete("body_sha")
+        sdoc.delete("via")
+        if it["title"] != str(sdoc.get("title") or ""):
+            sdoc.set("title", it["title"])
+        sdoc.set("actor", f"agent ({actor})")
+        sdoc.set("words", [it["words"]])
+        text = it["statement"] or it["title"]
+        sdoc.set_body("\n" + text.strip("\n") + "\n")
+        st._validate(skind, sdoc, it["path"])
+        recs.append(Record(it["story"], skind, it["path"], sdoc))
+    return recs
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--root", type=Path, required=True)
+    ap.add_argument("--statements", type=Path, required=True)
+    ap.add_argument("--apply", action="store_true", help="write the changes (one write); without it, say what would change")
+    args = ap.parse_args(argv)
+    session, who = os.environ.get("CE_SESSION", ""), os.environ.get("CE_ACTOR", "")
+    if not session or not who:
+        raise stop("CE_SESSION and CE_ACTOR must both be set in the environment")
+    root = args.root.resolve()
+    try:
+        statements = tomllib.loads(args.statements.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as err:
+        raise stop(f"the statements file cannot be read: {err}") from None
+    actor = committed_actor(who)
+    try:
+        engine = Engine(root)
+        items = plan(engine, statements)
+    except Refusal as r:
+        raise stop(f"{r.message} ({r.remedy})") from None
+    if not items:
+        print("nothing to do: no story holds the owner's words with a hash")
+        return 0
+    for it in items:
+        how = "written" if it["statement"] else "title"
+        print(f"{it['story']} -> {it['words']}  {it['sha'][:19]} ok  statement: {how}")
+    print(f"{len(items)} stories {'migrated' if args.apply else 'would be migrated (dry run: nothing written)'}")
+    if not args.apply:
+        return 0
+    cfg = engine.store.config
+    held = dirty(root, [cfg.kind(cfg.guards.stories).dir, cfg.kind(cfg.guards.words).dir])
+    if held:
+        raise stop(f"uncommitted changes under the stories or words directory ({held[0].strip()}): commit or discard them first")
+    store = engine.store
+    try:
+        with store._lock():
+            recs = build(engine, items, actor)
+            for r in recs:
+                r.path.parent.mkdir(parents=True, exist_ok=True)
+            store._write_all(recs, lambda r: store._log("new" if r.kind.name == cfg.guards.words else "migrate", r.id, r.path, session, actor,
+                                                        list(r.doc.data.keys()) if r.kind.name == cfg.guards.words else ["title", "actor", "words", "body_sha", "via", "body"], False))
+    except Refusal as r:
+        raise stop(f"{r.message} ({r.remedy})") from None
+    fresh = Engine(root)  # re-read from disk
+    bad = []
+    for it in items:
+        wrec = fresh.store.get(it["words"])
+        if wrec.doc.get("body_sha") != it["sha"] or okf.typed_sha(wrec.doc.body) != it["sha"]:
+            bad.append(f"{it['words']}: the hash on disk is not {it['sha']}")
+    bad += [f"{f.path}: {f.message}" for f in G.story_fields(fresh)]
+    for line in bad:
+        print(f"FAILED: {line}", file=sys.stderr)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

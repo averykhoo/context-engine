@@ -135,6 +135,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 |---|---|---|---|---|---|
 | decision | `DEC-n` | `docs/decisions` | append-only | title, actor, decided, session, decision_status | decision_status: BUILT, ACCEPTED, PROVISIONAL, DEFERRED, SUPERSEDED, REJECTED; decided date; session key; tags, supersedes, superseded_by, relaxes, narrowed_by, creates, amends, retires, tasks, code, refs lists |
 | story | `STORY-n` | `docs/stories` | append-only | title, actor, date, story_status, goals | story_status: live, unspecified, unconfirmed, retired; date date; goals, supersedes lists; superseded_by a path (the replacement's file name) |
+| words (optional; `[guards] words`) | `SAID-n` | `docs/words` | append-only | title, actor, date | date date; actor `owner` or `human:<id>`; stories then `replaced`, with `words` a list (decisions and words records), unhashed |
 | task | `<prefix>-n`, the prefix init was given (`PRJ-n`) | `tasks` | replaced | title, pri, state, created | pri: NOW, NEXT, LATER, SOMEDAY, HOLD; state: open, closed; created date; moved, updated, closed keys; deps, labels, review lists |
 | question | `ASK-n` | `tasks` | replaced | title, pri, state, created | as task, plus blocks list, last_asked key |
 | baton | `BATON-n` | `docs/working` | stamped | title, session, state, created | state: open, done, expired; session, done keys; created date |
@@ -147,7 +148,7 @@ The repo's own `context.toml` is the authority: its `[kinds.<name>]` tables set 
 prefix, directory, required keys and types, and a repo may have changed any of them. Read it
 before writing a record by hand.
 
-Every record also has `type:` (Decision, Story, Task, Question, Baton, Pause) and `id:` matching
+Every record also has `type:` (Decision, Story, Words, Task, Question, Baton, Pause) and `id:` matching
 its file name. OKF `status`, if present, is `draft`, `stable` or `deprecated`; record states use
 their own keys (`state`, `decision_status`, `story_status`) because OKF reserves `status`.
 
@@ -736,13 +737,14 @@ listings:
 2. `decisions.html`: § context-engine decision index's groups and lines, each id a link to its
    page, `superseded by` ids too.
 3. `stories.html`: the stories (`[guards] stories`) by `story_status` in the kind's enum order:
-   id, title, actor, date.
+   id, title, actor, date. Where the repo keeps owner words apart (`[guards] words`), say an agent wrote the statements,
+   mark each story with `invented`, and list the words records at the bottom.
 4. `board.html`: the open items of every `[working] board` kind by tier in `pri`'s enum order,
    by prefix and number, with their `brief`; then every closed item, with its `closed` key.
 5. `coverage.html`: § context-engine coverage's tables, or why it is not available here.
 6. `register.html`: each `## <prefix>-n` entry of `[working] register` (`RISK-n`, or the
    prefix a register kept from before uses) with its fields, anchored `#<prefix>-n`.
-7. One page per decision, story and board item at `<kind>/<id>.html`: its path, its frontmatter
+7. One page per decision, story, words record and board item at `<kind>/<id>.html`: its path, its frontmatter
    keys and values, and its body as escaped, wrapped markdown text (not rendered).
 
 On every page, an id the site holds (a record above, or an entry id in the register) is a link to it,
@@ -1049,8 +1051,12 @@ records that were valid when written but stale now. A non-empty result is a fail
   `retired` with `status: deprecated`; only a `retired` story has `status: deprecated`; every id
   in a story's `superseded_by` or `supersedes` is a story, and only a retired story has
   `superseded_by`. Not read: a retired story's frontmatter after its retirement, its amendments, and
-  whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. **G-T1**, every
-  `live` story's id is in the `from` cell of a criterion that is not `retired`, and every
+  whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. Where the repo keeps owner words apart
+  (`[guards] words` set, stories `replaced`), G-I2 reads instead: every record of the words kind has `actor` `owner` or
+  `human:<id>`; every story that is not `retired` has `actor: agent (<who>)`, a date and a status, no `body_sha`, every
+  id in `words` a words record or a decision, `invented` (when present) a sentence, and, when `live` or `unspecified` and
+  not invented, at least one cited record holding the owner's words; no `confirm` line is read. **G-T1**, every
+  `live` story (but one with `invented` set, where owner words are kept apart) has its id in the `from` cell of a criterion that is not `retired`, and every
   `unspecified` story's id is a whole word in an open board item. **G-T2**, every `tested` or
   `manual` criterion is claimed, every claimed id is a criterion, and every status is planned, tested, manual, deviates or retired. **G-T6**, every
   `from` cell names at least one id, each a story or decision that exists (a criterion's actor is
@@ -1725,7 +1731,8 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    sections; this also keeps a `## Amendments` line, whose text would fall outside `body_sha`, out).
 4. Stop if there are no sources, if one names no record (resolve an alias as elsewhere) and no
    charter goal, if the question itself is listed, or if none is owner-authored: a story with
-   `story_status: live`, a decision whose `actor` is `owner` or `human:<id>` (any case, no
+   `story_status: live` (where the repo keeps owner words apart, `[guards] words`: only a story that is not invented and cites
+   a record holding the owner's words, or a words record whose actor is the owner's), a decision whose `actor` is `owner` or `human:<id>` (any case, no
    `ruled_by`) that is not SUPERSEDED or REJECTED, or a charter goal id.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
@@ -2271,6 +2278,20 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
 3. Body: the text, verbatim (owner words keep their line breaks), one final newline.
 4. Stamp it at once (`context-engine record stamp`): `body_sha` is the last frontmatter key.
 
+**Where the repo keeps owner words apart** (`[guards] words` names a kind, and the stories kind is `replaced`; a repo that
+sets neither skips this block). The kind `[guards] words` names (here `SAID-n`, `docs/words`) holds one whole message of
+the owner's per record, verbatim: stop unless `actor` is `owner` or `human:<id>` (an agent's note is a decision or a
+story's statement). What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
+replace secrets, personal details and other people's names with readable placeholders (`{person name}`,
+`{email address}`, `{access token}`, `{company name}`), and reread the text as a stranger would: records may be public
+and a stamped one cannot be trimmed. A story (the kind `[guards] stories` names) is then an agent's statement and is
+not stamped (skip step 4): stop unless `actor` is `agent (<who wrote it>)`, it has no `body_sha`, `story_status` is
+live, unspecified or unconfirmed, `goals` is as above, and every id in `words` is a record of the words kind or a
+decision. A `live` or `unspecified` story whose `words` cites no record holding the owner's words (a words record, or a
+decision whose `actor` is `owner` or `human:<id>`) is refused, unless it has `invented: <the idea it illustrates>`, a
+sentence that is not empty, `true`, `false`, `yes` or `no`; an invented story may cite nothing. The reply says `created`,
+not `created and stamped`, for a record with no `body_sha`.
+
 **Why:** owner intent is recorded verbatim, now (§6.2), and a record stamped when it is created can
 never be quietly rewritten. Who decided is never guessed: an `actor: owner` on the agent's own call is
 the worst error this file can hold, and a call the owner delegated is still the agent's (`ruled_by`).
@@ -2286,6 +2307,8 @@ stamped, stamp none of them.
 every later fix then has to be an amendment.
 
 ### context-engine record amend
+
+Where the repo keeps owner words apart (`[guards] words`), stop if `<id>` is a record of the words kind: a later message is a new record (§ context-engine record new), and its id goes in `words:` of the story it bears on; a slip in one is § context-engine record correct.
 
 The only body change an append-only record takes (the engine takes the text as an argument, or
 written to a file and passed with `--file`). If the record is stamped, its hash must match
@@ -2428,6 +2451,13 @@ name this step). `record retire <id> --by <who> --why "<words>" [--superseded-by
    new), so a confirmation of the story does not carry over: it waits for § context-engine record
    confirm, and G-T1 does not read it until then.
 
+**Where the repo keeps owner words apart** (`[guards] words`, stories `replaced`): the story has no hash and no
+amendments, so step 2's hash and words-as-typed checks do not apply, and the reason goes on a dated line under
+`## Log` (`- <session> (<actor>): retired (by <who>): <why>`, appended as a task's log is), not under `## Amendments`.
+`--by owner`: stop unless `--why` names at least one record holding the owner's withdrawing words (a words record, or
+the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`), and add those ids to the story's
+`words`. `--by agent`: stop unless the successor's `words` include every id in the story's `words`.
+
 **Why:** a story is the owner's words, so retiring one is owner intent, as recording it is: who
 decided and why are kept with the story, under its amendments, and the op log line is what lint
 reads. G-I2 fails a story marked retired that no logged `retire` retired (a hand edit of
@@ -2463,6 +2493,8 @@ the words and their stamp as they were; one op keeps it all-or-nothing and logge
 of an operation-owned key is not.
 
 ### context-engine record confirm
+
+Where the repo keeps owner words apart (`[guards] words`, stories `replaced`), stop: nothing here is confirmed. Record the owner's words (§ context-engine record new, the words kind, `actor: owner`), add the new id to the story's `words:`, and set `story_status: live` by hand; lint G-I2 checks it.
 
 Confirm a story an agent reconstructed (`actor: agent (reconstructed from ...)`, `story_status:
 unconfirmed`): the owner read it and said it is what they meant. `record confirm <id> --file
@@ -2587,7 +2619,7 @@ amendment's actor is whoever recorded it, so the engine cannot tell an agent's c
 there. Such a decision stays PROVISIONAL and the reply lists it (id, how many amendments, by whom);
 read its amendments (`decision show <id> --section Amendments`) and accept it by id. `--covered-by <id>` names the owner record the acceptance rests on: a
 live story, a charter goal, or an owner's own decision that stands, as § context-engine ask decide reads
-its sources. An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
+its sources (where the repo keeps owner words apart, a story counts only through the owner words it cites). An acceptance the owner gave in chat is first recorded as the owner's words (§ context-engine
 record new, or § context-engine ask answer), then accepted `--covered-by` that decision. `--gap` says no
 record covers the calls, for calls cheap to undo.
 
@@ -2849,7 +2881,9 @@ a query.
 A read. The decisions whose link fields (and `answers`) name `<target>`: an id, a file, or a
 `file::symbol`. A file matches its own `file::symbol` links, and a `file::symbol` matches a link
 to the whole file. One line each by id, as § context-engine decision find, ending
-`via <field, ...>`.
+`via <field, ...>`. Where the repo keeps owner words apart (`[guards] words`), also list every story whose
+`words` list holds `<target>` (`via words`) and every board item whose `source:` holds it as a whole word (`via source`);
+nothing found reads `no record links <target>`.
 
 **Why:** "why is this code like this?" is answered by the decisions that link it, in one call,
 instead of grepping a log.

@@ -177,7 +177,8 @@ class Site:
         self.decision = e.w.decision or ""
         self.story = cfg.guards.stories or ("story" if "story" in cfg.kinds else "")
         self.board = tuple(e.w.board)
-        self.kinds = tuple(dict.fromkeys(k for k in (self.decision, self.story, *self.board) if k))
+        self.words = cfg.guards.words  # the kind holding the owner's words apart from the stories (CE-349); "" is the old form
+        self.kinds = tuple(dict.fromkeys(k for k in (self.decision, self.story, *self.board, self.words) if k))
         self.records: dict[str, list[Record]] = {k: sorted(e.store.records(k), key=lambda r: int(r.id.rsplit("-", 1)[1])) for k in self.kinds}
         self.links = {r.id: f"{k}/{r.id}.html" for k, rs in self.records.items() for r in rs}
         self.register = self._register()
@@ -282,13 +283,22 @@ class Site:
         recs = self.records[self.story]
         order = list(self.e.store.config.kind(self.story).enums.get("story_status", ()))
         order += sorted({str(r.doc.get("story_status")) for r in recs} - set(order))
-        out = [f"<p>{len(recs)} stories: the owner's words, verbatim (FRAMEWORK §3.2).</p>"]
+        apart = bool(self.words) and self.e.store.config.kind(self.story).mode == "replaced"  # an agent's statements citing the words (CE-349)
+        out = [f"<p>{len(recs)} stories: an agent wrote each statement from the owner's words, which are kept apart and cited in its <code>words</code> (FRAMEWORK §3.2).</p>" if apart
+               else f"<p>{len(recs)} stories: the owner's words, verbatim (FRAMEWORK §3.2).</p>"]
         for status in order:
             group = [r for r in recs if str(r.doc.get("story_status")) == status]
             if group:
                 out.append(f"<h2>{esc(status)}</h2>\n<ul>")
-                out += [f"<li>{self.ref(r.id, 0)}: {self.link(str(r.doc.get('title') or ''), 0)} <em>({esc(r.doc.get('actor') or '')}, {esc(r.doc.get('date') or '')})</em></li>" for r in group]
+                for r in group:
+                    mark = " <strong>invented</strong>" if apart and r.doc.get("invented") else ""
+                    out.append(f"<li>{self.ref(r.id, 0)}: {self.link(str(r.doc.get('title') or ''), 0)}{mark} <em>({esc(r.doc.get('actor') or '')}, {esc(r.doc.get('date') or '')})</em></li>")
                 out.append("</ul>")
+        if apart and self.words:
+            words = self.records.get(self.words, [])
+            out.append(f"<h2>Owner's words</h2>\n<p>{len(words)} words records.</p>\n<ul>")
+            out += [f"<li>{self.ref(r.id, 0)}: {self.link(str(r.doc.get('title') or ''), 0)} <em>({esc(r.doc.get('actor') or '')}, {esc(r.doc.get('date') or '')})</em></li>" for r in words]
+            out.append("</ul>")
         return self.page("Stories", "\n".join(out), 0)
 
     def board_page(self) -> str:

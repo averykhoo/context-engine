@@ -2757,6 +2757,8 @@ CRITERION_STATUSES = ("planned", "tested", "manual", "deviates", "retired")  # F
 CLAIMED = ("tested", "manual")  # the statuses G-T2 requires a claim for
 AGENT_ACTOR_RE = re.compile(r"agent \([^()]*reconstructed from .+\)")
 STORY_ACTOR_RE = re.compile(rf"owner|human:\S+|{AGENT_ACTOR_RE.pattern}")  # FRAMEWORK §3.2
+STATEMENT_ACTOR_RE = re.compile(r"agent \(.+\)")  # who wrote a story's statement where the owner's words are kept apart (CE-349, FRAMEWORK §3.2)
+NOT_IDEAS = ("", "true", "false", "yes", "no")  # what `invented` may not be: it states an idea, not a flag
 RETIRE_BY_RE = re.compile(r"owner|human:\S+|agent")  # whose call a `record retire` is (FRAMEWORK §3.2)
 RETIRE_KEYS = ("supersedes", "superseded_by")  # a story's links: only `record retire` writes them
 CONFIRM_BY_RE = re.compile(r"owner|human:\S+")  # whose words a `record confirm` records: never an agent's (FRAMEWORK §3.2)
@@ -2932,6 +2934,68 @@ def story_problems(doc) -> list[str]:
     return out
 
 
+def statements(e: Engine) -> bool:
+    """The new story form (CE-349): `[guards] words` names the kind holding the owner's words, and the
+    stories' kind is `replaced`, so a story is an agent's statement citing those words. Anything else is
+    the form before it, unchanged."""
+    cfg = e.store.config
+    g = cfg.guards
+    if not (g.words and g.stories and g.stories in cfg.kinds):
+        return False
+    return cfg.kinds[g.stories].mode == "replaced"
+
+
+def words_problems(doc) -> list[str]:
+    """G-I2 on one words record (CE-349): its actor is the owner's or a human's (`owner`, `human:<id>`),
+    never an agent's: a words record holds a human's message. `record new` calls it too."""
+    actor = str(doc.get("actor") or "")
+    if not CONFIRM_BY_RE.fullmatch(actor):
+        return [f"`actor: {actor}` is neither `owner` nor `human:<id>`: a words record holds a human's message, and an agent's note is a decision or a story's statement"]
+    return []
+
+
+def statement_problems(e: Engine, doc) -> list[str]:
+    """G-I2 on one story in the new form (CE-349): an agent wrote the statement (`agent (<who>)`), with a
+    date and a status; no `body_sha` (it is edited by hand, git is its history); every id in `words` is a words
+    record or a decision; a `live` or `unspecified` story that is not invented cites at least one record
+    holding the owner's words; `invented`, where present, states an idea. A retired story is history and
+    reads clean. `record new` calls it too. Whether a cited decision was superseded later is not read here:
+    that would turn lint red with no edit to blame (`working.py::Engine._owner_record` reads it)."""
+    status = str(doc.get("story_status") or "")
+    if status == "retired":
+        return []
+    out = []
+    actor = str(doc.get("actor") or "")
+    if not STATEMENT_ACTOR_RE.fullmatch(actor):
+        out.append(f"`actor: {actor}` is not `agent (<who wrote it>)`: owner words go in a words record")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(doc.get("date") or "")):
+        out.append(f"`date: {doc.get('date') or ''}` is not a date (YYYY-MM-DD)")
+    if status not in STORY_STATUSES:
+        out.append(f"`story_status: {status}` is none of {', '.join(STORY_STATUSES)}")
+    if doc.get("body_sha"):
+        out.append("carries `body_sha`, so it is still in the old form")
+    cfg = e.store.config
+    kinds = (cfg.guards.words, e.w.decision)
+    owned = False
+    for ref in D.as_list(doc.get("words")):
+        try:
+            rec = e.store.get(str(ref))
+        except Refusal:
+            out.append(f"`words` names {ref}, which is no words record or decision")
+            continue
+        if rec.kind.name not in kinds:
+            out.append(f"`words` names {ref}, which is no words record or decision")
+        elif rec.kind.name == cfg.guards.words or D.owners_own(rec.doc):
+            owned = True
+    invented = doc.get("invented")
+    if invented is not None:
+        if isinstance(invented, bool) or str(invented).strip().lower() in NOT_IDEAS:
+            out.append("`invented` must state the idea the story illustrates, not be empty or a yes/no flag")
+    elif status in CONFIRMED and not owned:
+        out.append(f"is `{status}` but cites no owner words: put the owner's words in a words record and its id in `words` (an invented story says so in `invented`)")
+    return out
+
+
 def goal_problems(goals, known: set[str], legacy: bool = True) -> list[str]:
     """G-I1 on one story's or open task's `goals`: at least one, each a goal of the charter (`known`),
     matched by number, so `GOAL-3`, `G-3` and the legacy `G3` name one goal (DEC-232). The stored files
@@ -3062,7 +3126,7 @@ def goals(e: Engine) -> list[Failure]:
         if doc.get("story_status") == "retired":
             continue
         for p in goal_problems(doc.get("goals"), known):
-            out.append(Failure("G-I1", rel, f"{rid} {p}", f"a story's goals are set at `record new` and never rewritten: if the charter lacks the goal, ask the owner (it may be a new goal, FRAMEWORK §6.2 step 2); if the story names the wrong one, record it again with the right goals and the owner's words as they are (`record new story`), then retire this one: {retire_hint(rid)}"))
+            out.append(Failure("G-I1", rel, f"{rid} {p}", f"edit the story's `goals` by hand (the statement is not hashed); if the charter lacks the goal, ask the owner (it may be a new goal, FRAMEWORK §6.2 step 2)" if statements(e) else f"a story's goals are set at `record new` and never rewritten: if the charter lacks the goal, ask the owner (it may be a new goal, FRAMEWORK §6.2 step 2); if the story names the wrong one, record it again with the right goals and the owner's words as they are (`record new story`), then retire this one: {retire_hint(rid)}"))
         served |= {by_n.get(goal_number(v)) for v in D.as_list(doc.get("goals"))}
     for gid in sorted(known - served, key=goal_number):
         out.append(Failure("G-I1", g.charter, f"goal {gid} is served by no story", f"record the owner's story for it (`record new story ... --set goals=[{gid}]`), or ask the owner whether the goal still stands (FRAMEWORK §3.1)"))
@@ -3466,6 +3530,10 @@ def story_fields(e: Engine) -> list[Failure]:
     (`retire_problems`); every agent's reconstruction that is `live` or `unspecified` was confirmed by
     `record confirm`, and is not `unconfirmed` again (`confirm_problems`). Off while `stories` is unset.
 
+    Where the owner's words are kept apart (`statements`: `[guards] words` set, stories `replaced`) a story
+    is an agent's statement: `statement_problems` replaces `story_problems` and `confirm_problems`; the
+    words kind's records are checked for an owner's or human's actor (`words_problems`) whenever `words` is set.
+
     Not checked: whether the actor really spoke (git cannot tell, FRAMEWORK §3.2), `via`, a hand
     edit between `live` and `unspecified` (no operation owns that move, and the op log records which
     keys a write changed, not their values), an actor rewritten by hand (an agent's reconstruction
@@ -3473,14 +3541,31 @@ def story_fields(e: Engine) -> list[Failure]:
     story's frontmatter after the retirement (history), that the amendment a retirement wrote is still
     there, that `supersedes` mirrors `superseded_by`, and an op log line written by hand (it is
     trusted as written, as G-W7 trusts it)."""
-    if not e.store.config.guards.stories:
-        return []
+    g = e.store.config.guards
+    out: list[Failure] = []
+    if g.words:  # the words kind's records, wherever the stories stand (CE-349)
+        wk = e.store.config.kind(g.words)
+        for path in e.store._files(wk):
+            rid = e.store._id_of(wk, path)
+            if rid is None:
+                continue
+            try:
+                doc = e.store.read(path)
+            except Exception:
+                continue  # the schema check reports an unreadable record
+            out += [Failure("G-I2", e.store._rel(path), f"{rid}: {p}", "a words record is a human's message: record it again with `--set actor=owner` (or `human:<id>`); an agent's note is not owner words") for p in words_problems(doc)]
+    if not g.stories:
+        return out
     stories = _stories(e)
+    if statements(e):
+        new_remedy = "edit the story's frontmatter by hand and commit it with `context-engine commit <path>`; if no owner words are recorded for it yet, `record new words` first and put the id in `words`"
+        out += [Failure("G-I2", rel, f"{rid}: {p}", new_remedy) for rid, rel, doc in stories for p in statement_problems(e, doc)]
+        return out + [Failure("G-I2", rel, f"{rid} {msg}", rem) for rid, rel, msg, rem in retire_problems(e, stories)]
 
     def remedy(rid: str) -> str:
         return f"a story's provenance is set at `record new` and never rewritten: record the story again with the right actor, date and status and the owner's words as they are (`record new story`), then retire this one: {retire_hint(rid)}"
 
-    out = [Failure("G-I2", rel, f"{rid}: {p}", remedy(rid)) for rid, rel, doc in stories for p in story_problems(doc)]
+    out += [Failure("G-I2", rel, f"{rid}: {p}", remedy(rid)) for rid, rel, doc in stories for p in story_problems(doc)]
     out += [Failure("G-I2", rel, f"{rid} {msg}", rem) for rid, rel, msg, rem in retire_problems(e, stories)]
     return out + [Failure("G-I2", rel, f"{rid} {msg}", rem) for rid, rel, msg, rem in confirm_problems(e, stories)]
 
@@ -3523,6 +3608,8 @@ def specified(e: Engine) -> list[Failure]:
     board: list[str] | None = None
     for rid, rel, doc in _stories(e):
         status = doc.get("story_status")
+        if status == "live" and doc.get("invented") and statements(e):  # an invented story illustrates an idea no owner words back: it needs no criterion (CE-349)
+            continue
         if status == "live" and rid not in sourced:
             old = [str(s) for s in D.as_list(doc.get("supersedes")) if str(s) in sourced]
             remedy = (f"it replaced {', '.join(old)}: add {rid} to the `from` cell of the criteria that come from {', '.join(old)} in {e.w.criteria}, or draft its own"

@@ -61,4 +61,6 @@ listed, a row with no script, or a script that hard-codes a session key.
 | `sabotage_ce8.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce279.py` | historical | the sabotage CE-279's commit ran, in a copy of the tree; patterns pinned to that commit |
 | `sabotage_ce339.py` | historical | the sabotage CE-339's commits ran, in a copy of the tree; patterns pinned to those commits |
+| `sabotage_ce349.py` | historical | the sabotage CE-349's commits ran, in a copy of the tree; patterns pinned to those commits |
+| `migrate_story_words.py` | maintained | moves each owner story's body into a words record, under an unchanged hash, and rewrites the story as an agent's statement citing it (CE-349); a dry run unless `--apply`; reads statements from a TOML file; test: tests/test_migrate_story_words.py |
 | `stitch_manual_mode.py` | maintained | stitches `docs/runbooks/manual-mode/` into `manual-mode.md` and mirrors both into the kit; `--check` writes nothing; test: tests/test_manual_mode.py |

@@ -33,6 +33,13 @@ name this step). `record retire <id> --by <who> --why "<words>" [--superseded-by
    new), so a confirmation of the story does not carry over: it waits for § context-engine record
    confirm, and G-T1 does not read it until then.
 
+**Where the repo keeps owner words apart** (`[guards] words`, stories `replaced`): the story has no hash and no
+amendments, so step 2's hash and words-as-typed checks do not apply, and the reason goes on a dated line under
+`## Log` (`- <session> (<actor>): retired (by <who>): <why>`, appended as a task's log is), not under `## Amendments`.
+`--by owner`: stop unless `--why` names at least one record holding the owner's withdrawing words (a words record, or
+the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`), and add those ids to the story's
+`words`. `--by agent`: stop unless the successor's `words` include every id in the story's `words`.
+
 **Why:** a story is the owner's words, so retiring one is owner intent, as recording it is: who
 decided and why are kept with the story, under its amendments, and the op log line is what lint
 reads. G-I2 fails a story marked retired that no logged `retire` retired (a hand edit of

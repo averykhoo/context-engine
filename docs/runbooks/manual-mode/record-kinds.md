@@ -6,6 +6,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 |---|---|---|---|---|---|
 | decision | `DEC-n` | `docs/decisions` | append-only | title, actor, decided, session, decision_status | decision_status: BUILT, ACCEPTED, PROVISIONAL, DEFERRED, SUPERSEDED, REJECTED; decided date; session key; tags, supersedes, superseded_by, relaxes, narrowed_by, creates, amends, retires, tasks, code, refs lists |
 | story | `STORY-n` | `docs/stories` | append-only | title, actor, date, story_status, goals | story_status: live, unspecified, unconfirmed, retired; date date; goals, supersedes lists; superseded_by a path (the replacement's file name) |
+| words (optional; `[guards] words`) | `SAID-n` | `docs/words` | append-only | title, actor, date | date date; actor `owner` or `human:<id>`; stories then `replaced`, with `words` a list (decisions and words records), unhashed |
 | task | `<prefix>-n`, the prefix init was given (`PRJ-n`) | `tasks` | replaced | title, pri, state, created | pri: NOW, NEXT, LATER, SOMEDAY, HOLD; state: open, closed; created date; moved, updated, closed keys; deps, labels, review lists |
 | question | `ASK-n` | `tasks` | replaced | title, pri, state, created | as task, plus blocks list, last_asked key |
 | baton | `BATON-n` | `docs/working` | stamped | title, session, state, created | state: open, done, expired; session, done keys; created date |
@@ -18,6 +19,6 @@ The repo's own `context.toml` is the authority: its `[kinds.<name>]` tables set 
 prefix, directory, required keys and types, and a repo may have changed any of them. Read it
 before writing a record by hand.
 
-Every record also has `type:` (Decision, Story, Task, Question, Baton, Pause) and `id:` matching
+Every record also has `type:` (Decision, Story, Words, Task, Question, Baton, Pause) and `id:` matching
 its file name. OKF `status`, if present, is `draft`, `stable` or `deprecated`; record states use
 their own keys (`state`, `decision_status`, `story_status`) because OKF reserves `status`.

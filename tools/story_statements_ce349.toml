@@ -1,0 +1,90 @@
+# The statements of the 16 stories whose title names where they came from, not what they ask for (CE-349, DEC-462, DEC-463).
+# Input to tools/migrate_story_words.py: each table is one story; `statement` is what the story says from now on (the
+# owner's words move whole into a words record), `title` (optional) replaces a title that names its origin. The other
+# stories use their title as their statement.
+
+[US-9]
+statement = """
+The whole system FRAMEWORK.md describes is built and can be deployed across all the owner's repos. There is one versioned implementation, used here first and adopted elsewhere afterwards. It is text in a repo that Claude Code manages: the owner never has to start or manage a server.
+"""
+
+[US-12]
+statement = """
+Sessions note what worked well and what could be improved, so that this framework, and each project that uses it, can be reviewed from time to time and improved. The owner starts such a review by hand for now, as a task.
+"""
+
+[US-14]
+statement = """
+The framework takes over the ideas of design for safety and design for maintainability. They are written as principles, with the F.A.M.E. questions, so a project can use them at its design stage and the intent can be worked out again if the process goes wrong.
+"""
+
+[US-17]
+statement = """
+The framework runs from files it owns. CLAUDE.md holds only a short pointer to them, so the framework does not depend on the owner leaving CLAUDE.md alone. Every agent role it uses is defined in the framework, not in someone's global settings.
+"""
+
+[US-20]
+title = "A green gate is enough to ship"
+statement = """
+A green gate is enough to ship, as a principle of the framework. Tests are automated and as thorough as possible, so a change nobody tried by hand can go to production when the gate passes.
+"""
+
+[US-21]
+title = "Sessions are cheap enough to close eagerly"
+statement = """
+Closing a session as soon as its work is done suits short conversations, and long-lived sessions suit design talks. If starting and closing a session is made cheap enough, long-lived sessions are not needed.
+"""
+
+[US-23]
+statement = """
+The owner can see measured numbers for what keeps cost low and quality high: whether a stronger planner makes a difference and for which tasks, how to split work between agents, whether compaction helps or loses information, and which mechanical tasks a small model can take.
+"""
+
+[US-24]
+statement = """
+A question to the owner comes with its context and a recommendation. Where the answer follows from the project's goals or the owner's earlier decisions, an agent decides it with fable's opinion instead of asking. Where the choice is cheap to undo and does not change the project's direction, the agent goes ahead with something reasonable.
+"""
+
+[US-25]
+statement = """
+When the owner asks for a push, the session is closed first and the close is pushed with the work, so nobody who pulls finds a session that looks open or dead. If CI then fails, a new session fixes it. Checks run at the push cost the agent no attention and no extra tokens.
+"""
+
+[US-26]
+statement = """
+The owner is considering making BDD and Gherkin a core part of the context engine, and wants it thought through first, with fable's opinion.
+"""
+
+[US-29]
+statement = """
+A gate that takes longer than an agent can wait still runs to the end, in every repo with a gate. There is one obvious, reusable way to run it. What a session needs is in the plugin, with scripts as a backup when the plugin is missing and a simple by-hand procedure when no code can run.
+"""
+
+[US-30]
+title = "The board has a bug label"
+statement = """
+A task on the board can be marked as a bug.
+"""
+
+[US-31]
+title = "Lint catches a bad id in written records early"
+statement = """
+An id that names no record, or several ids run together, is caught by a check when the text is written, not found later.
+"""
+
+[US-32]
+title = "The engine's record commits do not break a repo's own checks"
+statement = """
+A repo's own checks and the engine's records do not block each other: a check over the docs does not cover the engine's record commits, so a record can always be written and the check can still pass.
+"""
+
+[US-33]
+title = "The kit states the time limit on a background command"
+statement = """
+The kit tells agents that the harness stops a background command after a time limit, so a longer job is started another way.
+"""
+
+[US-36]
+statement = """
+A subagent doing one engine operation by hand reads only the part of the manual it needs. How the manual is split is chosen by total token cost, counting everything else a subagent loads and the effect of caching; where the arithmetic is not enough, it is measured.
+"""

@@ -49,6 +49,20 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 3. Body: the text, verbatim (owner words keep their line breaks), one final newline.
 4. Stamp it at once (`context-engine record stamp`): `body_sha` is the last frontmatter key.
 
+**Where the repo keeps owner words apart** (`[guards] words` names a kind, and the stories kind is `replaced`; a repo that
+sets neither skips this block). The kind `[guards] words` names (here `SAID-n`, `docs/words`) holds one whole message of
+the owner's per record, verbatim: stop unless `actor` is `owner` or `human:<id>` (an agent's note is a decision or a
+story's statement). What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
+replace secrets, personal details and other people's names with readable placeholders (`{person name}`,
+`{email address}`, `{access token}`, `{company name}`), and reread the text as a stranger would: records may be public
+and a stamped one cannot be trimmed. A story (the kind `[guards] stories` names) is then an agent's statement and is
+not stamped (skip step 4): stop unless `actor` is `agent (<who wrote it>)`, it has no `body_sha`, `story_status` is
+live, unspecified or unconfirmed, `goals` is as above, and every id in `words` is a record of the words kind or a
+decision. A `live` or `unspecified` story whose `words` cites no record holding the owner's words (a words record, or a
+decision whose `actor` is `owner` or `human:<id>`) is refused, unless it has `invented: <the idea it illustrates>`, a
+sentence that is not empty, `true`, `false`, `yes` or `no`; an invented story may cite nothing. The reply says `created`,
+not `created and stamped`, for a record with no `body_sha`.
+
 **Why:** owner intent is recorded verbatim, now (§6.2), and a record stamped when it is created can
 never be quietly rewritten. Who decided is never guessed: an `actor: owner` on the agent's own call is
 the worst error this file can hold, and a call the owner delegated is still the agent's (`ruled_by`).

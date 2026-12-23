@@ -517,6 +517,13 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `cb362ca` (2026-11-08, the `Unverified hazards` route, step 2), `cdc50a4` (2026-11-13,
   `reader_docs` once the README cites no id).
 
+**Optional: the owner's words apart from the stories.** A repo may keep the owner's words in a kind of their own, which
+its stories cite (FRAMEWORK §3.2). Nothing changes until `context.toml` does: declare the words kind (the commented
+`[kinds.words]` example in the template), make the stories kind `mode = "replaced"` with `words = "list"` in its `types`,
+and set `[guards] words` to the words kind. A repo whose stories already hold owner words moves them first with the
+engine repo's `tools/migrate_story_words.py` (a dry run by default, `--apply` to write; it needs a statement for each
+story, in a file you write), then runs lint. There is no upgrade step.
+
 ## 5. The gate
 
 `<this repo's own test command> && context-engine lint`, from the repo root. Before every commit

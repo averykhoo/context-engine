@@ -43,7 +43,7 @@ from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config
 from .errors import Refusal
-from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order
+from .store import log_line, ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 SILENT_PHRASE = "accepted silently"  # the count `session close` wants in the summary when a reviewer accepted calls unflagged (CE-237, DEC-391)
@@ -2802,9 +2802,27 @@ class Engine:
         except Refusal:
             return None, False
         d = srec.doc
+        if srec.kind.name == self.store.config.guards.words:  # the owner's words, kept apart from the stories (CE-349)
+            return sid, D.owners_own(d)
+        if G.statements(self) and srec.kind.name == self.store.config.guards.stories:  # an agent's statement: only through the words it cites
+            return sid, str(d.get("story_status")) == "live" and not d.get("invented") and any(self._owner_words(str(w)) for w in D.as_list(d.get("words")))
         if str(d.get("story_status")) == "live":  # a story: the kind is the repo's own name for it, `story_status` is FRAMEWORK §3.2's
             return sid, True
         return sid, srec.kind.name == self._role("decision") and D.owners_own(d) and str(d.get(D.STATUS_KEY)) not in ("SUPERSEDED", "REJECTED", "DEFERRED")
+
+    def _owner_words(self, ref: str) -> bool:
+        """Whether ``ref`` names a record that holds the owner's words (CE-349): a words record whose actor is
+        the owner's, or an owner's decision that stands. Never follows a story, so a story citing itself ends here."""
+        try:
+            sid, _ = self.store.resolve(ref)
+            srec = self.store.get(sid)
+        except Refusal:
+            return False
+        if srec.kind.name == self.store.config.guards.words:
+            return D.owners_own(srec.doc)
+        if srec.kind.name == self._role("decision"):
+            return self._owner_record(ref, None)[1]
+        return False
 
     def _deferred_owner_decision(self, ref: str) -> str | None:
         """The id ``ref`` names when it is an owner's own decision the owner deferred (CE-344,
@@ -2903,7 +2921,7 @@ class Engine:
                 raise Refusal(f"{', '.join(deferred)} is the owner's decision but DEFERRED, so it settles nothing and is no source for {rid}",
                               self._deferred_remedy(deferred[0]))
             raise Refusal(f"none of the sources {', '.join(sources)} is the owner's (a live story, an owner decision that stands, or a charter goal)",
-                          "an agent's own earlier call is not what a question is derived from; ask the owner, or add the owner's record it follows from")
+                          "an agent's own earlier call is not what a question is derived from; ask the owner, or add the owner's record it follows from; a story counts only through owner words it cites, and an invented one never does")
         q = self.store.get(rid)
         if q.doc.get("state") != "open":
             raise Refusal(f"{rid} is already closed", "record a new decision instead")
@@ -3201,7 +3219,7 @@ class Engine:
         is filled when its only possible value is the present: a date-typed key with today, a key-typed one with this session."""
         self._check(session, actor)
         k = self.store.config.kind(kind)
-        if k.mode != "append-only":
+        if k.mode != "append-only" and not (G.statements(self) and kind == self.store.config.guards.stories):  # a statement is the one replaced record `record new` makes (CE-349)
             raise Refusal(f"{kind!r} is a {k.mode} kind", "use `task new` for board items; `record new` is for decisions and stories")
         if not body.strip():
             raise Refusal("an empty body", "pass the owner's words verbatim (for a story) or the decision and its reason")
@@ -3218,6 +3236,8 @@ class Engine:
         self._stale_after_check(fields, can_unset=False)
         if kind == self.store.config.guards.stories:
             self._story_checks(fields)  # after the defaults: a story recorded today needs no `--set date`
+        if kind == self.store.config.guards.words and "G-I2" not in self.store.config.guards.off and (bad := G.words_problems(fields)):
+            raise Refusal(f"the words record {bad[0]}", "pass `--set actor=owner` (or `human:<id>`): a words record holds a human's message, verbatim, whole; an agent's note is a decision or a story's statement")
         if kind == self.w.decision:
             self._born_checks(fields)
         if amends := G.amendments_in_new_text(body):  # every append-only kind, whatever `[guards] off` says (CE-147, DEC-125)
@@ -3346,7 +3366,8 @@ class Engine:
         """The write-time twins of G-I2 and G-I1, by the same checks: a story's provenance from the
         vocabulary, and goals that are the charter's, in the standard id form (`G-n`)."""
         off = self.store.config.guards.off
-        problems = [] if "G-I2" in off else G.story_problems(fields)
+        new = G.statements(self)  # the owner's words kept apart: the story is an agent's statement (CE-349)
+        problems = [] if "G-I2" in off else G.statement_problems(self, fields) if new else G.story_problems(fields)
         if "G-I2" not in off:
             if str(fields.get("story_status")) == "retired":
                 problems.insert(0, "would be created as `retired`, which only `record retire` sets (it records who retired a story and why)")
@@ -3354,7 +3375,7 @@ class Engine:
             if preset:
                 problems.insert(0, f"would be created with {preset[0]}, which only `record retire` writes")
             status = str(fields.get("story_status"))
-            if status in G.CONFIRMED and G.AGENT_ACTOR_RE.fullmatch(str(fields.get("actor") or "")):
+            if not new and status in G.CONFIRMED and G.AGENT_ACTOR_RE.fullmatch(str(fields.get("actor") or "")):
                 problems.insert(0, f"would be created `{status}` with an agent's actor, but an agent's reconstruction is created `unconfirmed` and only `record confirm` moves it on, with the owner's words")
         known, bad = G.known_goals(self)
         if known is not None and "G-I1" not in off:
@@ -3362,7 +3383,7 @@ class Engine:
                 raise Refusal(f"no story can be checked against the charter: {bad[0].path}: {bad[0].message}", bad[0].remedy)
             problems += G.goal_problems(fields.get("goals"), known, legacy=False)  # the charter's own failures are lint's (G-I1)
         if problems:
-            raise Refusal(f"the story {problems[0]}" + (f" (and {len(problems) - 1} more)" if len(problems) > 1 else ""), "pass `--set actor=owner` (or `human:<id>`), a `date` as YYYY-MM-DD or none for today, `story_status` from live, unspecified, unconfirmed (`unconfirmed` for an agent's reconstruction, which only `record confirm` moves on; `retired`, `status: deprecated`, `supersedes` and `superseded_by` are set only by `record retire`), and `goals=[G-n, ...]` naming goals of the charter; a goal the charter lacks is an owner question (FRAMEWORK §6.2 step 2)")
+            raise Refusal(f"the story {problems[0]}" + (f" (and {len(problems) - 1} more)" if len(problems) > 1 else ""), "pass `--set \"actor=agent (<who wrote it>)\"`, a `date` as YYYY-MM-DD or none for today, `story_status` from live, unspecified, unconfirmed (`retired`, `status: deprecated`, `supersedes` and `superseded_by` are set only by `record retire`), `--set words=[<id>, ...]` naming the words records or decisions the statement rests on (`record new words` first, when the owner's words are not recorded; or `--set invented=\"<the idea>\"` for an invented story), and `goals=[G-n, ...]` naming goals of the charter; a goal the charter lacks is an owner question (FRAMEWORK §6.2 step 2)" if new else "pass `--set actor=owner` (or `human:<id>`), a `date` as YYYY-MM-DD or none for today, `story_status` from live, unspecified, unconfirmed (`unconfirmed` for an agent's reconstruction, which only `record confirm` moves on; `retired`, `status: deprecated`, `supersedes` and `superseded_by` are set only by `record retire`), and `goals=[G-n, ...]` naming goals of the charter; a goal the charter lacks is an owner question (FRAMEWORK §6.2 step 2)")
 
     def stamp(self, ids: list[str], *, session: str, actor: str) -> str:
         """Freeze each record's body hash, once; all ids are checked before any is written."""
@@ -3398,6 +3419,9 @@ class Engine:
         engine writes the whole entry, `see <id> (a call recorded as its own decision)`, no free text, refused unless that
         decision exists and its `refs` include ``rid``; the op line carries `see`, lint (guards.py::see_entries) checks it."""
         self._check(session, actor)
+        if (wk := self.store.config.guards.words) and self.store.config.kind_for_id(rid).name == wk:
+            raise Refusal(f"{rid} holds a message of the owner's, and a later message is its own record",
+                          "record it with `record new <words kind>`, then add its id to `words:` of the story it bears on; a slip in this one is `record correct`")
         speaker = speaker.strip()
         see = (see or "").strip()
         if see:
@@ -3492,6 +3516,15 @@ class Engine:
         if by == "agent" and not new:
             raise Refusal(f"an agent retires a story only in favour of a replacement story (a new record with the same words), and no `superseded_by` names one for {rid}",
                           f"record the replacement story with `record new story` (the owner's words as they are, the right fields), then pass `superseded_by`; withdrawing {rid} is the owner's call: `by owner` with their words")
+        apart = G.statements(self)  # the owner's words kept apart: a statement has no words of its own to compare (CE-349)
+        cited: list[str] = []
+        if apart and by != "agent":
+            for ref in dict.fromkeys(ID_RE.findall(why)):
+                if self._owner_words(ref):
+                    cited.append(self.store.resolve(ref)[0])
+            if not cited:
+                raise Refusal(f"the owner's withdrawal of {rid} names no record holding their words",
+                              f"record the words first (`record new <words kind> --set actor=owner`, or an owner decision), then name the id in `--why`, e.g. `--why \"SAID-n: <what they said>\"`")
         if new:
             if new == rid:
                 raise Refusal(f"{rid} cannot supersede itself", "name the story that replaces it")
@@ -3511,12 +3544,19 @@ class Engine:
                 n = recs[new].doc
                 if n.get("story_status") == "retired":
                     raise Refusal(f"{new} is retired, so it cannot replace {rid}", "name a story that stands, or record the new story first (`record new story`)")
-                if by == "agent" and not _same_words(o, n):
+                if apart and by == "agent":
+                    missing = [w for w in D.as_list(o.get("words")) if str(w) not in [str(x) for x in D.as_list(n.get("words"))]]
+                    if missing:
+                        raise Refusal(f"{new} does not cite {', '.join(str(m) for m in missing)}, which {rid} rests on, so it is not {rid} recorded again", f"add {', '.join(str(m) for m in missing)} to `words` of {new} by hand (`context-engine commit <path>`), or retire {rid} `by owner` with their words")
+                elif by == "agent" and not _same_words(o, n):
                     raise Refusal(f"{new} does not carry {rid}'s words as typed, so it is not {rid} recorded again with the same words, and an agent retires a story only for that",
                                   f"record {rid} again with its body as it is (`record new story --file`, the right fields; redo any `record correct`), or, if the owner withdrew it or replaced it with new words, `by owner` with their words")
             o.set("story_status", "retired")
             o.set("status", "deprecated")
             keys = {rid: ["story_status", "status"]}
+            if cited:  # the words that withdrew it are what `why` finds it by
+                o.set("words", [*dict.fromkeys([*(str(w) for w in D.as_list(o.get("words"))), *cited])])
+                keys[rid].append("words")
             if new:
                 o.set("superseded_by", D.superseded_path(recs[new].path, recs[rid].path))
                 n.set("supersedes", [*dict.fromkeys([*D.as_list(n.get("supersedes")), rid])])
@@ -3526,10 +3566,10 @@ class Engine:
         head = f"retired (by {by}" + (f"; superseded by {new}" if new else "") + "): "
         # the successor first: its `supersedes` is idempotent, so if the story's write fails, a
         # retry (no story `retire` line logged yet) completes both
-        self.store.update([*([new] if new else []), rid], mutate, session=session, actor=actor, op="retire", amend={rid: head + why},
+        self.store.update([*([new] if new else []), rid], mutate, session=session, actor=actor, op="retire", **({"log": {rid: head + why}} if apart else {"amend": {rid: head + why}}),
                           check=self._entry_cites_known(f"reason for retiring {rid}", session, actor))  # G-D3's twin (CE-183)
         tail = f"; superseded by {new}, which now supersedes {rid}" if new else ""
-        return f"{rid}: retired by {by} (status: deprecated){tail}; the reason is under ## Amendments"
+        return f"{rid}: retired by {by} (status: deprecated){tail}; the reason is under {'## Log' if apart else '## Amendments'}"
 
     @_milestone
     def confirm(self, rid: str, words: str, *, by: str = "owner", status: str = "live", session: str, actor: str) -> str:
@@ -3549,6 +3589,9 @@ class Engine:
         prefix = self.store.config.kind(kind).prefix
         if self.store.config.kind_for_id(rid).name != kind:
             raise Refusal(f"{rid} is not a story", f"`record confirm` confirms a story ({prefix}-n) an agent reconstructed; a decision's status is `decision set`")
+        if G.statements(self):
+            raise Refusal(f"`record confirm` is not used where the owner's words are kept apart ({rid} is an agent's statement)",
+                          f"record the owner's words with `record new <words kind> --set actor=owner`, add the new id to `words:` of {rid}, and set `story_status: live` by hand (`context-engine commit <path>`); lint (G-I2) checks it")
         by, words, status = by.strip(), words.strip("\n"), status.strip()
         if not G.CONFIRM_BY_RE.fullmatch(by):
             raise Refusal(f"`by: {by}` is neither `owner` nor `human:<id>`", "a story is confirmed in the words of the owner (or of a human the charter names): pass `by` as `owner` or `human:<id>`, with their words verbatim; an agent never confirms intent")
@@ -3828,7 +3871,7 @@ class Engine:
                 raise Refusal(f"`--covered-by {covered_by}` is the owner's decision but DEFERRED, so it covers nothing", self._deferred_remedy(sid))
             if not own:
                 raise Refusal(f"`--covered-by {covered_by}` is not an owner record (a live story, a charter goal, or an owner's decision that stands)",
-                              "an agent's call covers nothing: cite the owner's record the calls follow from, or `--gap` when there is none and they are cheap to undo; otherwise ask the owner (FRAMEWORK §6.5)")
+                              "an agent's call covers nothing: cite the owner's record the calls follow from, or `--gap` when there is none and they are cheap to undo; otherwise ask the owner (FRAMEWORK §6.5); a story counts only through owner words it cites, and an invented one never does")
             basis = sid
         calls = [i for i in todo if not D.owners_own(docs[i])]
         reviewers: dict[str, str] = {}
@@ -4461,8 +4504,25 @@ class Engine:
             via = self._links_to(r.doc, target)
             if via:
                 out.append(f"{self._row(r)}  via {', '.join(via)}")
+        if self.store.config.guards.words:  # the owner's words kept apart: the stories and tasks that cite the record too (CE-349)
+            out += self._cited_by(target)
         if alias:
-            return [_resolved(alias, target).rstrip("\n"), *(out or [f"no decision links {target}"])]
+            return [_resolved(alias, target).rstrip("\n"), *(out or [f"no record links {target}" if self.store.config.guards.words else f"no decision links {target}"])]
+        return out
+
+    def _cited_by(self, target: str) -> list[str]:
+        """The stories whose `words` hold ``target`` and the tasks whose `source:` holds it as a whole word (CE-349)."""
+        out = []
+        g = self.store.config.guards
+        if g.stories and G.statements(self):
+            for rid, _, doc in G._stories(self):
+                if target in [str(w) for w in D.as_list(doc.get("words"))]:
+                    out.append(f"{rid:<7} {str(doc.get('story_status')):<11} {doc.get('title')}  via words")
+        word = re.compile(rf"(?<![\w-]){re.escape(target)}(?![\w-])")
+        for r in sorted(self.board_heads(), key=lambda r: r.id):
+            src = r.doc.get("source")
+            if src and word.search(" ".join(str(x) for x in D.as_list(src)) if isinstance(src, list) else str(src)):
+                out.append(f"{r.id:<7} {str(r.doc.get('state')):<11} {r.doc.get('title')}  via source")
         return out
 
     def decision_index(self) -> str:

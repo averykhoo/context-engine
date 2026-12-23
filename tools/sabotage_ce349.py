@@ -1,0 +1,126 @@
+"""CE-349's sabotage run (historical evidence, tools/README.md): break each new guard in a COPY of the tree (never the
+shared one), run its test with a fresh PYTHONPYCACHEPREFIX and the copy's `src` first on PYTHONPATH, and require it
+red. Usage: python tools/sabotage_ce349.py <copy dir> [case name ...]; the copy is made here when absent."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+C = "src/context_engine/config.py"
+G = "src/context_engine/guards.py"
+W = "src/context_engine/working.py"
+O = "src/context_engine/ops.py"
+S = "src/context_engine/site.py"
+M = "tools/migrate_story_words.py"
+T = "tests/test_words.py"
+TM = "tests/test_migrate_story_words.py"
+sel = lambda f, *names: [f"{f}::{n}" for n in names]  # noqa: E731
+
+CONFIG = sel(T, "test_config_load_checks_the_words_kind")
+ACTOR = sel(T, "test_a_words_record_takes_only_a_humans_actor_at_write_and_at_rest")
+FROZEN = sel(T, "test_a_words_record_is_frozen")
+NEWOK = sel(T, "test_a_new_story_is_an_unhashed_statement_citing_owner_words")
+REFUSED = sel(T, "test_a_new_story_that_breaks_a_rule_is_refused_and_nothing_is_written")
+REST = sel(T, "test_at_rest_the_same_rules_are_red")
+INVENTED = sel(T, "test_an_invented_story_states_its_idea_and_needs_no_criterion")
+AUTH = sel(T, "test_a_story_proves_owner_intent_only_through_the_words_it_cites")
+WHY = sel(T, "test_why_a_words_record_lists_the_stories_decisions_and_tasks_that_cite_it")
+RETIRE = sel(T, "test_retire_in_the_new_form_names_owner_words_and_logs_under_log")
+AGENT = sel(T, "test_an_agent_retires_a_story_only_for_a_successor_citing_the_same_words")
+CONFIRM = sel(T, "test_confirm_is_refused_in_the_new_form")
+SITE = sel(T, "test_the_site_pages_the_words_and_marks_invented_stories")
+LOG = sel(T, "test_update_log_is_refused_on_an_append_only_record_and_nothing_is_written")
+OLD = sel("tests/test_intent.py", "test_a_whole_chain_is_green")
+
+CASES = [
+    # (name, [(file, old, new)], test selectors, what was broken)
+    ("cfg-undeclared", [(C, 'if g["words"] not in kinds:', "if False:")], CONFIG, "the undeclared words kind accepted at config load"),
+    ("cfg-mode", [(C, 'if kinds[g["words"]].mode != "append-only":', "if False:")], CONFIG, "a replaced words kind accepted at config load"),
+    ("cfg-list", [(C, 'and sk.types.get("words") != "list":', "and False:")], CONFIG, "a replaced stories kind without words = list accepted at config load"),
+    ("words-actor-write", [(W, "and (bad := G.words_problems(fields)):", "and (bad := []):")], ACTOR, "record new words skips the actor rule"),
+    ("words-actor-lint", [(G, "for p in words_problems(doc)]", "for p in []]")], ACTOR, "G-I2 skips the words actor rule"),
+    ("words-amend", [(W, "if (wk := self.store.config.guards.words) and", "if False and")], FROZEN, "the amend refusal on a words record dropped"),
+    ("old-form", [(G, "if not (g.words and g.stories and g.stories in cfg.kinds):", "if False:"), (G, 'return cfg.kinds[g.stories].mode == "replaced"', "return True")], OLD, "statements() true in every repo"),
+    ("new-mode", [(W, 'if k.mode != "append-only" and not (G.statements(self) and kind == self.store.config.guards.stories):', 'if k.mode != "append-only":')], NEWOK, "record new refuses the replaced story kind"),
+    ("created-stamped", [(O, "{' and stamped' if rec.doc.get('body_sha') else ''}", "{' and stamped'}")], NEWOK, "the reply says stamped for an unhashed story"),
+    ("rule-a", [(G, "if not STATEMENT_ACTOR_RE.fullmatch(actor):", "if False:")], REFUSED, "rule a: the statement's actor not checked"),
+    ("rule-d", [(G, "if rec.kind.name not in kinds:", "if False:")], REFUSED, "rule d: a cited id of another kind accepted"),
+    ("rule-d-dead", [(G, 'out.append(f"`words` names {ref}, which is no words record or decision")\n            continue', "continue")], REFUSED + REST, "rule d: a cited id that names nothing accepted"),
+    ("rule-e", [(G, "elif status in CONFIRMED and not owned:", "elif False:")], REFUSED, "rule e: a live story citing no owner words accepted"),
+    ("rule-c", [(G, 'if doc.get("body_sha"):\n        out.append("carries', 'if False:\n        out.append("carries')], REST, "rule c: body_sha accepted on a statement"),
+    ("rule-f", [(G, "if isinstance(invented, bool) or str(invented).strip().lower() in NOT_IDEAS:", "if False:")], REFUSED + INVENTED, "rule f: an empty or yes/no `invented` accepted"),
+    ("g-t1-invented", [(G, 'if status == "live" and doc.get("invented") and statements(e):', "if False:")], INVENTED, "G-T1 asks a criterion of an invented story"),
+    ("auth-live-alone", [(W, ' and any(self._owner_words(str(w)) for w in D.as_list(d.get("words")))', "")], AUTH, "a live story counts as owner's whatever it cites"),
+    ("auth-invented", [(W, ' and not d.get("invented") and any(', " and any(")], AUTH, "an invented story counts as owner's"),
+    ("auth-recursion", [(W, 'if srec.kind.name == self._role("decision"):\n            return self._owner_record(ref, None)[1]\n        return False', "return self._owner_record(ref, None)[1]")], AUTH, "_owner_words follows stories"),
+    ("auth-words", [(W, "if srec.kind.name == self.store.config.guards.words:  # the owner's words, kept apart", "if False:  # the owner's words, kept apart")], AUTH, "a words record is no owner record"),
+    ("why-stories", [(W, "if g.stories and G.statements(self):", "if False:")], WHY, "why skips the stories that cite the id"),
+    ("why-source-substring", [(W, 'if src and word.search(" ".join(str(x) for x in D.as_list(src)) if isinstance(src, list) else str(src)):', "if src and target in str(src):")], WHY, "a task's source matched as a substring"),
+    ("retire-owner-ref", [(W, "            if not cited:", "            if False:")], RETIRE, "an owner's retire needs no record of their words"),
+    ("retire-subset", [(W, "                    if missing:", "                    if False:")], AGENT, "an agent's successor need not cite the old words"),
+    ("retire-amend", [(W, '**({"log": {rid: head + why}} if apart else {"amend": {rid: head + why}})', "amend={rid: head + why}")], RETIRE, "the new form's retire writes an amendment, not a log line"),
+    ("confirm", [(W, "        if G.statements(self):\n            raise Refusal(f\"`record confirm`", "        if False:\n            raise Refusal(f\"`record confirm`")], CONFIRM, "record confirm allowed in the new form"),
+    ("site-words", [(S, "*self.board, self.words) if k))", "*self.board) if k))")], SITE, "the words kind left out of the site's kinds"),
+    ("store-log", [("src/context_engine/store.py", 'if r.kind.mode == "append-only":\n                    raise Refusal(f"{i} is an append-only record"', 'if False:\n                    raise Refusal(f"{i} is an append-only record"')], LOG, "store.update takes a log line on an append-only record"),
+]
+# the migration script's cases (tools/migrate_story_words.py) are appended by the same file below
+CASES += [
+    ("mig-dry-run", [(M, "    if not args.apply:\n        return 0", "    if False:\n        return 0")], sel(TM, "test_the_dry_run_writes_nothing"), "the dry run writes"),
+    ("mig-drop-amendment", [(M, "doc.set_body(old_body)", "doc.set_body(old_body.split('## Amendments')[0])")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "the last amendment dropped while copying"),
+    ("mig-hash-compare", [(M, "if new_sha != old_sha:", "if False:")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "the hash comparison dropped"),
+    ("mig-not-switched", [(M, "if not G.statements(engine):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "the config-switched refusal dropped"),
+    ("mig-agent-story", [(M, "if not G.CONFIRM_BY_RE.fullmatch(actor):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "agent-reconstructed stories accepted"),
+    ("mig-amend-entry", [(M, "if OP_ENTRY_RE.search(body):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "op-owned amendment entries accepted"),
+    ("mig-edited-body", [(M, "if okf.typed_sha(body) != stored:", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "an edited body accepted"),
+    ("mig-unknown-id", [(M, "if unknown:", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "a statement for an unknown story accepted"),
+    ("mig-empty-statement", [(M, "if empty:", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "an empty statement accepted"),
+    ("mig-two-writes", [(M, "store._write_all(recs, lambda r:", "(lambda *a: [store._write(r.path, r.doc) for r in recs])(recs, lambda r:")], sel(TM, "test_a_write_failing_halfway_leaves_the_tree_unchanged"), "separate writes instead of one all-or-nothing write"),
+    ("mig-statements-file", [("tools/story_statements_ce349.toml", "[US-36]", "[US-3600]")], sel(TM, "test_the_tracked_statements_file_has_the_sixteen_ids_of_the_plan"), "one statement's id changed"),
+]
+
+
+def rd(p: Path) -> str:
+    with open(p, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def wr(p: Path, text: str) -> None:
+    with open(p, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
+def main() -> int:
+    copy = Path(sys.argv[1])
+    want = set(sys.argv[2:])
+    if not copy.exists():
+        shutil.copytree(REPO, copy, ignore=shutil.ignore_patterns(".scratch", "__pycache__", "build", ".git", ".claude"))
+        subprocess.run(["git", "init", "-q"], cwd=copy, check=True)  # the scope guard lists files through git
+    bad = 0
+    for name, edits, tests, what in CASES:
+        if want and name not in want:
+            continue
+        saved = {}
+        try:
+            for f, old, new in edits:
+                p = copy / f
+                saved.setdefault(f, rd(p))
+                if old not in rd(p):
+                    raise SystemExit(f"{name}: pattern not found in {f}: {old[:70]!r}")
+                wr(p, rd(p).replace(old, new, 1))
+            env = {**os.environ, "PYTHONPYCACHEPREFIX": tempfile.mkdtemp(prefix="pyc-"), "PYTHONPATH": str(copy / "src")}
+            r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *tests], cwd=copy, env=env, capture_output=True, text=True)
+            red = r.returncode != 0 and "failed" in r.stdout
+            first = next((ln for ln in r.stdout.splitlines() if ln.startswith("FAILED")), "no FAILED line")
+            print(f"{'Sabotage' if red else 'NOT RED'}: {what} -> {first.removeprefix('FAILED ').split(' - ')[0]} red", flush=True)
+            bad += not red
+        finally:
+            for f, text in saved.items():
+                wr(copy / f, text)
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -427,9 +427,9 @@ def pause_resume(e: Engine, c: Caller, id: str) -> tuple[int, str]:
 
 @op(write=True)
 def record_new(e: Engine, c: Caller, kind: str, title: str, body: str, fields: dict[str, str] | None = None, id: str = "") -> tuple[int, str]:
-    """A new decision or story, stamped when it is created, with the next free id or `id` (one this session reserved with `id_reserve`). Owner words go in `body` verbatim; set actor=owner in `fields`. A ruling made on the owner's delegation: `ruled_by` (who ruled) and an actor that is not the owner alone (`owner asked`) in `fields`, and a body of the owner's delegating words verbatim, then a `## Ruling` section holding the ruling."""
+    """A new decision or story, stamped when it is created, with the next free id or `id` (one this session reserved with `id_reserve`). Owner words go in `body` verbatim; set actor=owner in `fields`. Where the owner's words are kept apart (`[guards] words` set, stories `replaced`): `record new <words kind>` records one whole message of the owner's, verbatim, with actor `owner` or `human:<id>`; a story is an agent's statement (actor `agent (<who>)`), its `words` naming the words records or decisions it rests on, created with no hash. A ruling made on the owner's delegation: `ruled_by` (who ruled) and an actor that is not the owner alone (`owner asked`) in `fields`, and a body of the owner's delegating words verbatim, then a `## Ruling` section holding the ruling."""
     rec = e.record_new(kind, title, body, fields or {}, rid=id, **c.kw)
-    return 0, f"{rec.id}: created and stamped ({_rel(e, rec.path)})"
+    return 0, f"{rec.id}: created{' and stamped' if rec.doc.get('body_sha') else ''} ({_rel(e, rec.path)})"
 
 
 @op(write=True)
@@ -458,13 +458,13 @@ def record_waive(e: Engine, c: Caller, id: str, guard: str, text: str, reason: s
 
 @op(write=True)
 def record_retire(e: Engine, c: Caller, id: str, why: str, by: str, superseded_by: str = "") -> tuple[int, str]:
-    """Retire a story: story_status retired, status deprecated, `why` as an amendment. `by` is `owner` or `human:<id>` (then `why` is their words, verbatim) or `agent` (only with `superseded_by`, the replacement story, a new record with the same words; it gets `supersedes`). A retirement is final: it is never undone."""
+    """Retire a story: story_status retired, status deprecated, `why` as an amendment. `by` is `owner` or `human:<id>` (then `why` is their words, verbatim) or `agent` (only with `superseded_by`, the replacement story, a new record with the same words; it gets `supersedes`). A retirement is final: it is never undone. Where the owner's words are kept apart (`[guards] words` set, stories `replaced`): by owner, `why` must name a record holding their words (`SAID-n: ...`), which is added to the story's `words`; by agent, the successor's `words` must include the story's; the reason goes under ## Log."""
     return 0, e.retire(id, why, by=by, superseded_by=superseded_by, **c.kw)
 
 
 @op(write=True)
 def record_confirm(e: Engine, c: Caller, id: str, words: str, by: str = "owner", status: str = "live") -> tuple[int, str]:
-    """Confirm a story an agent reconstructed: story_status unconfirmed to `status` (`live`, or `unspecified` while no criterion comes from it), the confirmer's `words` verbatim as an amendment. `by` is `owner` or `human:<id>`; an agent never confirms. Not redone once logged. A successor is confirmed in new words, never those that confirmed a story it replaces."""
+    """Confirm a story an agent reconstructed: story_status unconfirmed to `status` (`live`, or `unspecified` while no criterion comes from it), the confirmer's `words` verbatim as an amendment. `by` is `owner` or `human:<id>`; an agent never confirms. Refused where the owner's words are kept apart: record them with `record new <words kind>` and cite the id in the story's `words`. Not redone once logged. A successor is confirmed in new words, never those that confirmed a story it replaces."""
     return 0, e.confirm(id, words, by=by, status=status, **c.kw)
 
 
@@ -527,8 +527,8 @@ def decision_show(e: Engine, c: Caller, id: str, section: str | None = None) -> 
 
 @op(write=False, rest="`context-engine decision find --links-to <target>` in a shell")
 def why(e: Engine, c: Caller, target: str) -> tuple[int, str]:
-    """The decisions that link a task, story, criterion, decision or `file::symbol`, each with the field that links it. An alias (an earlier id) is looked up as the record it names."""
-    return 0, "\n".join(e.why(target)) or f"no decision links {target}"
+    """The decisions that link a task, story, criterion, decision or `file::symbol`, each with the field that links it. An alias (an earlier id) is looked up as the record it names. Where the owner's words are kept apart (`[guards] words` set), also the stories whose `words` hold the id and the tasks whose `source:` names it."""
+    return 0, "\n".join(e.why(target)) or (f"no record links {target}" if e.store.config.guards.words else f"no decision links {target}")
 
 
 @op(write=False, rest="`context-engine decision index` in a shell, or narrow it with `decision_find`")
