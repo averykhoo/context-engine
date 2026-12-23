@@ -1,5 +1,7 @@
 # Framework 0.7 contract: wording draft (CE-330 plan step 6)
 
+FROZEN 2026-12-23 (session 2026-12-22d): CE-330 closed; below, the plan as it stood
+
 ACTIVE-PLAN: wording draft for the owner to read before integration (CE-330 step 7)
 
 Drafted 2026-12-18 by claude-code/opus-5.5 (session 2026-12-18a, a reading agent of the coordinator),

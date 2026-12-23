@@ -4,13 +4,15 @@ id: CE-330
 title: 'Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, DEC-447)'
 brief: 'plan: .scratch/2026-12-11a/contract-07/plan.md; owner reads the wording draft before integration'
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-12-18a
 created: 2026-12-18
 moved: 2026-12-22d
 updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, DEC-447).
@@ -44,3 +46,5 @@ Framework 0.7 contract bump: carry out the DEC-433 epic plan (DEC-435, DEC-436, 
 - 2026-12-22d (claude-code/sonnet-5.5): From CE-339: contract.md § Gate and § Push need one sentence each: where context.toml declares [gate.ci] CI on the exact commit is the whole gate (no local whole run before a push); otherwise the local whole run stays the push gate and CI is a partial check. Contract text was left untouched by CE-339.
 - 2026-12-22d (claude-code/opus-5.6): DEC-470: the owner says pushing to a branch needs no permission. The 0.7 Push rule still says 'push only with permission'; show the owner a branch/main split with the reworded rules before 0.7 is pushed. Procedures § Push and CI, FRAMEWORK 6.8 and the push-and-ci skill say the same and follow it.
 - 2026-12-22d (claude-code/opus-5.6): DEC-470 (owner's amendment): branch pushes without permission are part of the framework, so 0.7 carries it: a branch needs no permission; main, tags, releases and pull requests do (DEC-471). Built on branch push-rule, from ce-330 at 40214c5a; merged after ce-330.
+- 2026-12-22d (claude-code/opus-5.6): closed: Framework 0.7 is on main (46e8f6b5, 40214c5a, bfd11f46, 9fe3715f); not frozen, no repo upgraded; verified independently; CI green on bfb34f80 (run 51237426368)
+  residual risk: none
