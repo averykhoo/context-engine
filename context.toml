@@ -100,7 +100,7 @@ workflow = ".github/workflows/gate.yml"
 # below, read. MEASURED 2026-10-14g by an audit-hook census of the whole suite (every file each test
 # opened, listed or started a process in); tests/conftest.py's scope guard fails any other test
 # that touches an excluded path, so a new reader cannot slip in unseen. The readers are re-run on
-# every file (`gate run --readers`): the lint test, the OKF byte round-trip over every record, an
+# every file (`gate run --readers`): the lint test, the OKF byte round-trip over every record,
 # the "ritual" sweep, which reads HANDOFF.md, and the plugin launcher's LF check,
 # whose `git check-attr` runs in the repo (CE-77), and the why-file's citation check, which lists the
 # record directories (CE-254).
