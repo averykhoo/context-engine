@@ -26,3 +26,5 @@ Done when both refusals and the by-hand pages name that route, and these are set
 - `src/context_engine/working.py` (`DEFERRED_HOW`, `_deferred_remedy`)
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Also from the merge verifier, 2026-12-23: CE-352's rule (only tasks not at HOLD need a NOW item) is still told the old way in AC-55, AC-186, procedures § Clean close step 8 and § Bootstrap step 4, and docstrings in ops.py.
