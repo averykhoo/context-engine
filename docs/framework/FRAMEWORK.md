@@ -1917,8 +1917,8 @@ the op log instead); *Writes* is what it may change beyond that file.
 | arbiter | one agent, never a fan-out; also, once per task, a planner's open calls (the ladder, above) | `fable` where the owner asked for it for this role (a standing ask counts); otherwise most | nothing | its calls against the repo's goals (the agent's own, P8, recorded PROVISIONAL), each open question thought through, and a recommendation for each call that stays the owner's |
 
 Each role runs on the harness's own agent types, with its row's limits in its prompt; the kit
-ships no named agent definitions (Claude Code's `.claude/agents/`), and a repo may add its own.
-The engine's Claude Code plugin ships six: the default subagent type and the five role types, below.
+ships the engine's Claude Code plugin's six agent definitions (the default subagent type and the five role
+types, below), which `init` writes into `.claude/agents/` (§6.9), and a repo may add its own.
 
 **The default subagent type.** A subagent's tools come from its own type, not its parent's: one
 started on the harness's general type carries every tool the top-level session has, those only the
@@ -1930,7 +1930,7 @@ on none, as the worker, and holds at every depth because it fires for a subagent
 the other refuses a workflow script with an `agent()` call that names no `agentType`, saying how to
 fix it. Both only rewrite or refuse, never grant. The worker names its own model, a reading-tier one, so a call the hook starts as the worker never
 takes the top-level session's. A harness or session without the plugin starts
-each subagent as such a type itself, by name.
+each subagent as such a type itself, by its bare name (`worker`), from the files `init` wrote into `.claude/agents/`.
 
 **The role types.** Most of the tools a subagent starts with go unused by its role, and each is paid for on
 every call. The plugin's five role types each list only the tools their role's real work used (an allowlist: a
@@ -2037,12 +2037,12 @@ Working instructions may come from any of these three sources; a grant may not.
    ref the ledger names. A kit change made in the engine repo reaches the repo only when its pin
    moves (the upgrade procedure, §8.0). The plugin is strongly recommended where the harness is
    Claude Code: it brings the `SessionStart` hook, the default subagent type and the MCP server
-   (§8.0.2, §11.2). The owner installs it once per machine and restarts Claude Code once after, and orient names the
+   (§8.0.2, §11.2). The owner installs it once per clone, or at user scope, and restarts Claude Code once after (enabled in a committed settings file is not installed), and orient names the
    step until a tool call reaches the engine; the CLI is the fallback and carries every operation,
    and the server stays out of the minimum set until the §8.0.3 trial reports (§11.1). A
    hand `claude mcp add` is only for where the plugin cannot be installed.
 3. `context-engine init` writes the kit into the repo: the layout (§10), `context.toml`, the
-   runbooks, the kit block appended to `CLAUDE.md`, the contract it imports, the hook, and
+   runbooks, the plugin's agent types in `.claude/agents/`, the kit block appended to `CLAUDE.md`, the contract it imports, the hook, and
    `.context-engine/` appended to the repo's `.gitignore` when nothing there ignores it, and the
    op log's `merge=union` line to its `.gitattributes` when nothing there gives it that. It
    only creates files and never overwrites one; by
@@ -3141,7 +3141,7 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 .context/                * # engine lock; carries its own .gitignore, never tracked
 .context-engine/env/        # the engine's pinned, non-editable env, made before init (§6.9 step 2); gitignored, never the repo's own env
 .claude/settings.local.json * # machine-local, gitignored (.claude/.gitignore): the SessionStart hook that runs orient
-.claude/skills/, .claude/workflows/, .claude/agents/   # project skills, tracked build workflows, the hk agent; the kit ships none: the procedures' skills come with the engine's Claude Code plugin (§11.2) or are copied from it
+.claude/skills/, .claude/workflows/, .claude/agents/   # project skills, tracked build workflows, the hk agent; the kit ships the agent types, not the skills: those come with the engine's Claude Code plugin (§11.2) or are copied from it
 .scratch/                * # throwaway and gitignored: anything only there is lost (carries its own .gitignore)
 ```
 

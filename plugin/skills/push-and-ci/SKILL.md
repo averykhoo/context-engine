@@ -17,6 +17,7 @@ What sessions miss here, word for word from the runbook (the engine's gate check
   contract
 - the watcher finds runs by hash, not "the latest run", which may be another session's
 - It only watches: no fix, no re-run, no cancel, no push
+- It is finished when it has handed back its report, and does nothing after
 - The push is not done until the watcher reports, and a red run is never described as done
 
 If that section is missing, the repo's runbooks predate this plugin: read the runbook's headings

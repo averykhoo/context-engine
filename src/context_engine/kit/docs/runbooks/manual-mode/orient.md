@@ -89,8 +89,16 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      FRAMEWORK §6.5;
    - an `MCP server not seen: the plugin is recommended` part (its bytes come with parts 6 and 7's): one line
      while `<lockfile dir>/mcp-seen` (by default `.context/mcp-seen`) is absent, naming the
-     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names no install command and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
+     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names `claude plugin install <key> --scope local` only when the install list cannot be read, and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
      .context/mcp-seen`;
+   - a `Plugin enabled but not installed: tell the owner` part, shown whether or not the mark exists and then
+     instead of the `MCP server not seen` part: when the settings enable the plugin (as above) and Claude
+     Code's install list (`installed_plugins.json`, version 2, in `~/.claude/plugins`, or under
+     `CLAUDE_CODE_PLUGIN_CACHE_DIR`) holds no `user` or `managed` record for that key and no `project` or
+     `local` one whose `projectPath` is this repo, a parent of it or, in a worktree, its main checkout.
+     One line naming `claude plugin install <key> --scope local` and the types in `.claude/agents/`.
+     Silent when that cannot be told: no file, odd file, `@synced`, a seed directory, a record of another
+     scope, or a marketplace added from a local path. By hand: `claude plugin list`;
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
 5. owner questions to raise now, headed `Raise in chat now, one line each`: open at NOW or NEXT,

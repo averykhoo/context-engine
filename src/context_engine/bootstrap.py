@@ -19,7 +19,8 @@ interpreter and repo root, so it is machine-local, like the MCP registration. in
 file when absent; one that exists holds the owner's permission grants, so the hook goes into it
 only with the owner's yes (``--merge-settings``, DEC-32), and nothing else in it changes.
 ``--skip-settings`` writes no hook at all, so a repo whose hook comes from the Claude Code plugin
-(``plugin/`` in the engine repo, CE-77) gets no second one.
+(``plugin/`` in the engine repo, CE-77) gets no second one. The plugin's agent types go into
+``.claude/agents/`` either way (CE-359), for a repo whose plugin is enabled but not installed.
 
 Deliberately not here: installing anything (the engine runs from its own pinned environment in
 ``.context-engine/env/``, made before init can run, and is never installed into the target repo's
@@ -97,6 +98,10 @@ FILES = {
 # the by-hand fallback's one-file-per-operation source (CE-325, DEC-446): every file the kit ships in the
 # directory, so a new operation file needs no edit here; `docs/runbooks/manual-mode.md` is its stitch
 FILES |= {f"docs/runbooks/manual-mode/{p.name}": f"docs/runbooks/manual-mode/{p.name}" for p in sorted((KIT / "docs" / "runbooks" / "manual-mode").glob("*.md"))}
+# the plugin's six agent types (CE-359, DEC-475): written whatever the settings flags say, because a plugin
+# that is enabled may still not be installed; an existing file is kept
+AGENTS_DIR = ".claude/agents"
+AGENTS = {f"agents/{p.name}": f"{AGENTS_DIR}/{p.name}" for p in sorted((KIT / "agents").glob("*.md"))}
 KEEP = ("docs/decisions", "docs/stories", "docs/working", "docs/evidence", "tasks")  # empty dirs get a .gitkeep
 SELF_IGNORING = (".context", ".scratch")  # each holds a .gitignore of `*`
 PREFIX_RE = re.compile(r"^[A-Z]{2,5}$")  # a prefix init takes: 2 to 5 capitals (FRAMEWORK P3, DEC-230)
@@ -391,6 +396,14 @@ def plan(root: Path, prefixes: dict[str, str] | None = None, settings: str = "")
         skipped.append(CONTRACT_DEST)
     else:
         writes[CONTRACT_DEST] = (KIT / CONTRACT).read_text(encoding="utf-8")
+    for src, dst in AGENTS.items():  # not in FILES: no config path covers them, and `_used` would drop them
+        cur, want = root / dst, (KIT / src).read_text(encoding="utf-8")
+        if not cur.exists():
+            writes[dst] = want
+        elif cur.is_file() and cur.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n") != want:
+            skipped.append(f"{dst} (not this engine's copy: left as it is, kit README § 4)")
+        else:
+            skipped.append(dst)
     if (root / SETTINGS).exists():  # it holds the owner's permission grants: changed only with their yes (DEC-32)
         if settings == "skip":
             label, ours = _skip_label(root)

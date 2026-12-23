@@ -128,6 +128,22 @@ def test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate(where):
     assert "never hard-coded" in fan and "never reads green" in fan
 
 
+@pytest.mark.criterion("AC-279")
+@pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"])
+def test_the_ci_watcher_starts_as_its_own_type_and_is_finished_at_its_report(where):
+    """CE-359, DEC-474: the push runbook and fan-out's Watchers name `context-engine:watcher` (`watcher` without the
+    plugin) and never a general type; the watcher's own text says finishing is handing back the report."""
+    flat = lambda s: " ".join(s.split())
+    push = flat(_section((where / "procedures.md").read_text(encoding="utf-8"), "## Push and CI (§6.8)", "\n## "))
+    fan = flat((where / "fan-out.md").read_text(encoding="utf-8"))
+    watchers = fan[fan.index("## Watchers"):]
+    assert "as the type `context-engine:watcher` (without the plugin `watcher`" in push and "never as a general type" in push
+    assert "It is finished when it has handed back its report, and does nothing after" in push
+    assert "Start it as `context-engine:watcher` (without the plugin, `watcher`), never as a general type" in watchers
+    own = flat((REPO / "plugin" / "agents" / "watcher.md").read_text(encoding="utf-8"))
+    assert "Finishing is handing back that report and nothing else: archive, close, stop or message no session" in own
+
+
 @pytest.mark.criterion("AC-252")
 @pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"])
 def test_fan_out_says_any_agents_write_can_be_refused_and_every_return_is_checked(where):

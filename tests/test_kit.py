@@ -52,6 +52,47 @@ def test_init_never_overwrites_and_a_second_run_is_a_no_op(tmp_path):
     assert snapshot(tmp_path) == before
 
 
+@pytest.mark.criterion("AC-277")
+@pytest.mark.parametrize("how", ["plain", "skip-settings", "merge-settings", "plugin-enabled"])
+def test_init_writes_the_six_agent_types_whatever_the_settings_flags_and_the_plugin(tmp_path, how):
+    """CE-359, DEC-475: `.claude/agents/` gets all six, byte-equal to the kit's, with or without a settings
+    file, either flag, and with the plugin enabled (enabled is not installed)."""
+    if how == "merge-settings":
+        _settings(tmp_path)
+    if how == "plugin-enabled":
+        (tmp_path / ".claude").mkdir()
+        (tmp_path / ".claude" / "settings.json").write_text('{"enabledPlugins": {"context-engine@context-engine": true}}', encoding="utf-8")
+    B.init(tmp_path, TASK, skip_settings=how == "skip-settings", merge_settings=how == "merge-settings")
+    names = sorted(p.name for p in (B.KIT / "agents").glob("*.md"))
+    assert names == ["builder.md", "lead.md", "reader.md", "verifier.md", "watcher.md", "worker.md"]
+    for n in names:
+        assert (tmp_path / ".claude" / "agents" / n).read_bytes() == (B.KIT / "agents" / n).read_bytes(), n
+
+
+@pytest.mark.criterion("AC-277")
+def test_init_keeps_an_agent_file_the_repo_has_and_labels_one_that_is_not_the_kits(tmp_path):
+    """An existing agent file is never written over (raw bytes kept); only one that differs from the kit's text,
+    line endings aside, is labelled."""
+    d = tmp_path / ".claude" / "agents"
+    d.mkdir(parents=True)
+    own = b"---\nname: reader\n---\nmine\n"
+    (d / "reader.md").write_bytes(own)
+    (d / "worker.md").write_bytes((B.KIT / "agents" / "worker.md").read_bytes().replace(b"\n", b"\r\n"))
+    out = B.init(tmp_path, TASK)
+    assert (d / "reader.md").read_bytes() == own
+    assert (d / "worker.md").read_bytes().count(b"\r\n") > 3
+    assert ".claude/agents/reader.md (not this engine's copy: left as it is, kit README § 4)" in out, out
+    assert ".claude/agents/worker.md (not" not in out and "worker.md" in out.split("skipped", 1)[1], out
+    assert (d / "builder.md").is_file()
+
+
+@pytest.mark.criterion("AC-277")
+def test_init_dry_run_names_the_agent_types_and_writes_none(tmp_path):
+    out = B.init(tmp_path, TASK, dry_run=True)
+    assert all(f".claude/agents/{p.name}" in out for p in (B.KIT / "agents").glob("*.md")), out
+    assert list(tmp_path.iterdir()) == []
+
+
 @pytest.mark.criterion("AC-31")
 def test_init_dry_run_writes_nothing(tmp_path):
     out = B.init(tmp_path, TASK, dry_run=True)
@@ -966,6 +1007,7 @@ def test_the_kit_and_its_byte_compared_copies_check_out_lf_on_every_machine(tmp_
     paths = sorted(p.relative_to(REPO).as_posix() for p in B.KIT.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
     paths += [f"docs/runbooks/{name}" for name in RUNBOOKS] + [B.CONTRACT_DEST]
     paths += sorted(p.relative_to(REPO).as_posix() for p in (REPO / "docs" / "runbooks" / "manual-mode").glob("*.md"))  # CE-325
+    paths += sorted(p.relative_to(REPO).as_posix() for d in ("plugin/agents", ".claude/agents") for p in (REPO / d).glob("*.md"))  # CE-359
     subprocess.run(["git", "init", "-q", str(tmp_path)], capture_output=True, check=True)
     shutil.copyfile(REPO / ".gitattributes", tmp_path / ".gitattributes")
     out = subprocess.run(["git", "check-attr", "text", "eol", "--", *paths], cwd=tmp_path, capture_output=True, text=True, check=True).stdout
@@ -1175,7 +1217,7 @@ def test_g_d0_fails_a_contract_that_keeps_the_gate_stubs_placeholder(tmp_path):
 
 @pytest.mark.criterion("AC-30")
 def test_an_empty_repo_bootstraps_with_init_alone_and_runs_a_whole_session(tmp_path):
-    assert _cli(tmp_path, "init", "--prefix", "task=TK").startswith(f"init: created {24 + len(list((B.KIT / 'docs' / 'runbooks' / 'manual-mode').glob('*.md')))}")  # CE-325: 24 files and one per manual-mode/ file
+    assert _cli(tmp_path, "init", "--prefix", "task=TK").startswith(f"init: created {24 + len(B.AGENTS) + len(list((B.KIT / 'docs' / 'runbooks' / 'manual-mode').glob('*.md')))}")  # CE-325, CE-359: 24 files, the six agent types and one per manual-mode/ file
     _fill_gate(tmp_path)
     assert _cli(tmp_path, "lint") == "lint: clean"
     key = _cli(tmp_path, "session", "start").split()[1]
@@ -1344,11 +1386,12 @@ def test_the_kit_readme_table_and_dirs_line_match_what_init_writes():
         rows[kit_file.group(1)] = cells[1]
     shipped = {p.relative_to(B.KIT).as_posix() for p in B.KIT.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
     for d in [k for k in rows if k.endswith("/")]:  # CE-325: one row for a directory of files, each going to the same place under the repo
-        assert rows.pop(d) == f"`{d}`", d
-        rows |= {f: f"`{f}`" for f in shipped if f.startswith(d)}
-    assert set(rows) == set(B.FILES) | {B.TEMPLATE, B.BOOTLOADER, B.CONTRACT}, rows
+        to = f"{B.AGENTS_DIR}/" if d == "agents/" else d  # CE-359: the agent types go to `.claude/agents/`
+        assert rows.pop(d) == f"`{to}`", d
+        rows |= {f: f"`{to}{f[len(d):]}`" for f in shipped if f.startswith(d)}
+    assert set(rows) == set(B.FILES) | set(B.AGENTS) | {B.TEMPLATE, B.BOOTLOADER, B.CONTRACT}, rows
     assert set(rows) == shipped - {"README.md"}, "every file the kit ships has a row, and every row a file"
-    for src, dest in B.FILES.items():
+    for src, dest in (B.FILES | B.AGENTS).items():
         assert rows[src] == f"`{dest}`", f"{src} goes to {dest}, the README says {rows[src]}"
     assert rows[B.TEMPLATE] == f"`{C.CONFIG_NAME}`" and rows[B.CONTRACT] == f"`{B.CONTRACT_DEST}`"
     assert rows[B.BOOTLOADER].startswith(f"appended to `{B.CONTRACT_TARGET}`")

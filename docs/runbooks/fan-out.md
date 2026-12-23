@@ -27,7 +27,7 @@ and cheaper models, for one) are in its `CLAUDE.md`.
   on the most tier, an arbiter).
 - **Every subagent starts as a type that leaves out the tools only the top level uses:** the
   plugin's `context-engine:worker`, which its hooks pick (in a workflow, `agent(prompt, { agentType:
-  'context-engine:worker' })`); without the plugin, name such a type yourself.
+  'context-engine:worker' })`); without the plugin, name `worker`, which `init` writes.
 - **Persist incrementally, one file per agent:** each finding is appended as it lands, not
   buffered to the end, so an agent that dies leaves a partial result; two agents on one file lose
   work. Only an agent that can write files can persist (not `Explore`), and the harness can
@@ -60,8 +60,8 @@ and cheaper models, for one) are in its `CLAUDE.md`.
 A background watcher (CI after a push, a release run, a long job) only watches: no fix, no
 re-run, no cancel, no push. Its brief names what it watches by commit hash, how to read it, the
 verdict to return per run, and its persist file; the CI watcher's brief is in
-[procedures.md § Push and CI](procedures.md#push-and-ci-68). Use the cheapest model that can
-do it: haiku, or sonnet when it must read the logs.
+[procedures.md § Push and CI](procedures.md#push-and-ci-68). Start it as `context-engine:watcher`
+(without the plugin, `watcher`), never as a general type; it is on haiku: name sonnet to read logs.
 
 - **Never return on the first poll.** A watcher given one long open-ended wait ends its turn
   instead of blocking, and the cost moves up to the agent that waits out the run. The loop lives

@@ -20,7 +20,10 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
 3. Copy `HANDOFF.md`, `docs/charter.md`, `docs/criteria.md`, `docs/ledger/session-log.md` and
    every runbook under the kit's `docs/runbooks/` (`manual-mode.md`, `procedures.md`, `gate.md`,
    `sabotage.md`, `fan-out.md` and `release.md`) from the kit to the same paths, skipping any that
-   exist.
+   exist. Also copy the kit's `agents/*.md` (the plugin's six agent types) to `.claude/agents/`,
+   skipping any that exist, whatever the settings flags and whether or not the plugin is enabled: an
+   enabled plugin may not be installed. Report one that differs from the kit's as not this
+   engine's copy.
 4. `CLAUDE.md`: if it holds no `<!-- context-engine kit <version> begin -->` marker, append the
    kit's `bootloader.md` after a blank line (create the file with a `# <repo>: contract` title if
    it is absent), keeping the file's line endings. If it already has its own Gate (a level 1 or 2
