@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-12-20b
 created: 2026-12-20
 moved: 2026-12-20b
-updated: 2026-12-20b
+updated: 2026-12-22d
 ---
 
 Store.batch guards each deferred after-batch callable: a raise becomes a WARNING, keeps the commit line and the missed-pause refusal.
@@ -24,3 +24,5 @@ Store.batch guards each deferred after-batch callable: a raise becomes a WARNING
 - none yet
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-record-integrity-plan-2026-12-23.md

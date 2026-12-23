@@ -9,7 +9,7 @@ goals: [G-4]
 source: session 2026-11-17b
 created: 2026-11-17
 moved: 2026-11-17b
-updated: 2026-11-17b
+updated: 2026-12-22d
 ---
 
 init's .claude/.gitignore also ignores worktrees/.
@@ -26,3 +26,5 @@ adhoc-microphone-array (AD-112 item 24): `init` writes `.claude/.gitignore` with
 - bootstrap.py::_ensure_ignore
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-kit-small-plan-2026-12-23.md

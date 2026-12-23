@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-07a
 created: 2026-12-07
 moved: 2026-12-07a
-updated: 2026-12-07a
+updated: 2026-12-22d
 ---
 
 Skills quote the close-then-push lines, and a test pins close before push in procedures.
@@ -24,3 +24,5 @@ Skills quote the close-then-push lines, and a test pins close before push in pro
 - none yet
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-kit-small-plan-2026-12-23.md

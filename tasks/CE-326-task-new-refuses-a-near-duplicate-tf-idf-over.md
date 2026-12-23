@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-12-15b
 created: 2026-12-15
 moved: 2026-12-15b
-updated: 2026-12-15b
+updated: 2026-12-22d
 ---
 
 Look for duplicates before a task is filed (US-37).
@@ -31,3 +31,5 @@ Look for duplicates before a task is filed (US-37).
 - US-37; `working.py::find` (`decision find`, the substring search this generalises)
 
 ## Log
+
+- 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-dupes-plan-2026-12-23.md
