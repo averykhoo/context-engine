@@ -2,8 +2,8 @@
 type: Task
 id: CE-359
 title: Start CI watchers as a type without session tools, never general-purpose
-brief: 3 of 32 haiku watchers called the archive tool at the end; a prompt rule did not stop it
-pri: LATER
+brief: init writes the agent types; watchers start as the watcher type; orient names a plugin enabled but not installed
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
@@ -39,3 +39,4 @@ To judge, not promised: a hook that refuses session tools to subagents only, for
 ## Log
 
 - 2026-12-22d (claude-code/opus-5.6): Reported by the adopting repo's session, 2026-12-23 (its own test, not repeated here; Claude Code 2.1.353, Windows). A `watcher` subagent, from `plugin/agents/watcher.md` copied unchanged to `.claude/agents/`, could not reach the session-archive tool in a Remote Control session whose parent had it: ToolSearch by exact name and by keyword both found nothing, while Monitor loaded. An earlier run with a local MCP server gave the same result and its hand-back worked. So the tools list does keep MCP tools out, and the "tried once" item is met in substance. Not yet shown: that copy watching a real CI run. Bash is still unrestricted. A copied agent file was not found right after copying and was picked up some minutes later without a restart: the by-hand text should say "it may take a few minutes, or a restart".
+- 2026-12-22d (claude-code/opus-5.6): Scope widened by DEC-474 (owner: the watcher type should be auto setup on init), read in DEC-475. Added to done-when: (a) init writes the six agent types into .claude/agents/, never over a file that exists, from copies in the installed package held byte-equal to plugin/agents/; (b) an upgrade path for those copies, and lint or the runbook says when they are stale; (c) orient names a plugin that settings enable but this machine has not installed, with the install command; (d) the kit README's settings.json route says an install is still needed. Cause as reported by the adopting repo, to be checked against the changelog: Claude Code 2.1.349 stopped loading a project-enabled plugin nobody installed; that repo has no sign of an install and runs 2.1.353 (INV-266 had listed this route as untried).
