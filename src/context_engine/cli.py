@@ -284,7 +284,7 @@ def build() -> argparse.ArgumentParser:
     rr.add_argument("--by", required=True, help="owner or human:<id> (then --why holds their words verbatim), or agent (only with --superseded-by)")
     rr.add_argument("--superseded-by", default="", help="the replacement story (a new record with the same words)")
     why = rr.add_mutually_exclusive_group(required=True)
-    why.add_argument("--why", help="the owner's words verbatim, or what was wrong with the story; where the owner's words are kept apart, name the record holding their words (`SAID-n: ...`)")
+    why.add_argument("--why", help="the owner's words verbatim, or what was wrong with the story; where the owner's words are kept apart, open with the id of the record holding their words and a colon (`SAID-n: ...`; an id after the colon is not taken)")
     why.add_argument("--file", type=Path, help="read `why` from a file (owner words keep their line breaks)")
     rf = _sub(r, "confirm", "confirm a story an agent reconstructed: unconfirmed to live, with the owner's words")
     rf.add_argument("id", help="the story's id")

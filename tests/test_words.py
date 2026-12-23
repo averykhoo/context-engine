@@ -417,6 +417,71 @@ def test_a_storys_own_words_do_not_withdraw_it_and_one_message_may_withdraw_two(
 
 
 @pytest.mark.criterion("AC-286")
+@pytest.mark.parametrize("why, took", [
+    ("SAID-2: drop it; SAID-3 still holds", ["SAID-2"]),
+    ("SAID-2, SAID-3 and SAID-4: drop it, though SAID-5: stays", ["SAID-2", "SAID-3", "SAID-4"]),
+    ("SAID-2", ["SAID-2"]),
+    ("SAID-3 still holds, SAID-2: drop it", None),
+    ("drop it, as SAID-2 says", None),
+])
+def test_only_the_ids_before_the_colon_withdraw_and_the_reply_names_them(repo, why, took):
+    e = build(repo)
+    for n in (2, 3, 4, 5):
+        assert said(e, f"message {n}") == f"SAID-{n}"
+    before = snapshot(repo)
+    if took is None:
+        with pytest.raises(Refusal, match="names no record holding their words") as err:
+            e.retire("US-1", why, by="owner", **W)
+        assert "an id after the colon is not taken" in err.value.remedy and snapshot(repo) == before
+        return
+    assert f"took {', '.join(took)} as the withdrawing words;" in e.retire("US-1", why, by="owner", **W)
+    assert e.store.get("US-1").doc.get("words") == ["SAID-1", *took]
+    assert [n for n in (2, 3, 4, 5) if e._owner_words(f"SAID-{n}")] == [n for n in (2, 3, 4, 5) if f"SAID-{n}" not in took]
+
+
+@pytest.mark.criterion("AC-286")
+@pytest.mark.parametrize("old", ["live", "unspecified", "unconfirmed"])
+@pytest.mark.parametrize("status, words, extra, says", [
+    ("live", "[SAID-1, SAID-2]", "", None),
+    ("unspecified", "[SAID-2, SAID-1, DEC-1]", "", None),
+    ("unconfirmed", "[SAID-1, SAID-2]", "", None),
+    ("live", "[SAID-1]", "", "does not cite SAID-2"),
+    ("live", "[]", "invented: an idea\n", "is an invented story, .*: SAID-1, SAID-2 would stop counting"),
+    ("live", "[SAID-1, SAID-2]", "invented: an idea\n", "is an invented story, .*: SAID-1, SAID-2 would stop counting"),
+    ("retired", "[SAID-1, SAID-2]", "", "is retired, so it cannot replace"),
+])
+def test_an_agents_retire_never_stops_owner_words_from_counting(repo, old, status, words, extra, says):
+    e = build(repo)
+    said(e, "a second message")
+    hand_story(repo, "US-1", words="[SAID-1, SAID-2]", status=old)
+    hand_story(repo, "US-3", words=words, status=status, extra=extra)
+    before = snapshot(repo)
+    if says:
+        with pytest.raises(Refusal, match=says):
+            e.retire("US-1", "restated", by="agent", superseded_by="US-3", **W)
+        assert snapshot(repo) == before
+    else:
+        assert "withdrawing words" not in e.retire("US-1", "restated", by="agent", superseded_by="US-3", **W)
+        assert e._owner_words("SAID-1") and e._owner_words("SAID-2")
+
+
+@pytest.mark.criterion("AC-287")
+def test_a_mixed_message_retired_first_counts_again_through_a_standing_story(repo):
+    e = build(repo)
+    said(e, "not that; do this instead")
+    hand_story(repo, "US-3", words="[DEC-1]")
+    e.retire("US-1", "SAID-2: not that", by="owner", **W)
+    with pytest.raises(Refusal, match="add SAID-2 by hand to `words` of a standing story"):
+        e.record_new("story", "Do this", "s", {**NEW, "words": "[SAID-2]"}, **W)
+    with pytest.raises(Refusal) as err:
+        e.decision_accept(["DEC-2"], covered_by="SAID-2", **W)
+    assert "add its id by hand to `words` of a standing story" in err.value.remedy
+    edit(repo, "docs/stories/US-3-s.md", "words: [DEC-1]", "words: [DEC-1, SAID-2]")
+    counts_everywhere(e, repo, "SAID-2", True)
+    assert e.record_new("story", "Do this", "s", {**NEW, "words": "[SAID-2]"}, **W).id == "US-4"
+
+
+@pytest.mark.criterion("AC-286")
 def test_an_agent_retires_a_story_only_for_a_successor_citing_the_same_words(repo):
     e = build(repo)
     hand_story(repo, "US-3", words="[DEC-1]")

@@ -2304,7 +2304,9 @@ live, unspecified or unconfirmed, `goals` is as above, and every id in `words` i
 decision. A `live` or `unspecified` story whose `words` cites no record holding the owner's words (a words record, or a
 decision whose `actor` is `owner` or `human:<id>`) is refused, unless it has `invented: <the idea it illustrates>`, a
 sentence that is not empty, `true`, `false`, `yes` or `no`; an invented story may cite nothing. Stop too if any words record
-in `words` no longer counts (§ context-engine ask decide, step 4): record the owner's new message and cite that. The reply says `created`,
+in `words` no longer counts (§ context-engine ask decide, step 4): record the owner's new message and cite that, or, where
+the message withdrew one thing and asks for another, first add its id by hand to `words` of a standing story that asks for
+it (§ context-engine record retire). The reply says `created`,
 not `created and stamped`, for a record with no `body_sha`.
 
 **Why:** owner intent is recorded verbatim, now (§6.2), and a record stamped when it is created can
@@ -2469,12 +2471,16 @@ name this step). `record retire <id> --by <who> --why "<words>" [--superseded-by
 **Where the repo keeps owner words apart** (`[guards] words`, stories `replaced`): the story has no hash and no
 amendments, so step 2's hash and words-as-typed checks do not apply, and the reason goes on a dated line under
 `## Log` (`- <session> (<actor>): retired (by <who>): <why>`, appended as a task's log is), not under `## Amendments`.
-`--by owner`: stop unless `--why` names at least one record holding the owner's withdrawing words (a words record whose
+`--by owner`: stop unless `--why` opens with the id of at least one record holding the owner's withdrawing words, then a
+colon (several ids may stand before it; an id after it is not taken, since it may be words that still hold; a words record whose
 `status` is unset or `stable`, or the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`) that
-the story's `words` does not list yet: its own words do not withdraw it. Add those ids to the story's `words`. From then on
+the story's `words` does not list yet: its own words do not withdraw it. Add the ids before the colon to the story's `words`, and say which you took. From then on
 no words record among them, old or new, is a source for a call or a new story, unless a story that is neither `retired`
-nor `invented` cites them (§ context-engine ask decide, step 4), so where the same message asks for something else, record
-that story before this retire. `--by agent`: stop unless the successor's `words` include every id in the story's `words`.
+nor `invented` cites them (§ context-engine ask decide, step 4). So where the same message asks for something else,
+record that story, citing the message, before this retire. If the retire already ran, or the new instruction became only a
+task, add the message's id by hand to `words` of a standing story that asks for it (`context-engine commit <path>`): it
+counts again, and a new story may then cite it. `--by agent`: stop if the successor has `invented`, or its `words` lack
+any id in the story's `words`: owner words never stop counting on an agent's call.
 
 **Why:** a story is the owner's words, so retiring one is owner intent, as recording it is: who
 decided and why are kept with the story, under its amendments, and the op log line is what lint

@@ -227,19 +227,24 @@ def main(argv: list[str] | None = None) -> int:
         statements = tomllib.loads(args.statements.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as err:
         raise stop(f"the statements file cannot be read: {err}") from None
-    actor = committed_actor(who)
     try:
         engine = Engine(root)
-        items = plan(engine, statements)
+        with engine.store._lock() if args.apply else contextlib.nullcontext():  # nobody writes between the read and the write
+            return migrate(engine, root, statements, session, who, args.apply)
     except Refusal as r:
         raise stop(f"{r.message} ({r.remedy})") from None
+
+
+def migrate(engine: Engine, root: Path, statements: dict, session: str, who: str, apply: bool) -> int:
+    """Read the stories, choose the numbers and, with ``apply``, write; the caller then holds the store's lock."""
+    items = plan(engine, statements)
     if not items:
         print("nothing to do: no story holds the owner's words with a hash")
         return 0
     for it in items:
         how = "written" if it["statement"] else "title"
         print(f"{it['story']} -> {it['words']}  {it['sha'][:19]} ok  statement: {how}")
-    if not args.apply:
+    if not apply:
         print(f"{len(items)} stories would be migrated (dry run: nothing written)")
         return 0
     cfg = engine.store.config
@@ -247,22 +252,20 @@ def main(argv: list[str] | None = None) -> int:
     if held:
         raise stop(f"uncommitted changes under the stories or words directory ({held[0].strip()}): commit or discard them first")
     store = engine.store
+    actor = committed_actor(who)
+    recs = build(engine, items, actor)
+    wrote = {it["story"]: it["fields"] for it in items}
     try:
-        with store._lock():
-            recs = build(engine, items, actor)
-            wrote = {it["story"]: it["fields"] for it in items}
-            with undone_on_failure(store, [r.path for r in recs]):
-                store._write_all(recs, lambda r: store._log("new" if r.kind.name == cfg.guards.words else "migrate", r.id, r.path, session, actor,
-                                                            list(r.doc.data.keys()) if r.kind.name == cfg.guards.words else wrote[r.id], False))
-                if bad := differences(root, items):
-                    raise CheckFailed(bad)
+        with undone_on_failure(store, [r.path for r in recs]):
+            store._write_all(recs, lambda r: store._log("new" if r.kind.name == cfg.guards.words else "migrate", r.id, r.path, session, actor,
+                                                        list(r.doc.data.keys()) if r.kind.name == cfg.guards.words else wrote[r.id], False))
+            if bad := differences(root, items):
+                raise CheckFailed(bad)
     except CheckFailed as err:
         for line in err.args[0]:
             print(f"FAILED: {line}", file=sys.stderr)
         print("nothing was migrated: the records and the op log are as they were", file=sys.stderr)
         return 1
-    except Refusal as r:
-        raise stop(f"{r.message} ({r.remedy})") from None
     print(f"{len(items)} stories migrated")
     return 0
 

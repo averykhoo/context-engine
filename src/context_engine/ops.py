@@ -467,7 +467,7 @@ def record_waive(e: Engine, c: Caller, id: str, guard: str, text: str, reason: s
 
 @op(write=True)
 def record_retire(e: Engine, c: Caller, id: str, why: str, by: str, superseded_by: str = "") -> tuple[int, str]:
-    """Retire a story: story_status retired, status deprecated, `why` as an amendment. `by` is `owner` or `human:<id>` (then `why` is their words, verbatim) or `agent` (only with `superseded_by`, the replacement story, a new record with the same words; it gets `supersedes`). A retirement is final: it is never undone. Where the owner's words are kept apart (`[guards] words` set, stories `replaced`): by owner, `why` must name a record holding their words (`SAID-n: ...`), which is added to the story's `words`; by agent, the successor's `words` must include the story's; the reason goes under ## Log."""
+    """Retire a story: story_status retired, status deprecated, `why` as an amendment. `by` is `owner` or `human:<id>` (then `why` is their words, verbatim) or `agent` (only with `superseded_by`, the replacement story, a new record with the same words; it gets `supersedes`). A retirement is final: it is never undone. Where the owner's words are kept apart (`[guards] words` set, stories `replaced`): by owner, `why` must open with the id of a record holding their words and a colon (`SAID-n: ...`), which is added to the story's `words`, and an id after the colon is not taken; by agent, the successor is not invented and its `words` include the story's; the reason goes under ## Log."""
     return 0, e.retire(id, why, by=by, superseded_by=superseded_by, **c.kw)
 
 

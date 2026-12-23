@@ -642,11 +642,15 @@ as above, and a repo that sets neither changes nothing on upgrade.
   something else they ask. `record.new` refuses a story citing words that no longer count: the owner's new message brings
   an intent back. At rest this is not read (a retirement would turn another story red with no edit to blame), so an id
   added to a standing story's `words` by hand makes those words count again, and git shows who added it.
-- **Retiring** (`record.retire`): by the owner, `why` must name a record that holds their withdrawing words, one the story
-  does not already cite, which is added to the story's `words`; one message may withdraw several stories. Where the same
-  message asks for something else, record that story first, then retire the old one. By an agent, the successor's
-  `words` must include every id in the old story's. The reason goes on a dated line under `## Log`. **`record.confirm` is refused:** record the owner's words, add the id to
+- **Retiring** (`record.retire`): by the owner, `why` must open with the id of a record that holds their withdrawing
+  words, then a colon (`SAID-n: ...`; several ids may stand before it). Only those ids are taken, and the reply names
+  them: an id after the colon may be words that still hold. At least one must be new to the story, and they are added to
+  its `words`; one message may withdraw several stories. By an agent, the successor must not be invented and its `words`
+  must include every id in the old story's, so no owner words stop counting on an agent's call. The reason goes on a dated line under `## Log`. **`record.confirm` is refused:** record the owner's words, add the id to
   `words:` and set `story_status: live` by hand; G-I2 checks it.
+- **A message that withdraws one thing and asks for another:** record the new story first, citing the message, then
+  retire the old one. If the retire already ran, or the new instruction became only a task, add the message's id by hand
+  to `words` of a standing story that asks for it: the message counts again, and a new story may then cite it.
 - **`why(id)`** on a words record or a decision also lists the stories whose `words` hold it and the tasks whose
   `source:` names it.
 

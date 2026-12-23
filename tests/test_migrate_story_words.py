@@ -243,6 +243,26 @@ def test_a_run_cut_off_before_its_op_lines_is_found_by_the_next(repo, capsys, op
 
 
 @pytest.mark.criterion("AC-289")
+def test_what_another_session_wrote_before_the_lock_was_ours_is_read(repo, monkeypatch):
+    """The other session holds the lock first: it takes SAID-5 and rewrites US-3, and the migration must see both."""
+    real, entered = Store._lock, []
+    body = "a message\n"
+
+    def waited(self):
+        if not entered:
+            entered.append(1)
+            write(repo, "docs/words/SAID-5-m.md", f"---\ntype: Words\nid: SAID-5\ntitle: m\nactor: owner\ndate: 2026-12-01\nbody_sha: {okf.body_sha(body)}\n---\n\n{body}")
+            old_story(repo, "US-3", body="Other words.\n")
+        return real(self)
+
+    monkeypatch.setattr(Store, "_lock", waited)
+    assert run(repo, "--apply") == 0 and entered
+    st = Store(repo)
+    assert [st.get(f"US-{n}").doc.get("words") for n in range(1, 6)] == [[f"SAID-{n}"] for n in range(6, 11)]
+    assert "Other words." in st.get("SAID-8").doc.body and st.get("SAID-5").doc.body.strip() == body.strip()
+
+
+@pytest.mark.criterion("AC-289")
 def test_the_tracked_statements_file_has_the_sixteen_ids_of_the_plan():
     data = tomllib.loads(STATEMENTS.read_text(encoding="utf-8"))
     assert sorted(data, key=lambda k: int(k.split("-")[1])) == [f"US-{n}" for n in (9, 12, 14, 17, 20, 21, 23, 24, 25, 26, 29, 30, 31, 32, 33, 36)]

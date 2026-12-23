@@ -20,9 +20,9 @@ The principles of design for safety and design for maintainability seem relevant
 """
 
 [US-17]
-title = "The framework runs from files it owns; CLAUDE.md carries only a short bootloader pointer, and the framework's own agent roles are defined in it"
+title = "The framework runs from files it owns; CLAUDE.md should carry something like a short bootloader pointer, and the framework's own agent roles are defined in it"
 statement = """
-The rule that the top level coordinates belongs in the framework, not in CLAUDE.md, since an adopted framework should not depend on the user making no changes to CLAUDE.md. The owner's thinking, open to better ideas, is that CLAUDE.md holds only a short pointer, like a bootloader, so the framework runs without too much changing in CLAUDE.md. The coordinator agent, and any scout or explorer agents the framework uses, should be defined or listed in the framework, copied in from a global config if that is where they are now, unless only Claude's default or built-in agents are used, in which case this is not needed.
+The rule that the top level coordinates belongs in the framework, not in CLAUDE.md, since an adopted framework should not depend on the user making no changes to CLAUDE.md. The owner's thinking, open to better ideas, is that what hooks into CLAUDE.md should be like a short pointer out, like a bootloader, so the framework runs without too much changing in CLAUDE.md. The coordinator agent, and any scout or explorer agents the framework uses, should be defined or listed in the framework, copied in from a global config if that is where they are now, unless only Claude's default or built-in agents are used, in which case this is not needed.
 """
 
 [US-20]
@@ -49,7 +49,7 @@ Whenever there are questions, the agent gives context and makes recommendations 
 
 [US-25]
 statement = """
-When the owner asks for a push, the session is closed first and the close goes out in that push, so the owner's pushes are mostly complete: someone else pulling does not wonder why a session is still open, and a session on another PC does not assume an agent died and close it a second time. If CI then has an issue, a new session is opened to fix it. The extra check before a push, which re-runs the tests that read the records, is fine as long as it takes zero extra tokens, and ideally the agent should not need to think about it before continuing.
+When the owner asks for a push, the session is closed first and the close goes out in that push, so the owner's pushes are mostly complete: someone else pulling does not wonder why a session is still open, and a session on another PC does not assume an agent died and close it a second time, which at least seems possible to the owner. If CI then has an issue, a new session is opened to fix it. The extra check before a push, which re-runs the tests that read the records, is fine as long as it takes zero extra tokens, and ideally the agent should not need to think about it before continuing.
 """
 
 [US-26]
@@ -75,7 +75,7 @@ Lint should be used to catch a run-together or unresolved id in a written record
 """
 
 [US-32]
-title = "Tests on docs probably should not cover the engine's record commits; engine records and Lean are deconflicted"
+title = "Tests on docs probably should not cover the engine's record commits; how to deconflict engine records and Lean should be figured out"
 statement = """
 If a record commit breaks a repo's Lean check, and updating Lean needs a record, the two may never reconcile. Tests on docs probably should not cover the engine's record commits, since otherwise that breaks the sequencing. How to deconflict engine records and Lean should be figured out, and this goes into the context engine feedback with this specific case as a study.
 """

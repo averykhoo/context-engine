@@ -46,6 +46,7 @@ from .errors import Refusal
 from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
+LEADING_IDS_RE = re.compile(r"\s*([A-Z]+-\d+\b(?:(?:[\s,&]|and\b)+[A-Z]+-\d+\b)*)\s*(?::|$)")  # the ids a `record retire --why` opens with, before its colon (CE-349)
 SILENT_PHRASE = "accepted silently"  # the count `session close` wants in the summary when a reviewer accepted calls unflagged (CE-237, DEC-391)
 KILL_BAR = "Kill bar"  # the board-item section holding a bar written before a run (CE-108)
 VERDICTS = ("KILL", "PASS", "VOID")  # the bar fired; it did not; the run cannot judge it
@@ -2820,7 +2821,7 @@ class Engine:
 
     def _apart_hint(self) -> str:
         """What a refusal of an owner record adds where the owner's words are kept apart (CE-349); "" elsewhere."""
-        return ("; a story counts only through owner words it cites, an invented one never does, and a words record stops counting once every story citing it is retired"
+        return ("; a story counts only through owner words it cites, an invented one never does, and a words record stops counting once every story citing it is retired (where that message also asks for something else, add its id by hand to `words` of a standing story that asks for it)"
                 if G.statements(self) else "")
 
     def _owner_words(self, ref: str, *, withdrawing: bool = False) -> bool:
@@ -3392,7 +3393,7 @@ class Engine:
         if "G-I2" not in off:
             if new:  # not read at rest: a retirement or a deprecation would turn another story red with no edit to blame
                 gone = [str(w) for w in D.as_list(fields.get("words")) if (k := self.store.series_of(str(w))) and k.name == self.store.config.guards.words and not self._owner_words(str(w))]
-                problems += [f"cites {w}, which no longer counts as the owner's words (every story citing it is retired, or it is not in its live state): to bring the intent back, record the owner's new message and cite that" for w in gone if not any(w in p for p in problems)]
+                problems += [f"cites {w}, which no longer counts as the owner's words (every story citing it is retired, or it is not in its live state): to bring a withdrawn intent back, record the owner's new message and cite that; where {w} withdrew one thing and asks for another, add {w} by hand to `words` of a standing story that asks for it, and it counts again" for w in gone if not any(w in p for p in problems)]
             if str(fields.get("story_status")) == "retired":
                 problems.insert(0, "would be created as `retired`, which only `record retire` sets (it records who retired a story and why)")
             preset = [f"`{k}`" for k in G.RETIRE_KEYS if k in fields] + (["`status: deprecated`"] if str(fields.get("status")) == "deprecated" else [])
@@ -3543,12 +3544,13 @@ class Engine:
         apart = G.statements(self)  # the owner's words kept apart: a statement has no words of its own to compare (CE-349)
         cited: list[str] = []
         if apart and by != "agent":
-            for ref in dict.fromkeys(ID_RE.findall(why)):
+            lead = LEADING_IDS_RE.match(why)  # only these: a later id may name words that still hold
+            for ref in dict.fromkeys(ID_RE.findall(lead[1]) if lead else ()):
                 if self._owner_words(ref, withdrawing=True):
                     cited.append(self.store.resolve(ref)[0])
             if not cited:
                 raise Refusal(f"the owner's withdrawal of {rid} names no record holding their words",
-                              f"record the words first (`record new <words kind> --set actor=owner`, or an owner decision), then name the id in `--why`, e.g. `--why \"SAID-n: <what they said>\"`")
+                              f"record the words first (`record new <words kind> --set actor=owner`, or an owner decision), then open `--why` with the id and a colon, e.g. `--why \"SAID-n: <what they said>\"` (`SAID-n, SAID-m: ...` for several); an id after the colon is not taken")
         if new:
             if new == rid:
                 raise Refusal(f"{rid} cannot supersede itself", "name the story that replaces it")
@@ -3572,6 +3574,10 @@ class Engine:
                 if n.get("story_status") == "retired":
                     raise Refusal(f"{new} is retired, so it cannot replace {rid}", "name a story that stands, or record the new story first (`record new story`)")
                 if apart and by == "agent":
+                    if n.get("invented"):  # an invented story carries no owner words on, so those would stop counting (``_owner_words``)
+                        held = [str(w) for w in D.as_list(o.get("words"))]
+                        raise Refusal(f"{new} is an invented story, so it cannot replace {rid} on an agent's call" + (f": {', '.join(held)} would stop counting as the owner's words" if held else ""),
+                                      f"name a successor that is not invented and cites what {rid} cites, or edit {rid}'s statement by hand; withdrawing {rid} is the owner's call: `by owner` with their words")
                     missing = [w for w in D.as_list(o.get("words")) if str(w) not in [str(x) for x in D.as_list(n.get("words"))]]
                     if missing:
                         raise Refusal(f"{new} does not cite {', '.join(str(m) for m in missing)}, which {rid} rests on, so it is not {rid} recorded again", f"add {', '.join(str(m) for m in missing)} to `words` of {new} by hand (`context-engine commit <path>`), or retire {rid} `by owner` with their words")
@@ -3595,7 +3601,8 @@ class Engine:
         # retry (no story `retire` line logged yet) completes both
         self.store.update([*([new] if new else []), rid], mutate, session=session, actor=actor, op="retire", **({"log": {rid: head + why}} if apart else {"amend": {rid: head + why}}),
                           check=self._entry_cites_known(f"reason for retiring {rid}", session, actor))  # G-D3's twin (CE-183)
-        tail = f"; superseded by {new}, which now supersedes {rid}" if new else ""
+        tail = f"; took {', '.join(cited)} as the withdrawing words" if cited else ""
+        tail += f"; superseded by {new}, which now supersedes {rid}" if new else ""
         return f"{rid}: retired by {by} (status: deprecated){tail}; the reason is under {'## Log' if apart else '## Amendments'}"
 
     @_milestone

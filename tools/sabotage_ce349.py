@@ -96,9 +96,20 @@ CASES += [
     ("kind-unset-any", [(W, 'return kind.type == "Story" or "story_status" in', 'return True or "story_status" in')], OWNKIND, "with [guards] stories unset any record with story_status: live counts"),
     ("hint-off", [(W, "                if G.statements(self) else \"\")", "                if True else \"\")")], HINT, "the cited-words text shown where words are not kept apart"),
 ]
+LEAD = sel(T, "test_only_the_ids_before_the_colon_withdraw_and_the_reply_names_them")
+CARRY = sel(T, "test_an_agents_retire_never_stops_owner_words_from_counting")
+MIXED = sel(T, "test_a_mixed_message_retired_first_counts_again_through_a_standing_story")
+CASES += [
+    ("lead-ids", [(W, "ID_RE.findall(lead[1]) if lead else ()", "ID_RE.findall(why)")], LEAD, "every id in --why is taken as withdrawing"),
+    ("lead-reply", [(W, "; took {', '.join(cited)} as the withdrawing words", "")], LEAD, "the reply does not name what it took"),
+    ("agent-invented", [(W, 'if n.get("invented"):  # an invented story carries', 'if False:  # an invented story carries')], CARRY, "an agent retires a story in favour of an invented one"),
+    ("agent-missing", [(W, "                    if missing:", "                    if False:")], CARRY, "an agent's successor leaves out words the old story cites"),
+    ("mixed-new-text", [(W, "; where {w} withdrew one thing and asks for another, add {w} by hand to `words` of a standing story that asks for it, and it counts again", "")], MIXED, "record new's refusal says only: a new owner message"),
+    ("mixed-hint", [(W, " (where that message also asks for something else, add its id by hand to `words` of a standing story that asks for it)", "")], MIXED, "the covered-by refusal leaves the mixed message out"),
+]
 # the migration script's cases (tools/migrate_story_words.py) are appended by the same file below
 CASES += [
-    ("mig-dry-run", [(M, "    if not args.apply:\n", "    if False:\n")], sel(TM, "test_the_dry_run_writes_nothing"), "the dry run writes"),
+    ("mig-dry-run", [(M, "    if not apply:\n", "    if False:\n")], sel(TM, "test_the_dry_run_writes_nothing"), "the dry run writes"),
     ("mig-drop-amendment", [(M, "doc.set_body(old_body)", "doc.set_body(old_body.split('## Amendments')[0])")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "the last amendment dropped while copying"),
     ("mig-hash-compare", [(M, "if new_sha != old_sha:", "if False:")], sel(TM, "test_a_copy_whose_hash_is_not_the_storys_is_refused_and_nothing_is_written"), "the hash comparison dropped"),
     ("mig-not-switched", [(M, "if not G.statements(engine):", "if False:")], sel(TM, "test_the_script_refuses_what_it_must_and_writes_nothing"), "the config-switched refusal dropped"),
@@ -117,6 +128,9 @@ CASES += [
     ("mig-undo-check", [(M, "store._replace(p, data)", "pass")], sel(TM, "test_a_red_check_after_the_write_exits_1_and_puts_everything_back"), "a red check leaves the records written"),
     ("mig-undo-log", [(M, "for p in [*paths, log]}", "for p in paths}")], LOGFAIL, "the op log keeps the lines of a run that was undone"),
     ("mig-undo-dir", [(M, "                d.rmdir()", "                pass")], LOGFAIL, "the words directory a failed run made stays"),
+    ("mig-lock", [(M, "        with engine.store._lock() if args.apply else contextlib.nullcontext():  # nobody writes between the read and the write\n            return migrate(engine, root, statements, session, who, args.apply)",
+                   "        early = plan(engine, statements)\n        globals()['plan'] = lambda *a: early\n        with engine.store._lock() if args.apply else contextlib.nullcontext():\n            return migrate(engine, root, statements, session, who, args.apply)")],
+     sel(TM, "test_what_another_session_wrote_before_the_lock_was_ours_is_read"), "the stories are read before the lock"),
     ("mig-cut-off", [(M, "if lost := unlogged(engine):", "if lost := []:")], CUTOFF, "a re-run says nothing about missing op lines"),
     ("mig-cut-off-story", [(M, 'for op, i in (("new", rid), ("migrate", str(story)))', 'for op, i in (("new", rid),)')], CUTOFF, "a missing `migrate` line not found"),
     ("mig-statements-file", [("tools/story_statements_ce349.toml", "[US-36]", "[US-3600]")], sel(TM, "test_the_tracked_statements_file_has_the_sixteen_ids_of_the_plan"), "one statement's id changed"),
