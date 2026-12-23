@@ -174,8 +174,8 @@ def test_p19_makes_a_green_gate_the_whole_release_decision():
     body = _flat(dict(principles(_text())).get(19, ""))
     missing = [p for p in P19_SAYS if p not in body]
     assert not missing, f"P19 must say each of {P19_SAYS}; it lacks {missing}"
-    assert "(p8)" in body and "§6.8" in body, (
-        "P19 must leave the owner's permission to push with the owner (P8, §6.8)"
+    assert "(p8)" in body and "§6.8" in body and "main branch" in body, (
+        "P19 must leave the owner's permission to move the main branch with the owner (P8, §6.8)"
     )
 
 

@@ -1,6 +1,6 @@
 ---
 name: push-and-ci
-description: Use in a repo run by context-engine (context.toml at its root) before any git push, tag push or pull request, and whenever the owner asks to push or release. Push and CI (FRAMEWORK §6.8) - the owner's permission, the gate green on exactly that commit, a background CI watcher keyed on the pushed hash, the verdict reported; a release also follows release.md.
+description: Use in a repo run by context-engine (context.toml at its root) before any git push, tag push or pull request, and whenever the owner asks to push or release. Push and CI (FRAMEWORK §6.8) - a branch push needs no permission, `main`, a tag and a release do, the gate green on exactly that commit, a background CI watcher keyed on the pushed hash, the verdict reported; a release also follows release.md.
 ---
 
 # Push and CI
@@ -13,7 +13,7 @@ disagrees with the runbook the repo is pinned to. `context-engine` means the eng
 repo's contract names (`<engine-python> -m context_engine`, with `CE_ACTOR` and `CE_SESSION` set).
 
 What sessions miss here, word for word from the runbook (the engine's gate checks each line):
-- Ask the owner; push only with permission. A push hold, if any, is a line at the top of the
+- Push a branch other than `main` without asking: that is how CI runs the code. Ask the owner before moving `main` or pushing a tag, a release or a pull request. A push hold, if any, is a line at the top of the
   contract
 - the watcher finds runs by hash, not "the latest run", which may be another session's
 - It only watches: no fix, no re-run, no cancel, no push

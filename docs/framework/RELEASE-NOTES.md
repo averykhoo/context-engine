@@ -30,6 +30,10 @@ component, procedure, guard and operation.
   `claude mcp add` runs `claude mcp remove context-engine --scope local`. Then drop from `CLAUDE.md` what only narrowed
   0.6 (the size floor, the `--tests` commit). Declare `[gate.ci]` only where CI runs the whole gate; without it nothing
   changes.
+- **A branch push needs no permission.** An agent pushes any branch but `main` without asking, since that is how CI runs
+  the code; `main`, a tag, a release and a pull request still need the owner's permission, and the gate rules are as
+  before. A push hold or the repo's own `CLAUDE.md` can narrow it (a repo with limited CI minutes may hold branch
+  pushes). FRAMEWORK §6.8, P8; CE-330. No upgrade step.
 - **A list-valued `superseded_by` is red.** 0.6 read it and orient named it; now G-D14 fails it, in a record or in
   `[kinds.*] types`, and nothing else reads it. `init` writes no bundle-root index.md (OKF makes it optional). FRAMEWORK
   §8.3 G-D14; DEC-449, CE-271.
