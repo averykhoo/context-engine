@@ -129,6 +129,7 @@ def build(engine: Engine, items: list[dict], actor: str) -> list[Record]:
         st._validate(wkind, wdoc, wpath)
         recs.append(Record(it["words"], wkind, wpath, wdoc))
         sdoc = it["doc"]
+        before = dict(sdoc.data)
         sdoc.delete("body_sha")
         sdoc.delete("via")
         if it["title"] != str(sdoc.get("title") or ""):
@@ -138,6 +139,7 @@ def build(engine: Engine, items: list[dict], actor: str) -> list[Record]:
         text = it["statement"] or it["title"]
         sdoc.set_body("\n" + text.strip("\n") + "\n")
         st._validate(skind, sdoc, it["path"])
+        it["fields"] = [k for k in dict.fromkeys([*before, *sdoc.data]) if before.get(k) != sdoc.data.get(k)] + ["body"]  # what its op line says was written
         recs.append(Record(it["story"], skind, it["path"], sdoc))
     return recs
 
@@ -181,8 +183,9 @@ def main(argv: list[str] | None = None) -> int:
             recs = build(engine, items, actor)
             for r in recs:
                 r.path.parent.mkdir(parents=True, exist_ok=True)
+            wrote = {it["story"]: it["fields"] for it in items}
             store._write_all(recs, lambda r: store._log("new" if r.kind.name == cfg.guards.words else "migrate", r.id, r.path, session, actor,
-                                                        list(r.doc.data.keys()) if r.kind.name == cfg.guards.words else ["title", "actor", "words", "body_sha", "via", "body"], False))
+                                                        list(r.doc.data.keys()) if r.kind.name == cfg.guards.words else wrote[r.id], False))
     except Refusal as r:
         raise stop(f"{r.message} ({r.remedy})") from None
     fresh = Engine(root)  # re-read from disk

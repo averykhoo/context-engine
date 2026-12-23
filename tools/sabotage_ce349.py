@@ -86,6 +86,7 @@ CASES += [
     ("mig-no-session", [(M, "if not session or not who:", "if False:")], sel(TM, "test_the_script_refuses_without_a_session_and_an_actor"), "a run with no session accepted"),
     ("mig-after-check", [(M, "return 1 if bad else 0", "return 0")], sel(TM, "test_a_red_check_after_the_write_exits_1"), "a red check after the write exits 0"),
     ("mig-series", [(M, "number(rid) if fresh else max(used, default=0) + 1", "number(rid)")], sel(TM, "test_a_words_series_that_exists_is_continued"), "an existing words series not continued"),
+    ("mig-op-fields", [(M, "if before.get(k) != sdoc.data.get(k)]", "]")], sel(TM, "test_apply_moves_every_body_under_an_unchanged_hash"), "an op line names fields its story did not change"),
     ("mig-two-writes", [(M, "store._write_all(recs, lambda r:", "(lambda *a: [store._write(r.path, r.doc) for r in recs])(recs, lambda r:")], sel(TM, "test_a_write_failing_halfway_leaves_the_tree_unchanged"), "separate writes instead of one all-or-nothing write"),
     ("mig-statements-file", [("tools/story_statements_ce349.toml", "[US-36]", "[US-3600]")], sel(TM, "test_the_tracked_statements_file_has_the_sixteen_ids_of_the_plan"), "one statement's id changed"),
 ]

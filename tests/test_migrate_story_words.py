@@ -93,6 +93,10 @@ def test_apply_moves_every_body_under_an_unchanged_hash(repo, capsys):
     assert "A statement of the first story." in st.get("US-1").doc.body and st.get("US-2").doc.body.strip() == "t US-2"
     assert st.get("US-3").doc.get("title") == "Third, renamed"
     assert st.get("US-4").doc.get("story_status") == "retired" and st.get("US-4").doc.get("status") == "deprecated"
+    ops = {op["id"]: op for op in map(json.loads, (repo / "ops.jsonl").read_text(encoding="utf-8").splitlines()) if op["op"] in ("new", "migrate")}
+    assert sorted(ops) == [f"SAID-{n}" for n in range(1, 6)] + [f"US-{n}" for n in range(1, 6)]
+    assert sorted(ops["US-1"]["fields"]) == ["actor", "body", "body_sha", "words"]  # only what changed
+    assert sorted(ops["US-3"]["fields"]) == ["actor", "body", "body_sha", "title", "via", "words"]
     e = Engine(repo)
     assert [f.message for f in e.lint() if "US-" in f.path or "SAID-" in f.path] == []
     assert run(repo, "--apply") == 0 and "nothing to do" in capsys.readouterr().out
