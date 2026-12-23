@@ -3930,6 +3930,24 @@ def test_an_install_list_orient_cannot_read_gives_no_alarm(eng, case, monkeypatc
     assert eng.plugin_enabled()
 
 
+@pytest.mark.criterion("AC-278")
+def test_an_install_for_a_sibling_whose_name_starts_like_this_repo_does_not_count(eng):
+    """A project record for `<root-name minus its last letter>` is another directory: the match is on whole path parts."""
+    copy_contract(eng)
+    _enable(eng)
+    _install_list([_record("local", eng.root.parent / eng.root.name[:-1])])
+    assert eng._plugin_installed(KEY) is False and NOT_INSTALLED in eng.orient(None)
+
+
+@pytest.mark.criterion("AC-195")
+def test_orient_offers_no_install_command_for_the_reserved_synced_origin(eng):
+    """`@synced` is an origin, not a marketplace: the `not called yet` line names no command that cannot work."""
+    copy_contract(eng)
+    _enable(eng, key="context-engine@synced")
+    body = eng.orient(None).split(PLUGIN_PART, 1)[1].split("\n", 1)[0]
+    assert "plugin install" not in body, body
+
+
 @pytest.mark.criterion("AC-195")
 def test_orient_offers_the_install_command_only_where_installed_cannot_be_told(eng):
     """With no install list, the `not called yet` line gains a conditional install hint (CE-359); with a

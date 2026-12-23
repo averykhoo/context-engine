@@ -87,6 +87,16 @@ def test_init_keeps_an_agent_file_the_repo_has_and_labels_one_that_is_not_the_ki
 
 
 @pytest.mark.criterion("AC-277")
+def test_init_with_a_file_where_the_agents_dir_goes_writes_the_rest_and_names_it(tmp_path):
+    """`.claude/agents` being a file is no traceback: no agent file is written, the skip names it, the kit's other files land."""
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "agents").write_text("mine", encoding="utf-8")
+    out = B.init(tmp_path, TASK)
+    assert (tmp_path / ".claude" / "agents").read_text(encoding="utf-8") == "mine"
+    assert (tmp_path / "CLAUDE.md").is_file() and ".claude/agents (not a directory" in out, out
+
+
+@pytest.mark.criterion("AC-277")
 def test_init_dry_run_names_the_agent_types_and_writes_none(tmp_path):
     out = B.init(tmp_path, TASK, dry_run=True)
     assert all(f".claude/agents/{p.name}" in out for p in (B.KIT / "agents").glob("*.md")), out

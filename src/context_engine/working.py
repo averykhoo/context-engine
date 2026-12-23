@@ -4602,7 +4602,7 @@ class Engine:
             installed = self._plugin_installed(key)
             if installed is False:
                 return []
-            hint = f"; if it was never installed on this machine, `claude plugin install {key} --scope local`" if installed is None and PLUGIN_KEY.fullmatch(key) else ""
+            hint = f"; if it was never installed on this machine, `claude plugin install {key} --scope local`" if installed is None and PLUGIN_KEY.fullmatch(key) and not key.endswith("@synced") else ""
             return ["- the context-engine plugin is enabled, but no MCP tool of it has run in this clone yet: the first call clears this; "
                     f"if its tools are missing, restart Claude Code (see `MCP_TIMEOUT`, kit README § Claude Code plugin){hint}; the CLI carries every operation meanwhile"]
         return [f"- no context-engine MCP tool has run in this clone: the plugin is recommended, `{K.PLUGIN_INSTALL}` "

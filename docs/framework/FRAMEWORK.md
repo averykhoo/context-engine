@@ -2573,7 +2573,7 @@ reads as a series' or a criterion's id, or is another record's alias.
 **stdio** transport: Claude Code starts it as a child process when a session opens in the repo,
 from the engine's own interpreter (never the target repo's environment), and ends it with the
 session. There are no ports, and each concurrent session gets its own process.
-- **Set-up is the plugin, once per machine:** the Claude Code plugin brings the server (§11.2),
+- **Set-up is the plugin, once per clone or at user scope:** the Claude Code plugin brings the server (§11.2),
   started with the repo's own pinned engine, and one restart after `claude plugin install` is the
   only restart needed. The CLI is the fallback and carries every operation. Only where the plugin
   cannot be installed, register by hand, local scope: `claude mcp add --scope local

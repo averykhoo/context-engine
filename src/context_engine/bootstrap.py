@@ -396,7 +396,10 @@ def plan(root: Path, prefixes: dict[str, str] | None = None, settings: str = "")
         skipped.append(CONTRACT_DEST)
     else:
         writes[CONTRACT_DEST] = (KIT / CONTRACT).read_text(encoding="utf-8")
-    for src, dst in AGENTS.items():  # not in FILES: no config path covers them, and `_used` would drop them
+    agents = {} if (root / AGENTS_DIR).exists() and not (root / AGENTS_DIR).is_dir() else AGENTS  # a file there: skip, name it
+    if not agents:
+        skipped.append(f"{AGENTS_DIR} (not a directory: no agent file written)")
+    for src, dst in agents.items():  # not in FILES: no config path covers them, and `_used` would drop them
         cur, want = root / dst, (KIT / src).read_text(encoding="utf-8")
         if not cur.exists():
             writes[dst] = want
