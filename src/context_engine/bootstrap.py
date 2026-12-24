@@ -82,6 +82,8 @@ LINT_RE = re.compile(r"context[-_]engine\s+lint")  # a gate running lint: `conte
 BEGIN, END = "<!-- context-engine kit 0.7 begin -->", "<!-- context-engine kit 0.7 end -->"
 # any kit version's begin marker: an older block is the one an upgrade replaces, never a second one
 ANY_BEGIN = re.compile(r"<!-- context-engine kit (\S+) begin -->")
+FRAMEWORK_LINE_RE = re.compile(r"^framework:[ \t]*(\S*)", re.MULTILINE)  # the value; words after it are a comment
+BETA = "-beta"  # the label of a framework version not frozen yet, in the kit's contract only (DEC-480)
 # kit file -> where it goes in the repo
 FILES = {
     "HANDOFF.md": "HANDOFF.md",
@@ -135,6 +137,15 @@ def bootloader_body() -> str:
     block = kit_block((KIT / BOOTLOADER).read_text(encoding="utf-8"))
     assert block and block[1] is not None, "kit/bootloader.md has no complete kit block"
     return block[1]
+
+
+def framework(text: str | None = None) -> str:
+    """The version ``text`` (by default the kit's contract) names, its `-beta` label kept, or "".
+    The kit's contract is the only place a version is labelled (DEC-480)."""
+    if text is None:
+        text = (KIT / CONTRACT).read_text(encoding="utf-8")
+    m = FRAMEWORK_LINE_RE.search(text)
+    return m.group(1) if m else ""
 
 
 PLACEHOLDER_RE = re.compile(r"<[^<>!\n]+>")  # `<this repo's own test command>`; never an HTML comment

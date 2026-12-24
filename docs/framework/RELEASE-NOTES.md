@@ -5,7 +5,9 @@ the notes from your pinned version on before moving the engine's pin (FRAMEWORK 
 procedure). Each line says what changed, the FRAMEWORK section that now holds the rule, and the
 decision (`DEC-n`) or, where no decision was recorded, the engine task (`CE-n`) that says why;
 both are in this repo (`context-engine why <id>`, `context-engine task show <id>`). Newest
-first. A version's notes are added on top; an earlier version's notes are not rewritten, but for
+first. A heading of the form `<version>-beta, from <date>` names a version whose contract may still
+change under it, `<version>, frozen <date>` one that cannot (plain `0.7` before the beta label was
+never frozen). A version's notes are added on top; an earlier version's notes are not rewritten, but for
 their upgrade stamps. Each upgrade step opens `**Upgrade (at <sha>):**`: `<sha>` is the engine
 commit the step is needed from (the newest, where it answers several). A pin that contains it
 (`git merge-base --is-ancestor <sha> <pin>` exits 0, in a clone of the engine) is past the step.
@@ -13,7 +15,7 @@ Select steps by that, never by a section's date: a section's date is when it ope
 landed in it later. Build status is not here: it is on the board, and `context-engine coverage` prints it for each
 component, procedure, guard and operation.
 
-## 0.7, from 2026-12-23: the contract changes
+## 0.7-beta, from 2026-12-23: the contract changes
 
 - **The plugin ships the housekeeping agent.** `context-engine:housekeeper` runs tier 1 of housekeeping with only the
   `hk_run` and `hk_comment` tools; without it the session judges the `tier 1:` lines with the CLI. No upgrade step: it
@@ -120,6 +122,11 @@ component, procedure, guard and operation.
 - **An amendment's words are bound to its op line.** `record amend` logs a hash of the entry's text, and lint (G-D10)
   fails an edited or removed one; lines logged earlier are not checked. A hand-written entry with an owner's header on
   an agent's decision is now red; lint names each and its remedy (CE-304).
+- **A framework version is a beta until it is frozen.** The kit's contract says `framework: 0.7-beta`, and its text may
+  change under that version until the owner freezes it; lint names both versions when a repo's copy differs, `orient`
+  shows a beta and `upgrade --dry-run` says which it is. The pin in `CLAUDE.md` stays `framework: 0.7`. FRAMEWORK §8.0;
+  DEC-480, CE-354.
+  **Upgrade (at cb764696):** copy the new contract (kit README § 4, step 2); `CLAUDE.md` does not change.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

@@ -942,7 +942,8 @@ def test_the_bootloader_is_marked_pins_the_framework_and_imports_the_contract():
 def test_the_contract_pins_the_framework_and_starts_a_session_alone():
     text = (B.KIT / B.CONTRACT).read_text(encoding="utf-8")
     want = ".".join(__version__.split(".")[:2])
-    assert re.findall(r"^framework: (.*)$", text, re.MULTILINE) == [want]
+    [pin] = re.findall(r"^framework: (.*)$", text, re.MULTILINE)
+    assert re.fullmatch(re.escape(want) + "(-beta)?", pin), pin
     assert "<this repo" not in text and B.BEGIN not in text, "the framework's file carries nothing a repo fills in"
     assert not B.IMPORT_RE.search(text), "the contract imports nothing: one hop, nowhere near Claude Code's limit of four"
     # it alone starts a session: no other file is needed to know the first two steps and the fallback

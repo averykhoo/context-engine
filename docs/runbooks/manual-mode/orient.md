@@ -118,7 +118,11 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    NOW item, headed `Top item` with the body `no NOW item`, and `: rerank due (above)` after it
    when a re-rank is due);
 7. in a repo whose `[working] register` is not the engine's own `REGISTER.md`: one line,
-   `Engine register (<version>): context-engine register show --engine`.
+   `Engine register (<version>): context-engine register show --engine`;
+8. only while the installed engine's `kit/contract.md` says `-beta` on its `framework:` line: a
+   `Framework <version>: not frozen yet` part (its bytes come with parts 6 and 7's), one line: the
+   framework's contract may still change under this version; when it is frozen, this repo copies it
+   once more at its next upgrade. Nothing to do now. The rest is kit README § 4.
 
 Two parts ask the owner for what bootstrap left unfilled (their bytes come with parts 6 and 7's),
 each only when it has a line. `Templates still unfilled: ask the owner`: a line for the charter

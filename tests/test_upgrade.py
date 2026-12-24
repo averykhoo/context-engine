@@ -3,6 +3,7 @@ engine clone (``U.CHECKOUT``), so none reads this repo's own notes, history or r
 parser reads the real notes is pinned in test_release_notes.py."""
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -199,6 +200,33 @@ def test_a_config_the_engine_refuses_leaves_a_partial_report_and_exits_1(repo):
     code, out = report(repo)
     assert code == 1 and "NOT CHECKED, because this engine refuses context.toml: " in out and "no_such_key" in out
     assert "Release-note steps the pin lacks: 1\n" in out
+    assert "\nFramework " in out, "said even when the config is refused"
+
+
+def test_the_report_says_whether_the_new_framework_is_beta_or_frozen(repo, tmp_path, monkeypatch):
+    real = B.KIT
+
+    def at(value):
+        kit = tmp_path / f"kit-{value}"
+        shutil.copytree(real, kit, dirs_exist_ok=True)
+        p = kit / B.CONTRACT
+        text, n = re.subn(r"(?m)^framework:.*$", f"framework: {value}", p.read_text(encoding="utf-8"))
+        assert n == 1
+        p.write_text(text, encoding="utf-8", newline="\n")
+        monkeypatch.setattr(B, "KIT", kit)
+
+    def said(copy):
+        (repo / B.CONTRACT_DEST).write_text(f"# old contract\n\n{copy}\n", encoding="utf-8")
+        out = report(repo)[1]
+        [line] = [x for x in out.splitlines() if x.startswith(f"- {B.CONTRACT_DEST}: replaced whole")]
+        return out.splitlines()[1], line.removeprefix(f"- {B.CONTRACT_DEST}: replaced whole")
+
+    at("0.7-beta")
+    second = "Framework 0.7-beta: a beta, so its contract may still change in place, and a repo on it copies the contract once more when it is frozen"
+    assert said("framework: 0.7") == (second, " (0.7 -> 0.7-beta)")
+    assert said("framework: 0.7-beta") == (second, "")
+    at("0.7")
+    assert said("framework: 0.7-beta") == ("Framework 0.7: frozen, so its contract changes only with a new version", " (0.7-beta -> 0.7)")
 
 
 @pytest.mark.parametrize("case", ["installed", "shallow", "no pin", "unknown pin", "not adopted", "no flag"])

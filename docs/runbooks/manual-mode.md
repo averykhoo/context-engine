@@ -663,7 +663,11 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    NOW item, headed `Top item` with the body `no NOW item`, and `: rerank due (above)` after it
    when a re-rank is due);
 7. in a repo whose `[working] register` is not the engine's own `REGISTER.md`: one line,
-   `Engine register (<version>): context-engine register show --engine`.
+   `Engine register (<version>): context-engine register show --engine`;
+8. only while the installed engine's `kit/contract.md` says `-beta` on its `framework:` line: a
+   `Framework <version>: not frozen yet` part (its bytes come with parts 6 and 7's), one line: the
+   framework's contract may still change under this version; when it is frozen, this repo copies it
+   once more at its next upgrade. Nothing to do now. The rest is kit README § 4.
 
 Two parts ask the owner for what bootstrap left unfilled (their bytes come with parts 6 and 7's),
 each only when it has a line. `Templates still unfilled: ask the owner`: a line for the charter
@@ -825,7 +829,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   file is invisible to every tool; a version a bundle declares that the engine does not follow is read wrongly.*
 - **G-D0**: the contract (`contract` in `[engine]` of `context.toml`, `CLAUDE.md` by default)
   exists; it has at least one line starting `framework:`; every such line's value is
-  `major.minor` or `major.minor.*` (no patch, no `-draft`; words after the value are a comment);
+  `major.minor` or `major.minor.*` (no patch, no `-beta`; words after the value are a comment);
   and that major.minor, and the version in any `<!-- context-engine kit X.Y begin -->` marker,
   equal the first two numbers of the installed engine's version (`<engine-python> -m pip show
   context-engine`, or `context_engine.__version__`). *Why: the pin says which engine the repo's
@@ -834,7 +838,8 @@ records that were valid when written but stale now. A non-empty result is a fail
   `kit/bootloader.md` block (not the inline block of a kit from before `kit/bootloader.md`, not a hand
   edit, and with its end marker), and every `@<path>` line in it names a file, resolved against
   the contract's own directory, that exists and equals the engine's `kit/contract.md` once line
-  endings are ignored (`git diff --no-index --ignore-cr-at-eol`). *Why: Claude Code loads the
+  endings are ignored (`git diff --no-index --ignore-cr-at-eol`); a copy that differs is reported
+  with both files' `framework:` values, `-beta` meaning the text may change again. *Why: Claude Code loads the
   framework's rules through that import, and the framework owns the file; a missing or edited
   copy means a session runs on rules nobody shipped.* With that kit block, and a decision kind
   (`[working] decision`) whose `decision_status` enum lists values, the enum holds `ACCEPTED`.
@@ -3322,7 +3327,9 @@ each one only if it is still absent) and a `CLAUDE.md` that changed since it rea
 
 Say what moving this repo's engine pin to a newer engine will ask, and write nothing in the repo
 (FRAMEWORK §8.0). The engine runs it from a clone of the new engine; by hand:
-1. Clone the engine in full (not shallow) and check out the ref to move to.
+1. Clone the engine in full (not shallow) and check out the ref to move to. Read line 3 of its
+   `src/context_engine/kit/contract.md` and say whether that framework version is a beta
+   (`-beta`: the contract may still change) or frozen.
 2. Find the pin: `commit_id` in `.context-engine/env/.../context_engine-*.dist-info/direct_url.json`;
    without one, the ref in the repo's install line or in its latest upgrade's ledger line.
 3. In the clone's `docs/framework/RELEASE-NOTES.md`, for each `**Upgrade (at <sha>):**` run

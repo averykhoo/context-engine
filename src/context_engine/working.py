@@ -63,7 +63,6 @@ def is_hazard(doc: Any) -> bool:
 
 # G-D0 (DEC-23): the engine is major.minor.patch, the framework major.minor; `0.5.*` == `0.5`
 VERSION_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)\b")
-FRAMEWORK_LINE_RE = re.compile(r"^framework:[ \t]*(\S*)", re.MULTILINE)  # the value; words after it are a comment
 PIN_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)(?:\.\*)?")
 AMENDMENT_ENTRY_RE = re.compile(r"^- \*\*[^\n]*?\):\*\* (.*?)(?=^- \*\*|\Z)", re.MULTILINE | re.DOTALL)  # store.py::amended's entries
 CONFIRMED_RE = re.compile(r"confirmed \(by [^)]*\): (.*)")  # Engine.confirm's amendment text
@@ -5297,6 +5296,9 @@ class Engine:
         pointer = self._engine_register_line()
         if pointer:
             sections.append(Part("Engine register", pointer, "`context-engine register show --engine`", rank=2))
+        if (beta := K.framework()).endswith(K.BETA):  # DEC-480: said until the version is frozen
+            body = "the framework's contract may still change under this version; when it is frozen, this repo copies it once more at its next upgrade. Nothing to do now"
+            sections.append(Part(f"Framework {beta}: not frozen yet", body, "kit README § 4", rank=2))
         # G-D0 first (CE-38): run by the SessionStart hook, orient is where a missing or stale
         # contract import is said out loud: what Claude Code does with a missing import is not
         # documented (docs/evidence/claude-code-hooks-2026-10-13.md), so nothing else may say it
@@ -5711,7 +5713,8 @@ class Engine:
         """G-D0 (DEC-23): every `framework:` line in the contract, and the version in its kit
         block's begin marker, equal the installed engine's major.minor. `0.5.*` is a synonym of
         `0.5`. A missing contract, a contract with no `framework:` line, or a value that is not
-        `major.minor` fails too: the pin is what says which engine the repo's rules assume.
+        `major.minor` fails too: the pin is what says which engine the repo's rules assume. The `-beta`
+        label (DEC-480) is the kit contract's alone, never part of this pin.
 
         The kit block (CE-38): a kit block of the engine's version holds exactly the text of the
         kit's `kit/bootloader.md` (a block from before it that inlines the rules, or a hand edit, is
@@ -5733,13 +5736,13 @@ class Engine:
         except UnicodeDecodeError as e:
             return [Failure("G-D0", rel, f"is not UTF-8 ({e.reason} at byte {e.start}), so its pin cannot be read", "save it as UTF-8")]
         out: list[Failure] = []
-        pins = FRAMEWORK_LINE_RE.findall(text)
+        pins = K.FRAMEWORK_LINE_RE.findall(text)
         if not pins:
             out.append(Failure("G-D0", rel, "has no `framework:` line, so nothing says which framework version its rules assume", f"add `framework: {want}` on a line of its own (the installed engine is {version})"))
         for value in pins:
             v = PIN_RE.fullmatch(value)
             if not v:
-                out.append(Failure("G-D0", rel, f"`framework: {value}` is not a major.minor version", f"write it as `framework: {want}` (or `{want}.*`): the framework has no patch number and no `-draft` suffix (DEC-23)"))
+                out.append(Failure("G-D0", rel, f"`framework: {value}` is not a major.minor version", f"write it as `framework: {want}` (or `{want}.*`): the framework has no patch number (DEC-23), and only its own contract carries a `-beta` label (DEC-480)"))
             elif (have := f"{v['major']}.{v['minor']}") != want:
                 out.append(Failure("G-D0", rel, f"`framework: {value}` does not match the installed engine {version} (framework {want})", f"if the repo has moved to framework {want}, follow the upgrade procedure (FRAMEWORK §8.0; kit README § Upgrade) and set `framework: {want}`; otherwise run an engine {have}.x"))
         for marker in ANY_BEGIN.findall(text):
@@ -5828,7 +5831,10 @@ class Engine:
             except UnicodeDecodeError:
                 have = None  # not UTF-8, so not the kit's text: the red below
             if have != want_text:
-                out.append(Failure("G-D0", shown, "is not the installed engine's kit/contract.md, and the framework owns this file", f"copy the engine's kit/contract.md over it (an upgrade replaces it whole); this repo's own rules go in {rel}, outside the kit markers"))
+                new = K.framework()
+                state = "a beta, so the text may change again" if new.endswith(K.BETA) else "frozen"
+                which = f"its framework version is {K.framework(have or '') or 'none'}, the engine's is {new}: {state}"
+                out.append(Failure("G-D0", shown, f"is not the installed engine's kit/contract.md, and the framework owns this file ({which})", f"copy the engine's kit/contract.md over it (an upgrade replaces it whole); this repo's own rules go in {rel}, outside the kit markers"))
         return out
 
     @staticmethod

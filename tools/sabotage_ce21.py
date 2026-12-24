@@ -22,7 +22,7 @@ S = [
     ("patch-accepted", WK, r'PIN_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)(?:\.\*)?")', r'PIN_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)(?:\.(?:\*|\d+))?")', T + " -k garbled"),
     ("draft-accepted", WK, r'PIN_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)(?:\.\*)?")', r'PIN_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)(?:\.\*|-draft)?")', T + " -k garbled"),
     ("no-line-ok", WK, "        if not pins:\n", "        if False:\n", T + " -k garbled"),
-    ("indented-pin", WK, r'FRAMEWORK_LINE_RE = re.compile(r"^framework:', r'FRAMEWORK_LINE_RE = re.compile(r"^\s*framework:', T + " -k garbled"),
+    ("indented-pin", "src/context_engine/bootstrap.py", r'FRAMEWORK_LINE_RE = re.compile(r"^framework:', r'FRAMEWORK_LINE_RE = re.compile(r"^\s*framework:', T + " -k garbled"),
     ("marker-ignored", WK, "            if marker != want:\n", "            if False:\n", T + " -k kit_block"),
     ("missing-file", WK, "        if path is None or not path.is_file():\n", "        if path is None:\n", T + " -k missing_contract"),
     ("key-ignored", CF, '        contract=engine.get("contract", Config.contract),\n', "        contract=Config.contract,\n", T + " -k missing_contract"),
