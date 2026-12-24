@@ -172,7 +172,9 @@ Then:
    template's `commit = "milestones"` needs this engine or later on every machine: an older one
    refuses it (write `true` instead until they are upgraded). Register the MCP server (§ 1)
    and ask the owner to restart Claude Code. Then `context-engine session start` opens the
-   first session.
+   first session. From then on commit with `context-engine commit <paths>
+   -m "<message>"`, which also takes the op log lines that name those paths; a plain `git commit`
+   leaves them behind.
 4. The first clean close (FRAMEWORK §6.3): `session close ... --banner-file <banner.md> --seen
    none` (`banner show` says `no banner yet`, hash `none`), which also writes the `## Banner
    (<key>)` heading, with the repo's durable lines only (FRAMEWORK §5.1) and no task, question,
@@ -450,7 +452,8 @@ the board, and its source stops listing it (FRAMEWORK §11.4).
 **Files the adoption retires** (a task file, the old decision log, an old session log):
 1. Find what still points at each: `git grep -nF '<file name>'`. Repoint every living doc, agent
    instruction, script and CI step that reads it or says to append to it. Leave history, commit
-   messages and frozen docs as they are.
+   messages and frozen docs as they are. A repo lint that looks for a receipt (an `asked:` line,
+   say) in the old session log is pointed at the new ledger, or dropped.
 2. An emptied task file is archived whole, not cleared line by line: `context-engine doc archive
    TODO.md --why "its items are on the board"`. The archive's redirect table answers the old path.
 3. A file kept as history (an old session log) stays where it is: `context-engine doc freeze
@@ -543,6 +546,11 @@ makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
    off with `context-engine record waive` (Steps by pin).
 4. Write a ledger line naming the new ref (in the session's close summary): it is the ref a
    clone rebuilds `.context-engine/env/` at.
+5. Bring the repo's own text up to date. `git grep -nF '<old short ref>'` finds other copies of
+   the pin, such as the rebuild lines in `CLAUDE.md` (§ 1) and the banner; a cloud environment's
+   setup script holds one outside the repo (§ Cloud sessions). Then search the docs and scripts for
+   each file, command or key the release notes say has gone. Leave the ledger and frozen docs as
+   they are.
 
 **Steps by pin.** Each item names the engine commit it applies from and that commit's date. Your
 pin is the ref your install line names (and the latest upgrade's ledger line, § 1). An item
@@ -556,7 +564,13 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `[gate.scopes.code]` whose `exclude` lists the records and prose no test reads (§ 5); then
   `gate run` records the result against the scope's content id, and a close after a records-only
   change runs no code gate. A pin from that commit on has the capability, and a repo that never set
-  it has no recorded code gate: hence "whatever the pin".
+  it has no recorded code gate: hence "whatever the pin". A gate of several commands takes one
+  `[gate.parts.<name>]` each (`docs/runbooks/gate.md`). Where the repo's tests cannot import the
+  engine, the template's comment on `[gate]` gives the two ways (`PYTHONPATH`, or an empty
+  `exclude`). Where this needs a design, file it as a task and finish the upgrade. A checkout under
+  `core.autocrlf=true` stales the ids (§ 2a). A script of the repo's own that decides whether the
+  last gate run still counts asks `context-engine gate status --require code` instead: that scope
+  leaves the records out, so bookkeeping never stales it.
 - Whatever the pin, keep the old environment renamed until lint and the gate are green (step 1).
 - From `9f01cf3` (2026-12-02), OKF v0.3: `superseded_by = "path"` in the decision and story kinds'
   `types`; `context-engine record migrate superseded_by`, then `--apply`; a bundle-root index.md with
@@ -581,7 +595,9 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - From `2165e3d` (2026-11-06), the first close after the re-pin passes a banner cut to its durable
   lines (`session close ... --banner-file <banner.md> --seen <hash>`, or `banner set` first); the
   close refuses otherwise, and G-D8's "a stacked banner" in the orientation note clears with it.
-  Every machine on the repo needs this engine or later.
+  Every machine on the repo needs this engine or later. Orient has gained parts that share its
+  cap (`orient_max_bytes`), so run `orient` after that close: where a part ends in
+  `[cut at the orient cap`, shorten the banner.
 - From `a54e7e4` (2026-11-07), `ACCEPTED` in the decision kind's enum, then `decision accept
   --owners` once (step 2; its "none left" refusal is a pass, but the refusal that every candidate is
   held back for hand amendments ("no owner's decision without amendments is PROVISIONAL; held ...") is
@@ -643,7 +659,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
   `cb362ca` (2026-11-08, the `Unverified hazards` route, step 2), `cdc50a4` (2026-11-13,
   `reader_docs` once the README cites no id), `fc54000a` (2026-12-24, the § 3 sweep of every task list onto the board,
-  once, then `[guards] todos`).
+  once, then `[guards] todos`), `62a3987` (2026-10-23, orient's `Templates still unfilled`
+  part: a notice, no step).
 
 **Optional: the owner's words apart from the stories.** A repo may keep the owner's words in a kind of their own, which
 its stories cite (FRAMEWORK §3.2). Nothing changes until `context.toml` does, and there is no upgrade step. In order:
