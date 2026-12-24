@@ -594,6 +594,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   https://github.com/averykhoo/context-engine/issues; entries from <first> on are issues <numbers>"`, which puts that
   line on top and keeps the file as history, and drop the line in `CLAUDE.md` that sends sessions to the file. With no
   GitHub access, the entries become one task on the repo's board instead, and the note names it.
+- From `cb764696` (2026-12-24, framework 0.7), the contract labels the version `0.7-beta`: copy the new contract (step 2);
+  `CLAUDE.md` does not change.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),

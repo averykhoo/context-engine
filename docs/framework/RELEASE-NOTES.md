@@ -126,6 +126,7 @@ component, procedure, guard and operation.
   change under that version until the owner freezes it; lint names both versions when a repo's copy differs, `orient`
   shows a beta and `upgrade --dry-run` says which it is. The pin in `CLAUDE.md` stays `framework: 0.7`. FRAMEWORK §8.0;
   DEC-480, CE-354.
+  **Upgrade (at cb764696):** copy the new contract (kit README § 4, step 2); `CLAUDE.md` does not change.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
