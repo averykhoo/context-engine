@@ -1873,12 +1873,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** reduce: CE-261 (plugin hooks rewrite the type at every depth)
 - **from:** CE-259, session 2026-11-26c
 
-## INV-266: The committed-settings install route (extraKnownMarketplaces + enabledPlugins in .claude/settings.json) is untested in a Remote Control session; only the CLI install at local scope was tried, and a hand edit of local settings did not load the plugin
+## INV-266: (retired 2026-12-22d: Replaced by INV-290: since Claude Code 2.1.349 this route is known not to load an uninstalled plugin) The committed-settings install route (extraKnownMarketplaces + enabledPlugins in .claude/settings.json) is untested in a Remote Control session; only the CLI install at local scope was tried, and a hand edit of local settings did not load the plugin
 
 - **affects:** adopter repos using Remote Control
 - **why not eliminated:** only one install route was trialled
 - **control:** reduce: the kit README names the CLI route; the first adopter repo's install is checked by spawning a general-purpose probe and reading its meta.json agentType
 - **from:** CE-261, session 2026-11-27a
+- **retired:** session 2026-12-22d (claude-code/opus-5.6): Replaced by INV-290: since Claude Code 2.1.349 this route is known not to load an uninstalled plugin; kept so its id is never reused
 
 ## INV-267: A P3 builder reported a Monitor event (exit 0, '1046 passed') that the files on disk contradict and no gate log here holds; its source is unexplained, and an agent that believed it would report a false green
 
@@ -2048,3 +2049,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** this machine runs 2.1.335
 - **control:** reduce: orient names the missing install and its command, and the kit README says to install once per clone
 - **from:** CE-359, session 2026-12-22d
+
+## INV-291: A hand edit can make owner words stop counting without lint saying so
+
+- **affects:** repos that keep owner words apart
+- **why not eliminated:** four hand edits the verifier found; no operation does it
+- **control:** individual: the words are append-only and hash-pinned, stories change only in reviewed commits, and CE-362 adds the notice
+- **from:** CE-349, session 2026-12-22d

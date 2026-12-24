@@ -1,5 +1,7 @@
 # Plan: split owner words from user stories, and migrate (CE-349)
 
+FROZEN 2026-12-24 (session 2026-12-22d): CE-349, CE-348, ASK-76 closed; below, the plan as it stood
+
 ACTIVE-PLAN while CE-349 is open; freeze it when CE-349 closes.
 
 Written by an opus planner on 2026-12-22 (session 2026-12-22b) for CE-348, with a fable second opinion on its open calls.

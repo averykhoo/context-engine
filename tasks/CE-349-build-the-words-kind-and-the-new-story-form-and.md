@@ -4,13 +4,15 @@ id: CE-349
 title: Build the words kind and the new story form, and migrate this repo's stories (DEC-462)
 brief: Plan slices 1 to 5, in sequence; waits for the owner's go-ahead
 pri: NOW
-state: open
+state: closed
 deps: [ASK-76]
 goals: [G-2, G-5, G-6]
 source: session 2026-12-22b
 created: 2026-12-22
 moved: 2026-12-22d
 updated: 2026-12-22d
+status: deprecated
+closed: 2026-12-22d
 ---
 
 Build the split of owner words from user stories and migrate this repo (DEC-462), following docs/evidence/words-stories-split-plan-2026-12-22.md: its Rulings section first, which overrides the plan below it, then slices 1 to 5 in order. Slices 6 to 8 (release, other repos, removal of the old form) are filed when slice 5 is done.
@@ -35,3 +37,5 @@ Waits for the owner's go-ahead to build.
 - 2026-12-22d (claude-code/opus-5.6): Verifier FAIL at 0e4f6e5f (CI green, run 51249585714): words of a retired story still counted as owner authority; 6 of 16 statements misstated the owner; a failure in the op log left the migration half logged. Fix round running on branch ce-349; not to be merged before a PASS.
 - 2026-12-22d (claude-code/opus-5.6): Second verifier PASS at 05078b8f (CI green, run 51285423191); all 12 reworded statements faithful. Fixing its follow-ups before the cutover: an agent's retire can switch off owner words (N1), and --why takes every id it names (N2). Then the owner reads the statements.
 - 2026-12-22d (claude-code/opus-5.6): Verifier PASS on 8b8d7630 at 40d3c315 (CI green, run 51310033426). Left over, not blocking: a hand edit can still silence owner words and lint does not say so (drop the id from a successor's words, mark it invented, cite the id from a retired story, or deprecate the words record), while FRAMEWORK 3.2 and record-retire.md promise more than that; the withdraw reply does not name a leading id that is not owner words; procedures.md step 5 does not show the leading id and colon. Not checked: a fresh rehearsal on this repo's 37 stories since the lock change.
+- 2026-12-22d (claude-code/opus-5.6): closed: The words kind and the new story form are on main; 37 stories migrated with every body unchanged; US-33 folded into US-29, US-26 retired; verifier PASS, CI green on acfe7206 (run 51495868739)
+  residual risk: INV-291
