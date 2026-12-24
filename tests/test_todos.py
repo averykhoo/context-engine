@@ -50,6 +50,7 @@ def lines(e: Engine) -> list[int]:
     return sorted(int(m.split(":")[0].removeprefix("line ")) for _, m in found(e))
 
 
+@pytest.mark.criterion("AC-294")
 def test_a_marker_comment_that_names_no_task_is_red(tmp_path):
     e = make(tmp_path)
     put(tmp_path, "src/a.py", f"x = 1  # {T}: a\n")
@@ -66,42 +67,49 @@ def test_a_marker_comment_that_names_no_task_is_red(tmp_path):
     ]
 
 
+@pytest.mark.criterion("AC-294")
 def test_an_open_item_or_its_old_id_clears_the_line(tmp_path):
     e = make(tmp_path)
     put(tmp_path, "src/a.py", f"# {T}(CE-2): a\n# {T} T-7: b\n")
     assert found(e) == []
 
 
+@pytest.mark.criterion("AC-294")
 def test_a_line_naming_only_a_closed_item_is_red(tmp_path):
     e = make(tmp_path)
     put(tmp_path, "src/a.py", f"# {T}(CE-1): a\n# {T} CE-1, CE-2\n# {T} CE-99\n")
     assert [m for _, m in found(e)] == [f"line 1: a {T} comment names only CE-1, closed", f"line 3: a {T} comment names no task"]
 
 
+@pytest.mark.criterion("AC-294")
 def test_words_that_are_not_a_marker_comment_pass(tmp_path):
     e = make(tmp_path)
     put(tmp_path, "src/a.py", f'S = "{T}"\n{T} = 1\nf = "XX{X}"\n# the {T} list\n# {T}s\n')
     assert found(e) == []
 
 
+@pytest.mark.criterion("AC-294")
 def test_an_owed_list_item_names_its_task(tmp_path):
     e = make(tmp_path, todos=("H.md",))
     put(tmp_path, "H.md", "## Still owed\n\n- a\n  b CE-2\n- c\n  - d\n- none\n\n## Next\n\n- z\n")
     assert found(e) == [("H.md", "line 5: an owed item names no task")]
 
 
+@pytest.mark.criterion("AC-294")
 def test_a_deeper_heading_stays_in_the_owed_section(tmp_path):
     e = make(tmp_path, todos=("H.md",))
     put(tmp_path, "H.md", f"# {T}\n\n1. x\n\n### sub\n\n- y\n\n# Z\n\n- q\n")
     assert lines(e) == [3, 7]
 
 
+@pytest.mark.criterion("AC-294")
 def test_a_markdown_marker_line(tmp_path):
     e = make(tmp_path, todos=("H.md",))
     put(tmp_path, "H.md", f"- {T}: x\n- [ ] {T}(me) x\n**{T}:** x\nKeep a {T} short\n`{T}: x`\n{T}.md is retired\n```\n{T}: x\n```\n*HISTORY —* {T}: x\n")
     assert lines(e) == [1, 2, 3]
 
 
+@pytest.mark.criterion("AC-294")
 @pytest.mark.parametrize("kind,ids,more", [("baton", "BTN", {}), ("pause", "PAU", {"branch": "main", "resume_step": "go on"})])
 def test_a_baton_or_a_pause_carries_an_owed_item(tmp_path, kind, ids, more):
     e = make(tmp_path, todos=("H.md",))
@@ -111,6 +119,7 @@ def test_a_baton_or_a_pause_carries_an_owed_item(tmp_path, kind, ids, more):
     assert found(e) == [("H.md", f"line 4: an owed item names only {ids}-2, closed")]
 
 
+@pytest.mark.criterion("AC-294")
 def test_percent_and_semicolon_lead_a_comment_only_in_their_languages(tmp_path):
     e = make(tmp_path)
     put(tmp_path, "src/a.py", f"y = 3 % {X}\nf(); {T}()\n")
@@ -119,6 +128,7 @@ def test_percent_and_semicolon_lead_a_comment_only_in_their_languages(tmp_path):
     assert found(e) == [("src/b.tex", f"line 1: a {T} comment names no task"), ("src/c.INI", f"line 1: a {F} comment names no task")]
 
 
+@pytest.mark.criterion("AC-294")
 @pytest.mark.parametrize("whole", [".", "./"])
 def test_a_dot_checks_the_whole_repo(tmp_path, whole):
     e = make(tmp_path, todos=(whole,))
@@ -126,6 +136,7 @@ def test_a_dot_checks_the_whole_repo(tmp_path, whole):
     assert found(e) == [("a/b.py", f"line 1: a {T} comment names no task")]
 
 
+@pytest.mark.criterion("AC-294")
 def test_a_listed_path_with_nothing_to_check_is_red(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()
@@ -138,6 +149,7 @@ def test_a_listed_path_with_nothing_to_check_is_red(tmp_path):
     assert found(e) == [("context.toml", f"[guards] todos names {p}, {said}") for p in ("a/../b", "out")]
 
 
+@pytest.mark.criterion("AC-294")
 def test_only_listed_files_git_does_not_ignore_are_read(tmp_path):
     e = make(tmp_path, todos=("src", "gone"))
     mark = f"# {T}: a\n"
@@ -148,6 +160,7 @@ def test_only_listed_files_git_does_not_ignore_are_read(tmp_path):
     assert found(e) == [("context.toml", "[guards] todos names gone, which does not exist")]
 
 
+@pytest.mark.criterion("AC-294")
 def test_it_is_off_by_default_and_with_guards_off(tmp_path, monkeypatch):
     assert C.Guards().todos == ()
     mark = f"# {T}: a\n"
@@ -169,6 +182,7 @@ def _between(text: str, start: str, end: str) -> str:
     return _flat(text[text.index(start) : text.index(end, text.index(start))])
 
 
+@pytest.mark.criterion("AC-294")
 def test_the_kit_tells_an_existing_repo_to_sweep_every_task_list():
     readme = (B.KIT / "README.md").read_text(encoding="utf-8")
     sweep = _between(readme, "**One task list.**", "## 4. Upgrade")

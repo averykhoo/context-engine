@@ -3096,6 +3096,7 @@ def kit_labelled(tmp_path, monkeypatch, value):
     monkeypatch.setattr(K, "KIT", kit)
 
 
+@pytest.mark.criterion("AC-297")
 @pytest.mark.parametrize("kit, copy, says", [
     ("0.7-beta", "framework: 0.7", "its framework version is 0.7, the engine's is 0.7-beta: a beta, so the text may change again"),
     ("0.7", "framework: 0.7-beta", "its framework version is 0.7-beta, the engine's is 0.7: frozen"),
@@ -3109,6 +3110,7 @@ def test_a_stale_contract_copy_is_red_and_both_versions_are_named(eng, tmp_path,
     assert message == f"is not the installed engine's kit/contract.md, and the framework owns this file ({says})"
 
 
+@pytest.mark.criterion("AC-297")
 def test_the_freeze_asks_an_adopter_only_for_the_contract_copy(eng, tmp_path, monkeypatch):
     real = K.KIT
     kit_labelled(tmp_path, monkeypatch, "0.7-beta")
@@ -3122,6 +3124,7 @@ def test_the_freeze_asks_an_adopter_only_for_the_contract_copy(eng, tmp_path, mo
     assert pinned(eng, claude) == []
 
 
+@pytest.mark.criterion("AC-297")
 def test_orient_names_a_beta_framework_and_is_silent_when_it_is_frozen(eng, tmp_path, monkeypatch):
     real = K.KIT
     kit_labelled(tmp_path, monkeypatch, "0.7-beta")
@@ -3464,12 +3467,14 @@ def _close_line(eng, key):
     return out.splitlines()[0]
 
 
+@pytest.mark.criterion("AC-298")
 def test_a_close_names_commits_on_no_remote(eng, tmp_path_factory):
     root, key = _pushed_repo(eng, tmp_path_factory)
     _commit_as(root, key, "2026-10-08T00:00:00+08:00")
     assert "; WARNING: 1 commit of HEAD is on no remote (as this clone last saw it)" in _close_line(eng, key)
 
 
+@pytest.mark.criterion("AC-298")
 @pytest.mark.parametrize("how", ["no git", "no remote", "pushed to a branch that is not main"])
 def test_a_close_is_quiet_where_nothing_is_owed(eng, tmp_path_factory, how):
     if how == "no git":
@@ -3484,6 +3489,7 @@ def test_a_close_is_quiet_where_nothing_is_owed(eng, tmp_path_factory, how):
     assert "on no remote" not in _close_line(eng, key)
 
 
+@pytest.mark.criterion("AC-298")
 def test_the_unpushed_check_makes_no_network_call(eng, tmp_path_factory, monkeypatch):
     root, key = _pushed_repo(eng, tmp_path_factory)
     _git(root, "remote", "set-url", "origin", str(root / "no-such-remote.git"))

@@ -3,6 +3,8 @@ import re
 import tomllib
 from pathlib import Path
 
+import pytest
+
 import context_engine
 from context_engine import bootstrap as B
 
@@ -36,6 +38,7 @@ def freeze_problem(contract: str, notes: str) -> str:
     return f"the contract of frozen framework {version} changed: undo it, or move to the next version as a beta (release.md § Freeze a framework version); at the freeze itself, the hash is {sha}"
 
 
+@pytest.mark.criterion("AC-297")
 def test_a_frozen_contract_is_the_text_that_was_frozen():
     contract = (DOCS / "contract.md").read_bytes().decode("utf-8")
     assert freeze_problem(contract, (DOCS / "RELEASE-NOTES.md").read_text(encoding="utf-8")) == ""

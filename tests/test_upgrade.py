@@ -203,6 +203,7 @@ def test_a_config_the_engine_refuses_leaves_a_partial_report_and_exits_1(repo):
     assert "\nFramework " in out, "said even when the config is refused"
 
 
+@pytest.mark.criterion("AC-297")
 def test_the_report_says_whether_the_new_framework_is_beta_or_frozen(repo, tmp_path, monkeypatch):
     real = B.KIT
 

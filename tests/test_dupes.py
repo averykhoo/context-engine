@@ -52,6 +52,7 @@ def log_of(eng, rid):
     return eng.store.get(rid).doc.body.split("## Log", 1)[1]
 
 
+@pytest.mark.criterion("AC-295")
 def test_a_near_duplicate_is_refused_and_nothing_is_written(tmp_path):
     eng, key = make(tmp_path)
     a = new(eng, key, A)
@@ -60,6 +61,7 @@ def test_a_near_duplicate_is_refused_and_nothing_is_written(tmp_path):
     assert f"{a} (0.66, open: {A[0]})" in said and f"--not-dup {a}" in said
 
 
+@pytest.mark.criterion("AC-295")
 def test_a_related_task_is_filed(tmp_path):
     eng, key = make(tmp_path)
     new(eng, key, A)
@@ -67,6 +69,7 @@ def test_a_related_task_is_filed(tmp_path):
     assert new(eng, key, C)
 
 
+@pytest.mark.criterion("AC-295")
 def test_the_flag_must_name_every_match_and_is_logged(tmp_path):
     eng, key = make(tmp_path)
     first = new(eng, key, A)
@@ -79,17 +82,20 @@ def test_the_flag_must_name_every_match_and_is_logged(tmp_path):
     assert "compared with" in log_of(eng, bare)
 
 
+@pytest.mark.criterion("AC-295")
 def test_an_unknown_id_in_the_flag_is_refused(tmp_path):
     eng, key = make(tmp_path)
     assert "CE-99" in refused(eng, key, A, not_dup=["CE-99"])
 
 
+@pytest.mark.criterion("AC-295")
 def test_the_other_checks_of_task_new_still_refuse_first(tmp_path):
     eng, key = make(tmp_path)
     new(eng, key, A)
     assert "CE-98" in refused(eng, key, (B[0], B[1] + " See CE-98."))
 
 
+@pytest.mark.criterion("AC-295")
 def test_a_bad_or_used_kept_id_is_reported_before_the_duplicate(tmp_path):
     eng, key = make(tmp_path)
     a = new(eng, key, A)
@@ -100,6 +106,7 @@ def test_a_bad_or_used_kept_id_is_reported_before_the_duplicate(tmp_path):
     assert "reads like" in refused(eng, key, B, id="CE-40")
 
 
+@pytest.mark.criterion("AC-295")
 def test_a_closed_item_counts(tmp_path):
     eng, key = make(tmp_path)
     a = new(eng, key, A)
@@ -107,12 +114,14 @@ def test_a_closed_item_counts(tmp_path):
     assert f"{a} (0.65, closed:" in refused(eng, key, B)
 
 
+@pytest.mark.criterion("AC-295")
 def test_the_other_kind_does_not_count(tmp_path):
     eng, key = make(tmp_path)
     eng.new("question", B[0], body=f"{B[1]}\n\n{ASK_BODY}", session=key, actor=ACTOR)
     assert new(eng, key, B)
 
 
+@pytest.mark.criterion("AC-295")
 def test_short_titles_alike_are_filed_and_one_title_twice_is_refused(tmp_path):
     eng, key = make(tmp_path)
     run(eng, key, "task_new", title="Fix the login page")
@@ -121,12 +130,14 @@ def test_short_titles_alike_are_filed_and_one_title_twice_is_refused(tmp_path):
         run(eng, key, "task_new", title="Fix the login page")
 
 
+@pytest.mark.criterion("AC-295")
 def test_a_title_with_nothing_to_score_is_filed(tmp_path):
     eng, key = make(tmp_path)
     for title in ("---", "CE-1", "---"):
         assert run(eng, key, "task_new", title=title)
 
 
+@pytest.mark.criterion("AC-295")
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
 def test_the_log_is_not_read(tmp_path, newline):
     eng, key = make(tmp_path)
@@ -135,11 +146,13 @@ def test_the_log_is_not_read(tmp_path, newline):
     assert new(eng, key, B)
 
 
+@pytest.mark.criterion("AC-295")
 def test_an_empty_template_section_is_not_read_with_either_newline():
     for newline in ("\n", "\r\n"):
         assert not dupes.terms("", body="## Traps\n\n- none yet\n".replace("\n", newline))
 
 
+@pytest.mark.criterion("AC-295")
 def test_the_reply_names_near_matches(tmp_path):
     eng, key = make(tmp_path, dup_threshold=0.9)
     a = new(eng, key, A)
@@ -147,6 +160,7 @@ def test_the_reply_names_near_matches(tmp_path):
     assert f"; reads like {a} 0." in line and "close this" in line
 
 
+@pytest.mark.criterion("AC-296")
 def test_task_find_reads_every_board_kind(tmp_path):
     eng, key = make(tmp_path)
     a = new(eng, key, A)
@@ -155,6 +169,7 @@ def test_task_find_reads_every_board_kind(tmp_path):
     assert sorted(r.split()[1] for r in rows) == sorted([a, q])
 
 
+@pytest.mark.criterion("AC-295")
 def test_zero_turns_the_check_off(tmp_path):
     eng, key = make(tmp_path, dup_threshold=0)
     first = new(eng, key, A)
@@ -163,6 +178,7 @@ def test_zero_turns_the_check_off(tmp_path):
     assert f"compared with {first}" in log_of(eng, third)
 
 
+@pytest.mark.criterion("AC-296")
 def test_task_find_ranks_the_board(tmp_path):
     eng, key = make(tmp_path)
     a = new(eng, key, A)
@@ -185,6 +201,8 @@ BROKEN = {
 }
 
 
+@pytest.mark.criterion("AC-296")
+@pytest.mark.criterion("AC-295")
 @pytest.mark.parametrize("how", BROKEN)
 def test_an_item_that_does_not_parse_is_passed_over_and_named(tmp_path, how):
     eng, key = make(tmp_path)
@@ -201,6 +219,7 @@ def test_an_item_that_does_not_parse_is_passed_over_and_named(tmp_path, how):
     assert run(eng, key, "task_find", text="zzz").splitlines()[0] == "no matching items"
 
 
+@pytest.mark.criterion("AC-295")
 def test_an_unreadable_item_is_named_beside_a_near_match(tmp_path):
     eng, key = make(tmp_path, dup_threshold=0.9)
     a, f = new(eng, key, A), new(eng, key, F)
@@ -210,6 +229,7 @@ def test_an_unreadable_item_is_named_beside_a_near_match(tmp_path):
     assert f"; reads like {a} 0." in line and f"; not compared (does not parse): {path.relative_to(eng.root).as_posix()}" in line
 
 
+@pytest.mark.criterion("AC-295")
 def test_the_threshold_is_a_number_from_0_to_1():
     for ok in (0, 0.4, 1):
         assert from_dict({**CONFIG, "working": {**CONFIG["working"], "dup_threshold": ok}}).working.dup_threshold == ok
