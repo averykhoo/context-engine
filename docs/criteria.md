@@ -55,7 +55,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-298 | `session close` warns, never refuses, when commits of HEAD are on no remote-tracking ref; it is quiet with no remote or when only its own commit is unpushed, and makes no network call | US-25 | tested |
 | AC-303 | `task new --label` stores the labels cleaned, refusing a malformed one, and board lines, `task show` and `task list --label` show and match them | US-30, DEC-501 | tested |
 | AC-304 | Below NOW, owner questions and other items each count against a tier's cap, NOW counting both; orient shows each open question exactly once | DEC-501 | tested |
-| AC-306 | `session close` refuses naming every missing piece at once, each shared remedy once, writing nothing | US-3, DEC-501 | tested |
+| AC-306 | `session close` refuses naming every missing or wrong piece down to the banner at once, each shared remedy once, writing nothing | US-3, DEC-501 | tested |
 | AC-307 | An agent's write that cites a file in a scratch folder is refused, writing nothing; owner words, mechanical writes, close read receipts, paths a section already held and a tracked directory of that name are not | DEC-501 | tested |
 
 ## MCP (CE-3)
