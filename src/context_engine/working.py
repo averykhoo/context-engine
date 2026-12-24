@@ -423,6 +423,51 @@ class Engine:
     def _open_board(self) -> list[Record]:
         return [r for r in self.board_heads() if r.doc.get("state") == "open"]
 
+    def _decisions_cited(self, rec: Record) -> list[str]:
+        """The decision ids an item's title, brief and body above `## Log` name outside fences and
+        inline code, each once, in order: what "cites" means to `_citers_note` and `task show` (CE-245)."""
+        if not self.w.decision:
+            return []
+        prefix = self.store.config.kind(self.w.decision).prefix + "-"
+        lines = [str(rec.doc.get("title") or ""), str(rec.doc.get("brief") or "")]
+        for _, line in G.prose(rec.doc.body.replace("\r\n", "\n")):
+            if G.LOG_HEAD_RE.match(line):
+                break
+            lines.append(line)
+        series = G.id_series(self)
+        return list(dict.fromkeys(i for line in lines for i in series.findall(G.SPAN_RE.sub(" ", line)) if i.startswith(prefix)))
+
+    def _citers_note(self, rid: str) -> str:
+        """The tail of a reply that changed decision ``rid``: the open board items citing it, or "".
+        It never raises, since the write is done: an item that cannot be read is passed over (CE-245)."""
+        citers: list[str] = []
+        with self.store.skipping_unreadable():
+            for head in self._open_board():
+                try:
+                    if rid in self._decisions_cited(Record(head.id, head.kind, head.path, self.store.read(head.path))):
+                        citers.append(head.id)
+                except (Refusal, OSError):
+                    continue
+        if not citers:
+            return ""
+        citers.sort(key=G.key_order_id)
+        more = f", +{len(citers) - 8} more" if len(citers) > 8 else ""
+        return f"; open items that cite {rid}: {', '.join(citers[:8])}{more}: re-read them"
+
+    def _superseded_cites(self, rec: Record) -> list[str]:
+        """``DEC-a (by DEC-b)`` for each superseded decision the item cites without also citing
+        its replacement (CE-245)."""
+        cited = self._decisions_cited(rec)
+        out: list[str] = []
+        for rid in cited:
+            try:
+                new = D.superseded_ids(self.store.get(rid).doc.get("superseded_by"))
+            except (Refusal, OSError):
+                continue
+            if new and not set(new) & set(cited):
+                out.append(f"{rid} (by {', '.join(new)})")
+        return out
+
     def _age(self, led: L.Ledger, key: str | None) -> int:
         """Sessions closed or paused after the session ``key``."""
         return len(led.after(key)) if key else 10**6
@@ -2577,6 +2622,8 @@ class Engine:
         closed_deps = [str(x) for x in D.as_list(d.get("deps")) if str(x) not in open_deps]
         if closed_deps:
             top += f"closed deps: {', '.join(closed_deps)}\n"
+        if d.get("state") == "open" and (old := self._superseded_cites(rec)):
+            top += f"superseded since: {', '.join(old)}\n"
         body = d.body.replace("\r\n", "\n")
         if section:
             text = okf.get_section(body, section)
@@ -3582,7 +3629,7 @@ class Engine:
             if rid not in D.link_ids(self.store.get(sid).doc, "refs"):
                 raise Refusal(f"{sid} does not ref {rid}", f"`--see {sid}` points {rid} at a decision whose `refs` include it: record the call as a new decision with `--set refs=[{rid}]` first")
             self.store.amend(rid, okf.see_text(sid), session=session, actor=actor, see=sid, check=self._entry_cites_known(f"amendment to {rid}", session, actor))
-            return f"{rid}: pointer to {sid} added under ## Amendments"
+            return f"{rid}: pointer to {sid} added under ## Amendments" + self._citers_note(rec.id)
         text = text or ""
         if okf.SPOKEN_LEAD_RE.match(text.lstrip()):
             raise Refusal("the text opens with the engine's owner's-words lead", "`--speaker` writes that lead itself; pass the words without it (and never write it by hand: lint fails an entry with no op line)")
@@ -3596,7 +3643,8 @@ class Engine:
             raise Refusal(f"`speaker: {speaker}` is neither `owner` nor `human:<id>`",
                           "--speaker says whose words the amendment is: `owner` or `human:<id>`, with their words verbatim; an agent's own call is amended without --speaker (or recorded as its own decision), never under the owner's name")
         self.store.amend(rid, text, session=session, actor=actor, speaker=speaker, check=self._entry_cites_known(f"amendment to {rid}", session, actor))  # G-D3's twin (CE-183)
-        return f"{rid}: amendment added under ## Amendments" + (f" (the words of {speaker}; the close digest quotes them)" if speaker else "")
+        said = f" (the words of {speaker}; the close digest quotes them)" if speaker else ""
+        return f"{rid}: amendment added under ## Amendments" + said + self._citers_note(rec.id)  # "" for a record that is no decision
 
     def correct(self, rid: str, after: str, text: str, *, session: str, actor: str) -> str:
         """A bracketed insertion into an append-only record (DEC-13): insert-only and logged; the
@@ -3847,7 +3895,7 @@ class Engine:
 
         self.store.update([old, new], mutate, session=session, actor=actor, op="supersede")
         via = "".join(f" ({a} is an alias of {i})" for a, i in ((was_old, old), (was_new, new)) if a)
-        return f"{old}: SUPERSEDED by {new} (status: deprecated); {new} supersedes {old}{via}"
+        return f"{old}: SUPERSEDED by {new} (status: deprecated); {new} supersedes {old}{via}" + self._citers_note(old)
 
     MIGRATIONS = ("superseded_by",)
 

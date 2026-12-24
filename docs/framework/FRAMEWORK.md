@@ -1634,7 +1634,9 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
 - `decision.supersede(old, new)` sets both directions under one lock and derives OKF `status`; it refuses to
   replace an owner's own decision with an agent's: the replacement is the owner's own newer words, or a ruling on
   their delegation (`ruled_by`, with their delegating words). This is the operation's refusal; lint does not check
-  links written by hand or imported. A DEFERRED replacement is refused for a decision that stands;
+  links written by hand or imported. A DEFERRED replacement is refused for a decision that stands.
+  Its reply, and `record amend`'s on a decision, names the open board items that cite it, and
+  `task show` on such an item names a cited decision superseded since; neither refuses;
 - `decision.set(id, fields, unset)` changes a decision's own keys (`decision_status`,
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is

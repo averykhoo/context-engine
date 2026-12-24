@@ -12,6 +12,8 @@ delegation (`ruled_by`, with their delegating words above `## Ruling`): record t
 with that, or leave `<old>` standing. Refuse when `<old>` is newer than `<new>` (a higher id number: the arguments look swapped); the remedy names the swapped order, and a supersede already made is undone by the general rollback, not a new operation. Re-read both files, then in one change:
 on `<old>` set `decision_status: SUPERSEDED`, `status: deprecated` and `superseded_by` to `<new>`'s
 file name (its path relative to `<old>`'s directory); on `<new>` add `<old>` to `supersedes`. Log one `supersede` line per file.
+Then search the open board items for `<old>` (title, brief and body above `## Log`, outside inline
+code and fences) and re-read each that cites it.
 
 **Why:** an agent's call must not stop the owner's own words counting. A link written in one direction only is a half-truth, and the engine writes both under
 one lock. `status: deprecated` is OKF's word for "kept for history, no longer current" (§9.3).

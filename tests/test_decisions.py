@@ -2300,3 +2300,51 @@ def test_unlink_runs_from_the_cli(eng):
     argv = ["--root", str(eng.root), "--session", S, "--actor", ACTOR, "decision", "unlink", rid, tid]
     assert main(argv) == 0
     assert main(argv) == 2
+
+
+# -- open items that cite a changed decision (CE-245) ------------------------------------------
+
+
+def _item(eng, title="An item", **kw):
+    return eng.new("task", title, **W, **kw).id
+
+
+def test_supersede_and_amend_name_the_open_items_that_cite_the_decision(eng):
+    old, new = dec(eng, "The old way"), dec(eng, "The new way")
+    body = _item(eng, "In the body", body=f"Build it as {old} says.\n\n## Log\n")
+    brief = _item(eng, "In the brief", brief=f"per {old}")
+    _item(eng, "Only in the log", body=f"Text.\n\n## Log\n\n- {old} was read\n")
+    _item(eng, "Only as code", body=f"`{old}`\n\n```\n{old}\n```\n")
+    shut = _item(eng, "Closed", body=f"Build it as {old} says.\n")
+    eng.close(shut, "done", **W)
+    tail = f"; open items that cite {old}: {body}, {brief}: re-read them"
+    assert eng.amend(old, "noted", speaker="owner", **W).endswith(tail)
+    assert eng.supersede(old, new, **W).endswith(tail)
+    assert "open items" not in eng.amend(new, "nobody cites it", speaker="owner", **W)
+
+
+def test_amending_a_record_that_is_no_decision_names_no_items(eng):
+    sid = eng.record_new("story", "A story", "I want it.\n", {"actor": "owner"}, **W).id
+    _item(eng, "Cites the story", body=f"For {sid}.\n")
+    assert eng.amend(sid, "more", speaker="owner", **W) == f"{sid}: amendment added under ## Amendments (the words of owner; the close digest quotes them)"
+
+
+def test_the_reply_names_eight_citers_and_counts_the_rest_and_an_unreadable_item_is_passed_over(eng):
+    rid = dec(eng)
+    ids = [_item(eng, f"Item number {n}", body=f"Per {rid}.\n") for n in range(10)]
+    broken = eng.root / "tasks" / "CE-99-broken.md"
+    broken.write_bytes(b"---\ntype: Task\n\xff\xfe\n---\n")
+    said = eng.amend(rid, "noted", speaker="owner", **W)
+    assert said.endswith(f"; open items that cite {rid}: {', '.join(ids[:8])}, +2 more: re-read them"), said
+
+
+def test_task_show_names_a_cited_decision_that_was_superseded_since(eng):
+    old, new = dec(eng, "The old way"), dec(eng, "The new way")
+    stale = _item(eng, "Stale", body=f"Build it as {old} says.\n")
+    both = _item(eng, "Knows", body=f"Build it as {new} says, not {old}.\n")
+    assert "superseded since" not in eng.show(stale)
+    eng.supersede(old, new, **W)
+    assert f"\nsuperseded since: {old} (by {new})\n" in eng.show(stale)
+    assert "superseded since" not in eng.show(both)
+    eng.close(stale, "done", **W)
+    assert "superseded since" not in eng.show(stale)

@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **Open items that cite a changed decision are named (no upgrade step).** `record amend` on a decision and `decision
+  supersede` end with the open board items citing it, and `task show` names a cited decision superseded since. Neither
+  refuses. FRAMEWORK §6.5; CE-245.
 - **`plan check` closes two gaps in ` (new)` (no upgrade step).** A new path no longer exempts a `file::symbol` cited
   by a bare name the repo already has, and a path differing only in case from an existing one is not new on any
   platform. FRAMEWORK §6.6; CE-236.
