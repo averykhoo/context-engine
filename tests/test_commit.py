@@ -689,10 +689,12 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     w("hk_stamp_asked")  # last_asked from that receipt (CE-6): not a milestone
     w("pause_open", in_flight="half done", resume="finish it")  # CE-293: a pause needs its record first
     w("session_pause", rows="none", deferred="everything")
+    git(mrepo, "commit", "-q", "--allow-empty", "-m", "by hand, for no session")
     dead = ops.Caller(actor=ACTOR)
     run(mrepo, "session_start", dead)
     w("session_start")
     w("session_abandon", key=dead.session, force=True)
+    w("hk_reconcile")  # the commit is in the abandoned session's range (CE-322): not a milestone
     (mrepo / "log.md").write_text("### DEC-91 -- Old *(owner, 2026-01-01)*\n\nwords\n", encoding="utf-8")
     w("decision_import", path="log.md")
     row = {"id": "CE-50", "fields": {"title": "Legacy", "pri": "LATER", "state": "open", "created": "2026-08-05", "moved": "2026-08-05a"}}

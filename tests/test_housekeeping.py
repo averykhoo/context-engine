@@ -13,7 +13,7 @@ from context_engine.cli import main
 from context_engine.errors import Refusal
 from context_engine.working import Engine
 
-from conftest import ASK_BODY, _toml
+from conftest import ASK_BODY, _pause_record, _toml
 from test_working import ACTOR, ADHOC, CONFIG, _closes, _git, _repo, eng, kw, receipts, started, task  # noqa: F401  (eng is a fixture)
 
 
@@ -593,7 +593,7 @@ def test_hk_run_start_then_close_runs_each_sub_operation_in_order_with_the_hk_ac
     assert heads == ["- session abandon --stale", "- hk stamp", "- hk comment --scan"], out
     assert _ops_listed(out) == [f"session abandon {x['dead']}", f"hk stamp {x['q']}", f"hk comment {x['b']} {x['step'][:7]}"], out
     assert f"  - not done: {x['fin'][:7]} {x['a']}: skipped ({x['fin'][:7]} carries `Closes: {x['a']}`: left for hk close" in out, out
-    assert out.splitlines()[-2].startswith("not done by hk run (do these rows of procedures § Housekeeping yourself): foreign commits"), out
+    assert not [ln for ln in out.splitlines() if ln.startswith("not done by hk run")], out  # nothing else is owed (CE-358)
     new = _ops(eng)[before:]
     assert [(o["op"], o["mechanical"]) for o in new] == [("session.abandon", False), ("hk.stamp_asked", True), ("comment", True)], new
     assert {o["actor"] for o in new} == {ACTOR} and {o["session"] for o in new} == {now}
@@ -602,7 +602,7 @@ def test_hk_run_start_then_close_runs_each_sub_operation_in_order_with_the_hk_ac
     assert [ln.split(":")[0] for ln in out.splitlines() if ln.startswith("- ")] == ["- baton expire", "- hk close --scan", "- gitkeep"], out
     assert _ops_listed(out) == [f"baton expire {x['baton']}", f"hk close {x['a']}"], out
     assert eng.store.get(x["a"]).doc.get("state") == "closed"  # the comment pass left its `Closes:` commit for hk close
-    assert "record stamp" in out.splitlines()[-2] and "task touch --mechanical" in out.splitlines()[-2]
+    assert not [ln for ln in out.splitlines() if ln.startswith("not done by hk run")], out
     closes = [o for o in _ops(eng) if o["op"] == "close" and o["id"] == x["a"]]
     assert closes[-1]["mechanical"] is True and closes[-1]["actor"] == ACTOR
     assert _g(eng, "G-W9") == [] and _w11(eng) == []
@@ -835,3 +835,29 @@ def test_the_close_removes_a_gitkeep_once_its_directory_holds_another_committed_
     eng.session_close(me, actor=ACTOR, rows="none", summary=["done"], receipts=receipts())
     held = _git(eng.root, "ls-tree", "-r", "--name-only", "HEAD", "--", "docs").split()
     assert f"{evidence}/.gitkeep" not in held and f"{evidence}/kept.txt" in held
+
+
+def test_hk_run_names_only_the_rows_it_leaves_that_are_owed(eng):
+    """CE-358: foreign commits and an open pause at start, an unstamped record at close."""
+    _repo(eng.root)
+    key = started(eng)
+    left = lambda phase: [ln for ln in eng.hk_run(phase, check=True, **kw(key)).splitlines() if ln.startswith("not done by hk run")]
+    assert left("start") == [] and left("close") == []
+    _pause_record(eng, key)
+    assert "pause resume" in left("start")[0] and "foreign" not in left("start")[0]
+    _git(eng.root, "commit", "-q", "--allow-empty", "-m", "by hand")
+    key = started(eng)
+    assert "foreign commits (hk reconcile" in left("start")[0]
+    d = eng.record_new("decision", "A call", "Words.", {"actor": "owner"}, **kw(key))
+    assert left("close") == []
+    d.path.write_text("\n".join(ln for ln in d.path.read_text(encoding="utf-8").splitlines() if not ln.startswith("body_sha")) + "\n", encoding="utf-8")
+    assert f"stamp {d.id} (record stamp)" in left("close")[0]
+
+
+def test_the_not_stale_refusal_says_how_to_keep_the_key(eng):
+    """CE-358: a conversation that lives on keeps its session."""
+    live = started(eng)
+    _closes(eng, 2)
+    with pytest.raises(Refusal) as r:
+        eng.session_abandon(live, **kw(started(eng)))
+    assert f"set CE_SESSION={live}" in r.value.remedy and "after 1 more closes or pauses" in r.value.remedy

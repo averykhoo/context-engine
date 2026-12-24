@@ -269,7 +269,9 @@ the work itself if it cannot ([why](principles-why.md#p9-never-skip-what-would-b
   - the session's ledger entry.
 
 **P10. Evidence goes into a tracked file the same hour.** `.scratch/` is throwaway space: anything
-recorded only there is already lost ([why](principles-why.md#p10-evidence-the-same-hour)).
+recorded only there is already lost ([why](principles-why.md#p10-evidence-the-same-hour)). The
+engine refuses, as it is written, a record that cites a scratch file (a path with a file extension
+under `.scratch/` or a harness's scratch folder); an owner's words are never refused.
 
 **P11. Delegate reading to save context; parallelise building only when file ownership is
 disjoint. Judgement stays with the session.** Because: a session that reads everything itself
@@ -891,6 +893,10 @@ a single revertible cutover commit.
   changed by `task set`; G-I1 checks every open task's goals against the charter where
   `[guards] task_goals` names the kind, and the write refuses a goal the charter lacks. Closed
   tasks are history and are not read. The re-rank (§6.14) cites them;
+- `labels`: one word each, lowercase, given at `task new --label` (repeatable) or by `task set`,
+  and shown on the board line: `bug` (what exists does something wrong; it changes no cap, tier or
+  close check), `hazard` (§7.4), `epic` (its job is to do other tasks, so it may wait on a blocker
+  below NEXT);
 - `brief`: ≤120 characters, **a constraint, not a summary**;
 - body: summary, `## Traps`, and `## Read first`, whose relative links and `file::symbol`
   pointers G-D3 resolves on an open item when the board directory is among the docs `[guards]
@@ -949,7 +955,8 @@ a single revertible cutover commit.
 **Ranking:** NOW (exactly 1), NEXT (≤5), LATER, SOMEDAY, HOLD. HOLD, the optional last tier of the
 task kind, is held: parked until something outside the board releases it, so it is never ready.
 No NOW rule and no rerank counts it, it has no cap, and it enters with a comment naming what
-releases it. An owner assignment overrides the
+releases it. Below NOW, owner questions and other items are counted apart, each against the tier's
+cap; NOW holds its one item whatever the kind. An owner assignment overrides the
 ranking. Do not re-rank at session start. Ranking runs at two cadences:
 - **the standup, at every clean close** (§6.3 item 4): a light reorder of what the session
   touched, with no full read of the board;
@@ -997,7 +1004,8 @@ into the flat directory once the schema carries `state` (§11.4).
   - an `asked:` receipt in the ledger proves it, and a missing receipt is red; a receipt names the
     questions whose ids it opens with, so one that opens with any other word (`none raised: ASK-30 ...`)
     proves none;
-  - the NEXT cap bounds how many questions are being pressed at once.
+  - questions have their own count, up to the NEXT cap, which bounds how many are being pressed at
+    once without taking a place from the work.
 - **The board is the owner's only tracker for questions,** so the agent must ask, and keep reminding:
   - every open question carries `last_asked: <session key>`;
   - **at session start**, the session raises, in chat, one line each, every NEXT-tier
@@ -1309,7 +1317,8 @@ letter suffix); none is renumbered.
 `orient()` returns, in one size-capped response: the banner; this session's open batons and
 pause records, then other sessions'; the other sessions still open; the last close's rows,
 digest and still-owed lines (for a session that follows or continues one, that one's, with the
-conversation's thread); the NEXT tier; owner questions to raise; HEAD against its upstream and
+conversation's thread); the NEXT tier's work; owner questions to raise, with every other open
+question named on one line; HEAD against its upstream and
 the last push; and the top item's brief, Traps and Read first. What it generates, the banner
 does not repeat (§5.1). At the cap, what the session must act on is served first and the banner
 last but one: only the last close's part comes after it, and gives way whole when the banner
@@ -2160,7 +2169,8 @@ procedures. The agent sessions absorb the cost:
    the second past commits nobody has reconciled. How the ranges behave under a rebase or a
    merged branch: `docs/engine.md`. The steps and the entry's format:
    `procedures.md` § Reconciling foreign commits:
-   - write a ledger entry `kind: foreign` summarising them (author, what changed);
+   - write a ledger entry `kind: foreign` summarising them (author, what changed): `hk reconcile`
+     writes it, never naming a commit twice;
    - run the tier-1 trace-check over them, to check what criteria or prose they may have made
      stale;
    - check them for stated intent (the inbox-check): a commit message or doc edit that states a feature or
@@ -2220,8 +2230,9 @@ the session approves the batch.
   6a): `hk run close`.
 - `hk run <phase>` runs that phase's tier-0 operations in order (start: `session abandon
   --stale`, `hk.stamp_asked`, `hk.comment` with `scan`; close: `hk.expire_batons`, `hk.close`
-  with `scan`, then removing an empty `.gitkeep` whose directory holds other files), each with the `hk_` actor rule (the caller's actor, else
-  `process:housekeep`), lists every operation, and ends with the rows it does not do; `--check`
+  with `scan`, then removing an empty `.gitkeep` whose directory holds other files), each with the
+  `hk_` actor rule (the caller's actor, else `process:housekeep`), lists every operation, and ends
+  with those still owed that it does not do; `--check`
   lists the plan and writes nothing. The gate only checks, through lint (G-W3, G-W9, G-W11),
   and never writes.
 
@@ -2711,7 +2722,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Adoption | `init(prefix, dry_run, merge_settings, skip_settings)`: writes the kit into the repo (§6.9); `upgrade(dry_run, pin)`: what an upgrade will ask, read-only; CLI only, from a clone of the new engine (§8.0) |
 | Commits | `commit(paths, message, sweep)`: the session's own commit by path, with its op log lines HEAD lacks (every line with `sweep`) and the files they name; refuses when lint fails on a path it carries; runs no gate (§5.5 rule 4) |
 | Gate | `gate.status(require)`: each gate scope's content id and whether a green run covers it (§8.5 G-V1); the run itself is CLI only (`gate run`, `gate wait`), out of the MCP's scope |
-| **Housekeeping (`hk_`)** | `hk.run(phase, check, anyway)` (CLI `hk run <start\|close>`: each phase's tier-0 operations in order, §6.11; `anyway` runs a plan bigger than `[housekeeping] max_writes`, on the owner's word, G-W10); `hk.expire_batons` (CLI `baton expire`); `hk.close(id, commit, ledger, scan)` (CLI `hk close`; checks the `Closes:` trailer in git, §6.11); `hk.stamp_asked` (CLI `hk stamp`: `last_asked` from the ids `asked` receipts open with); `hk.comment(id, text, commit, scan, since)` (CLI `hk comment`: a commit becomes a dated comment on the task its title leads with, §6.11); not built: `hk.ratchet` (no ratcheting floor exists until G-V2's; it waits on the board as its own item, with G-V2's floors) |
+| **Housekeeping (`hk_`)** | `hk.run(phase, check, anyway)` (CLI `hk run <start\|close>`: each phase's tier-0 operations in order, §6.11; `anyway` runs a plan bigger than `[housekeeping] max_writes`, on the owner's word, G-W10); `hk.expire_batons` (CLI `baton expire`); `hk.close(id, commit, ledger, scan)` (CLI `hk close`; checks the `Closes:` trailer in git, §6.11); `hk.stamp_asked` (CLI `hk stamp`: `last_asked` from the ids `asked` receipts open with); `hk.reconcile(commits, text)` (CLI `hk reconcile`: the `kind: foreign` ledger entry for the foreign commits, §6.10); `hk.comment(id, text, commit, scan, since)` (CLI `hk comment`: a commit becomes a dated comment on the task its title leads with, §6.11); not built: `hk.ratchet` (no ratcheting floor exists until G-V2's; it waits on the board as its own item, with G-V2's floors) |
 
 The `hk_` set has its own prefix so a housekeeping agent's allowlist can name only those tools
 (§6.11).
@@ -3013,7 +3024,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   `none (needs context)` (§6.5). Not checked: whether a question's parts are any good, a closed question,
   whether whoever ran `decision.accept` reviewed the calls, and whether `covered_by` names an owner record
   (checked at the write).
-- **G-W5:** tier caps: NOW = 1 while any task not at HOLD is open (an open owner question alone does not require a NOW item), NEXT ≤ 5.
+- **G-W5:** tier caps: NOW = 1 while any task not at HOLD is open (an open owner question alone does not require a NOW item), NEXT ≤ 5, owner questions counted
+  apart from other items, each to 5.
 - **G-W6:** ledger receipts are present and well-formed, including `asked:` when a NOW or NEXT
   question exists, and a `guards:` receipt matching `[working] gate_receipt` (by default a gate
   pass count, or a statement that the gate was not run; `''` checks nothing), and a `rows:` line

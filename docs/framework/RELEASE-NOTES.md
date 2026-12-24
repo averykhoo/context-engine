@@ -160,6 +160,20 @@ component, procedure, guard and operation.
   shows a beta and `upgrade --dry-run` says which it is. The pin in `CLAUDE.md` stays `framework: 0.7`. FRAMEWORK §8.0;
   DEC-480, CE-354.
   **Upgrade (at cb764696):** copy the new contract (kit README § 4, step 2); `CLAUDE.md` does not change.
+- `task new --label` (repeatable) gives a new item its labels, and a board line shows them; `bug`
+  marks what exists and does something wrong (CE-311; no upgrade step).
+- Below NOW, owner questions and work are counted apart against a tier's cap, and `orient` shows
+  each open question once: the ones to raise, then one line naming the rest (CE-243; no upgrade step).
+- `hk reconcile` writes the `kind: foreign` ledger entry for the commits orient lists as foreign
+  (CE-322; no upgrade step).
+- Clearer refusals and less noise (CE-358; no upgrade step): `session close` names every missing
+  piece down to the banner at once; a malformed `--residual` shows an example; a not-stale
+  `session abandon` says how to keep the key; `decision --help` names `record new decision`; an
+  owner-words write under the older of an actor's open sessions says so; an inconsistent gate part
+  says to run it again; `hk run` lists only the rows it leaves that are owed.
+- A record an agent writes may no longer cite a scratch file (`.scratch/...` or a harness's scratch
+  folder, with a file extension): the write is refused with the remedy; an owner's words are never
+  refused, and nothing already stored turns lint red (CE-370; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

@@ -148,6 +148,16 @@ def test_review_cannot_be_unset_while_the_design_review_lists_residuals(eng):
     assert e.set(none, {}, unset=("review",), **kw(key)) == f"{none}: set review"  # nothing to file: allowed
 
 
+def test_a_malformed_residual_is_shown_one_example_that_is_accepted(eng):
+    """CE-358: the refusal of a wrong rung carries a whole `--residual`, which works as pasted."""
+    e, key = eng
+    rid = e.new("task", "T", **kw(key)).id
+    with pytest.raises(Refusal) as r:
+        e.close(rid, "done", residuals=["r | rung: high | why: w | control: c | affects: a"], **kw(key))
+    example = re.search(r'e\.g\. --residual "(.*)"', r.value.remedy).group(1)
+    assert e.close(rid, "done", residuals=[example], **kw(key)).endswith("residuals filed as RISK-1")
+
+
 def _split(command: str) -> list[str]:
     import shlex
 

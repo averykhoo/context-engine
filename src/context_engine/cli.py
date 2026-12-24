@@ -103,6 +103,9 @@ def build() -> argparse.ArgumentParser:
     hc.add_argument("--ledger", default="", metavar="KEY", help="a session whose finished ledger entry's rows name the item closed")
     hc.add_argument("--scan", action="store_true", help="every open task a commit's `Closes:` trailer names; lists each it cannot close, with why")
     _sub(hk, "stamp", "stamp each open question's last_asked from the newest `asked` receipt in the ledger that opens with its id")
+    hf = _sub(hk, "reconcile", "write the `kind: foreign` ledger entry for the foreign commits orient lists")
+    hf.add_argument("commits", nargs="*", help="their hashes, 7 to 40 hex (default: every one owed)")
+    hf.add_argument("--text", default="", help="with one commit: what it changed, in place of its subject")
     hr = _sub(hk, "run", "tier-0 housekeeping in one call: `start` after session start, `close` before session close; lists every operation")
     hr.add_argument("phase", choices=("start", "close"), help="start: stale stubs, asked stamps, commit comments; close: batons, Closes: trailers")
     hr.add_argument("--check", action="store_true", help="list the plan, one line per operation; write nothing")
@@ -130,6 +133,7 @@ def build() -> argparse.ArgumentParser:
     n.add_argument("--kind", default="task", help="a board kind from context.toml (default: task)")
     n.add_argument("--pri", default="LATER", help="its tier, e.g. NOW, NEXT, LATER (default: LATER); NOW holds exactly one, NEXT at most five")
     n.add_argument("--brief", default="", help="a constraint, not a summary; at most 120 characters")
+    n.add_argument("--label", action="append", default=[], help="a label, one word, stored lowercase; repeat for each. `bug`: what exists does something wrong; `hazard`: a suspected danger, resolved at its close")
     n.add_argument("--deps", default="", help="the ids it depends on, comma- or space-separated")
     nb = n.add_mutually_exclusive_group()
     nb.add_argument("--body", default="", help="the item's body (default: the title, then empty ## Traps, ## Read first and ## Log)")
@@ -301,7 +305,7 @@ def build() -> argparse.ArgumentParser:
     rm.add_argument("key", help="superseded_by")
     rm.add_argument("--apply", action="store_true", help="write the changes (one write, one `migrate` op line per record); without it, say what would change")
 
-    dc = _sub(groups, "decision", "decision records (FRAMEWORK §6.5)").add_subparsers(dest="op", required=True)
+    dc = _sub(groups, "decision", 'decision records (FRAMEWORK §6.5); write a new one with "record new decision"').add_subparsers(dest="op", required=True)
     ds = _sub(dc, "supersede", "NEW replaces OLD: link them both ways and mark OLD SUPERSEDED")
     ds.add_argument("old", help="the decision being replaced, or an alias")
     ds.add_argument("new", help="the decision that replaces it, or an alias")
@@ -444,6 +448,7 @@ CLI_OPS = {
     ("hk", "stamp"): "hk_stamp_asked",
     ("hk", "comment"): "hk_comment",
     ("hk", "run"): "hk_run",
+    ("hk", "reconcile"): "hk_reconcile",
     ("pause", "open"): "pause_open",
     ("pause", "resume"): "pause_resume",
     ("record", "new"): "record_new",

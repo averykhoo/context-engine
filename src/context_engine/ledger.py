@@ -248,6 +248,11 @@ def render_pause(key: str, rows: str, deferred: str, head: str | None = None, fo
     return f"## {key} · kind: pause\n\n" + _link(follows, continues) + _tasks(tasks) + bullet("rows", rows) + bullet("deferred", deferred) + _head(head)
 
 
+def render_foreign(key: str, commits: str, reconciled_by: str) -> str:
+    """The entry that records commits made without the procedures (FRAMEWORK §6.10 item 2)."""
+    return f"## {key} · kind: foreign\n\n" + bullet("commits", commits) + bullet("reconciled by", reconciled_by)
+
+
 def items(entry: Entry, head: str) -> list[str]:
     """The `  - ` items under the bullet that starts ``- **<head>`` (a close's `summary`, its
     `Still owed`), each with its continuation lines joined."""

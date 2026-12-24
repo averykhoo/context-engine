@@ -1603,6 +1603,25 @@ def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -
     return run(e.store.alias_map()) if run(()) else []  # alias_map opens every record: only when an id failed
 
 
+SCRATCH_RE = re.compile(r"(?<![\w.-])(?:\.scratch|[^\s`'\"()]*[/\\]scratchpad)[/\\][^\s`'\"(),;<>*{}|\[\]]*")  # a path under `.scratch/` or a harness's own scratch folder
+
+
+def scratch_cites(text: str) -> list[str]:
+    """The scratch files ``text`` cites: paths into a scratch folder whose last part has an
+    extension, read as ``log_id_problems`` reads a text, inline code included. A directory named
+    without a file is not a citation (CE-370).
+
+    Not checked: a scratch path with no extension, other temporary folders, and files git ignores
+    elsewhere."""
+    out: list[str] = []
+    for _, line in prose("\n" + "\n".join(text.strip().splitlines()), history=True):
+        for m in SCRATCH_RE.finditer(line):
+            path = m[0].rstrip(".:")
+            if re.search(r"\w\.[A-Za-z0-9]{1,8}$", re.split(r"[/\\]", path)[-1]):
+                out.append(path)
+    return list(dict.fromkeys(out))
+
+
 # -- G-T3 existence in normative text ----------------------------------------------------
 
 

@@ -42,7 +42,8 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    when every one is closed` part (its bytes come with parts 0, 2, 3 and 5's): one `- <id>:
    <state>` line per id the line names (`missing` when no record has the id), then `- <n> of <m>
    still open`, or `- every one is closed: do the clean close now`; the rest is `session tasks`;
-4. board items at NOW and NEXT (as `context-engine task list`), headed `Board: NOW and NEXT`; say
+4. board items at NOW and NEXT but the owner questions, which part 5 shows (as `context-engine
+   task list`, with their labels), headed `Board: NOW and NEXT`; say
    `empty` when there are none;
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
@@ -106,7 +107,9 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
 5. owner questions to raise now, headed `Raise in chat now, one line each`: open at NOW or NEXT,
-   or overdue (see session close step 3); say `none` when there are none;
+   or overdue (see session close step 3); say `none` when there are none; then, when other questions
+   are open, one last line naming them with their tiers, which are not to be raised:
+   `(open, not due: do not raise now: ASK-5 LATER, ASK-9 SOMEDAY)`;
    then, only when `[working] question_index` is set and another repo's shard in the index's
    `.d` directory holds an overdue question (its bytes come with parts 6 and 7's), headed `Other repos'
    overdue questions: one line to the owner`, with one line and no question text: `also N overdue

@@ -20,6 +20,7 @@ from context_engine import bootstrap as K
 from context_engine import ledger as L
 from context_engine import guards as G
 from context_engine import okf
+from context_engine import ops
 from context_engine.cli import main
 from context_engine.config import from_dict
 from context_engine.errors import Refusal
@@ -1985,9 +1986,9 @@ def test_ask_new_answered_files_the_question_closed_with_the_owners_decision(eng
     decision being the one `ask answer` writes, so no decision is built by hand."""
     key = started(eng)
     base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key]
-    for n in range(5):  # NEXT is full; an answered question never holds a place in it
-        task(eng, key, title=f"Next {n}", pri="NEXT")
-    with pytest.raises(Refusal, match="NEXT already holds 5"):
+    for n in range(5):  # NEXT is full of questions; an answered question never holds a place in it
+        eng.ask_new(f"Next {n}?", body=ASK_BODY, **kw(key))
+    with pytest.raises(Refusal, match="NEXT already holds 5 of 5 owner questions"):
         eng.ask_new("Still open?", body=ASK_BODY, **kw(key))
     t = task(eng, key, title="Waits on the colour")
     words = tmp_path / "words.md"
@@ -1995,7 +1996,7 @@ def test_ask_new_answered_files_the_question_closed_with_the_owners_decision(eng
     argv = ["ask", "new", "Red or blue?", "--answered-file", str(words), "--decision-title", "Blue", "--blocks", t.id]
     assert main([*base, *argv]) == 0, capsys.readouterr().err
     out = capsys.readouterr().out
-    q = eng.store.get(next(r for r in eng.store.heads("question")).id)
+    q = eng.store.get(next(r for r in eng.store.heads("question") if r.doc.get("state") == "closed").id)
     assert out.startswith(f"{q.id}: filed as answered in chat, recorded as DEC-1") and f"unblocked {t.id}" in out, out
     assert q.doc.get("state") == "closed" and q.doc.get("status") == "deprecated" and q.doc.get("pri") == "NEXT"
     assert q.doc.get("answered")["decision"] == "DEC-1" and q.doc.get("last_asked") == key
@@ -4573,3 +4574,238 @@ def test_the_close_quotes_every_owner_spoken_amendment_made_this_session(eng):
     assert (eng.root / "ledger.md").read_bytes() == before
     eng.session_close(key, actor=ACTOR, rows="x", summary=[f'{d1}: the owner said "yes,  do   it"'], receipts=receipts())
     assert eng.read_ledger().get(key).receipt("spoken") == f"1: {d1}"
+
+
+# -- labels on board items (CE-311) -----------------------------------------------------
+
+
+def test_task_new_stores_labels_cleaned_and_the_board_shows_them(eng, capsys):
+    key = started(eng)
+    base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key]
+    first = task(eng, key, "A blocker")
+    assert main([*base, "task", "new", "The title", "--pri", "NEXT", "--label", " Bug ", "--label", "bug", "--label", "epic", "--deps", first.id]) == 0, capsys.readouterr().err
+    rec = eng.store.get("CE-2")
+    assert rec.doc.get("labels") == ["bug", "epic"]  # stripped, lowercased, once each
+    line = next(x for x in eng.list() if "CE-2" in x)
+    assert line.endswith("The title  [bug, epic]  [deps: CE-1]")
+    assert line in eng.orient(key)
+    assert "\nlabels: bug, epic\n" in eng.show(rec.id)
+    assert [x for x in eng.list(label="BUG")] == [line]
+    eng.set(first.id, {"labels": "Bug"}, **kw(key))  # written by hand in another case
+    assert len(eng.list(label="bug")) == 2
+
+
+@pytest.mark.parametrize("bad", ["a,b", "", "-x", "two words"])
+def test_task_new_refuses_a_malformed_label_and_writes_nothing(eng, bad):
+    key = started(eng)
+    before = (eng.root / "ops.jsonl").read_bytes()
+    with pytest.raises(Refusal, match="is not a label"):
+        task(eng, key, labels=["bug", bad])
+    assert not list(eng.store.heads("task")) and (eng.root / "ops.jsonl").read_bytes() == before
+
+
+def test_an_epic_label_given_at_task_new_lets_a_blocked_item_into_next(eng):
+    key = started(eng)
+    parked = task(eng, key, "Parked")
+    with pytest.raises(Refusal, match="waits on"):
+        task(eng, key, "Waits", pri="NEXT", deps=[parked.id])
+    assert task(eng, key, "Does the others", pri="NEXT", deps=[parked.id], labels=["Epic"]).doc.get("labels") == ["epic"]
+
+
+# -- owner questions apart from the work (CE-243) ---------------------------------------
+
+
+def ask(eng, key, title, pri="NEXT"):
+    return eng.ask_new(title, body=ASK_BODY, pri=pri, **kw(key))
+
+
+def test_next_counts_owner_questions_apart_from_other_items(eng):
+    key = started(eng)
+    for n in range(5):
+        task(eng, key, title=f"Work {n}", pri="NEXT")
+        ask(eng, key, f"Question {n}?")
+    with pytest.raises(Refusal, match=r"NEXT already holds 5 of 5 \(") as work:
+        task(eng, key, title="One too many", pri="NEXT")
+    assert "owner question" not in work.value.message and "ASK-" not in work.value.message
+    with pytest.raises(Refusal, match="NEXT already holds 5 of 5 owner questions") as asked:
+        ask(eng, key, "One too many?")
+    assert "raised only when it is overdue" in asked.value.remedy and "CE-" not in asked.value.message
+    assert not [f for f in eng.lint() if f.guard == "G-W5" and f.message.startswith("NEXT")]
+
+
+def test_promote_into_next_counts_the_promoted_items_own_kind(eng):
+    key = started(eng)
+    for n in range(5):
+        task(eng, key, title=f"Work {n}", pri="NEXT")
+    q = ask(eng, key, "Later?", pri="LATER")
+    t = task(eng, key, title="Sixth")
+    eng.promote(q.id, "NEXT", **kw(key))
+    with pytest.raises(Refusal, match="NEXT already holds 5 of 5"):
+        eng.promote(t.id, "NEXT", **kw(key))
+
+
+def test_a_question_at_now_still_fills_now(eng):
+    key = started(eng)
+    ask(eng, key, "Now?", pri="NOW")
+    with pytest.raises(Refusal, match="NOW already holds 1 of 1"):
+        task(eng, key, pri="NOW")
+
+
+def test_lint_g_w5_counts_next_questions_apart(eng):
+    key = started(eng)
+    for n in range(5):
+        task(eng, key, title=f"Work {n}", pri="NEXT")
+        ask(eng, key, f"Question {n}?")
+    red = lambda: [f.message for f in eng.lint() if f.guard == "G-W5" and f.message.startswith("NEXT")]
+    assert not red()
+    sixth = ask(eng, key, "Sixth?", pri="LATER")
+    path = eng.store.get(sixth.id).path
+    path.write_text(path.read_text(encoding="utf-8").replace("pri: LATER", "pri: NEXT"), encoding="utf-8")
+    (said,) = red()
+    assert said.startswith("NEXT holds 6 owner questions (") and "CE-" not in said
+
+
+def test_orient_shows_every_open_question_exactly_once(eng):
+    key = started(eng)
+    task(eng, key, title="The work", pri="NEXT")
+    near = ask(eng, key, "Near?")
+    stale = ask(eng, key, "Stale?", pri="LATER")
+    fresh = ask(eng, key, "Fresh?", pri="SOMEDAY")
+    eng.ask_raised([fresh.id], **kw(key))
+    out = eng.orient(key)
+    for q in (near, stale, fresh):
+        assert len(re.findall(rf"{q.id}\b", out)) == 1, (q.id, out)
+    assert f"(open, not due: do not raise now: {fresh.id} SOMEDAY)" in out
+    assert "The work" in out
+    assert any(near.id in x for x in eng.list()) and any(fresh.id in x for x in eng.list())  # the board keeps both
+
+
+# -- clearer refusals (CE-358) ----------------------------------------------------------
+
+
+def test_close_names_every_missing_piece_at_once_and_writes_nothing(eng):
+    key = started(eng)
+    granted = ask(eng, key, "May I?")
+    eng.ask_answer(granted.id, "yes, this once", grant=True, **kw(key))
+    asked = ask(eng, key, "Which?")
+    before = (eng.root / "ledger.md").read_bytes()
+    with pytest.raises(Refusal) as r:
+        eng.session_close(key, actor=ACTOR, rows=" ", summary=["did it"], receipts={"guards": "looks fine"})
+    said = r.value.message
+    assert said.startswith("5 things are missing or wrong: (1) "), said
+    for piece in ("no rows", "no `read` receipt", "guards", f"does not name {asked.id}", "one-off grant"):
+        assert piece in said, (piece, said)
+    assert "(5) " in r.value.remedy
+    assert (eng.root / "ledger.md").read_bytes() == before
+
+
+def test_close_says_one_missing_piece_alone_and_names_a_question_once(eng):
+    key = started(eng)
+    with pytest.raises(Refusal) as one:
+        eng.session_close(key, actor=ACTOR, rows="", summary=["did it"], receipts=receipts())
+    assert one.value.message == "the close has no rows"
+    q = ask(eng, key, "Which?")  # at NEXT and never asked, so overdue too
+    with pytest.raises(Refusal) as r:
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["did it"], receipts=receipts())
+    assert r.value.message == f"the `asked` receipt does not name {q.id}, which sit at NOW or NEXT"
+
+
+def test_a_words_write_under_the_older_of_two_sessions_is_noted(eng):
+    older = started(eng)
+    q = ask(eng, older, "Which?")
+    other = eng.session_start(actor="claude-code/another")
+    say = lambda key, actor=ACTOR: ops.OPS["ask_comment"].call(eng, ops.Caller(key, actor), id=q.id, words="hm")[1]
+    assert "NOTE" not in say(older)  # the newer stub is another actor's
+    newer = eng.session_start(actor=ACTOR)
+    assert f"; NOTE: recorded under {older}, but you also have a newer open session, {newer}: " in say(older)
+    assert "NOTE" not in say(newer)
+    assert "NOTE" not in ops.OPS["task_comment"].call(eng, ops.Caller(older, ACTOR), id=q.id, text="mine")[1]
+    assert other < newer
+    owner = ops.OPS["record_new"].call(eng, ops.Caller(older, ACTOR), kind="decision", title="Said", body="words", fields={"actor": "owner"})[1]
+    agent = ops.OPS["record_new"].call(eng, ops.Caller(older, ACTOR), kind="decision", title="Mine", body="call", fields={"actor": "agent (x)", "decision_status": "PROVISIONAL"})[1]
+    assert "NOTE" in owner and "NOTE" not in agent
+
+
+# -- a record may not cite a scratch file (CE-370) --------------------------------------
+
+SCRATCH = "see `.scratch/run/notes.md`"
+
+
+def _files(eng):
+    return {p.relative_to(eng.root).as_posix(): p.read_bytes() for p in sorted(eng.root.rglob("*")) if p.is_file() and ".git" not in p.parts and ".context" not in p.parts}
+
+
+def _board_item(eng, key):
+    return task(eng, key).id
+
+
+SCRATCH_WRITES = {
+    "task new title": lambda e, k, i: task(e, k, title=SCRATCH),
+    "task new brief": lambda e, k, i: task(e, k, brief=SCRATCH),
+    "task new body": lambda e, k, i: task(e, k, body=SCRATCH),
+    "comment": lambda e, k, i: e.comment(i, SCRATCH, **kw(k)),
+    "section": lambda e, k, i: e.section(i, "Traps", SCRATCH, **kw(k)),
+    "close message": lambda e, k, i: e.close(i, SCRATCH, **kw(k)),
+    "close verdict": lambda e, k, i: e.close(i, "done", verdict=f"PASS: {SCRATCH}", **kw(k)),
+    "close residual": lambda e, k, i: e.close(i, "done", residuals=[f"r | rung: collective | why: {SCRATCH} | control: c | affects: a"], **kw(k)),
+    "record new title": lambda e, k, i: e.record_new("decision", SCRATCH, "why", {"actor": "agent (x)"}, **kw(k)),
+    "record new body": lambda e, k, i: e.record_new("decision", "A call", SCRATCH, {"actor": "agent (x)"}, **kw(k)),
+    "amend": lambda e, k, i: e.amend(e.record_new("decision", "A call", "why", {"actor": "agent (x)"}, **kw(k)).id, SCRATCH, **kw(k)),
+    "ask decide": lambda e, k, i: _decide(e, k, ask(e, k, "Which?").id, [_owner(e, k).id], why=SCRATCH),
+    "baton step": lambda e, k, i: e.baton_add(SCRATCH, "no time", **kw(k)),
+    "baton why": lambda e, k, i: e.baton_add("a step", SCRATCH, **kw(k)),
+    "pause evidence": lambda e, k, i: e.pause_open("half", "finish", evidence=SCRATCH, **kw(k)),
+    "close rows": lambda e, k, i: e.session_close(k, actor=ACTOR, rows=SCRATCH, summary=["y"], receipts=receipts()),
+    "close summary": lambda e, k, i: e.session_close(k, actor=ACTOR, rows="x", summary=[SCRATCH], receipts=receipts()),
+    "close owed": lambda e, k, i: e.session_close(k, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(), owed=[SCRATCH]),
+}
+
+
+@pytest.mark.parametrize("name", SCRATCH_WRITES)
+def test_a_write_citing_a_scratch_file_is_refused_and_writes_nothing(eng, monkeypatch, name):
+    key = started(eng)
+    item = _board_item(eng, key)
+    setup: dict = {}
+    real = eng._no_scratch
+
+    def watched(texts):  # the files as they stand when the refusing call is made: only its write is judged
+        setup["files"] = _files(eng)
+        real(texts)
+
+    monkeypatch.setattr(eng, "_no_scratch", watched)
+    with pytest.raises(Refusal, match=r"cites a scratch file, \.scratch/run/notes\.md") as r:
+        SCRATCH_WRITES[name](eng, key, item)
+    assert "tracked evidence doc" in r.value.remedy
+    assert _files(eng) == setup["files"]
+
+
+def test_owner_words_and_mechanical_writes_keep_a_scratch_path(eng):
+    key = started(eng)
+    q = ask(eng, key, "Which?")
+    eng.ask_comment(q.id, SCRATCH, **kw(key))
+    eng.ask_answer(q.id, SCRATCH, title="This", **kw(key))
+    owner = eng.record_new("decision", "Owner", SCRATCH, {"actor": "owner"}, **kw(key))
+    agent = eng.record_new("decision", "Agent", "why", {"actor": "agent (x)"}, **kw(key))
+    eng.amend(agent.id, SCRATCH, speaker="owner", **kw(key))
+    assert SCRATCH in eng.store.get(owner.id).doc.body and SCRATCH in eng.store.get(agent.id).doc.body
+    eng.comment(q.id, SCRATCH, mechanical=True, **kw(key))
+
+
+def test_a_section_may_keep_a_scratch_path_it_held_and_a_read_receipt_may_name_one(eng):
+    key = started(eng)
+    rid = _board_item(eng, key)
+    path = eng.store.get(rid).path
+    path.write_text(path.read_text(encoding="utf-8").replace("- none yet", "- .scratch/old/a.md", 1), encoding="utf-8")
+    eng.section(rid, "Traps", "- .scratch/old/a.md\n- another", **kw(key))
+    with pytest.raises(Refusal, match="scratch"):
+        eng.section(rid, "Traps", "- .scratch/old/a.md\n- .scratch/new/b.md", **kw(key))
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(read=SCRATCH))
+
+
+def test_an_old_baton_citing_a_scratch_file_still_expires_into_a_task(eng):
+    k1 = started(eng)
+    eng.store.new("baton", {"title": SCRATCH, "session": k1, "state": "open", "created": TODAY.isoformat(), "why": ""}, SCRATCH + "\n", session=k1, actor=ACTOR)
+    for _ in range(3):
+        k = started(eng)
+        eng.session_close(k, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    assert eng.expire_batons(session=started(eng)) == "expired 1: BTN-1->CE-1"

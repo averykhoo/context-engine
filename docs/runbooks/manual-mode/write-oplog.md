@@ -26,6 +26,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | baton done, pause resume | `baton.done`, `pause.resume` | the record | the changed keys |
 | baton expire | `new` then `hk.expire_batons`, both mechanical | the task, then the baton or pause | as above |
 | hk close | `close`, mechanical (the task close's line) | the item | as task close |
+| hk reconcile | `hk.reconcile`, mechanical, one line, its id the new entry's key | the ledger | `["kind"]` |
 | hk stamp | `hk.stamp_asked`, mechanical, one line per question, with `as` | the question | `["last_asked", "updated"]` |
 | hk run close, a .gitkeep removed | `hk.gitkeep`, mechanical | id and path = the file | `["removed"]` |
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |

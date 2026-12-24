@@ -593,6 +593,7 @@ def test_a_part_whose_files_move_while_it_runs_is_inconsistent_alone(repo):
     g = gate_of(repo, parts={"touch": {"command": touch, "scope": "code"}, "ok": {"command": OK, "scope": "code"}})
     code, out = G.run(repo, g)
     assert code == 1 and out.splitlines()[0].startswith("gate part touch INCONSISTENT") and out.endswith("; INCONSISTENT: touch"), out
+    assert "the run counts for nothing; run it again; log " in out.splitlines()[0], out
     first, second = G.read_rows(repo / g.ledger)
     assert first["scopes"] == {} and first["moved"] == ["all", "code"] and first["part"] == "touch"
     assert second["status"] == "PASSED" and second["scopes"]["code"] == code_id(repo), "the next part ran on the new files"

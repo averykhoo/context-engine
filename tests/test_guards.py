@@ -1480,3 +1480,22 @@ def test_g_d15_flags_exactly_the_c0_bytes_and_del_less_tab_lf_cr():
     flagged = {b for b in range(256) if okf.control_hits(bytes([b]))}
     assert flagged == {*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), 0x7F}
     assert okf.control_hits(b"ab\ncd\x01e\n\x1f") == [(2, 3, 0x01), (3, 1, 0x1F)]  # line and byte in the line, from 1
+
+
+# -- a citation of a scratch file (CE-370) ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, expect",
+    [
+        ("see `.scratch/a/notes.md`", [".scratch/a/notes.md"]),
+        ("see .scratch/notes.md.", [".scratch/notes.md"]),
+        (r"see C:\repo\.scratch\a\log.txt: twice", [r".scratch\a\log.txt"]),
+        ("in /tmp/x/scratchpad/lanes/a.md and .scratch/b.json", ["/tmp/x/scratchpad/lanes/a.md", ".scratch/b.json"]),
+        ("delete `.scratch/`, .scratch/x/ and .scratch/<sha>/a.md, or `.scratch/*.md`", []),
+        ("docs/scratch/a.md and my.scratch/a.md and the word scratchpad", []),
+        ("```\ncat .scratch/a.md\n```\n\n> said of .scratch/a.md\n", []),
+    ],
+)
+def test_scratch_cites_finds_files_not_directories(text, expect):
+    assert G.scratch_cites(text) == expect

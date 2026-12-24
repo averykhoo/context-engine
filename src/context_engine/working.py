@@ -50,10 +50,32 @@ ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 LEADING_IDS_RE = re.compile(r"\s*([A-Z]+-\d+\b(?:(?:[\s,&]|and\b)+[A-Z]+-\d+\b)*)\s*(?::|$)")  # the ids a `record retire --why` opens with, before its colon (CE-349)
 SILENT_PHRASE = "accepted silently"  # the count `session close` wants in the summary when a reviewer accepted calls unflagged (CE-237, DEC-391)
 KILL_BAR = "Kill bar"  # the board-item section holding a bar written before a run (CE-108)
+LABEL_RE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 VERDICTS = ("KILL", "PASS", "VOID")  # the bar fired; it did not; the run cannot judge it
 VERDICT_RE = re.compile(rf"(?:{'|'.join(VERDICTS)}):\s*\S.*")
 RESIDUAL_FORM = "<risk> | rung: <reduce|collective|individual> | why: <why not eliminated> | control: <the guard or rule> | affects: <who>"  # a residual stated at `task close` (CE-120)
 HAZARD_LABEL = "hazard"  # the board label of a suspected, unconfirmed hazard, whose close must resolve it (FRAMEWORK §7.4, CE-29)
+
+
+SCRATCH_REMEDY = ("only this machine has that file: move what matters into a tracked evidence doc (read it whole first, and cut private details if the repo is public) "
+                  "and cite that; to name the place and not the evidence, name the directory without the file. Nothing was written")
+
+
+def _owner_actor(actor: Any) -> bool:
+    """Whether ``actor`` is the owner or a human: their words are stored whole (CE-370)."""
+    return str(actor or "").strip().lower().startswith(("owner", "human:"))
+
+
+def clean_labels(labels: list[str]) -> list[str]:
+    """The labels `task new` stores: stripped, lowercased and deduplicated, each one word of
+    `[a-z0-9_-]` that opens with a letter or digit (CE-311)."""
+    out = list(dict.fromkeys(str(x).strip().lower() for x in labels))
+    if bad := [x for x in out if not LABEL_RE.fullmatch(x)]:
+        raise Refusal(f"{bad[0]!r} is not a label", "a label is one word of a-z, 0-9, `_` and `-`, opening with a letter or digit; repeat `--label` for each")
+    return out
+
+
+RESIDUAL_EXAMPLE = '--residual "a stale cache shows old prices | rung: collective | why: the source sends no change notice | control: the hourly refresh | affects: the shop\'s customers"'  # shown with the refusal of a malformed one (CE-358)
 
 
 def is_hazard(doc: Any) -> bool:
@@ -345,6 +367,26 @@ def _same_words(a: okf.Document, b: okf.Document) -> bool:
         return False  # a broken `corrected:` line: G-D10 reports it
 
 
+def _all_of(wrong: list[Refusal]) -> Refusal:
+    """One refusal for every piece a check found missing or wrong, numbered; one alone as it is
+    (CE-358). The list stays on ``parts``."""
+    if len(wrong) == 1:
+        return wrong[0]
+    out = Refusal(f"{len(wrong)} things are missing or wrong: " + "; ".join(f"({i}) {r.message}" for i, r in enumerate(wrong, 1)),
+                  "; ".join(f"({i}) {r.remedy}" for i, r in enumerate(wrong, 1)))
+    out.parts = wrong
+    return out
+
+
+def _gather(wrong: list[Refusal], fn: Callable[..., Any], *args: Any, default: Any = None) -> Any:
+    """``fn(*args)``, or ``default`` with what it refused added to ``wrong`` (CE-358)."""
+    try:
+        return fn(*args)
+    except Refusal as r:
+        wrong.extend(getattr(r, "parts", None) or [r])
+        return default
+
+
 class CloseGate(NamedTuple):
     """What ``Engine._close_gate`` decided about a close's gate tier (CE-309)."""
 
@@ -626,12 +668,15 @@ class Engine:
                 raise Refusal(f"the receipt says `{t}`, but the run ledger says `{true}` on {here}", fix)
             if t in ("red", "partial"):
                 clause = L.first_clause(guards)
+                short: list[Refusal] = []
                 if not any(clause in " ".join(o.split()) for o in owed):
-                    raise Refusal(f"a `{t}` close has no Still owed line holding its first clause",
-                                  f'add `--owed "{clause}"` and `context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"`')
+                    short.append(Refusal(f"a `{t}` close has no Still owed line holding its first clause",
+                                         f'add `--owed "{clause}"` and `context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"`'))
                 if self.w.baton and not any(r.kind.name == self.w.baton and r.doc.get("session") == key and str(r.doc.get("title", "")).startswith(WHOLE_GATE) for r in self._carried()):
-                    raise Refusal(f"a `{t}` close has no open `{WHOLE_GATE}` baton of this session",
-                                  f'`context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"` before the close')
+                    short.append(Refusal(f"a `{t}` close has no open `{WHOLE_GATE}` baton of this session",
+                                         f'`context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"` before the close'))
+                if short:
+                    raise _all_of(short)
         green = GATE.last_whole_green(rows, gate, scope.name)
         phrase = L.green_phrase(green["id"], green["head"], green["started"]) if green else (L.carried_green(self.read_ledger()) or L.green_phrase("unknown"))
         green_id = here if t == "whole" else (green or {}).get("id", "unknown")
@@ -732,34 +777,45 @@ class Engine:
         An id with no record, or ids run together, in the rows, a summary line or a Still owed line
         refuses the close, naming the field (CE-312, AC-255).
 
+        Every missing or wrong piece above is refused at once, numbered (CE-358). Not checked: the
+        banner's refusals and the entry's prose come after, so they can cost a second try.
+
         Its one commit takes every lane of the session (CE-126): what a subagent working under
         this key left uncommitted, a dead one's included, goes in with the close."""
         self.store.commit_every_lane = True
         self._check(key, actor, closed_ok=True)
+        self._open_entry(self.read_ledger(), key)  # a closed or missing stub is said alone
+        wrong: list[Refusal] = []  # CE-358: every missing piece down to the banner is refused at once
         summary = [s.strip() for s in summary if s.strip()]
         if not rows.strip():
-            raise Refusal("the close has no rows", "name the items this session touched, e.g. `CE-2 (closed); AC-10 (tested)`")
+            wrong.append(Refusal("the close has no rows", "name the items this session touched, e.g. `CE-2 (closed); AC-10 (tested)`"))
         if not 1 <= len(summary) <= 7:
-            raise Refusal(f"the summary has {len(summary)} lines", "give the owner digest in 1 to 7 lines (FRAMEWORK §5.6)")
+            wrong.append(Refusal(f"the summary has {len(summary)} lines", "give the owner digest in 1 to 7 lines (FRAMEWORK §5.6)"))
         for name in ("guards", "read"):
             if not (receipts.get(name) or "").strip():
-                raise Refusal(f"the close has no `{name}` receipt", "guards: the gate and lint results, verbatim; read: what was read to start work")
-        if bad := self._gate_receipt_problem(" ".join(receipts["guards"].split())):
-            raise Refusal(bad, f"put the gate's own result line in it (its pass count, e.g. `1112 passed`), or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt in {CONFIG_NAME} to its result line ('' turns the check off; CE-123, CE-192)")
+                wrong.append(Refusal(f"the close has no `{name}` receipt", "guards: the gate and lint results, verbatim; read: what was read to start work"))
+        guards = " ".join((receipts.get("guards") or "").split())
+        bad = self._gate_receipt_problem(guards) if guards else ""
+        if bad:
+            wrong.append(Refusal(bad, f"put the gate's own result line in it (its pass count, e.g. `1112 passed`), or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt in {CONFIG_NAME} to its result line ('' turns the check off; CE-123, CE-192)"))
         receipts = dict(receipts)
         if (receipts.get("pushed") or "").strip():  # CE-176, DEC-238: before any write
-            receipts["pushed"] = self._pushed_receipt(receipts["pushed"])
+            receipts["pushed"] = _gather(wrong, self._pushed_receipt, receipts["pushed"], default=receipts["pushed"])
+        ci_warn = ""
         if (receipts.get("ci") or "").strip():  # CE-267: before any write
-            receipts["ci"] = self._hash_receipt("ci", receipts["ci"], "`--ci \"<sha>: green|red, <the run's id or URL>\"`")
-            ci_warn = self._ci_receipt_check(receipts["ci"])  # CE-339: a green one is checked against CI
-        else:
-            ci_warn = ""
-        gc = self._close_gate(key, " ".join(receipts["guards"].split()), [*(owed or [])], receipts.get("ci") or "")  # CE-309: the tier, before any write
+            form = "`--ci \"<sha>: green|red, <the run's id or URL>\"`; a run that has not reported yet goes in --owed, and the next session's orient asks for it"
+            if ci := _gather(wrong, self._hash_receipt, "ci", receipts["ci"], form):
+                receipts["ci"] = ci
+                ci_warn = _gather(wrong, self._ci_receipt_check, ci, default="")  # CE-339: a green one is checked against CI
+        gc = None
+        if guards and not bad:  # CE-309: the tier, before any write
+            gc = _gather(wrong, self._close_gate, key, guards, [*(owed or [])], receipts.get("ci") or "")
         if gc:
             receipts["guards"] = gc.guards
             owed = [*(owed or []), *([gc.owed_line] if gc.owed_line else [])]
 
         def check(led: L.Ledger, stub: L.Entry) -> None:
+            found: list[Refusal] = []
             stated = receipts.get("asked") or ""
             if not stated and stub.field("asked"):
                 receipts["asked"] = stated = stub.field("asked")
@@ -767,18 +823,18 @@ class Engine:
             pending, overdue = self._pending_asks(led)
             missing = [q for q in pending if q not in named]
             if missing:
-                raise Refusal(
+                found.append(Refusal(
                     f"the `asked` receipt does not name {_one(missing)}, which sit at NOW or NEXT",
                     "raise each in chat, one line each, then run `ask raised`; or demote the question to LATER. "
                     "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none",
-                )
-            unraised = [q for q in overdue if q not in named]
+                ))
+            unraised = [q for q in overdue if q not in named and q not in missing]
             if unraised:
-                raise Refusal(f"overdue owner questions {_one(unraised)} were not raised this session (G-W8)", "raise each in chat, then run `ask raised`, or `ask later` if the owner defers. "
-                                                                     "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none")
+                found.append(Refusal(f"overdue owner questions {_one(unraised)} were not raised this session (G-W8)", "raise each in chat, then run `ask raised`, or `ask later` if the owner defers. "
+                                                                     "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none"))
             if unsaid := self._unsaid_tasks(stub.field(L.TASKS), rows):
-                raise Refusal(f"the rows do not say how {_one(unsaid)} ended, which the owner asked for (the stub's `{L.TASKS}:` line, CE-112)",
-                              f"name each in --rows with how it ended, e.g. `{unsaid[0]} (closed)` or `{unsaid[0]} (open: <why>)`")
+                found.append(Refusal(f"the rows do not say how {_one(unsaid)} ended, which the owner asked for (the stub's `{L.TASKS}:` line, CE-112)",
+                                     f"name each in --rows with how it ended, e.g. `{unsaid[0]} (closed)` or `{unsaid[0]} (open: <why>)`"))
             if granted := [x for x in re.split(r"[,\s]+", stub.field("granted") or "") if x]:  # CE-190, DEC-248
                 receipts["granted"] = ", ".join(granted)
                 said = " ".join(" ".join(summary).split())
@@ -786,26 +842,30 @@ class Engine:
                 for rid in granted:
                     words = self._grant_words(rid)
                     if words is None:
-                        raise Refusal(f"{rid} is in the stub's `granted:` line, but its `## {GRANT}` section is missing or not in the form `ask answer --grant` writes (G-W4)",
-                                      "restore it from git; owner words are never edited")
+                        found.append(Refusal(f"{rid} is in the stub's `granted:` line, but its `## {GRANT}` section is missing or not in the form `ask answer --grant` writes (G-W4)",
+                                             "restore it from git; owner words are never edited"))
+                        continue
                     if " ".join(words.split()) not in said:
                         lines.append(f'`{rid} granted: "{" ".join(words.split())}"`')
                 if lines:
-                    raise Refusal(f"the summary does not quote the owner's words of {'a one-off grant' if len(lines) == 1 else f'{len(lines)} one-off grants'} made this session (DEC-162: the words go in the ledger summary)",
-                                  f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or put the quoted words in a line of your own; the engine writes no summary line itself")
+                    found.append(Refusal(f"the summary does not quote the owner's words of {'a one-off grant' if len(lines) == 1 else f'{len(lines)} one-off grants'} made this session (DEC-162: the words go in the ledger summary)",
+                                         f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or put the quoted words in a line of your own; the engine writes no summary line itself"))
             if decided := [x for x in re.split(r"[,\s]+", stub.field("decided") or "") if x]:  # CE-218: the owner's digest names every question an agent closed
                 receipts["decided"] = ", ".join(decided)
                 lines = []
                 for rid in decided:
                     ad = self.store.get(rid).doc.get("agent_decided")
                     if not isinstance(ad, dict) or not ad.get("decision"):
-                        raise Refusal(f"{rid} is in the stub's `decided:` line, but carries no `agent_decided:` naming its decision (G-W4)", "restore it from git; an agent decision is never edited out")
+                        found.append(Refusal(f"{rid} is in the stub's `decided:` line, but carries no `agent_decided:` naming its decision (G-W4)", "restore it from git; an agent decision is never edited out"))
+                        continue
                     pair = {rid, str(ad["decision"])}
                     if not any(pair <= set(ID_RE.findall(" ".join(line.split()))) for line in summary):
                         lines.append(f"`{_decided_line(rid, str(ad['decision']))}`")
                 if lines:
-                    raise Refusal(f"the summary does not name {'a question' if len(lines) == 1 else f'{len(lines)} questions'} an agent decided this session with {'its decision' if len(lines) == 1 else 'their decisions'} (the owner can only overturn what the digest tells them)",
-                                  f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or name the question and its decision in a line of your own; the engine writes no summary line itself")
+                    found.append(Refusal(f"the summary does not name {'a question' if len(lines) == 1 else f'{len(lines)} questions'} an agent decided this session with {'its decision' if len(lines) == 1 else 'their decisions'} (the owner can only overturn what the digest tells them)",
+                                         f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or name the question and its decision in a line of your own; the engine writes no summary line itself"))
+            if found:
+                raise _all_of(found)
 
         def count_accepts() -> None:  # CE-237 (DEC-391): the digest counts what a reviewer accepted without raising it
             ids, actors = self._accepts_this_session(key)
@@ -830,12 +890,16 @@ class Engine:
                 raise Refusal(f"the summary does not quote the owner's words of {'an amendment' if len(lines) == 1 else f'{len(lines)} amendments'} recorded `--speaker` this session (CE-278: the owner can only catch a false claim of their words if the digest shows them)",
                               f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or put the quoted words in a line of your own; the engine writes no summary line itself")
 
-        count_accepts()
-        count_spoken()
-        check(self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
-        self._log_ids_known([("close's rows", rows),
-                             *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
-                             *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
+        _gather(wrong, count_accepts)
+        _gather(wrong, count_spoken)
+        _gather(wrong, check, self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
+        _gather(wrong, self._log_ids_known, [("close's rows", rows),
+                                             *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
+                                             *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
+        _gather(wrong, self._no_scratch, [("close's rows", rows), *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
+                                          *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))])
+        if wrong:
+            raise _all_of(wrong)
         banner = banner.strip()
         if banner:
             if not self.w.handoff:
@@ -1077,6 +1141,19 @@ class Engine:
             return head + f"; {len(still)} of {len(states)} still open ({', '.join(still)}): close the session when every one is closed"
         return head + "; every named task is closed: do the clean close now (close eagerly)"
 
+    def newer_own_session(self, session: str) -> str:
+        """The newest open stub keyed after ``session``'s that the same actor opened, else "": words
+        written under ``session`` may have been said in that one (CE-358). Only an open ``session``.
+
+        Not checked: a key the ledger lacks, and two live sessions of one model."""
+        if not self.w.ledger or not (self.root / self.w.ledger).is_file():  # the write is done: never refuse for the note
+            return ""
+        led = self.read_ledger()
+        stubs = {e.key: committed_actor((e.field("opened") or "").partition(" by ")[2].strip()) for e in led.entries if e.kind == "open"}
+        mine = stubs.get(session)
+        newer = [k for k, a in stubs.items() if mine and a == mine and key_order(k) > key_order(session)]
+        return max(newer, key=key_order) if newer else ""
+
     def staleness(self, keys: list[str]) -> dict[str, tuple[int, str]]:
         """For each key, how many other sessions closed or paused after its last activity, and when
         that was (``last_active``): DEC-29's window (CE-124). The op log is read in order, so a
@@ -1199,7 +1276,8 @@ class Engine:
         n, last = self.staleness([key]).get(key, (0, "?"))
         if n < ABANDON_AFTER and not force:
             raise Refusal(f"{key} is not stale: it last did anything at {last}, and {n} closes or pauses came after (the window is {ABANDON_AFTER}, DEC-29)",
-                          "show it to the owner; abandon it now only on the owner's word, with --force")
+                          f"if its conversation goes on here (the machine restarted, say), keep its key: set CE_SESSION={key} and work or close under it; "
+                          f"if the owner says it is dead, --force; otherwise leave it: housekeeping abandons it after {ABANDON_AFTER - n} more closes or pauses")
         return self._abandon(key, n, last, session=session, actor=actor, forced=n < ABANDON_AFTER)
 
     def _hk_abandon_stale(self, *, session: str, actor: str, dry: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
@@ -1326,15 +1404,21 @@ class Engine:
             return None
         return None if len(holders) == cap else f"NOW holds {len(holders)} ({_one(holders)}); the cap is exactly {cap}"
 
-    def _cap_check(self, pri: str, exclude: str | None = None) -> None:
+    def _cap_check(self, pri: str, kind: str, exclude: str | None = None) -> None:
+        """Refuse a tier at its cap. Below NOW, owner questions and other items are counted apart,
+        each against the cap; NOW counts both together (CE-243)."""
         cap = self.w.caps.get(pri)
         if cap is None:
             return
-        holders = [r.id for r in self._open_board() if r.doc.get("pri") == pri and r.id != exclude]
+        asks = kind == self.w.question
+        holders = [r.id for r in self._open_board() if r.doc.get("pri") == pri and r.id != exclude
+                   and (pri == "NOW" or (r.kind.name == self.w.question) == asks)]
         if len(holders) >= cap:
-            raise Refusal(f"{pri} already holds {len(holders)} of {cap} ({_one(holders)})", f"demote one with `task promote <id> LATER` first")
+            apart = asks and pri != "NOW"
+            remedy = f"demote one with `task promote <id> LATER` first" + ("; a question at LATER is raised only when it is overdue" if apart else "")
+            raise Refusal(f"{pri} already holds {len(holders)} of {cap}{' owner questions' if apart else ''} ({_one(holders)})", remedy)
 
-    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True, compare: Callable[[], str] | None = None) -> Record:
+    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True, compare: Callable[[], str] | None = None, labels: list[str] | None = None) -> Record:
         """File a board item with the next free id, or with ``rid`` when an import keeps a number
         (`Q8` becomes ASK-8, FRAMEWORK §11.4): an id of the kind's series that was never used.
         An item of the `[guards] task_goals` kind names the charter goals it serves (``goals``,
@@ -1348,6 +1432,7 @@ class Engine:
         (CE-307), and the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
         the write: it may refuse, and the line it returns opens the item's `## Log` (CE-326)."""
         self._check(session, actor)
+        self._no_scratch([("title", title), ("brief", brief), ("body", body)])
         if kind not in self._board():
             raise Refusal(f"{kind!r} is not a board kind", f"use one of {', '.join(self._board())}")
         if goals is not None:
@@ -1356,8 +1441,10 @@ class Engine:
             raise _brief_refusal(brief)
         for d in deps or []:
             self.store.find(d)
+        if labels:
+            extra = {**(extra or {}), "labels": clean_labels(labels)}
         if capped:
-            self._cap_check(pri)
+            self._cap_check(pri, kind)
         if pri in ("NOW", "NEXT") and deps:  # CE-336: a blocked task is not filed into NEXT or NOW (DEC-374)
             self._blocked_check("the new item", {"deps": list(deps), "labels": (extra or {}).get("labels")})
         fields: dict[str, Any] = {"title": title}
@@ -1565,7 +1652,7 @@ class Engine:
             if rec.doc.get("state") != "open":
                 raise Refusal(f"{rid} is closed", "reopen it first")
             old.append(str(rec.doc.get("pri")))
-            self._cap_check(pri, exclude=rid)
+            self._cap_check(pri, kind.name, exclude=rid)
             if pri == "NOW" and rec.doc.get("review"):
                 self._review_ready(rid, rec.doc.body, rec.doc.get("review"))
             if pri in ("NOW", "NEXT"):
@@ -1631,6 +1718,8 @@ class Engine:
         ``mechanical`` (CE-312). Not checked: `file::symbol` spans, which `[guards] links` reads in the
         Log too (CE-307)."""
         self._check(session, actor)
+        if not mechanical:
+            self._no_scratch([("comment", text)])
         if not text.strip():
             raise Refusal("empty comment", "say what happened")
         if not mechanical:
@@ -1669,6 +1758,8 @@ class Engine:
         ``mechanical`` is housekeeping's close (``hk_close``, CE-6), which has checked its
         evidence first; G-W9 re-checks every mechanical close in the stored files."""
         self._check(session, actor)
+        if not mechanical:
+            self._no_scratch([("close's message", msg or ""), ("close's verdict", verdict or ""), *(("close's residual", r) for r in residuals or [])])
         if not msg or not msg.strip():
             raise Refusal(f"closing {rid} without a message", "say why it is closed, e.g. `done in <commit>` or `superseded by CE-n`")
         stated = self._stated_residuals(rid, residuals or [])
@@ -1793,7 +1884,7 @@ class Engine:
             probs = rv.bad or R.problems(R.Review(affects=rv.risks[0].fields.get("affects"), risks=rv.risks, fame=dict.fromkeys(R.FAME, "-")))
             if probs:
                 probs = [p.replace("no `affects:` line naming who can be hurt", "no `affects:` field naming who can be hurt") for p in probs]
-                raise Refusal(f"the residual {g[:60]!r} is not well-formed: {'; '.join(probs)}", f"write it as `{RESIDUAL_FORM}`, its rung one of {', '.join(r for r in R.RUNGS if r != 'eliminate')}")
+                raise Refusal(f"the residual {g[:60]!r} is not well-formed: {'; '.join(probs)}", f"write it as `{RESIDUAL_FORM}`, its rung one of {', '.join(r for r in R.RUNGS if r != 'eliminate')}; e.g. {RESIDUAL_EXAMPLE}")
             out.append(rv.risks[0])
         return out
 
@@ -2416,6 +2507,49 @@ class Engine:
         self.comment(rid, text, session=session, actor=actor, mechanical=True)
         return f"{rid}: comment {_short(text, 100)}"
 
+    def hk_reconcile(self, commits: list[str] | None = None, text: str = "", *, session: str, actor: str) -> str:
+        """Write the `kind: foreign` ledger entry for foreign commits orient lists: every one, or
+        those ``commits`` names (7 to 40 hex). The ledger is read again under the lock, so no
+        commit is named by two entries (CE-322). Not a milestone: it goes with the next commit.
+
+        Not checked: a hex word in a subject or ``text`` that starts like another commit's hash
+        makes `ledger.reconciled` count that commit as named."""
+        self._check(session, actor)
+        found = [c for _, cs in self._foreign_found(session) for c in cs]
+        picked = list(dict.fromkeys(found))
+        if wanted := [h.strip().lower() for h in commits or []]:
+            missing = [h for h in wanted if not re.fullmatch(r"[0-9a-f]{7,40}", h) or not any(c[0].startswith(h) for c in picked)]
+            if missing:
+                raise Refusal(f"{missing[0]!r} is no foreign commit this session owes",
+                              "give 7 to 40 hex of a commit orient lists as foreign: one is absent when it is already reconciled, carries a `Session:` line, or is in another session's range")
+            picked = [c for c in picked if any(c[0].startswith(h) for h in wanted)]
+        text = " ".join(text.split())
+        if text and len(picked) != 1:
+            raise Refusal(f"`--text` says what one commit changed, and {len(picked)} are picked", "name one hash with it: `hk reconcile <sha> --text \"<what changed>\"`")
+        if text:
+            self._log_ids_known([("--text", text)], session)
+            self._no_scratch([("--text", text)])
+        path = self._path("ledger")
+        with self.store.lock():
+            led = self.read_ledger()
+            named = L.reconciled(led)
+            picked = [c for c in picked if not any(c[0].startswith(n) for n in named)]
+            if not picked:
+                return "no foreign commits to reconcile"
+            b = self.banner()
+            key = L.next_key(L.newest([*led.keys(), b.key if b else None]), self.today())
+            shorts = [(L._git(self.root, "rev-parse", "--short", sha) or sha[:7]).strip() for sha, _, _ in picked]
+            what = "; ".join(f"{short} {author}: {text or '`' + subject.replace('`', chr(39)) + '`'}" for short, (_, author, subject) in zip(shorts, picked))
+            led.entries.insert(0, L.Entry(key, "foreign", L.render_foreign(key, what, session)))
+            try:
+                self._refuse_prose(path, led.render(), "this foreign entry")
+            except Refusal as r:
+                raise Refusal(r.message, f"{r.remedy}; where a commit's subject is what trips it, say it yourself: `hk reconcile <sha> --text \"<what changed>\"`") from None
+            self.store.write_text(path, led.render())
+            self.store.log("hk.reconcile", key, path, session, actor, ["kind"], mechanical=True)
+        return (f"{key}: foreign entry for {len(shorts)} commit{'s' if len(shorts) != 1 else ''} ({', '.join(shorts)}); still yours: "
+                "a task or a comment for what they made stale, and a record of any intent they state (procedures.md § Reconciling foreign commits)")
+
     # -- hk run: tier-0 housekeeping in one entry point (FRAMEWORK §6.11, CE-6, DEC-136) ----------
 
     def _hk_steps(self, phase: str) -> list[tuple[str, Callable[..., tuple[list[tuple[str, str]], list[str]]]]]:
@@ -2471,13 +2605,28 @@ class Engine:
                 out += [f"  - {op}: {line}" for op, line in acts]
                 out += [f"  - not done: {n}" for n in notes]
             added = lines() - before
-        out.append(f"not done by hk run (do these rows of procedures § Housekeeping yourself): {'; '.join(HK_NOT_RUN[phase])}")
+        if left := self._hk_left(phase, session):
+            out.append(f"not done by hk run (do these rows of procedures § Housekeeping yourself): {'; '.join(left)}")
         w = f"{made} write{'s' if made != 1 else ''}"
         if check:
             out.append(f"hk run {phase} --check: {w} planned" + (f", cap {cap}" if cap else "") + "; nothing written; no model (0 tokens)")
         else:
             out.append(f"hk run {phase}: {w}, {added} op log line{'s' if added != 1 else ''}; no model (0 tokens)")
         return "\n".join(out)
+
+    def _hk_left(self, phase: str, session: str) -> list[str]:
+        """The rows of procedures § Housekeeping that `hk run` leaves to the session and that are
+        owed now (CE-358): at `start`, foreign commits and an open pause record; at `close`,
+        append-only records not stamped.
+
+        Not checked: whether a pause record's paths are all committed yet."""
+        if phase == "start":
+            left = ["foreign commits (hk reconcile, then § Reconciling foreign commits)"] if self.foreign_lines(session) else []
+            if any(r.kind.name == self.w.pause for r in self._carried()):
+                left.append("a pause record whose paths are all committed (`pause resume <id>`)")
+            return left
+        ids = [r.id for name, k in self.store.config.kinds.items() if k.mode == "append-only" for r in self.store.records(name, []) if not r.doc.get("body_sha")]
+        return [f"stamp {D.compact_ids(ids)} (record stamp), once their text is final"] if ids else []
 
     def housekeeping_owed(self) -> list[str]:
         """Orient's keyless "Housekeeping owed" lines (DEC-136): every stale `kind: open` stub, the
@@ -2510,6 +2659,8 @@ class Engine:
                           f"a note goes in `task comment {rid}`; a new grant is a new question (`ask new ... --answered-file <words.md> --grant`)")
 
         def check(rec: Record) -> None:
+            had = G.scratch_cites(okf.get_section(rec.doc.body, name) or "")  # CE-370: only what this write adds
+            self._no_scratch([(f"`## {name}` of {rid}", " ".join(p for p in G.scratch_cites(text) if p not in had))])
             if name == KILL_BAR and rec.doc.get("state") == "closed":  # CE-108: the bar was judged at close
                 raise Refusal(f"{rid} is closed, and its `## {KILL_BAR}` was judged by its close's verdict", f"a bar is not rewritten after its verdict: `task comment {rid}` with the correction, or reopen it and run again")
             after = okf.set_section(rec.doc.body, name, text)
@@ -2531,7 +2682,7 @@ class Engine:
                 continue
             if pri and d.get("pri") != pri:
                 continue
-            if label and label not in (d.get("labels") or []):
+            if label and label.strip().lower() not in (x.strip().lower() for x in D.as_list(d.get("labels"))):
                 continue
             rows.append(r)
         rows.sort(key=lambda r: (tiers.index(r.doc.get("pri")) if r.doc.get("pri") in tiers else len(tiers), r.kind.prefix, int(r.id.rsplit("-", 1)[1])))
@@ -2541,6 +2692,8 @@ class Engine:
             line = f"{str(r.doc.get('pri')):<7} {r.id:<7} {r.doc.get('title')}"
             if r.doc.get("state") != "open":
                 line += f"  ({r.doc.get('state')} {r.doc.get('closed') or ''})".rstrip()
+            if labels := D.as_list(r.doc.get("labels")):
+                line += f"  [{', '.join(labels)}]"
             out.append(line + (f"  [deps: {', '.join(map(str, deps))}]" if deps else ""))
         return out
 
@@ -2553,6 +2706,8 @@ class Engine:
             top += f"aliases: {', '.join(D.as_list(d.get(ALIASES)))}\n"
         if d.get("brief"):
             top += f"brief: {d.get('brief')}\n"
+        if labels := D.as_list(d.get("labels")):
+            top += f"labels: {', '.join(labels)}\n"
         open_deps = self._open_deps(rec)
         if open_deps:
             top += f"deps: {', '.join(open_deps)}\n"
@@ -2992,6 +3147,7 @@ class Engine:
         decision still hold the record, but the close's summary line is then the next closer's to
         write)."""
         self._check(session, actor)
+        self._no_scratch([("reasoning", why)])
         self._is_question(rid)
         if actor_model(actor) is None:
             raise Refusal(f"{actor!r} is not an agent actor, so its call cannot be recorded as an agent decision",
@@ -3112,6 +3268,7 @@ class Engine:
     @_milestone
     def baton_add(self, step: str, why: str, *, session: str, actor: str) -> str:
         self._check(session, actor)
+        self._no_scratch([("baton's step", step), ("baton's why", why)])
         if not step.strip():
             raise Refusal("an empty baton", "name the skipped step")
         title = _short(step, 100)
@@ -3238,6 +3395,7 @@ class Engine:
         """A pause record carrying the branch and uncommitted paths from git itself, committed
         by path at once (FRAMEWORK §5.4, §5.5 rule 4; AC-14)."""
         self._check(session, actor)
+        self._no_scratch([("pause's evidence", evidence)])
         if not in_flight.strip() or not resume_step.strip():
             raise Refusal("a pause needs what was in flight and the exact resume step", "pass both")
         branch = self._git("rev-parse", "--abbrev-ref", "HEAD").strip()
@@ -3344,6 +3502,8 @@ class Engine:
         if kind == self.w.decision and "actor" in k.required and fields.get("actor") in (None, ""):  # never a default: `actor` is fixed at creation (CE-321)
             raise Refusal("the decision has no `actor`: who decided is never guessed",
                           f"the owner's own words or choice: `--set actor=owner`; your own call: `--set \"actor={committed_actor(actor)}\"`, born {D.PROVISIONAL} (over MCP, the `actor` key of `fields`)")
+        if kind != self.store.config.guards.words and not _owner_actor(fields.get("actor")):
+            self._no_scratch([("title", title), ("body", body)])
         self._stale_after_check(fields, can_unset=False)
         if kind == self.store.config.guards.stories:
             self._story_checks(fields)  # after the defaults: a story recorded today needs no `--set date`
@@ -3436,6 +3596,13 @@ class Engine:
     def _cites_refuse(what: str, bad: list[str]) -> None:
         if bad:
             raise Refusal(f"the text of the {what}, at {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), CITES_REMEDY)
+
+    def _no_scratch(self, texts: list[tuple[str, str]]) -> None:
+        """Refuse, before anything is written, a (what, text) pair an agent writes that cites a
+        scratch file (``guards.scratch_cites``): a record cites what every clone holds (CE-370)."""
+        for what, text in texts:
+            if paths := G.scratch_cites(text or ""):
+                raise Refusal(f"the {what} cites a scratch file, {paths[0]}" + (f" (and {len(paths) - 1} more)" if len(paths) > 1 else ""), SCRATCH_REMEDY)
 
     def _log_ids_known(self, texts: list[tuple[str, str]], session: str) -> None:
         """Refuse, before anything is written, a (what, text) pair bound for a log or ledger entry
@@ -3574,6 +3741,8 @@ class Engine:
         if rec.kind.name == self._role("decision") and D.owners_own(rec.doc) and not speaker and not D.owners_own({"actor": actor}):
             raise Refusal(f"{rid} is the owner's own decision: an agent's call is never written as an amendment to it (DEC-377)",
                           f"record the call as a new decision with refs=[{rid}] (`record new decision ... --set refs=[{rid}]`), then `record amend {rid} --see <that decision>`; or, for the owner's words, `--speaker owner`")
+        if not speaker and not _owner_actor(actor):
+            self._no_scratch([("amendment", text or "")])
         if speaker and not G.CONFIRM_BY_RE.fullmatch(speaker):
             raise Refusal(f"`speaker: {speaker}` is neither `owner` nor `human:<id>`",
                           "--speaker says whose words the amendment is: `owner` or `human:<id>`, with their words verbatim; an agent's own call is amended without --speaker (or recorded as its own decision), never under the owner's name")
@@ -5344,8 +5513,8 @@ class Engine:
             lines.append(f"- {len(still)} of {len(states)} still open" if still else "- every one is closed: do the clean close now")
             sections.append(Part("Tasks the owner asked for: close when every one is closed", "\n".join(lines), "`context-engine session tasks`", rank=0))
 
-        top = [ln for ln in self.list(pri="NOW")]
-        sections.append(Part("Board: NOW and NEXT", "\n".join(top + self.list(pri="NEXT")) or "empty", "`context-engine task list`", rank=1))
+        work = tuple(k for k in self._board() if k != self.w.question)  # CE-243: a question is shown once, in the raise part
+        sections.append(Part("Board: NOW and NEXT", "\n".join(self.list(pri="NOW", kinds=work) + self.list(pri="NEXT", kinds=work)) or "empty", "`context-engine task list`", rank=1))
         due = self.rerank_due()
         if due:
             sections.append(Part("Rerank due: tell the owner", "\n".join(f"- {d}" for d in due) + "\n" + RERANK_HOW, RERANK_REST, rank=1))
@@ -5396,7 +5565,11 @@ class Engine:
         qs = {q.id: q for q in self._questions()}
         raise_ = [f"- {i}: {qs[i].doc.get('title')} (last asked {qs[i].doc.get('last_asked') or 'never'}{', overdue' if i in overdue else ''})" for i in dict.fromkeys(pending + overdue)]
         asks = f"the {self.store.config.kind(self.w.question).prefix}- items in `context-engine task list`" if self.w.question else "`context-engine task list`"
-        sections.append(Part("Raise in chat now, one line each", "\n".join(raise_) or "none", asks, rank=0))
+        rest = [f"{q.id} {q.doc.get('pri')}" for i, q in qs.items() if i not in pending + overdue]
+        body = "\n".join(raise_) or "none"
+        if rest:  # CE-243: every other open question is still shown, once
+            body += f"\n(open, not due: do not raise now: {', '.join(rest)})"
+        sections.append(Part("Raise in chat now, one line each", body, asks, rank=0))
 
         if line := xrepo.overdue_line(self):  # CE-28, FRAMEWORK §5.6
             sections.append(Part("Other repos' overdue questions: one line to the owner", line, f"`{self.w.question_index}`", rank=2))
@@ -5777,19 +5950,21 @@ class Engine:
         ranges, which no one else will (CE-101; FRAMEWORK §6.10), at most ``limit`` lines each.
 
         Not checked: the ranges of sessions abandoned before the newest five."""
-        led = self.read_ledger()
         out = []
-        keys = ([session] if session else []) + [e.key for e in led.entries if e.kind == "abandoned"][:5]
-        for k in keys:
-            found = L.foreign_commits(self.root, led, k, self.w.ledger)
-            if not found:
-                continue
+        for k, found in self._foreign_found(session):
             whose = "this session's range" if k == session else f"abandoned {k}'s range"
             for sha, author, subject in found[:limit]:
                 out.append(f"- {sha[:7]} {_short(subject, 70)} ({author}; {whose})")
             if len(found) > limit:
                 out.append(f"- (+{len(found) - limit} more in {whose})")
         return out
+
+    def _foreign_found(self, session: str | None) -> list[tuple[str, list[tuple[str, str, str]]]]:
+        """``(key, [(sha, author, subject)])`` for ``session`` and the newest five abandoned
+        sessions whose ranges hold a foreign commit (`ledger.foreign_commits`)."""
+        led = self.read_ledger()
+        keys = ([session] if session else []) + [e.key for e in led.entries if e.kind == "abandoned"][:5]
+        return [(k, found) for k in keys if (found := L.foreign_commits(self.root, led, k, self.w.ledger))]
 
     def carried_lines(self, session: str | None = None, why: bool = False) -> list[str]:
         """The open batons and pauses, ``session``'s own first, then pauses (work in flight, on a
@@ -6074,10 +6249,12 @@ class Engine:
             for pri, cap in self.w.caps.items():
                 holders = [r.id for r in open_ if r.doc.get("pri") == pri]
                 if pri == "NOW":
-                    short = self._now_short(open_)  # shared with `close`'s warning (CE-36)
-                else:
-                    short = f"{pri} holds {len(holders)} ({_one(holders)}); the cap is at most {cap}" if len(holders) > cap else None
-                if short:
+                    shorts = [self._now_short(open_)]  # shared with `close`'s warning (CE-36)
+                else:  # CE-243: owner questions and other items are counted apart
+                    asks = [r.id for r in open_ if r.doc.get("pri") == pri and r.kind.name == self.w.question]
+                    groups = (("", [i for i in holders if i not in asks]), (" owner questions", asks))
+                    shorts = [f"{pri} holds {len(ids)}{what} ({_one(ids)}); the cap is at most {cap}" for what, ids in groups if len(ids) > cap]
+                for short in filter(None, shorts):
                     # CE-70: a fresh board's first `task new` lands at LATER, so name the step, not just the verb
                     fill = pri == "NOW" and len(holders) < cap
                     one = "which open item is worked on now" if cap == 1 else f"which open items are worked on now (NOW holds exactly {cap})"
@@ -6205,12 +6382,6 @@ class Engine:
 # since its last activity. Provenance: JUDGEMENT, the owner's; wrong if a live session idles that long.
 ABANDON_AFTER = 3
 # the rows of procedures § Housekeeping that `hk run <phase>` leaves to the session (CE-6)
-HK_NOT_RUN = {
-    "start": ("foreign commits (§ Reconciling foreign commits)", "a pause record whose paths are all committed (`pause resume <id>`)"),
-    "close": ("stamp final append-only records (`record stamp <ids>`)", "raise ratcheting floors and regenerate other generated files", "mark what housekeeping updated (`task touch --mechanical <id>`)"),
-}
-
-
 class Part(NamedTuple):
     """One orient section: its heading, its body, where the rest is when the body is cut, and its
     claim on the cap (lower ``rank`` is served first)."""

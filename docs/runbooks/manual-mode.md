@@ -58,6 +58,7 @@ These hold for every operation below. The per-operation sections only list what 
 | **Bump `updated`** | On every write to a board item (task or question), set `updated: <session key>`. | It is how a reader sees a record was touched this session without reading the op log. |
 | **Log the operation** | Append one line to `docs/ledger/ops.jsonl` (format below). | The op log is the audit trail: who changed which keys, in which session. G-W7 reads it. |
 | **Commit the write** | At a milestone, commit the op log with every path its uncommitted lines name, by path and at once; every other write stays uncommitted and goes into the next milestone, close or `commit` with no paths (a commit of paths takes only the lines naming them). The recipe is § Committing a write ([write-commit.md](manual-mode/write-commit.md)). | Lint reads the op log and the records together (G-W7), so a record committed without its line fails lint on a clean checkout. By path, so what another session staged or left untracked stays as it was. At milestones, because what they commit is costly to lose or must be at HEAD now, while a write left uncommitted costs little to lose: the next commit carries it, whoever makes it (FRAMEWORK §5.5 rule 4). |
+| **Cite only tracked files** | Before writing a title, brief, body, comment, section, close, record, amendment, baton, pause evidence or ledger line of your own, look for a path to a file under `.scratch/` or a harness's scratch folder. Move what matters into a tracked evidence doc and cite that; to name the place and not the evidence, name the directory without the file. An owner's words, mechanical writes and commit messages are written as they are, and a section may keep a path it already held. | Scratch is ignored by git, so no other clone can open what is cited there (FRAMEWORK P10). |
 | **Engine-owned keys** | Never hand-edit `type`, `id` or `body_sha` on an existing record. | Ids are never reused or renumbered (P3). `body_sha` pins an owner's words (G-D10). |
 
 **Op log line**, one JSON object per line, UTF-8, `\n` endings:
@@ -108,6 +109,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | baton done, pause resume | `baton.done`, `pause.resume` | the record | the changed keys |
 | baton expire | `new` then `hk.expire_batons`, both mechanical | the task, then the baton or pause | as above |
 | hk close | `close`, mechanical (the task close's line) | the item | as task close |
+| hk reconcile | `hk.reconcile`, mechanical, one line, its id the new entry's key | the ledger | `["kind"]` |
 | hk stamp | `hk.stamp_asked`, mechanical, one line per question, with `as` | the question | `["last_asked", "updated"]` |
 | hk run close, a .gitkeep removed | `hk.gitkeep`, mechanical | id and path = the file | `["removed"]` |
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
@@ -288,6 +290,9 @@ The close in one call: steps 1 to 3 check everything before anything is written,
 runs the close housekeeping, step 5 writes the entry, step 6 the banner when one was given, and
 step 7 reads the board the close leaves.
 The engine makes them one commit; by hand, commit them together at the end.
+
+Check everything in steps 2 and 3 first, then list every missing or wrong piece at once, numbered:
+one pass to fix them, not one for each.
 
 1. Your stub must exist and still say `kind: open`. A session closes or pauses only once. The
    entry you write must add no G-D1, G-D5 or G-D8 failure to the ledger (as § context-engine
@@ -486,7 +491,8 @@ stub; over MCP `session_abandon(key, force, stale)`). By hand, for each stub:
    more `session.close` or `session.pause` lines of other sessions come after that in the op log
    (and, when the last activity is a commit, are no older than the commit; with no op line and
    no commit, no older than its `opened` time). Abandon a stub short
-   of that only on the owner's word.
+   of that only on the owner's word; if its conversation goes on here (the machine restarted, say),
+   do not abandon it: set `CE_SESSION` to its key and work or close under it.
 3. Change its heading to `## <key> · kind: abandoned`, keep its lines, and add `- **abandoned:**
    <your key>: never closed or paused; last active <time>, <n> closes or pauses since` (with
    `; on the owner's word (--force)` when it was short of the window), then `- **derived
@@ -590,7 +596,8 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    when every one is closed` part (its bytes come with parts 0, 2, 3 and 5's): one `- <id>:
    <state>` line per id the line names (`missing` when no record has the id), then `- <n> of <m>
    still open`, or `- every one is closed: do the clean close now`; the rest is `session tasks`;
-4. board items at NOW and NEXT (as `context-engine task list`), headed `Board: NOW and NEXT`; say
+4. board items at NOW and NEXT but the owner questions, which part 5 shows (as `context-engine
+   task list`, with their labels), headed `Board: NOW and NEXT`; say
    `empty` when there are none;
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
@@ -654,7 +661,9 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
 5. owner questions to raise now, headed `Raise in chat now, one line each`: open at NOW or NEXT,
-   or overdue (see session close step 3); say `none` when there are none;
+   or overdue (see session close step 3); say `none` when there are none; then, when other questions
+   are open, one last line naming them with their tiers, which are not to be raised:
+   `(open, not due: do not raise now: ASK-5 LATER, ASK-9 SOMEDAY)`;
    then, only when `[working] question_index` is set and another repo's shard in the index's
    `.d` directory holds an overdue question (its bytes come with parts 6 and 7's), headed `Other repos'
    overdue questions: one line to the owner`, with one line and no question text: `also N overdue
@@ -1015,7 +1024,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   hand-set `status` hides one; an agent's call accepted by hand leaves no record of its review.*
 - **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
   items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
-  not on a rank). NEXT holds at most 5.
+  not on a rank). NEXT holds at most 5 owner questions and, counted apart, at most 5 other items.
 - **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
   `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
   `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
@@ -1209,7 +1218,8 @@ is one no other write hands out, so the citation is right before the record exis
 
 1. Pick the kind: task (`<prefix>-n`, `PRJ-n` say) or question (`ASK-n`; prefer `context-engine ask new`).
 2. The brief is at most 120 characters. Every named dep must exist. The tier's cap must have room
-   (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
+   (NOW 1, counting open items of both kinds; NEXT 5, counting open questions apart from the other
+   items, 5 of each). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
 3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board
@@ -1231,7 +1241,10 @@ is one no other write hands out, so the citation is right before the record exis
 6. Frontmatter, in order: `type`, `id`, `title`, `brief` (if any), `pri` (default LATER),
    `state: open`, `deps: [...]`, `goals: [GOAL-n, ...]` (for a task where `[guards] task_goals` names
    the kind: at least one goal of the charter, spelled as the charter spells it), `source: session <key>`,
-   `created: <today>`, `moved: <key>`, `updated: <key>`. Body, unless you write your own:
+   `created: <today>`, `moved: <key>`, `updated: <key>`, then `labels: [...]` when it has labels:
+   each stripped, lowercased and listed once, one word of `a-z`, `0-9`, `_` and `-` opening with a
+   letter or digit. `bug` says that what exists does something wrong; `epic` lets a blocked item
+   into NEXT or NOW. Body, unless you write your own:
 
    ```
    <title>.
@@ -1307,7 +1320,8 @@ would be red on it (off with it). Unsetting it is always taken.
 
 ### context-engine task promote
 
-Item open; `pri` a valid tier; the target tier has room, not counting the item itself. Set `pri`,
+Item open; `pri` a valid tier; the target tier has room, not counting the item itself (below NOW, a question counts only
+questions and any other item only the others, as in § task new). Set `pri`,
 `moved: <key>`, `updated: <key>`. **To NEXT or NOW, a blocked item is refused** while an open dep
 sits below NEXT (a closed dep never blocks): promote the blocker first, drop the dep (`task dep`), or
 label the item `epic` when its job is to do other tasks (an epic is exempt). **Moving a blocker
@@ -1430,7 +1444,9 @@ one first.
 reasonably practicable to eliminate, FRAMEWORK §7.4), reviewed item or not, and state the
 answer (`--residual`, repeatable): `none`, or one line per risk in the form `<risk> | rung:
 <reduce|collective|individual> | why: <why not eliminated> | control: <the guard or rule> |
-affects: <who>`, each on one line. Check each line as a design review's `- residual:` line is
+affects: <who>`, each on one line. For example: `--residual "a stale cache shows old prices |
+rung: collective | why: the source sends no change notice | control: the hourly refresh |
+affects: the shop's customers"`. Check each line as a design review's `- residual:` line is
 checked (a rung other than `eliminate`, a `why`, a `control`, no other field) plus an `affects`;
 refuse `none` given with a risk, and refuse `none` for an item whose design review lists a
 `- residual:` line (its risks are filed at this close, so the answer is not "none": close without
@@ -1549,9 +1565,9 @@ ever appended to.
 ### context-engine task list
 
 From frontmatter only: open items by default (`--state closed|all`), optionally filtered by
-`--pri` or `--label`. Sort by tier (NOW, NEXT, LATER, SOMEDAY, HOLD), then prefix alphabetically (ASK
+`--pri` or `--label` (in any case). Sort by tier (NOW, NEXT, LATER, SOMEDAY, HOLD), then prefix alphabetically (ASK
 before T), then number. One line each: pri and id each padded to 7 characters, the title, then
-`  (closed <key>)` and `  [deps: a, b]` where they apply, the deps being the open ones only. No match prints `no matching items`.
+`  (closed <key>)`, `  [label, label]` and `  [deps: a, b]` where they apply, the deps being the open ones only. No match prints `no matching items`.
 
 **Why:** the board view comes from the records, never the other way round (FRAMEWORK's board size 2: one file per item). Reading
 frontmatter only keeps it cheap.
@@ -1572,7 +1588,7 @@ than `task new`'s refusal does. A low score never means there is no duplicate.
 
 ### context-engine task show
 
-Print `id · pri · state · title`, then the aliases, the brief, the open deps (`deps:`) and the
+Print `id · pri · state · title`, then the aliases, the brief, the labels (`labels:`), the open deps (`deps:`) and the
 closed ones apart (`closed deps:`), then the body with
 `## Log` cut to its 5 newest entries, newest first (`--head 0` for all), or just one `--section`.
 An id that is no configured series' (`1h`, `Q9`) is looked up as an alias: find the one record
@@ -2012,9 +2028,11 @@ procedures.md § Housekeeping in order:
 3. Each write as its own section says: the actor is yours, or `process:housekeep`; every line is
    `"mechanical": true` but an abandon's. When the run abandoned or closed anything (milestones),
    commit all its writes in one commit by path at the end; otherwise they go with your next commit.
-4. List every operation you did, one line each, then the rows `hk run` does not do, which you do
-   next: at start, foreign commits and pause records whose paths are committed; at close, `record
-   stamp`, ratchets and other generated files, and `task touch --mechanical`.
+4. List every operation you did, one line each, then the rows `hk run` leaves that are owed now,
+   which you do next (no line when none is): at start, foreign commits (`hk reconcile`, then
+   procedures § Reconciling foreign commits) and, when a pause record is open, resuming one whose
+   paths are all committed; at close, `record stamp` for any append-only record with no `body_sha`.
+   The other rows of § Housekeeping are not listed: check them yourself where the repo has them.
 5. Count them (G-W10): the operations, and the op log lines the run added (`wc -l` on the op log
    before and after). Where `[housekeeping] max_writes` is set and the plan has more operations,
    stop before the first write and ask the owner; go on only on the owner's word.
@@ -2056,6 +2074,32 @@ a judgement (tier 1). A commit that closes the item is `hk close`'s evidence, an
 would make `hk close` refuse it as not new, so the comment leaves it alone. The range partitions
 HEAD's history, so no commit is commented twice by two sessions, and the cited-hash check makes a
 second run write nothing.
+
+### context-engine hk reconcile
+
+`context-engine hk reconcile [<sha> ...] [--text "<what changed>"]` (MCP `hk_reconcile`). With no
+hash it takes every commit orient lists as foreign: this session's range and those of the newest
+five abandoned sessions. With hashes (7 to 40 hex) it takes just those, and refuses one that is not
+owed. `--text` needs exactly one commit; it may cite no id that has no record.
+
+By hand: find the commits (`procedures.md` § Reconciling foreign commits, first row). Mint the next
+key as § context-engine session start does, and insert at the top of the ledger:
+
+```
+## <key> · kind: foreign
+
+- **commits:** <short sha> <author>: `<subject>`; <short sha> <author>: `<subject>`
+- **reconciled by:** <your key>
+```
+
+A subject goes between backticks, a backtick inside it written as `'`, since it may hold another
+repo's ids; your own words about what changed replace the backticked subject, without backticks.
+Then log `hk.reconcile` for the new key, mechanical. With nothing owed, write nothing. It is not a
+commit milestone: it goes with the next commit.
+
+**Why:** the ledger has an entry for every change to the repo, so a human's work is visible to the
+next session, and a commit an entry names is not listed again. What the commits made stale, and any
+intent they state, stay a judgement: a task, a comment or a record of your own.
 
 ## The residual-risk register
 

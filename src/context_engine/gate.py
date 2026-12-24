@@ -916,7 +916,7 @@ def _run_parts(root: Path, gate: Gate, ledger: Path, parts: list[str] | None, st
         status, seconds = row["status"], row["seconds"]
         results[status].append(p.name)
         if status == INCONSISTENT:
-            lines.append(f"gate part {p.name} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; log {row['log']}")
+            lines.append(f"gate part {p.name} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}")
             continue
         unrecorded = f"; not recorded on {', '.join(moved)}: their files changed while it ran" if moved else ""
         lines.append(f"gate part {p.name} {status} in {seconds}s ({_last_line(log)}) on {', '.join(kept.values())}{unrecorded}; log {row['log']}")

@@ -2,7 +2,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 ### context-engine task show
 
-Print `id · pri · state · title`, then the aliases, the brief, the open deps (`deps:`) and the
+Print `id · pri · state · title`, then the aliases, the brief, the labels (`labels:`), the open deps (`deps:`) and the
 closed ones apart (`closed deps:`), then the body with
 `## Log` cut to its 5 newest entries, newest first (`--head 0` for all), or just one `--section`.
 An id that is no configured series' (`1h`, `Q9`) is looked up as an alias: find the one record

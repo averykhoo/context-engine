@@ -7,6 +7,9 @@ runs the close housekeeping, step 5 writes the entry, step 6 the banner when one
 step 7 reads the board the close leaves.
 The engine makes them one commit; by hand, commit them together at the end.
 
+Check everything in steps 2 and 3 first, then list every missing or wrong piece at once, numbered:
+one pass to fix them, not one for each.
+
 1. Your stub must exist and still say `kind: open`. A session closes or pauses only once. The
    entry you write must add no G-D1, G-D5 or G-D8 failure to the ledger (as § context-engine
    banner set, in its step 4, does for the banner).

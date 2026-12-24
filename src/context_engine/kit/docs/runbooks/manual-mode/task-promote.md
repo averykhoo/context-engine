@@ -2,7 +2,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 ### context-engine task promote
 
-Item open; `pri` a valid tier; the target tier has room, not counting the item itself. Set `pri`,
+Item open; `pri` a valid tier; the target tier has room, not counting the item itself (below NOW, a question counts only
+questions and any other item only the others, as in § task new). Set `pri`,
 `moved: <key>`, `updated: <key>`. **To NEXT or NOW, a blocked item is refused** while an open dep
 sits below NEXT (a closed dep never blocks): promote the blocker first, drop the dep (`task dep`), or
 label the item `epic` when its job is to do other tasks (an epic is exempt). **Moving a blocker
