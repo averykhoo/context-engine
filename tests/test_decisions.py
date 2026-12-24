@@ -2101,7 +2101,11 @@ def test_tasks_links_only_board_items(eng):
 
 def test_record_new_checks_the_tasks_it_is_given(eng):
     tid = eng.new("task", "T", **W).id
+    other, story = dec(eng, "Another"), eng.record_new("story", "A story", WORDS, {"actor": "owner"}, **W).id
     files, before = _files(eng.root), ops(eng)
+    for rid in (other, story):  # each exists, so only the board check refuses it
+        with pytest.raises(Refusal, match=f"{rid} is not a board item"):
+            dec(eng, tasks=f"[{rid}]")
     for bad in ("[CE-99]", "[AC-7]", "[foo]", f"[{tid}, foo]"):
         with pytest.raises(Refusal):
             dec(eng, tasks=bad)
