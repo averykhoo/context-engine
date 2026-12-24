@@ -17,6 +17,25 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **Owner words and decisions wait for the next commit, instead of making one each.** Under
+  `[engine] commit = "milestones"` a story, a decision or an answered question stays uncommitted, and its reply says so.
+  Whichever comes first commits it: any commit of its session and lane, the plugin's hook at the end of the turn,
+  `session start`, or an engine write once the oldest has waited 30 minutes, each session's words under its own key. A
+  hand `git checkout`, `reset` or `clean` before then loses them. FRAMEWORK §5.5; DEC-481, CE-363.
+  **Upgrade (at cda4d290):** replace the contract and runbooks with the kit's; `context.toml` does not change. Without the
+  plugin, end a turn that recorded owner words with `context-engine commit -m "<what>"`. Sessions that share a checkout
+  should run the same engine. A repo that wants a commit per write sets `commit = "every-write"`.
+- **The plugin commits waiting owner words when a turn ends.** Its `Stop`, `StopFailure` and `Interrupt` hooks do nothing
+  when none waits, never block, and tell the user when a commit failed. FRAMEWORK §6.9; DEC-481, CE-363.
+  **Upgrade (at a137e4cc):** update the plugin and restart Claude Code. The plugin and the engine may move in either order.
+- **A task's close commits its own records (no upgrade step).** With a baton, an abandon and the banner, it takes its own
+  call's op lines, the owner words that wait, and any line on the same files, no longer every line of the session. The
+  session's close, a pause and `commit` with no paths still take them all. FRAMEWORK §5.5; DEC-460, CE-343.
+- **An engine commit's subject says what changed.** `Record DEC-1: <title>` or `Close <key>: <first digest line>`
+  replaces `engine: <operation> <id>`. FRAMEWORK §5.5; CE-351.
+  **Upgrade (at adfe3892):** a script that finds engine commits by `engine:` in the subject reads the `Session:` trailer.
+- **A close whose housekeeping wrote nothing leaves out its `housekeeping:` receipt (no upgrade step).** FRAMEWORK §6.3;
+  CE-363.
 - **`task new` refuses a near-duplicate, on by default (no upgrade step).** A new task that reads like one of its kind,
   open or closed, at `[working] dup_threshold` (0.4 where unset; `0` turns it off) is refused until `--not-dup` names
   every match, and `task find` ranks the board by the same shared wording. A score is not meaning: a reworded duplicate

@@ -643,6 +643,11 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `CLAUDE.md` does not change.
 - From `c9a1f0e1` (2026-12-24), only a run started by a push or by hand counts as a commit's CI run: a `[gate.ci]` workflow
   that runs only on pull requests gets a push trigger for the branch the commit is pushed to.
+- From `cda4d290` (2026-12-24), owner words and decisions wait for the next commit: copy the new contract and runbooks (step 2).
+  Without the plugin, end a turn that recorded some with `context-engine commit -m "<what>"`.
+- From `a137e4cc` (2026-12-24), the plugin commits them when a turn ends: update it and restart Claude Code, before or after the engine.
+- From `adfe3892` (2026-12-24), an engine commit's subject says what changed: a script that looks for `engine:` in it reads the
+  `Session:` trailer instead.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
