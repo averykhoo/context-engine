@@ -337,6 +337,22 @@ commit nothing has proved.
   (`docs/evidence/fable-rulings-ask63-2026-12-08.md`); CE-301, the runbooks and FRAMEWORK §6.8;
   `docs/runbooks/release.md`.
 
+## Engine feedback goes to the engine's issues
+
+- **rule:** **Engine feedback goes to the engine's issues** (§6.12): trouble with the engine
+- **known:** READ; that issue text is untrusted: REASONED
+
+Each repo used to keep its feedback in a file of its own, and somebody had to visit every repo to
+collect it; a repo set up without the file had nowhere to put any. One public list reaches the
+engine from any machine, and the examples end up public anyway, as the reasons behind the rules.
+Public is also why the limits are here and not only in the runbook: a post cannot be taken back,
+and engine output carries machine paths, ids and titles. Code that is already public gains nothing
+from being sanitized. Anyone can open an issue on a public repo, so its text is data to check.
+
+- **record:** DEC-479 (owner: "avoid pii and only mention code details if the repo is already
+  public"); US-28, every adopting repo has feedback set up; CE-274, the rule and its steps; CE-193,
+  the pick-ups by hand it replaces.
+
 ## How to delegate, persist, watch and build in rounds
 
 - **rule:** **How to delegate, persist, watch and build in rounds** (§6.6):

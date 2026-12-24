@@ -100,6 +100,8 @@ This repo's values for those steps:
   `record new decision "<title>" --file <words.md> --set actor=owner`
   (born ACCEPTED, CE-187), or `context-engine ask answer ASK-n --file <words.md> --title
   "<decision title>"`. Write owner words to a file with the Write tool (heredocs mangle backslashes here).
+- Session start, after housekeeping: read new GitHub issues as `docs/feedback-issues.md` says. This repo's own
+  engine trouble is a board task, never an issue.
 - Clean close: `context-engine task list` is the board; HANDOFF keeps no copy. `session close`
   takes one `--summary` per line of the digest, at most 7. **Push a branch without asking (DEC-470);
   ask before `main`, a tag or a release, on a green gate** (DEC-22), after the close (US-25). Every push: a CI watcher.
@@ -134,5 +136,3 @@ This repo's values for those steps:
 - **Keep `FRAMEWORK.md` current as we build** (DEC-19, §6.12): change in place; archive to
   `FRAMEWORK-v<version>.md` only what the future must reference. Every programmatic process has
   a by-hand fallback in a runbook (DEC-20, P16).
-- **After-action review** (US-12, §6.12) is an open idea, not built: if a session has a note on
-  what worked or could improve, put it in the ledger `summary:` for now.
