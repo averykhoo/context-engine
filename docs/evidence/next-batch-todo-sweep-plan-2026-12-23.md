@@ -1,5 +1,8 @@
 # CE-341 and CE-319: one task list at adoption, and the files adoption retires (plan)
 
+FROZEN 2026-12-24 (session 2026-12-24b): CE-341, CE-319, CE-344, CE-330, CE-242, CE-349, CE-340
+closed; below, the plan as it stood
+
 ACTIVE-PLAN until its tasks close; written 2026-12-23, not started (DEC-472).
 
 Planner: opus, 2026-12-22d, read at `main` 51e51b1e. One sonnet builder, one worktree cut from `main` after
