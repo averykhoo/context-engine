@@ -4,7 +4,7 @@
 [engine]
 oplog = "docs/ledger/ops.jsonl"     # one JSON line per engine write (AC-6)
 lockfile = ".context/engine.lock"   # .context/ carries its own `.gitignore`; never tracked
-bundles = ["docs/decisions", "docs/stories", "tasks"]
+bundles = ["docs/decisions", "docs/stories", "docs/words", "tasks"]
 contract = "CLAUDE.md"              # its `framework:` line must equal the engine's major.minor (lint G-D0, DEC-23)
 
 [kinds.decision]
@@ -16,14 +16,22 @@ required = ["title", "actor", "decided", "session", "decision_status"]
 enums = { decision_status = ["BUILT", "ACCEPTED", "PROVISIONAL", "DEFERRED", "SUPERSEDED", "REJECTED"] }  # FRAMEWORK §6.5
 types = { aliases = "list", decided = "date", session = "key", tags = "list", supersedes = "list", superseded_by = "path", relaxes = "list", narrowed_by = "list", creates = "list", amends = "list", retires = "list", tasks = "list", code = "list", refs = "list", ruled_by = "str" }  # link fields: FRAMEWORK §6.5; ruled_by: who ruled on the owner's delegation (§6.5, G-I3)
 
+[kinds.words]
+type = "Words"
+prefix = "SAID"
+dir = "docs/words"
+mode = "append-only"
+required = ["title", "actor", "date"]
+types = { aliases = "list", date = "date" }
+
 [kinds.story]
 type = "Story"
 prefix = "US"
 dir = "docs/stories"
-mode = "append-only"
+mode = "replaced"
 required = ["title", "actor", "date", "story_status", "goals"]
 enums = { story_status = ["live", "unspecified", "unconfirmed", "retired"] }  # FRAMEWORK §3.2
-types = { aliases = "list", date = "date", goals = "list", supersedes = "list", superseded_by = "path" }  # the links only `record retire` writes
+types = { aliases = "list", date = "date", goals = "list", words = "list", supersedes = "list", superseded_by = "path" }  # the links only `record retire` writes
 
 [kinds.task]
 type = "Task"
@@ -117,7 +125,7 @@ workflow = ".github/workflows/gate.yml"
 # git process), an orient of this repo 170 s (no longer a reader), the rest 67 s. Re-running only the readers whose
 # files changed would skip about 36 s of it (5%), so every reader runs every time.
 [gate.scopes.code]
-exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "CLAUDE.md", "src/context_engine/REGISTER.md"]
+exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/words/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "CLAUDE.md", "src/context_engine/REGISTER.md"]
 readers = [
     "tests/test_repo_records.py::test_this_repos_records_pass_lint",
     "tests/test_okf.py::test_every_record_in_this_repo_round_trips_byte_identical",
@@ -255,10 +263,16 @@ mode = "replaced, signed off by the owner"
 note = "confirmed 2026-10-08, DEC-10"
 
 [[routes]]
-component = "Stories (owner's words)"
+component = "Owner's words"
+path = "docs/words"
+pattern = "SAID-n-<slug>.md"
+mode = "append-only: one message each, verbatim; a later message is a new record; never rewrite"
+
+[[routes]]
+component = "Stories (an agent's statement of what the owner asked for)"
 path = "docs/stories"
 pattern = "US-n-<slug>.md"
-mode = "append-only: `context-engine record amend`; retired only by `context-engine record retire`; never rewrite"
+mode = "replaced in place, by hand: `words` cites the owner's words, which win; retired only by `context-engine record retire`"
 
 [[routes]]
 component = "Criteria"
@@ -433,6 +447,7 @@ retired_glyphs = []
 coverage_spec = "docs/framework/FRAMEWORK.md"           # G-D12 (CE-30): every component, procedure and G-id it names is owned by the newest map or a board item
 coverage_maps = "docs/evidence/framework-coverage-*.md"  # G-D12: the frozen, dated coverage maps (CE-16); the newest by file-name date is read
 charter = "docs/charter.md"   # G-I1 (CE-25): its goal table's `G-n` rows are the goals a story's `goals` may name
+words = "words"               # G-I2 (CE-349): the kind holding the owner's words, apart from the stories that cite them
 stories = "story"             # G-I1, G-I2, G-T1, G-T6: the kind holding the stories
 task_goals = "task"           # G-I1 (CE-99, DEC-64): every open task names, in `goals`, the charter goals it serves
 tests = ["tests"]             # G-T2: where tests claim criteria, as `@pytest.mark.criterion("AC-n")` (the default `claim` pattern)

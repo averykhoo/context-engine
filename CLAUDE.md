@@ -22,15 +22,16 @@ that framework on itself **through the engine** (`context-engine`). What is true
 
 The routing table is `[[routes]]` in `context.toml`; print it with `context-engine routes`. Lint (G-R1) fails
 if a routed path disappears. Record kinds, their directories and schemas are `[kinds.*]` in the
-same file. In short: the spec is `docs/framework/FRAMEWORK.md`; owner words are stories
-(`docs/stories/`) and decisions (`docs/decisions/`), both append-only; the board is `tasks/`;
+same file. In short: the spec is `docs/framework/FRAMEWORK.md`; owner words are `docs/words/` and
+decisions (`docs/decisions/`), both append-only; stories (`docs/stories/`) are agents' statements
+that cite them; the board is `tasks/`;
 the ledger and op log are `docs/ledger/`; `docs/runbooks/procedures.md` gives every
 procedure's steps in order and `docs/runbooks/manual-mode/` does every `context-engine`
 operation by hand; both are copies of the kit's (`src/context_engine/kit/docs/runbooks/`), kept
 byte-equal by the gate.
 
 **Id prefixes** (zero collisions on 2026-10-08, DEC-7): tasks `CE-n`, decisions `DEC-n`,
-stories `US-n`, criteria `AC-n`, owner questions `ASK-n`, residual-risk register entries
+owner's words `SAID-n`, stories `US-n`, criteria `AC-n`, owner questions `ASK-n`, residual-risk register entries
 `INV-n` (DEC-27), batons `BTN-n`, pause records `PAU-n`, goals `G-n`. Never reuse or renumber an id.
 OKF reserves `status`: use `state`, `decision_status`, `story_status`, `charter_status`.
 
@@ -93,12 +94,12 @@ not an error: follow the remedy.
 
 This repo's values for those steps:
 - `<gate>` is `<interpreter> -m pytest -q` (§ Gate above); lint runs inside it.
-- Owner intent (procedures § Intake): `context-engine record new story "<title>" --file <words.md>
-  --set actor=owner --set story_status=live --set goals=[G..]`, `context-engine record amend US-n
-  --file <words.md>`, `context-engine record new decision "<title>" --file <words.md> --set actor=owner`
+- Owner intent (procedures § Intake): `context-engine record new words "<title>" --file <words.md>
+  --set actor=owner --set date=<today>`, then `record new story "<title>" --body "<statement>"
+  --set "actor=agent (<you>)" --set date=<today> --set story_status=live --set goals=[G..] --set words=[SAID-n]`;
+  `record new decision "<title>" --file <words.md> --set actor=owner`
   (born ACCEPTED, CE-187), or `context-engine ask answer ASK-n --file <words.md> --title
-  "<decision title>"`. Write owner words to a file with the Write tool, not a heredoc (heredocs
-  here can mangle backslashes and quotes).
+  "<decision title>"`. Write owner words to a file with the Write tool (heredocs mangle backslashes here).
 - Clean close: `context-engine task list` is the board; HANDOFF keeps no copy. `session close`
   takes one `--summary` per line of the digest, at most 7. **Push a branch without asking (DEC-470);
   ask before `main`, a tag or a release, on a green gate** (DEC-22), after the close (US-25). Every push: a CI watcher.
@@ -117,17 +118,16 @@ This repo's values for those steps:
 - **Commits** (DEC-22): commit whenever progress is made, on a green gate unless a really huge
   change cannot be split. One task per commit, its id leading the title (`CE-n: what changed`);
   a commit serving no task has a plain title. Small tasks may be done together: gate green over
-  all, then one commit per task by path (not surgical: a shared file goes with whichever task fits
-  best, DEC-22). Every agent commit ends in one trailer paragraph, `Session: <key>` and `Co-Authored-By:`
+  all, then one commit per task by path (a shared file goes with whichever task
+  fits best). Every agent commit ends in one trailer paragraph, `Session: <key>` and `Co-Authored-By:`
   with no blank line between (CE-64). `Closes: CE-n` goes on `task close`'s commit, after the work's (CE-45).
 - Re-run `git status` and `git log -3` right before editing HANDOFF or the ledger and before
   committing: sessions here may run concurrently.
 - Frozen provenance is never edited (`context-engine routes`).
 - Never hand-edit what an operation owns: `body_sha`, `type`, `id`, a board item's `state`,
-  `status`, `pri`, `deps`, `moved`, `updated`; a story's or decision's text above
+  `status`, `pri`, `deps`, `moved`, `updated`; a words record's or decision's text above
   `## Amendments`. Lint catches most of it; the rest is in the runbook's "What every write does".
-- `spike/` holds probes whose findings are transcribed into the spec; the probes are kept as
-  evidence of how a finding was reached.
+- `spike/` holds probes, kept as evidence; their findings are in the spec.
 - Cite code as `file::symbol`, never by line number; grep that a symbol exists before citing it.
 - **No `fable` subagents** unless the owner asks or it is really necessary; never fan out with
   it; when necessary, minimize its cost (DEC-18, FRAMEWORK §6.6).

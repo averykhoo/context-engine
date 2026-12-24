@@ -1,7 +1,7 @@
 ---
 okf_version: "0.3"
 title: context-engine stories
-description: The owner's words, one file each, append-only; read it to find what the owner asked for.
+description: What the owner asked for, one statement each, written by an agent from the owner's words it cites.
 ---
 
 # Records
