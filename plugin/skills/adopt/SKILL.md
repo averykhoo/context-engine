@@ -36,5 +36,7 @@ the engine repo), word for word from the runbook (the engine's gate checks each 
 - every task the repo has recorded or remembered goes on the board, and its source stops
   listing it ... commit the board before
   clearing anything.
+- Find what still points at each: `git grep -nF '<file name>'`. Repoint every living doc, agent
+  instruction, script and CI step that reads it or says to append to it.
 - Move the durable facts out of the repo's old handoff note before the first `banner set` replaces
   it, and keep the banner short, so `orient` still shows the batons and the board.

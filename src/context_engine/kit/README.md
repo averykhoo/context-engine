@@ -440,11 +440,24 @@ the board, and its source stops listing it (FRAMEWORK §11.4).
    of this repo's tasks: its entries are not filed on the board, but go to the engine's issues (§ 4).
 4. Clear each source: delete the line, or leave a pointer naming the id. Ask the owner before
    changing what git cannot restore: harness memory, `.scratch/`, an issue tracker. A frozen or
-   append-only file is not edited.
+   append-only file is not edited: retire it (below).
 5. A code comment may stay where it explains the code beside it, and names its task:
    `TODO(<id>): ...`.
 6. Set `[guards] todos` in `context.toml` to the code directories and `HANDOFF.md`, and run lint:
    G-W15 lists each line that still names no open task, and keeps a second list from growing back.
+
+**Files the adoption retires** (a task file, the old decision log, an old session log):
+1. Find what still points at each: `git grep -nF '<file name>'`. Repoint every living doc, agent
+   instruction, script and CI step that reads it or says to append to it. Leave history, commit
+   messages and frozen docs as they are.
+2. An emptied task file is archived whole, not cleared line by line: `context-engine doc archive
+   TODO.md --why "its items are on the board"`. The archive's redirect table answers the old path.
+3. A file kept as history (an old session log) stays where it is: `context-engine doc freeze
+   <file> --note "<what it was>"`, then a `[[routes]]` entry with its own `component`, its `path`,
+   `mode = "FROZEN"` and no caps, and its path under `[guards] history`. A file whose opening lines
+   may not be edited gets a `liveness_given` entry instead of the freeze. Nothing is imported from
+   an old session log: the new ledger starts at adoption.
+4. Run lint: a route or a checked link to a moved file is red (G-R1, G-D3).
 
 ## 4. Upgrade (FRAMEWORK §8.0)
 

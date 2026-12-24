@@ -3348,4 +3348,6 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
   the harness's memory, scratch plans, an issue tracker, code comments) is filed on the board and
   cleared from its source, in the session that imports the board. A code comment may stay, at the
   agent's discretion, if it names its task's id. A kept engine feedback file is not such a list: its
-  entries go to the engine's issues (§6.12), not to the board. G-W15 checks the paths the repo lists.
+  entries go to the engine's issues (§6.12), not to the board. G-W15 checks the paths the repo lists. A file the
+  records replace is retired: living references to it are repointed, then it is archived (§7.3), or
+  frozen and routed as history.

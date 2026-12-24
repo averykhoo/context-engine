@@ -149,3 +149,12 @@ def test_the_kit_tells_an_existing_repo_to_sweep_every_task_list():
         assert wanted in sweep, wanted
     bootstrap = _between((B.KIT / "docs/runbooks/procedures.md").read_text(encoding="utf-8"), "## Bootstrap (§6.9)", "\n## ")
     assert "[guards] todos" in bootstrap and "not on the board" in bootstrap
+
+
+def test_the_kit_says_how_to_retire_a_file_and_route_a_history_doc():
+    readme = (B.KIT / "README.md").read_text(encoding="utf-8")
+    retire = _between(readme, "**Files the adoption retires**", "## 4. Upgrade")
+    for wanted in ("git grep -nF", "doc archive", "doc freeze", "[[routes]]", 'mode = "FROZEN"', "[guards] history"):
+        assert wanted in retire, wanted
+    bootstrap = _between((B.KIT / "docs/runbooks/procedures.md").read_text(encoding="utf-8"), "## Bootstrap (§6.9)", "\n## ")
+    assert "doc archive" in bootstrap and "doc freeze" in bootstrap

@@ -18,7 +18,8 @@ component, procedure, guard and operation.
 - **Adoption leaves one task list.** The kit README § 3 has a new sweep: every task a repo has recorded or remembered
   goes on the board, and its source stops listing it. A new `[guards] todos` key lists paths where G-W15 fails a
   task-shaped line that names no open board item; it is off while the list is empty. FRAMEWORK §8.4, §11.4;
-  DEC-459, CE-341.
+  DEC-459, CE-341. The kit README § 3 also says how to retire a file the records replace: repoint what names it, then
+  archive it, or freeze and route it as history; CE-319.
 - **The plugin ships the housekeeping agent.** `context-engine:housekeeper` runs tier 1 of housekeeping with only the
   `hk_run` and `hk_comment` tools; without it the session judges the `tier 1:` lines with the CLI. No upgrade step: it
   comes with the plugin, not the engine pin. FRAMEWORK §6.6, §6.11; CE-281.
