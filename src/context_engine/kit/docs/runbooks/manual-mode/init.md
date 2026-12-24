@@ -43,7 +43,9 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    since the hook holds this machine's paths: when you write the hook and neither
    `.claude/.gitignore` nor the repo's `.gitignore` ignores it, write `.claude/.gitignore` holding
    `settings.local.json` if that is absent; on every later run that finds the hook and nothing
-   ignoring it, say so.
+   ignoring it, say so. On every run, if nothing ignores `.claude/worktrees/` (Claude Code's
+   worktrees), add the line `worktrees/` to `.claude/.gitignore`, creating it if absent (leave it
+   absent on a run that just said it is missing).
 5. For each of `docs/decisions`, `docs/stories`, `docs/working`, `docs/evidence` and `tasks`
    that does not exist, create it with an empty `.gitkeep`. Create
    `.context/.gitignore` and `.scratch/.gitignore`, each holding the line `*`, if absent. If no

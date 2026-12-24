@@ -114,7 +114,9 @@ is 2 to 5 capitals, never a reserved one (`EXP`, `HAZ`) or another kind's standa
 It writes every kit file the repo is missing and prints one line naming what it created and what
 it skipped. It never overwrites a file, and a file it creates is LF whatever the engine's
 checkout. It appends `.context-engine/`
-to the repo's `.gitignore` unless that already ignores it (§ 1), and `<op log> merge=union` (the op log
+to the repo's `.gitignore` unless that already ignores it (§ 1), `worktrees/` (Claude Code's
+worktrees) to `.claude/.gitignore`, creating it if absent, unless something ignores them already,
+and `<op log> merge=union` (the op log
 `context.toml` names) to its `.gitattributes` unless that already gives the op log `merge=union`,
 keeping each file's line endings. It appends
 the kit block (`bootloader.md`) to an existing `CLAUDE.md` only when no kit block is there (`<!-- context-engine kit <version> begin -->`); a
@@ -191,7 +193,8 @@ session's context at startup, resume, `/clear` and compaction, so the session-st
 rest on the agent remembering a rule. `init` writes it to `.claude/settings.local.json`, and
 `.claude/.gitignore` (holding `settings.local.json`) beside it when that is absent, unless the
 repo's own `.gitignore` already ignores the file; a merge into an existing file does the same, and
-every later run that finds the hook with nothing ignoring it says so.
+every later run that finds the hook with nothing ignoring it says so. With or without the hook,
+it also makes that file ignore `worktrees/`, unless something ignores `.claude/worktrees/` already.
 The command names this machine's engine interpreter and repo root, so the file is
 machine-local, like the MCP registration: each clone runs `init` (or adds it by hand) once.
 When the file already exists it holds the owner's permission grants (Claude Code writes them

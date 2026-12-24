@@ -15,6 +15,9 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **`init` makes git ignore Claude Code's worktrees.** Every run adds `worktrees/` to `.claude/.gitignore`, appending to
+  an existing file, unless something ignores `.claude/worktrees/` already. No upgrade step: the `init` an upgrade runs adds
+  it. FRAMEWORK §11.4; CE-246.
 - **The plugin's skills say the close comes before a push.** The clean-close and push-and-ci skills quote the
   runbook's two lines for a push of `main`, and a test pins that order. No upgrade step: the skills come with the
   plugin. FRAMEWORK §6.3, §6.8; CE-299.
