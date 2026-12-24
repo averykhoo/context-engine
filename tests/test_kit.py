@@ -1774,6 +1774,9 @@ def test_orient_warns_in_a_clone_that_converts_line_endings(tmp_path):
     out = Engine(tmp_path).orient()
     assert part in out and B.EOL_WARNING in out, out
     assert [(tmp_path / rel).read_bytes() for rel in (B.REPO_ATTRIBUTES, ".git/config")] == before
+    config.write_bytes((text + '\n[gate.parts.unit]\ncommand = ["x"]\nscope = "all"\n').encode("utf-8"))  # a gate of parts alone
+    gate = Engine(tmp_path).store.config.gate
+    assert gate.parts and not gate.command and part in Engine(tmp_path).orient()
     _git(tmp_path, "config", "core.autocrlf", "input")
     assert part not in Engine(tmp_path).orient()
     _git(tmp_path, "config", "core.autocrlf", "true")

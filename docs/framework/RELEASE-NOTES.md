@@ -34,7 +34,8 @@ component, procedure, guard and operation.
   never checked; now it is, when written and in an editable record. An append-only record at rest keeps the first only.
   FRAMEWORK §8.3; CE-248.
   **Upgrade (at 841f2a0a):** run `context-engine lint`, and fix a second citation it now fails on a line of a task, a
-  question or another editable record.
+  question or another editable record. An engine from 841f2a0a until 469e1aaf also refuses some corrections beside a second
+  citation that a stamped record already held: use 469e1aaf or later.
 - **Open items that cite a changed decision are named (no upgrade step).** `record amend` on a decision and `decision
   supersede` end with the open board items citing it, and `task show` names a cited decision superseded since. Neither
   refuses. FRAMEWORK §6.5; CE-245.

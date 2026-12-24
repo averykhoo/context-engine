@@ -1705,19 +1705,25 @@ def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -
 SCRATCH_RE = re.compile(r"(?<![\w.-])(?:\.scratch|[^\s`'\"()]*[/\\]scratchpad)[/\\][^\s`'\"(),;<>*{}|\[\]]*")  # a path under `.scratch/` or a harness's own scratch folder
 
 
+WEB_URL_RE = re.compile(r"\bhttps?://[^\s`'\"()<>]*")
+CITED_FILE_RE = re.compile(r"(.*?\w\.[A-Za-z0-9]{1,8})(?:[:#].*)?")  # a path's last part, and the `:<line>` or `#<anchor>` after it
+
+
 def scratch_cites(text: str) -> list[str]:
     """The scratch files ``text`` cites: paths into a scratch folder whose last part has an
-    extension, read as ``log_id_problems`` reads a text, inline code included. A directory named
-    without a file is not a citation (CE-370).
+    extension, without a `:<line>` or `#<anchor>` after it, read as ``log_id_problems`` reads a
+    text, inline code included. A directory named without a file, and a web address, are not
+    citations (CE-370).
 
     Not checked: a scratch path with no extension, other temporary folders, and files git ignores
     elsewhere."""
     out: list[str] = []
     for _, line in prose("\n" + "\n".join(text.strip().splitlines()), history=True):
-        for m in SCRATCH_RE.finditer(line):
-            path = m[0].rstrip(".:")
-            if re.search(r"\w\.[A-Za-z0-9]{1,8}$", re.split(r"[/\\]", path)[-1]):
-                out.append(path)
+        for m in SCRATCH_RE.finditer(WEB_URL_RE.sub("", line)):
+            path = m[0].rstrip(".:#")
+            last = re.split(r"[/\\]", path)[-1]
+            if named := CITED_FILE_RE.fullmatch(last):
+                out.append(path[: len(path) - len(last)] + named[1])
     return list(dict.fromkeys(out))
 
 

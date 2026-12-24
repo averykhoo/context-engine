@@ -271,7 +271,7 @@ def task_set(e: Engine, c: Caller, id: str, fields: dict[str, str] | None = None
 
 @op(write=True)
 def task_promote(e: Engine, c: Caller, id: str, pri: str) -> tuple[int, str]:
-    """Move an item to another tier; NOW holds exactly one, NEXT at most five. Moving the NOW item down while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote."""
+    """Move an item to another tier; NOW holds exactly one, NEXT at most five, owner questions counted apart from the rest. Moving the NOW item down while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote."""
     return 0, e.promote(id, pri, **c.kw)
 
 

@@ -249,6 +249,15 @@ def test_reconcile_quotes_a_subject_and_checks_the_ids_of_a_text(eng):
     assert not [f for f in eng.lint() if f.guard == "G-D3"], eng.lint()
 
 
+def test_reconcile_writes_a_hash_the_ledger_can_read_back_where_git_abbreviates_shorter(eng):
+    h1, h2, key = two_human_commits(eng)
+    git(eng.root, "config", "core.abbrev", "5")
+    reconcile(eng, key)
+    said = eng.read_ledger().entries[0].field("commits")
+    assert L.SHA_RE.findall(said) == [h1[:7], h2[:7]], said
+    assert found(eng, key) == [] and reconcile(eng, key) == "no foreign commits to reconcile"
+
+
 def test_reconcile_writes_a_given_text_unquoted(eng):
     eng.session_start(actor=ACTOR)
     human(eng.root, "notes.txt", "wip")

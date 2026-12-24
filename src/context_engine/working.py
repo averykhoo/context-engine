@@ -372,11 +372,14 @@ def _same_words(a: okf.Document, b: okf.Document) -> bool:
 
 def _all_of(wrong: list[Refusal]) -> Refusal:
     """One refusal for every piece a check found missing or wrong, numbered; one alone as it is
-    (CE-358). The list stays on ``parts``."""
+    (CE-358), a remedy several share said once. The list stays on ``parts``."""
     if len(wrong) == 1:
         return wrong[0]
+    remedies: dict[str, str] = {}
+    for i, r in enumerate(wrong, 1):
+        remedies[r.remedy] = f"{remedies.get(r.remedy, '')}({i}) "
     out = Refusal(f"{len(wrong)} things are missing or wrong: " + "; ".join(f"({i}) {r.message}" for i, r in enumerate(wrong, 1)),
-                  "; ".join(f"({i}) {r.remedy}" for i, r in enumerate(wrong, 1)))
+                  "; ".join(f"{at}{remedy}" for remedy, at in remedies.items()))
     out.parts = wrong
     return out
 
@@ -2588,7 +2591,7 @@ class Engine:
                 return "no foreign commits to reconcile"
             b = self.banner()
             key = L.next_key(L.newest([*led.keys(), b.key if b else None]), self.today())
-            shorts = [(L._git(self.root, "rev-parse", "--short", sha) or sha[:7]).strip() for sha, _, _ in picked]
+            shorts = [(L._git(self.root, "rev-parse", "--short=7", sha) or sha[:7]).strip() for sha, _, _ in picked]
             what = "; ".join(f"{short} {author}: {text or '`' + subject.replace('`', chr(39)) + '`'}" for short, (_, author, subject) in zip(shorts, picked))
             led.entries.insert(0, L.Entry(key, "foreign", L.render_foreign(key, what, session)))
             try:
@@ -3692,10 +3695,16 @@ class Engine:
 
     def _no_scratch(self, texts: list[tuple[str, str]]) -> None:
         """Refuse, before anything is written, a (what, text) pair an agent writes that cites a
-        scratch file (``guards.scratch_cites``): a record cites what every clone holds (CE-370)."""
+        scratch file (``guards.scratch_cites``): a record cites what every clone holds, a repo
+        directory called `scratchpad` with a tracked file in it included (CE-370)."""
         for what, text in texts:
-            if paths := G.scratch_cites(text or ""):
+            if paths := [p for p in G.scratch_cites(text or "") if not self._tracked_scratchpad(p)]:
                 raise Refusal(f"the {what} cites a scratch file, {paths[0]}" + (f" (and {len(paths) - 1} more)" if len(paths) > 1 else ""), SCRATCH_REMEDY)
+
+    def _tracked_scratchpad(self, path: str) -> bool:
+        """Whether ``path``, relative to the root, lies in a `scratchpad` directory that holds a tracked file."""
+        m = re.match(r"(?!/|[A-Za-z]:)(.*?/scratchpad)/", path.replace("\\", "/"))
+        return bool(m and L._git(self.root, "--literal-pathspecs", "ls-files", "--", m[1]))
 
     def _log_ids_known(self, texts: list[tuple[str, str]], session: str) -> None:
         """Refuse, before anything is written, a (what, text) pair bound for a log or ledger entry
@@ -6479,7 +6488,8 @@ class Engine:
 # DEC-29 (owner, 2026-10-13a), amended by DEC-69: a stub is stale after this many closes or pauses
 # since its last activity. Provenance: JUDGEMENT, the owner's; wrong if a live session idles that long.
 ABANDON_AFTER = 3
-# the rows of procedures § Housekeeping that `hk run <phase>` leaves to the session (CE-6)
+
+
 class Part(NamedTuple):
     """One orient section: its heading, its body, where the rest is when the body is cut, and its
     claim on the cap (lower ``rank`` is served first)."""

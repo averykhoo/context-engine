@@ -1531,6 +1531,8 @@ def test_g_d15_flags_exactly_the_c0_bytes_and_del_less_tab_lf_cr():
         ("see .scratch/notes.md.", [".scratch/notes.md"]),
         (r"see C:\repo\.scratch\a\log.txt: twice", [r".scratch\a\log.txt"]),
         ("in /tmp/x/scratchpad/lanes/a.md and .scratch/b.json", ["/tmp/x/scratchpad/lanes/a.md", ".scratch/b.json"]),
+        ("see .scratch/a.md:12, `.scratch/b.tar.gz#part`, .scratch/c.py::f and .scratch/d.md:3-9.", [".scratch/a.md", ".scratch/b.tar.gz", ".scratch/c.py", ".scratch/d.md"]),
+        ("[x](https://example.com/o/scratchpad/a.md) and https://example.com/.scratch/a.md, but file:///tmp/scratchpad/a.md", ["file:///tmp/scratchpad/a.md"]),
         ("delete `.scratch/`, .scratch/x/ and .scratch/<sha>/a.md, or `.scratch/*.md`", []),
         ("docs/scratch/a.md and my.scratch/a.md and the word scratchpad", []),
         ("```\ncat .scratch/a.md\n```\n\n> said of .scratch/a.md\n", []),

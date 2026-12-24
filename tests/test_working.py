@@ -4747,6 +4747,14 @@ def test_close_names_every_missing_piece_at_once_and_writes_nothing(eng):
     assert (eng.root / "ledger.md").read_bytes() == before
 
 
+def test_close_says_a_shared_remedy_once(eng):
+    key = started(eng)
+    with pytest.raises(Refusal) as r:
+        eng.session_close(key, actor=ACTOR, rows="", summary=["did it"], receipts={})
+    assert "(2) the close has no `guards` receipt; (3) the close has no `read` receipt" in r.value.message
+    assert r.value.remedy.count("what was read to start work") == 1 and "(2) (3) guards: " in r.value.remedy, r.value.remedy
+
+
 def test_close_says_one_missing_piece_alone_and_names_a_question_once(eng):
     key = started(eng)
     with pytest.raises(Refusal) as one:
@@ -4825,6 +4833,23 @@ def test_a_write_citing_a_scratch_file_is_refused_and_writes_nothing(eng, monkey
         SCRATCH_WRITES[name](eng, key, item)
     assert "tracked evidence doc" in r.value.remedy
     assert _files(eng) == setup["files"]
+
+
+def test_a_repo_directory_called_scratchpad_may_be_cited_once_git_tracks_it(eng):
+    """CE-370: every clone holds a tracked file, whatever its directory is called."""
+    key = started(eng)
+    rid = _board_item(eng, key)
+    said = "see `tools/scratchpad/util.py:3` and tools/scratchpad/new.py"
+    _git(eng.root, "init", "-q")
+    (eng.root / "tools" / "scratchpad").mkdir(parents=True)
+    (eng.root / "tools" / "scratchpad" / "util.py").write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(Refusal, match=r"cites a scratch file, tools/scratchpad/util\.py \(and 1 more\)"):
+        eng.comment(rid, said, **kw(key))
+    _git(eng.root, "add", "--", "tools/scratchpad/util.py")
+    eng.comment(rid, said, **kw(key))
+    for local in ("/tmp/scratchpad/util.py", f"{eng.root.as_posix()}/tools/scratchpad/util.py"):  # opens on this machine only
+        with pytest.raises(Refusal, match=re.escape(f"cites a scratch file, {local}")):
+            eng.comment(rid, f"see {local}", **kw(key))
 
 
 def test_owner_words_and_mechanical_writes_keep_a_scratch_path(eng):
