@@ -142,7 +142,8 @@ The config alone leaves the files CRLF, since git sees them as unchanged. A clon
 `git clone -c core.autocrlf=input <url>` needs neither step. The owner may instead pin the
 whole tree with `* text=auto eol=lf` in `.gitattributes`, committed after
 `git add --renormalize .`, but init never writes that line: it renormalises the owner's whole
-tree, so it is the owner's call.
+tree, so it is the owner's call. Never write `* text` without `=auto`: it calls every file text, so git rewrites the
+CRLF byte pairs inside a PNG or any other binary and corrupts it. `context-engine commit` refuses such a file and names it.
 
 Then:
 1. Fill `docs/charter.md` with the owner (goals get `GOAL-n` ids).

@@ -46,7 +46,8 @@ the session commits those paths by hand (docs/runbooks/manual-mode/common.md):
   no git executable; git refusing the repo; a merge, rebase, cherry-pick, revert or bisect in
   progress; a detached HEAD; ``GIT_DIR``-style variables set (inside a git hook);
   ``context.toml`` not tracked by the enclosing repo; the op log gitignored, or missing lines HEAD has; a named record whose
-  frontmatter does not parse (a hand edit in progress); and git refusing the commit (a hook,
+  frontmatter does not parse (a hand edit in progress); a file whose bytes or mode git would change unasked
+  (``_unasked``, CE-355); and git refusing the commit (a hook,
   the identity, ``index.lock`` held past its retries, a timeout before the commit landed).
 
 A timeout after the commit landed (a slow ``post-commit`` hook: HEAD moved to this commit before
@@ -89,9 +90,12 @@ message's last paragraph wins, so a line written by hand is never doubled.
 from __future__ import annotations
 
 import dataclasses
+import functools
+import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import tempfile
 import time
@@ -385,11 +389,13 @@ class _Git:
         self.root = root
         self.env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
 
-    def run(self, *args: str) -> subprocess.CompletedProcess:
-        """Git with stdin closed and its output in temporary files. A pipe held open by a
+    def run(self, *args: str, stdin: bytes = b"") -> subprocess.CompletedProcess:
+        """Git with ``stdin`` (none by default) and its output in temporary files. A pipe held open by a
         hook's child would make ``subprocess.run`` wait past its timeout on Windows."""
-        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-            p = subprocess.run(["git", *args], cwd=self.root, stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=GIT_TIMEOUT, env=self.env)
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err, tempfile.TemporaryFile() as inp:
+            inp.write(stdin)
+            inp.seek(0)
+            p = subprocess.run(["git", *args], cwd=self.root, stdin=inp if stdin else subprocess.DEVNULL, stdout=out, stderr=err, timeout=GIT_TIMEOUT, env=self.env)
             out.seek(0)
             err.seek(0)
             dec = lambda f: f.read().decode("utf-8", errors="replace")
@@ -892,6 +898,10 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
     msg = tmp / "message"
     msg.write_bytes((session_message(text, ops, session, how["co_author"], lane) if text is not None else message(ops, session, **how)).encode("utf-8"))
     before = _rev(git, "HEAD")
+    from_tree = [p for p in paths if p not in grafts and not (partial and p == oplog)]
+    why, by_hand = _unasked(git, root, tmp, from_tree, untracked, before)
+    if why:
+        return Outcome(note=f"{why}; {by_hand or remedy}", paths=tuple(paths), left=whose)
     try:
         if partial:  # another session's lines, or hand edits beside a banner, stay out: a temporary index
             c = _commit_partial(git, tmp, prefix, oplog, head_text, fresh, paths, msg, grafts)
@@ -929,6 +939,89 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
         paths = [x.strip("\n") for x in shown.split("\0") if x.strip("\n")]
     return Outcome(sha=sha, paths=tuple(paths), left_out=tuple(left_out), carried=_others(ops, session, lane), left=whose, warn=warn,
                    banner_only=tuple(grafts))
+
+
+def _unasked(git: _Git, root: Path, tmp: Path, paths: list[str], untracked: list[str], head: str) -> tuple[str, str]:
+    """Why a commit of ``paths`` must not run, and the way round it; both empty when it may (CE-355).
+    Git records the paths in a temporary index made from HEAD, as ``git commit --only`` does, and two
+    kinds are refused: a file with no edit since it was staged whose blob or mode would change (the mode
+    of an edited one too, where git does not read it from the disk), and a binary whose line endings would. It reads the real index and never writes it. A check git cannot
+    finish refuses too: the work stays in the tree."""
+    index: dict[str, tuple[str, str, str]] = {}  # path: tag, mode, blob in the real index
+    edited = set()
+    for i in range(0, len(paths), STATUS_CHUNK):
+        p = git.run("ls-files", "-v", "-s", "-c", "-m", "-z", "--", *paths[i:i + STATUS_CHUNK])
+        if p.returncode != 0:
+            return f"`git ls-files` failed ({_first_error(p)})", ""
+        for entry in p.stdout.split("\0")[:-1]:
+            meta, rel = entry.split("\t", 1)
+            tag, mode, blob, _ = meta.split()
+            if tag.upper() == "C":
+                edited.add(rel)
+            else:
+                index[rel] = (tag, mode, blob)
+    # --only passes over a skip-worktree entry (S); links, submodules and what is under a link convert nothing
+    names = [r for r in dict.fromkeys([*index, *untracked]) if index.get(r, "?")[0].upper() != "S" and (root / r).is_file()
+             and not any((root / q).is_symlink() for q in (r, *Path(r).parents[:-1]))]
+    if not names:
+        return "", ""
+    alt = _Git(root)
+    alt.env = {**git.env, "GIT_INDEX_FILE": str(tmp / "check-index")}
+    quiet = ("-c", f"core.hooksPath={tmp / 'no-hooks'}", "-c", "core.splitIndex=false")
+    for args, stdin in ((("read-tree", head or "--empty"), b""),
+                        (("update-index", "--add", "--replace", "-z", "--stdin"), b"".join(n.encode("utf-8") + b"\0" for n in names))):
+        p = alt.run(*quiet, *args, stdin=stdin)
+        if p.returncode != 0:
+            return f"`git {args[0]}` failed in a check of what the commit would record ({_first_error(p)})", ""
+    changed, binary, restage, not_head = [], [], [], None
+
+    @functools.cache
+    def unread_bit() -> bool:
+        """core.filemode=false: git never reads the disk's executable bit, so an edit cannot have changed it."""
+        return git.run("config", "--type=bool", "core.filemode").stdout.strip() == "false"
+
+    for i in range(0, len(names), STATUS_CHUNK):
+        p = alt.run("ls-files", "-s", "--eol", "-z", "--", *names[i:i + STATUS_CHUNK])
+        if p.returncode != 0:
+            return f"`git ls-files --eol` failed ({_first_error(p)})", ""
+        for entry in p.stdout.split("\0")[:-1]:
+            stage, eol, rel = entry.split("\t", 2)
+            (mode, blob, _), on_disk = stage.split(), eol.split()[1]
+            tag, was_mode, was = index.get(rel, ("?", mode, blob))
+            if on_disk != "w/-text" and (mode, blob) == (was_mode, was):
+                continue
+            data = (root / rel).read_bytes()
+            raw = _blob_id(data, len(blob))
+            if on_disk == "w/-text" and blob != raw and blob == _blob_id(data.replace(b"\r\n", b"\n"), len(blob)):
+                if not_head is None:
+                    d = alt.run("diff-index", "--cached", "--name-only", "--relative", "-z", head) if head else None
+                    not_head = set(d.stdout.split("\0") if d and d.returncode == 0 else names)
+                if rel in not_head:  # HEAD's own blob again is no change
+                    binary.append(rel)
+                    restage += [rel] if rel in index and was != raw else []
+                    continue
+            clean = tag == "H" and rel not in edited
+            if tag in ("H", "h") and blob != was and (clean or raw == was):
+                changed.append((rel, "content"))
+            elif mode != was_mode and (clean or tag == "H" and {mode, was_mode} == {"100644", "100755"} and unread_bit()):
+                changed.append((rel, f"mode {was_mode} to {mode}"))
+    why, by_hand = [], []
+    if binary:
+        again = f", then `git add --renormalize -- {shlex.join(restage)}`" if restage else ""
+        why.append(f"the line-ending rules in .gitattributes would change the bytes of binary files: {', '.join(binary)}")
+        by_hand.append(f"first fix .gitattributes (`* text=auto` in place of `* text`, or `<pattern> binary` for these){again}, and run this again")
+    if changed:
+        why.append(f"git would record these otherwise than they are staged, though nobody changed that: {', '.join(f'{r} ({w})' for r, w in changed)}")
+        by_hand.append(
+            "to keep staged files as they are, `git add` any edited since and commit them with a plain `git commit`, then the rest here without them; it takes everything staged, so first see "
+            "that `git diff --cached --name-only` lists no record, no op log and nothing of another session's. For a record, or to accept git's "
+            f"line endings: `git add --renormalize -- {shlex.join(r for r, _ in changed)}`, and run this again (docs/runbooks/manual-mode/commit.md)")
+    return "; ".join(why), "; ".join(by_hand)
+
+
+def _blob_id(data: bytes, width: int) -> str:
+    """The id git gives a blob of ``data``, unconverted; ``width`` tells SHA-1 (40) from SHA-256."""
+    return hashlib.new("sha1" if width == 40 else "sha256", b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: str, taken: list[str], paths: list[str], msg: Path,

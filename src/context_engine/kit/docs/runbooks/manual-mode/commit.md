@@ -39,6 +39,23 @@ counted. By hand: check that first, then:
    without their files): use the temporary-index steps of § What every write does, **Commit the
    write**, and write the op log blob's file from Git Bash (PowerShell's `>` writes UTF-16).
 
+**`git commit -o` (`--only`) does not commit what is staged: it reads each named file again from the
+working tree.** After a `git mv` or a `git add`, that can change a file nobody edited: under a
+`.gitattributes` line `* text`, CRLF byte pairs inside a binary become LF, which corrupts it; a CRLF text file
+is rewritten too (a renamed one even under `* text=auto`); and with `core.filemode=false` a staged executable
+bit is lost. The engine compares first, and refuses the whole commit, naming each such path, with nothing
+staged or committed. By hand, compare `git ls-files -s -- <paths>` before the commit with
+`git ls-tree -r HEAD -- <paths>` after it. The way round:
+- a binary whose bytes would change: fix `.gitattributes` first (`* text=auto` in place of `* text`, or
+  `<pattern> binary`), since a plain `git add` damages it too; run `git add --renormalize -- <path>` if it was already
+  staged; then commit again;
+- any other file, to keep it as staged (`git add` it first if it was edited since): a plain
+  `git commit -F <message file>`, which commits the index as it
+  is, so it takes everything staged. First see that `git diff --cached --name-only` lists only your files, and no
+  record and no op log: a record committed without its op line fails G-W7. Then commit the rest without them;
+- a record, or a text file whose line endings git may rewrite: `git add --renormalize -- <path>`, then
+  commit again.
+
 Before committing it runs lint and refuses when a failure sits on a path the commit would
 carry (a given path, a file under a given directory, the op log, a path a taken op line names),
 naming the failure and its remedy; a failure on any other path is not this commit's, and the

@@ -11,9 +11,11 @@ the policy's tests below them run under the default."""
 import copy
 import dataclasses
 import json
+import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import types
 from pathlib import Path
@@ -1595,3 +1597,270 @@ def test_a_clean_close_with_a_banner_leaves_a_hand_edit_beside_it(mrepo):
     at_head = git(mrepo, "show", "HEAD:HANDOFF.md")
     assert "- B's banner." in at_head and A_FACT not in at_head, at_head
     assert git(mrepo, "status", "--porcelain") == " M HANDOFF.md\n"
+
+
+# -- a commit never changes a file its caller did not (CE-355) --------------------------------
+
+PNG = b"\x89PNG\r\n\x1a\n\x00\x00\r\n\x00IEND"
+CRLF = b"one\r\ntwo\r\n"
+OTHER = '{"session": "other", "op": "x", "id": "Z-1", "path": "zz.md"}\n'  # left out, so the commit takes the temporary index
+
+
+def _tree(root) -> dict[str, bytes]:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and not {".git", ".context"} & set(p.relative_to(root).parts)}
+
+
+def _state(root):
+    return git(root, "rev-parse", "HEAD"), git(root, "ls-files", "-s", "-v"), git(root, "status", "--porcelain"), _tree(root)
+
+
+def _entry(root, path, at="index") -> tuple[str, bytes]:
+    """The mode and bytes of ``path`` in the index or at HEAD."""
+    mode = (git(root, "ls-files", "-s", "--", path) if at == "index" else git(root, "ls-tree", "HEAD", "--", path)).split()[0]
+    p = subprocess.run(["git", "cat-file", "blob", f"{'HEAD' if at == 'HEAD' else ''}:{path}"], cwd=root, capture_output=True, check=True)
+    return mode, p.stdout
+
+
+def _seed(root, attrs: str = "", **files: bytes):
+    """Commit ``files`` (``a_png`` is ``a.png``) as they are, then ``attrs``; the caller of a new session, whose lines are committed."""
+    for name, data in files.items():
+        (root / name.replace("_", ".")).write_bytes(data)
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "--allow-empty", "-m", "files")
+    if attrs:
+        (root / ".gitattributes").write_text(attrs + "\n", encoding="utf-8", newline="")
+        git(root, "add", ".gitattributes")
+        git(root, "commit", "-q", "--allow-empty", "-m", "attributes")
+    c = start(root)
+    git(root, "add", "ops.jsonl", "ledger.md")  # no line is left uncommitted, so a commit takes `git commit --only`
+    git(root, "commit", "-q", "-m", "session")
+    return c
+
+
+def _commit(root, c, *paths) -> str:
+    return eng(root).commit(list(paths), "work", session=c.session, actor=ACTOR)
+
+
+def _refused(root, c, *paths) -> str:
+    """The refusal of a commit of ``paths``, which leaves the index, HEAD and the tree as they were."""
+    before = _state(root)
+    with pytest.raises(Refusal) as e:
+        _commit(root, c, *paths)
+    assert _state(root) == before
+    return str(e.value)
+
+
+@pytest.mark.parametrize("attrs", ["* text=auto eol=lf", "* text eol=lf"])
+@pytest.mark.parametrize("partial", [False, True])
+def test_a_renamed_crlf_text_file_git_would_rewrite_refuses_and_both_remedies_work(mrepo, partial, attrs):
+    c = _seed(mrepo, attrs, a_txt=CRLF, b_txt=CRLF, w_py=b"x = 1\n")
+    if partial:
+        with open(mrepo / "ops.jsonl", "a", encoding="utf-8", newline="") as f:
+            f.write(OTHER)
+    git(mrepo, "mv", "a.txt", "a 2.txt")
+    git(mrepo, "mv", "b.txt", "b2.txt")
+    (mrepo / "w.py").write_bytes(b"x = 2\n")
+    why = _refused(mrepo, c, "a.txt", "a 2.txt", "b.txt", "b2.txt", "w.py")
+    assert "a 2.txt (content), b2.txt (content)" in why and "w.py" not in why
+    assert "git add --renormalize -- 'a 2.txt' b2.txt" in why and "plain `git commit`" in why
+    git(mrepo, "add", "--renormalize", "--", "b2.txt")  # the remedy that takes git's line endings
+    assert _commit(mrepo, c, "b.txt", "b2.txt").startswith("committed ")
+    assert _entry(mrepo, "b2.txt", "HEAD") == ("100644", CRLF.replace(b"\r\n", b"\n"))
+    git(mrepo, "commit", "-q", "-m", "the rename")  # the remedy that keeps the staged bytes, then the rest
+    assert _entry(mrepo, "a 2.txt", "HEAD") == ("100644", CRLF)
+    assert _commit(mrepo, c, "w.py").startswith("committed ")
+    assert git(mrepo, "diff", "--cached", "--name-only") == "" and _entry(mrepo, "a 2.txt", "HEAD")[1] == CRLF
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_a_staged_executable_bit_git_would_drop_refuses_and_a_plain_commit_keeps_it(mrepo, partial):
+    c = _seed(mrepo, s_sh=b"echo\n")
+    git(mrepo, "update-index", "--chmod=+x", "s.sh")
+    git(mrepo, "commit", "-q", "-m", "executable")
+    git(mrepo, "config", "core.filemode", "false")  # as on Windows: the disk's bit is not read
+    (mrepo / "s.sh").chmod(0o644)
+    if partial:
+        with open(mrepo / "ops.jsonl", "a", encoding="utf-8", newline="") as f:
+            f.write(OTHER)
+    git(mrepo, "mv", "s.sh", "t.sh")
+    assert "t.sh (mode 100755 to 100644)" in _refused(mrepo, c, "s.sh", "t.sh")
+    git(mrepo, "commit", "-q", "-m", "the rename")
+    assert _entry(mrepo, "t.sh", "HEAD") == ("100755", b"echo\n")
+    (mrepo / "t.sh").write_bytes(b"echo 2\n")
+    assert _commit(mrepo, c, "t.sh").startswith("committed ")
+    assert _entry(mrepo, "t.sh", "HEAD") == ("100755", b"echo 2\n")
+
+
+@pytest.mark.parametrize("how", ["renamed", "new"])
+def test_an_edit_after_staging_does_not_let_git_drop_an_executable_bit_it_never_reads(mrepo, how):
+    c = _seed(mrepo, s_sh=b"echo\n")
+    git(mrepo, "config", "core.filemode", "false")
+    if how == "renamed":
+        git(mrepo, "update-index", "--chmod=+x", "s.sh")
+        git(mrepo, "commit", "-q", "-m", "executable")
+        git(mrepo, "mv", "s.sh", "t.sh")
+    else:
+        (mrepo / "t.sh").write_bytes(b"echo\n")
+        git(mrepo, "add", "--chmod=+x", "t.sh")
+    (mrepo / "t.sh").write_bytes(b"echo 2\n")
+    (mrepo / "t.sh").chmod(0o644)
+    paths = ["s.sh", "t.sh"] if how == "renamed" else ["t.sh"]
+    why = _refused(mrepo, c, *paths)
+    assert "t.sh (mode 100755 to 100644)" in why and "`git add` any edited since" in why
+    git(mrepo, "add", "t.sh")  # the remedy, as written
+    git(mrepo, "commit", "-q", "-m", "by hand")
+    assert _entry(mrepo, "t.sh", "HEAD") == ("100755", b"echo 2\n")
+
+
+@pytest.mark.parametrize("fix", ["* text=auto eol=lf", "* text eol=lf\n*.png binary"])
+@pytest.mark.parametrize("how", ["new", "staged", "edited", "renamed", "late-nul"])
+def test_a_binary_whose_line_endings_git_would_change_refuses_until_gitattributes_is_fixed(mrepo, how, fix):
+    c = _seed(mrepo, "* text eol=lf" if how in ("new", "staged", "late-nul") else "", a_png=b"\x89PNG\n\x00")
+    data, paths = PNG, ["n.png"]
+    if how == "late-nul":  # past the first 8000 bytes, where a diff stops looking
+        data = b"text\r\n" * 2000 + b"\x00"
+    if how == "renamed":
+        c = _seed(mrepo, "* text eol=lf", a_png=PNG)
+        git(mrepo, "mv", "a.png", "n.png")
+        paths = ["a.png", "n.png"]
+    elif how == "edited":
+        c = _seed(mrepo, "* text eol=lf", n_png=PNG + b"1")
+        (mrepo / "n.png").write_bytes(data)
+    else:
+        (mrepo / "n.png").write_bytes(data)
+    if how == "staged":
+        os.utime(mrepo / "n.png", (1, 1))  # older than the index: git trusts the stat, so a plain `git add` would skip it
+        git(mrepo, "add", "n.png")  # git's own add damaged the staged copy already
+    why = _refused(mrepo, c, *paths)
+    assert "binary files: n.png;" in why and "fix .gitattributes" in why
+    assert ("git add --renormalize -- n.png" in why) == (how in ("staged", "edited"))
+    (mrepo / ".gitattributes").write_text(fix + "\n", encoding="utf-8", newline="")
+    if "--renormalize" in why:
+        git(mrepo, "add", "--renormalize", "--", "n.png")
+    assert _commit(mrepo, c, ".gitattributes", *paths).startswith("committed ")
+    assert _entry(mrepo, "n.png", "HEAD") == ("100644", data)
+
+
+def test_one_refusal_names_the_binary_and_the_text_file(mrepo):
+    c = _seed(mrepo, "* text eol=lf", a_png=PNG, a_txt=CRLF)
+    git(mrepo, "mv", "a.png", "b.png")
+    git(mrepo, "mv", "a.txt", "b.txt")
+    why = _refused(mrepo, c, "a.png", "b.png", "a.txt", "b.txt")
+    assert "binary files: b.png;" in why and "b.txt (content)" in why
+    assert "fix .gitattributes" in why and "git add --renormalize -- b.txt" in why
+
+
+def test_a_binary_checked_out_with_converted_line_endings_is_no_change(mrepo):
+    """HEAD's blob again is what the commit would record, whatever the tree's bytes are."""
+    c = _seed(mrepo, "* text eol=lf", n_png=PNG.replace(b"\r\n", b"\n"), w_py=b"x = 1\n")
+    (mrepo / "n.png").write_bytes(PNG)
+    (mrepo / "w.py").write_bytes(b"x = 2\n")
+    assert _commit(mrepo, c, "n.png", "w.py").startswith("committed ")
+    assert files_at(mrepo) == ["ops.jsonl", "w.py"] or files_at(mrepo) == ["w.py"]
+
+
+@pytest.mark.parametrize("attrs", ["", "* text eol=lf"])
+def test_ordinary_changes_commit_as_before(mrepo, attrs):
+    """Edits, an add then a chmod or another edit, a deletion, a new file, a link, a directory and a submodule."""
+    c = _seed(mrepo, attrs, crlf_txt=CRLF, gone_txt=b"x\n", run_sh=b"echo\n")
+    (mrepo / "crlf.txt").write_bytes(CRLF + b"three\r\n")
+    (mrepo / "gone.txt").unlink()
+    (mrepo / "d").mkdir()
+    (mrepo / "d" / "[1] n.txt").write_bytes(b"new\n")
+    (mrepo / "two.txt").write_bytes(b"staged\n")
+    (mrepo / "run2.sh").write_bytes(b"echo\n")
+    (mrepo / "brief.txt").write_bytes(b"added, then removed\n")
+    git(mrepo, "add", "two.txt", "run2.sh", "brief.txt")
+    (mrepo / "brief.txt").unlink()
+    (mrepo / "two.txt").write_bytes(b"edited after\n")
+    sub = mrepo / "sub"
+    sub.mkdir()
+    _init(sub, commit=False)
+    git(sub, "commit", "-q", "--allow-empty", "-m", "s")
+    git(mrepo, "add", "sub")
+    paths = ["crlf.txt", "gone.txt", "d", "two.txt", "run2.sh", "brief.txt", "sub"]
+    posix = os.name == "posix"
+    if posix:
+        (mrepo / "run2.sh").chmod(0o755)
+        (mrepo / "d" / "ln").symlink_to("../two.txt")
+    assert _commit(mrepo, c, *paths).startswith("committed ")
+    assert _entry(mrepo, "crlf.txt", "HEAD")[1] == (CRLF + b"three\r\n").replace(b"\r\n", b"\n" if attrs else b"\r\n")
+    assert _entry(mrepo, "two.txt", "HEAD")[1] == b"edited after\n"
+    at = {ln.split("\t")[1]: ln.split()[0] for ln in git(mrepo, "ls-tree", "-r", "HEAD").splitlines()}
+    assert "gone.txt" not in at and "brief.txt" not in at
+    assert at["d/[1] n.txt"] == "100644" and at["sub"] == "160000"
+    if posix:
+        assert at["run2.sh"] == "100755" and at["d/ln"] == "120000"
+    assert git(mrepo, "diff", "--cached", "--name-only") == ""
+
+
+def test_unedited_files_git_would_record_as_they_are_never_stop_a_directory(mrepo):
+    """The check starts from HEAD, as `git commit --only` does: a CRLF file HEAD has stays CRLF under
+    `text=auto`, and a mode HEAD has is kept when the disk's is not read. A skip-worktree file is passed over."""
+    d = mrepo / "d"
+    d.mkdir()
+    for name, data in (("crlf.txt", CRLF), ("s.sh", b"echo\n"), ("w.py", b"x = 1\n"), ("skip.png", b"\x89PNG\x00")):
+        (d / name).write_bytes(data)
+    git(mrepo, "add", "d")
+    git(mrepo, "update-index", "--chmod=+x", "d/s.sh")
+    git(mrepo, "commit", "-q", "-m", "d")
+    git(mrepo, "config", "core.filemode", "false")
+    c = _seed(mrepo, "* text=auto eol=lf\nd/skip.png text")
+    git(mrepo, "update-index", "--skip-worktree", "d/skip.png")
+    (d / "skip.png").write_bytes(PNG)
+    (d / "w.py").write_bytes(b"x = 2\n")
+    assert _commit(mrepo, c, "d").startswith("committed ")
+    assert files_at(mrepo) == ["d/w.py"]
+
+
+def test_a_file_git_calls_unmodified_refuses_when_new_attributes_would_change_its_blob(mrepo):
+    """Its bytes on disk are not the staged blob's, so only git's own word says nobody edited it."""
+    (mrepo / ".gitattributes").write_text("* text eol=crlf\n", encoding="utf-8", newline="")
+    (mrepo / "a.txt").write_bytes(CRLF)
+    os.utime(mrepo / "a.txt", (1, 1))  # older than the index, so git trusts the stat
+    git(mrepo, "add", "a.txt")
+    c = start(mrepo)
+    (mrepo / ".gitattributes").write_text("* -text\n", encoding="utf-8", newline="")
+    assert "a.txt (content)" in _refused(mrepo, c, "a.txt")
+    git(mrepo, "add", "--renormalize", "--", "a.txt")
+    assert _commit(mrepo, c, "a.txt").startswith("committed ")
+
+
+def test_a_milestone_whose_record_git_would_rewrite_keeps_the_write_and_says_so(mrepo):
+    c = _seed(mrepo, "* text=auto eol=lf")
+    run(mrepo, "task_new", c, title="Build the parser")
+    rec = next((mrepo / "tasks").glob("CE-1-*.md"))
+    rel = rec.relative_to(mrepo).as_posix()
+    rec.write_bytes(rec.read_bytes().replace(b"\n", b"\r\n"))
+    git(mrepo, "update-index", "--add", "--cacheinfo",
+        f"100644,{git(mrepo, 'hash-object', '-w', '--no-filters', rel).strip()},{rel}")
+    before = git(mrepo, "rev-parse", "HEAD"), git(mrepo, "ls-files", "-s")
+    line = _banner(mrepo, c)
+    assert f"; not committed: git would record these otherwise than they are staged, though nobody changed that: {rel} (content)" in line
+    assert (git(mrepo, "rev-parse", "HEAD"), git(mrepo, "ls-files", "-s")) == before
+    git(mrepo, "add", "--renormalize", "--", rel)
+    assert _commit(mrepo, c).startswith("committed ")
+    assert rel in files_at(mrepo) and b"\r\n" not in _entry(mrepo, rel, "HEAD")[1]
+    assert [str(f) for f in Engine(mrepo, today=lambda: TODAY).lint() if f.guard == "G-W7"] == []
+
+
+def test_a_check_git_cannot_finish_refuses_and_leaves_the_work(mrepo):
+    c = _seed(mrepo, "* text eol=lf")
+    git(mrepo, "config", "core.safecrlf", "true")  # git then refuses to convert at all
+    (mrepo / "n.txt").write_bytes(CRLF)
+    why = _refused(mrepo, c, "n.txt")
+    assert "`git update-index` failed in a check of what the commit would record (fatal: CRLF would be replaced by LF in n.txt)" in why
+
+
+def test_the_check_runs_no_hook_and_a_fixed_number_of_git_calls(mrepo, monkeypatch):
+    c = _seed(mrepo)
+    _hook(mrepo, "echo x >> .git/index-hook-ran\nexit 0", "post-index-change")
+    for i in range(30):
+        (mrepo / f"n{i}.txt").write_bytes(b"x\n")
+    calls, real = [], C._Git.run
+    monkeypatch.setattr(C._Git, "run", lambda self, *a, **k: (calls.append(a), real(self, *a, **k))[1])
+    root = eng(mrepo).root
+    with tempfile.TemporaryDirectory() as tmp:
+        assert C._unasked(C._Git(root), root, Path(tmp), ["."], [f"n{i}.txt" for i in range(30)], "HEAD") == ("", "")
+    assert len(calls) == 4
+    assert not (mrepo / ".git" / "index-hook-ran").exists()

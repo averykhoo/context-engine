@@ -47,13 +47,21 @@ lands between them and the commit never reads a half-finished operation. A slow 
 lock for as long as it runs, so another session's write can time out on the lock meanwhile; it
 refuses before it writes anything.
 
+**Nothing changes unasked** (`commit.py::_unasked`, CE-355): `git commit --only` and the partial commit read each
+file again from the working tree, so before anything is staged the engine records the paths in a temporary
+index made from HEAD and compares it with the real one, which it only reads. It refuses the whole commit, naming
+every path, when a file not edited since it was staged would get another blob or mode (an edited one too, where
+git does not read the mode from the disk), or when line-ending
+conversion would change a binary (git's own test for one). After a milestone's write that is a
+`not committed: ...` reply like any other. When git cannot finish the check it refuses too.
+
 **When it cannot commit**, the write stands and the reply says `not committed: <why>`, naming
 the by-hand commit: a merge, rebase, cherry-pick, revert or bisect in progress; a detached HEAD;
 `GIT_DIR`, `GIT_INDEX_FILE` or a similar variable set (inside a git hook, where a commit would go
 to that repo or index; `commit.py::GIT_ENV` lists them); `context.toml` not tracked by the
 enclosing repo (a target inside an unrelated repo, or a new repo before its kit is committed);
 the op log gitignored, or missing lines HEAD has; a record it would carry whose frontmatter does
-not parse (a hand edit in progress, which it would commit as it stands); a refusing hook; git
+not parse (a hand edit in progress, which it would commit as it stands); a file git would change unasked (above); a refusing hook; git
 refusing the repo; a `.git` directory present but no git executable. Only a target in no git
 work tree at all commits nothing and says nothing (the session's own `commit` refuses there). A
 named file that git ignores is left out, and the reply names it.
