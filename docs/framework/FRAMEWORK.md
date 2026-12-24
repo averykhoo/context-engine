@@ -686,7 +686,7 @@ A `manual` criterion whose driver is re-run by date carries that date in an opti
 `stale_after` column of its table, as an absolute instant; G-D4 is red once it passes (§9.3).
 
 A `manual` criterion is a gap in the gate (P19): a board item to automate its driver stays open
-while the criterion is `manual`.
+while the criterion is `manual` (G-T8, §8.2).
 
 **Owner sign-off** is separate from test status:
 - `verified:` in OKF terms, naming `human:owner` and when (its shape is not settled, §9.3);
@@ -2806,6 +2806,10 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   A criterion's actor is its source's (§3.3), so resolving the source is the whole check.
 - **G-T7:** every `deviates` criterion references a deviation-register entry; every `retired`
   one references a decision. It comes with the deviation register (§3.5).
+- **G-T8:** every `manual` criterion is named by an open board item, the task to automate its
+  driver (§3.3, P19); `criterion new` and `criterion set` refuse `manual` on the same test. The
+  guard counts any mention. It reads the criteria file and the board, and is off while either is
+  unset.
 
 ### 8.3 Doc guards
 - **G-D1:** per-component caps (lines, bytes, line width), set in config with provenance:

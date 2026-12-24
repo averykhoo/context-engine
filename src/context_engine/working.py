@@ -4427,7 +4427,8 @@ class Engine:
         claim scan finds claimed (``guards.claim_lines``); a source naming a story or decision
         (G-T6, ``guards.source_problems``). A twin whose guard is off is skipped as the guard is:
         with `[guards] tests` unset no claim is looked for, and with `[guards] stories` unset the
-        source need only name an id (DEC-119). Returns (a note for the reply on what went unchecked, or '';
+        source need only name an id (DEC-119). `manual` also needs an open board item naming the id
+        (G-T8, CE-206). Returns (a note for the reply on what went unchecked, or '';
         the files claiming the id, each once, or [])."""
         g = self.store.config.guards
         note, files = "", []
@@ -4443,6 +4444,9 @@ class Engine:
                         raise Refusal(f"{cid} cannot be `{status}`: no test or driver under {', '.join(g.tests)} claims it (G-T2)",
                                       f"claim it in the test that checks it (the [guards] claim pattern; in pytest `@pytest.mark.criterion(\"{cid}\")`) once that test has been seen red with the behaviour broken (P7), then run this again; until then leave it `planned`")
                     files = list(dict.fromkeys(path for path, _ in found[cid]))
+            if status == "manual" and "G-T8" not in g.off and self.w.board and G.unnamed_on_board(self, [cid]):
+                raise Refusal(f"{cid} cannot be `manual`: no open board item names it (G-T8)",
+                              f"`task new` the work that automates its driver and name {cid} in it, or name {cid} in a comment on the open task that will, then run this again")
         if source is not None:
             if not g.stories:
                 if not G.ID_RE.search(source):
@@ -4525,8 +4529,8 @@ class Engine:
         a clash after the merge). Refused, writing nothing: no criteria table led by an `id`
         column there (a heading or a table header is written by hand), several tables and no
         ``under``, a cell that would break the table, a source that is not a story or decision
-        (G-T6), a status outside the vocabulary, `tested` or `manual` with no claim G-T2 finds, an
-        id already used or in a record series, a row that would not read back as one, and what
+        (G-T6), a status outside the vocabulary, `tested` or `manual` with no claim G-T2 finds, `manual`
+        with no open board item naming the id (G-T8), an id already used or in a record series, a row that would not read back as one, and what
         G-D1, G-D5 or G-D8 would fail. Not a milestone: the next commit carries it (DEC-116).
 
         Not checked: that the criterion follows from its source (judgement, at intake); that a

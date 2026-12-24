@@ -1109,6 +1109,10 @@ records that were valid when written but stale now. A non-empty result is a fail
   its source's). *Why: the chain from goal to test is what makes correctness checkable; a link that
   points at nothing looks traced and is not, and a criterion marked tested whose test was deleted
   keeps reading as tested.*
+- **G-T8**: every criterion whose status is `manual` has its id as a whole word in an open board
+  item. Off while `[working] criteria` or `[working] board` is unset; a missing or empty criteria
+  file is left to G-T1 and G-T2. *Why: a check only a human runs is a gap in the gate (P19), and
+  without an open item nobody is closing it.*
 
 #### G-I: Intent guards
 
@@ -2292,6 +2296,7 @@ it. Neither is a milestone: the next commit carries the file and the op line.
    decision that exists (G-T6). Its status is `planned`, `tested`, `manual`, `deviates` or `retired`.
    `tested` or `manual` only once a test or driver claims the id under `[guards] tests` (the
    `[guards] claim` pattern; G-T2), and that test has been seen red with the behaviour broken (P7).
+   `manual` also needs an open board item naming the id (G-T8): the task to automate its driver.
    Each cell is one line, with no `|` unless escaped as `\|`, and no trailing backslash.
 4. Add the row directly after the table's last row, in that row's line ending, as
    `| <id> | <criterion> | <from> | <status> |` in the table's own column order, every other cell
@@ -2312,7 +2317,8 @@ Rows only, because where a new section goes and what it is called are choices fo
    trailing spaces stay after it); every other cell keeps its bytes (spacing, emphasis, an escaped `\|`, a missing
    closing pipe), and the row keeps its line ending. A status is compared as lint reads it
    (`**Planned**` is already `planned`), so nothing is rewritten just to drop formatting.
-3. Make the checks of § criterion new step 3 on the values that change. Moving a row to `tested`
+3. Make the checks of § criterion new step 3 on the values that change (`manual` needs an open
+   board item naming the id, G-T8). Moving a row to `tested`
    or `manual` fills a `Claimed by` column: a cell already naming a claiming file is kept, else
    it takes the first claiming file in name order. You may instead choose any file that claims the
    id (`--claimed-by <file>`, also alone on a `tested` or `manual` row); refuse any other file. When

@@ -21,6 +21,7 @@ The correctness chain (G-I1, G-I2, G-T1, G-T2, G-T6; CE-25) reads ``[guards] cha
 ``tests`` and ``claim`` with ``[working] criteria``: a guard is off while a source it needs is unset,
 and red when a set path is missing or a source yields nothing (no goal row, no criterion row, no
 claim), so a reworded table or a pattern that does not fit cannot pass by finding nothing.
+G-T8 (CE-206) reads ``[working] criteria`` and ``board``: a `manual` criterion is named by an open board item.
 G-I3 (CE-113) reads the ``[working] decision`` kind's current records: a ruling made on the owner's
 delegation names who ruled (`ruled_by`) and keeps the owner's words apart from it. G-I4 (CE-189)
 reads them too: no two current decisions share a title.
@@ -3999,5 +4000,29 @@ def source_problems(cid: str, source: str, known: set[str], names: str) -> list[
     return [(f"{cid} comes from {ref}, which is neither a story nor a decision", f"name a {names} that exists") for ref in refs if ref not in known]
 
 
+def unnamed_on_board(e: Engine, ids: list[str]) -> list[str]:
+    """The ids of ``ids`` no open board item names as a whole word: what G-T8 and the criterion
+    writes share."""
+    board = _board_open(e)
+    return [i for i in ids if not any(re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", t) for t in board)]
+
+
+def unautomated(e: Engine) -> list[Failure]:
+    """G-T8: every `manual` criterion is named by an open board item, the task to automate its
+    driver (FRAMEWORK P19, CE-206). Off while `[working] criteria` or `[working] board` is unset.
+
+    Not checked: whether the item that names it is that task or a passing mention, and closing the
+    last one (refused by nothing; lint reports it next). A missing or empty criteria file is G-T1's
+    and G-T2's to report."""
+    rel = e.w.criteria
+    if not (rel and e.w.board and (e.root / rel).is_file()):
+        return []
+    manual = [r for r in criteria_rows(_text(e.root / rel))[0] if r.status == "manual"]
+    unnamed = set(unnamed_on_board(e, [r.id for r in manual])) if manual else set()
+    return [Failure("G-T8", rel, f"line {r.line}: {r.id} is manual and no open board item names it",
+                    f"`task new` the work that automates its driver and name {r.id} in it, or name {r.id} in a comment on the open task that will")
+            for r in manual if r.id in unnamed]
+
+
 def intent(e: Engine) -> list[Failure]:
-    return goals(e) + story_fields(e) + delegated_rulings(e) + decision_titles(e) + specified(e) + claims(e) + sources(e)
+    return goals(e) + story_fields(e) + delegated_rulings(e) + decision_titles(e) + specified(e) + claims(e) + sources(e) + unautomated(e)

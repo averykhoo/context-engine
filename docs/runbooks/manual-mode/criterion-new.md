@@ -17,6 +17,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    decision that exists (G-T6). Its status is `planned`, `tested`, `manual`, `deviates` or `retired`.
    `tested` or `manual` only once a test or driver claims the id under `[guards] tests` (the
    `[guards] claim` pattern; G-T2), and that test has been seen red with the behaviour broken (P7).
+   `manual` also needs an open board item naming the id (G-T8): the task to automate its driver.
    Each cell is one line, with no `|` unless escaped as `\|`, and no trailing backslash.
 4. Add the row directly after the table's last row, in that row's line ending, as
    `| <id> | <criterion> | <from> | <status> |` in the table's own column order, every other cell

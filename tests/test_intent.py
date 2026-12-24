@@ -534,3 +534,27 @@ def test_g_i1_reds_two_rows_of_one_goal_number_a_legacy_row_and_a_goal3_row(chai
         "docs/charter.md: line 10: goal 3 leads two rows (G-3, GOAL-3)",
         "docs/charter.md: line 11: goal id G4 is not in the standard id form",
     ]
+
+
+# -- G-T8: a `manual` criterion is named by an open board item (CE-206) -----------------------
+
+
+def test_g_t8_a_manual_criterion_no_open_board_item_names_is_red(chain):
+    e = make(chain)
+    red = ["docs/criteria.md: line 7: AC-3 is manual and no open board item names it"]
+    assert reds(e, "G-T8") == red
+    task(chain, "CE-1", "AC-30 is another row")
+    assert reds(make(chain), "G-T8") == red
+    task(chain, "CE-2", "automate the driver of AC-3.")
+    assert reds(make(chain), "G-T8") == []
+    task(chain, "CE-2", "automate the driver of AC-3.", state="closed")
+    assert reds(make(chain), "G-T8") == red
+
+
+def test_g_t8_is_off_when_named_off_and_quiet_on_a_missing_or_empty_criteria_file(chain):
+    assert reds(make(chain, off=["G-T8"]), "G-T8") == []
+    e = make(chain)
+    write(chain, "docs/criteria.md", "# Criteria\n")
+    assert reds(e, "G-T8") == []
+    (chain / "docs/criteria.md").unlink()
+    assert reds(e, "G-T8") == []
