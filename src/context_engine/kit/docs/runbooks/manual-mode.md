@@ -1034,9 +1034,10 @@ records that were valid when written but stale now. A non-empty result is a fail
   goes stale the moment the item closes, and orient generates the board.*
 - **G-W15**: in the paths `[guards] todos` lists (off while that list is empty), each task-shaped
   line names an open board item, baton or pause, by id or old id: in code a `TODO`, `FIXME` or `XXX`
-  straight after a comment leader; in a `.md` such a marker leading a line or list item and followed
-  by `:` or `(`, or a top-level list item under a heading starting `Still owed`, `Owed`, `TODO`,
-  `To do`, `Backlog` or `Roadmap` (one starting `none` or `nothing` passes). By hand:
+  straight after a comment leader (`%` and `;` only where the file's language comments with them);
+  in a `.md` such a marker leading a line or list item and followed by `:` or `(`, or a top-level
+  list item under a heading starting `Still owed`, `Owed`, `TODO`, `To do`, `Backlog` or `Roadmap`
+  (one starting `none` or `nothing` passes). A listed path holding no file git lists is red. By hand:
   `git grep -nE '(#|//|/\*|<!--) *(TODO|FIXME|XXX)\b' -- <paths>`, then read the items under each
   owed heading. *Why: a task left in a second list is done twice, or never.*
 - **G-W7**: for each board item and each of `moved`, `updated`, `closed`, `last_asked`: the value

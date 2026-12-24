@@ -1756,9 +1756,9 @@ def _board_ids(e: Engine) -> dict[str, bool]:
 
 
 def _under(rel: str, dirs: tuple[str, ...]) -> bool:
-    """``rel`` is a listed path or lies under one; `./evidence` and `evidence\\` name `evidence`."""
+    """``rel`` is a listed path or lies under one; `./evidence` and `evidence\\` name `evidence`, and `.` the whole repo."""
     norm = [PurePosixPath(d.replace("\\", "/")).as_posix() for d in dirs]
-    return any(rel == d or rel.startswith(d + "/") for d in norm)
+    return any(d == "." or rel == d or rel.startswith(d + "/") for d in norm)
 
 
 def liveness(e: Engine) -> list[Failure]:
@@ -2178,8 +2178,21 @@ def banner_cites(e: Engine) -> list[Failure]:
 # -- G-W15 a task-shaped line outside the board names its task ----------------------------
 
 _TODO = r"(?P<mark>TODO|FIXME|XXX)\b"
-# code: the marker straight after a comment leader (or a block comment's `*`)
-TODO_CODE_RE = re.compile(rf"(?:#|//|/\*|<!--|--|;|%|\"\"\"|\'\'\'|^\s*\*)[\s*!#/\-]*{_TODO}")
+# code: the marker straight after a comment leader (or a block comment's `*`); `%` and `;` lead a comment only in
+# the languages of the file extensions below, since elsewhere they are operators
+_TODO_LEADERS = r"#|//|/\*|<!--|--|\"\"\"|\'\'\'|^\s*\*"
+TODO_LEADER_OF = {
+    "%": frozenset(".tex .sty .cls .bib .m .erl .hrl .pro .prolog".split()),
+    ";": frozenset(".asm .s .nasm .ini .cfg .inf .reg .clj .cljs .cljc .edn .el .lisp .lsp .cl .scm .ss .rkt .ahk .iss .nsi".split()),
+}
+
+
+def todo_code_re(rel: str) -> re.Pattern[str]:
+    """The marker-comment pattern for a file, by its extension."""
+    own = "".join(f"|{lead}" for lead, exts in TODO_LEADER_OF.items() if PurePosixPath(rel).suffix.lower() in exts)
+    return re.compile(rf"(?:{_TODO_LEADERS}{own})[\s*!#/\-]*{_TODO}")
+
+
 # markdown: the marker leading a line, a list item or an HTML comment, then `:` or `(`
 TODO_MD_RE = re.compile(rf"(?:^|<!--)[\s>*+\-\d.)\[\]]*{_TODO}\**\s*[:(]")
 OWED_HEAD_RE = re.compile(r"^(?:still owed|owed|to[- ]?dos?|backlog|roadmap)\b", re.IGNORECASE)
@@ -2214,8 +2227,9 @@ def owed_items(text: str) -> Iterator[tuple[int, str]]:
 def task_lines(rel: str, text: str) -> Iterator[tuple[int, str, str]]:
     """(line, what it is, its text) for each task-shaped line of a file."""
     if not rel.endswith(".md"):
+        code = todo_code_re(rel)
         for n, line in enumerate(text.split("\n"), 1):
-            if m := TODO_CODE_RE.search(line):
+            if m := code.search(line):
                 yield n, f"a {m['mark']} comment", line
         return
     seen = set()
@@ -2252,7 +2266,8 @@ def _carried_ids(e: Engine) -> dict[str, bool]:
 def untracked_todos(e: Engine) -> list[Failure]:
     """G-W15 (CE-341, DEC-459): in the paths `[guards] todos` lists, a task-shaped line names an open
     board item, baton or pause, by id or old id: a marker comment in code; in a `.md`, a marker line or
-    a list item under an owed-work heading. Off while the list is empty.
+    a list item under an owed-work heading. A listed path holding no file git lists is red too, so
+    none is silently unchecked. Off while the list is empty.
 
     Not checked: a directory outside git (files come from git's list); ignored files; a marker inside a
     comment's sentence, on a bare docstring line or in lower case; `- [ ]` boxes; owed work in paragraphs
@@ -2268,6 +2283,8 @@ def untracked_todos(e: Engine) -> list[Failure]:
         listed = GATE.files(e.root)
     except Refusal:
         return out
+    out += [Failure("G-W15", CONFIG_NAME, f"[guards] todos names {p}, which holds no file git lists, so nothing there is checked", "write it from the repo root (`.` is the whole repo), or drop it from [guards] todos")
+            for p in paths if (e.root / p).exists() and not any(_under(rel, (p,)) for rel in listed)]
     ids: dict[str, bool] | None = None
     for rel in listed:
         if not _under(rel, paths) or not (e.root / rel).is_file():

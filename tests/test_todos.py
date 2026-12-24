@@ -102,12 +102,40 @@ def test_a_markdown_marker_line(tmp_path):
     assert lines(e) == [1, 2, 3]
 
 
-def test_a_baton_carries_an_owed_item(tmp_path):
+@pytest.mark.parametrize("kind,ids,more", [("baton", "BTN", {}), ("pause", "PAU", {"branch": "main", "resume_step": "go on"})])
+def test_a_baton_or_a_pause_carries_an_owed_item(tmp_path, kind, ids, more):
     e = make(tmp_path, todos=("H.md",))
     for state in ("open", "done"):
-        e.store.new("baton", {"title": "b", "session": KEY, "state": state}, "body\n", session=KEY, actor=ACTOR)  # BTN-1, BTN-2
-    put(tmp_path, "H.md", "## Owed\n\n- x BTN-1\n- y BTN-2\n")
-    assert found(e) == [("H.md", "line 4: an owed item names only BTN-2, closed")]
+        e.store.new(kind, {"title": "b", "session": KEY, "state": state, **more}, "body\n", session=KEY, actor=ACTOR)
+    put(tmp_path, "H.md", f"## Owed\n\n- x {ids}-1\n- y {ids}-2\n")
+    assert found(e) == [("H.md", f"line 4: an owed item names only {ids}-2, closed")]
+
+
+def test_percent_and_semicolon_lead_a_comment_only_in_their_languages(tmp_path):
+    e = make(tmp_path)
+    put(tmp_path, "src/a.py", f"y = 3 % {X}\nf(); {T}()\n")
+    put(tmp_path, "src/b.tex", f"% {T} cite\nx ; {T}\n")
+    put(tmp_path, "src/c.INI", f"; {F} key\ny % {T}\n")
+    assert found(e) == [("src/b.tex", f"line 1: a {T} comment names no task"), ("src/c.INI", f"line 1: a {F} comment names no task")]
+
+
+@pytest.mark.parametrize("whole", [".", "./"])
+def test_a_dot_checks_the_whole_repo(tmp_path, whole):
+    e = make(tmp_path, todos=(whole,))
+    put(tmp_path, "a/b.py", f"# {T}: a\n")
+    assert found(e) == [("a/b.py", f"line 1: a {T} comment names no task")]
+
+
+def test_a_listed_path_with_nothing_to_check_is_red(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    e = make(root, todos=("a/../b", "out", "b"))
+    put(root, "b/x.py", "x = 1\n")
+    put(root, "a/x.py", "x = 1\n")
+    put(root, ".gitignore", "out/\n")
+    put(root, "out/x.py", f"# {T}: a\n")
+    said = "which holds no file git lists, so nothing there is checked"
+    assert found(e) == [("context.toml", f"[guards] todos names {p}, {said}") for p in ("a/../b", "out")]
 
 
 def test_only_listed_files_git_does_not_ignore_are_read(tmp_path):
