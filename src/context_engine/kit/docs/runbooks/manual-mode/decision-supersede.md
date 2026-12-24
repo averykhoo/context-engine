@@ -3,7 +3,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 ### context-engine decision supersede
 
 `<new>` replaces `<old>`. Both must be decisions; `<new>` must not be SUPERSEDED or REJECTED
-itself, and must not already supersede `<old>`. Refuse when `<old>` is already superseded by another
+itself, and must not already supersede `<old>`. `<new>` must not be DEFERRED unless `<old>` is DEFERRED or REJECTED
+(this is how an owner's yes to a DEFERRED decision is recorded: a new decision that supersedes it). Refuse when `<old>` is already superseded by another
 decision (OKF v0.3 `superseded_by` names one replacement): the remedy is to supersede that one
 instead, or link with `decision link <new> <old> --rel relaxes`. Refuse when `<old>` is the owner's own
 decision (`actor: owner` or `human:<id>`, no `ruled_by`) and `<new>` is neither the owner's own nor a ruling on their

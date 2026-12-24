@@ -1073,6 +1073,7 @@ into the flat directory once the schema carries `state` (§11.4).
      DEFERRED decision counts as no decision: the arbiter decides the question, and may weigh the
      opinion that decision states, unless P8 or §6.5's list keeps the call for the owner; and the
      owner is asked to resolve the deferred decision, since they may have had more to consider;
+     their yes is a new decision that supersedes it, their no sets it REJECTED on their words;
   2. **cheap to undo and leaving the direction unchanged** (P8): the agent decides it, PROVISIONAL,
      even when neither it nor a second opinion is sure; no `ASK-n` row is opened and no second
      opinion is needed;
@@ -1621,11 +1622,12 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
 - `decision.supersede(old, new)` sets both directions under one lock and derives OKF `status`; it refuses to
   replace an owner's own decision with an agent's: the replacement is the owner's own newer words, or a ruling on
   their delegation (`ruled_by`, with their delegating words). This is the operation's refusal; lint does not check
-  links written by hand or imported;
+  links written by hand or imported. A DEFERRED replacement is refused for a decision that stands;
 - `decision.set(id, fields, unset)` changes a decision's own keys (`decision_status`,
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is
-  owner words), so it never writes half a link or re-attributes a decision; it never sets
+  owner words), so it never writes half a link or re-attributes a decision; it never marks the owner's own
+  decision PROVISIONAL; it never sets
   SUPERSEDED (`decision.supersede`) or ACCEPTED (`decision.accept`);
 - `decision.accept(ids, owners, covered_by, gap)` marks PROVISIONAL decisions reviewed, ACCEPTED, all in
   one write logged as ONE op line (`ids` and `paths` list every record): ids, aliases and ranges

@@ -76,6 +76,9 @@ component, procedure, guard and operation.
   open question alone no longer needs a NOW item (CE-352).
 - **An agent's decision cannot supersede the owner's.** `decision supersede` is refused unless the replacement is the
   owner's own decision or a ruling on their delegation (CE-360).
+- **A yes to a DEFERRED decision has one named route.** Record it as a new owner decision, then `decision supersede`.
+  `decision set` no longer marks the owner's own decision PROVISIONAL, and a DEFERRED decision replaces nothing that
+  stands (CE-353).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

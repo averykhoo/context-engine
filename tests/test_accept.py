@@ -212,6 +212,50 @@ def test_decision_set_refuses_accepted_and_names_the_op(eng):
     assert "decision accept DEC-1" in r.value.remedy and status(eng, rid) == "PROVISIONAL"
 
 
+# -- a deferred owner decision: one route for a yes (CE-353) -----------------------------------------
+
+
+def test_both_refusals_on_a_deferred_owner_decision_name_the_new_decision_route(eng):
+    old = new(eng, status="DEFERRED")
+    before = snapshot(eng)
+    for run in (lambda: eng.decision_set(old, {"decision_status": "ACCEPTED"}, **W), lambda: eng.decision_accept([old], **W)):
+        with pytest.raises(Refusal) as r:
+            run()
+        assert "actor=owner" in r.value.remedy and f"decision supersede {old} <new>" in r.value.remedy
+        assert snapshot(eng) == before
+    newer = new(eng, title="Yes")
+    eng.supersede(old, newer, **W)  # the route both name
+    assert eng._deferred_owner_decision(old) is None
+
+
+def test_decision_set_never_makes_the_owners_own_decision_provisional(tmp_path):
+    e = engine(tmp_path)
+    for rid in (new(e, status="DEFERRED"), new(e)):
+        before = snapshot(e)
+        with pytest.raises(Refusal, match="does not mark .* the owner's own decision, PROVISIONAL"):
+            e.decision_set(rid, {"decision_status": "PROVISIONAL"}, **W)
+        assert snapshot(e) == before
+    call = new(e, actor=ACTOR, status="DEFERRED")
+    e.decision_set(call, {"decision_status": "PROVISIONAL"}, **W)
+    assert status(e, call) == "PROVISIONAL"
+    old = _upgraded(tmp_path)  # a repo whose enum lacks ACCEPTED keeps its owner decisions PROVISIONAL
+    mine = new(old, status="DEFERRED")
+    old.decision_set(mine, {"decision_status": "PROVISIONAL"}, **W)
+    assert status(old, mine) == "PROVISIONAL"
+
+
+def test_a_deferred_decision_replaces_nothing_that_stands(eng):
+    standing, parked = new(eng), new(eng, status="DEFERRED")
+    before = snapshot(eng)
+    with pytest.raises(Refusal, match="is DEFERRED, so it settles nothing"):
+        eng.supersede(standing, parked, **W)
+    assert snapshot(eng) == before
+    later = new(eng, status="DEFERRED")
+    assert eng.supersede(parked, later, **W).startswith(f"{parked}: SUPERSEDED by {later}")
+    yes = new(eng, title="Yes")
+    assert eng.supersede(later, yes, **W).startswith(f"{later}: SUPERSEDED by {yes}")
+
+
 # -- lint: an agent's call accepted by hand ---------------------------------------------------------
 
 

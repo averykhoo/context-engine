@@ -584,9 +584,9 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      `- <id>: <title>` line for each owner's own decision (`actor` `owner` or `human:<id>`, in any case, no
      `ruled_by`) whose `decision_status` is `DEFERRED`, whether or not a question waits on it, then one
      sentence: a deferred decision settles no question at triage (§ context-engine ask decide, § context-engine
-     decision accept `--covered-by`), ask the owner to resolve it; it stays listed until their words are recorded
-     (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`), since
-     `decision accept` takes only a PROVISIONAL one; the rest is `decision index`;
+     decision accept `--covered-by`), ask the owner to resolve it; on a yes, record their words as a new decision
+     (`record new decision`, `actor: owner`, or `ask answer`), then `decision supersede <id> <new>`; on a no,
+     `record amend <id> --speaker owner`, then `decision set` REJECTED (BUILT only if it is already built); the rest is `decision index`;
    - a `Next work waits on parked items: tell the owner` part (its bytes come with part 4's):
      for each open NOW or NEXT item, and each board id on a banner line holding the word
      `next`, whose `deps` names an open SOMEDAY or HOLD item, `- <id> (<pri>, named next in the
@@ -1753,9 +1753,10 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
    A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
    it is passed over (the question closes on the other). When it is all that was owner-authored,
-   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
-   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
-   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. On a yes, record their
+   words as a new decision (`record new decision ... --set actor=owner`, or `ask answer` where a question is open),
+   then `decision supersede <deferred> <new>`: no amendment first, and never BUILT for a yes not built yet. On a no,
+   `record amend <id> --speaker owner`, then `decision set` to REJECTED.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of
@@ -2577,7 +2578,8 @@ decision index) and published (§ context-engine site build).
 ### context-engine decision supersede
 
 `<new>` replaces `<old>`. Both must be decisions; `<new>` must not be SUPERSEDED or REJECTED
-itself, and must not already supersede `<old>`. Refuse when `<old>` is already superseded by another
+itself, and must not already supersede `<old>`. `<new>` must not be DEFERRED unless `<old>` is DEFERRED or REJECTED
+(this is how an owner's yes to a DEFERRED decision is recorded: a new decision that supersedes it). Refuse when `<old>` is already superseded by another
 decision (OKF v0.3 `superseded_by` names one replacement): the remedy is to supersede that one
 instead, or link with `decision link <new> <old> --rel relaxes`. Refuse when `<old>` is the owner's own
 decision (`actor: owner` or `human:<id>`, no `ruled_by`) and `<new>` is neither the owner's own nor a ruling on their
@@ -2620,7 +2622,9 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   moves a decision off REJECTED and keeps its `reopen_if` (unset it in the same call);
 - the new `decision_status` is `SUPERSEDED`: use `decision supersede <id> <new>`;
 - the new `decision_status` is `ACCEPTED`: use `decision accept <id>`, which checks the decision
-  is PROVISIONAL and logs the review;
+  is PROVISIONAL and logs the review (an owner's DEFERRED one: § context-engine ask decide, step 4);
+- the new `decision_status` is `PROVISIONAL` and the decision is the owner's own (where the enum has `ACCEPTED`):
+  PROVISIONAL means an agent's call awaiting review;
 - the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
   `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
@@ -2632,7 +2636,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 Re-read the file, then change only the named keys in place (a new key goes last). The body and
 `body_sha` do not change. Log one `set` line with the changed keys. **Move an owner's decision's status (to BUILT, REJECTED or
 DEFERRED) only on the owner's words, recorded first** (`record amend <id>
-"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control.
+"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control. A yes to a DEFERRED
+decision is not a status change: it is a new decision that supersedes it.
 
 **Why:** a decision's status, tags and `reopen_if` are not covered by `body_sha`, so they can be
 kept current without touching the words; but the keys other operations own carry a rule
@@ -2685,7 +2690,8 @@ refuse, and write nothing, when:
   which; it waits for the owner's answer;
 - a decision named is not PROVISIONAL: say which, with its status (a SUPERSEDED one is history,
   with the decision that replaced it; a BUILT one a task carried out; an ACCEPTED one already
-  reviewed). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
+  reviewed; for an owner's own DEFERRED one, also give the route: a yes is a new decision that supersedes it,
+  § context-engine ask decide step 4). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
 - `--built` and `--owners` are both given, or a decision named is the owner's own (it moves to BUILT on
   the owner's words: `record amend`, then `decision set`);
 - `--built`, and a decision lists no task in `tasks`, lists one that is no task or is not `state: closed`, or
