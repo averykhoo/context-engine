@@ -20,6 +20,7 @@ from context_engine import bootstrap as K
 from context_engine import ledger as L
 from context_engine import guards as G
 from context_engine import okf
+from context_engine import ops
 from context_engine.cli import main
 from context_engine.config import from_dict
 from context_engine.errors import Refusal
@@ -4677,3 +4678,49 @@ def test_orient_shows_every_open_question_exactly_once(eng):
     assert f"(open, not due: do not raise now: {fresh.id} SOMEDAY)" in out
     assert "The work" in out
     assert any(near.id in x for x in eng.list()) and any(fresh.id in x for x in eng.list())  # the board keeps both
+
+
+# -- clearer refusals (CE-358) ----------------------------------------------------------
+
+
+def test_close_names_every_missing_piece_at_once_and_writes_nothing(eng):
+    key = started(eng)
+    granted = ask(eng, key, "May I?")
+    eng.ask_answer(granted.id, "yes, this once", grant=True, **kw(key))
+    asked = ask(eng, key, "Which?")
+    before = (eng.root / "ledger.md").read_bytes()
+    with pytest.raises(Refusal) as r:
+        eng.session_close(key, actor=ACTOR, rows=" ", summary=["did it"], receipts={"guards": "looks fine"})
+    said = r.value.message
+    assert said.startswith("5 things are missing or wrong: (1) "), said
+    for piece in ("no rows", "no `read` receipt", "guards", f"does not name {asked.id}", "one-off grant"):
+        assert piece in said, (piece, said)
+    assert "(5) " in r.value.remedy
+    assert (eng.root / "ledger.md").read_bytes() == before
+
+
+def test_close_says_one_missing_piece_alone_and_names_a_question_once(eng):
+    key = started(eng)
+    with pytest.raises(Refusal) as one:
+        eng.session_close(key, actor=ACTOR, rows="", summary=["did it"], receipts=receipts())
+    assert one.value.message == "the close has no rows"
+    q = ask(eng, key, "Which?")  # at NEXT and never asked, so overdue too
+    with pytest.raises(Refusal) as r:
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["did it"], receipts=receipts())
+    assert r.value.message == f"the `asked` receipt does not name {q.id}, which sit at NOW or NEXT"
+
+
+def test_a_words_write_under_the_older_of_two_sessions_is_noted(eng):
+    older = started(eng)
+    q = ask(eng, older, "Which?")
+    other = eng.session_start(actor="claude-code/another")
+    say = lambda key, actor=ACTOR: ops.OPS["ask_comment"].call(eng, ops.Caller(key, actor), id=q.id, words="hm")[1]
+    assert "NOTE" not in say(older)  # the newer stub is another actor's
+    newer = eng.session_start(actor=ACTOR)
+    assert f"; NOTE: recorded under {older}, but you also have a newer open session, {newer}: " in say(older)
+    assert "NOTE" not in say(newer)
+    assert "NOTE" not in ops.OPS["task_comment"].call(eng, ops.Caller(older, ACTOR), id=q.id, text="mine")[1]
+    assert other < newer
+    owner = ops.OPS["record_new"].call(eng, ops.Caller(older, ACTOR), kind="decision", title="Said", body="words", fields={"actor": "owner"})[1]
+    agent = ops.OPS["record_new"].call(eng, ops.Caller(older, ACTOR), kind="decision", title="Mine", body="call", fields={"actor": "agent (x)", "decision_status": "PROVISIONAL"})[1]
+    assert "NOTE" in owner and "NOTE" not in agent

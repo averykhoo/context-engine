@@ -66,6 +66,9 @@ def clean_labels(labels: list[str]) -> list[str]:
     return out
 
 
+RESIDUAL_EXAMPLE = '--residual "a stale cache shows old prices | rung: collective | why: the source sends no change notice | control: the hourly refresh | affects: the shop\'s customers"'  # shown with the refusal of a malformed one (CE-358)
+
+
 def is_hazard(doc: Any) -> bool:
     """Whether a board item is labelled `hazard` (FRAMEWORK §7.4), in any case: a false negative
     closes a hazard blind, a false positive costs one `--residual none` (CE-29)."""
@@ -355,6 +358,26 @@ def _same_words(a: okf.Document, b: okf.Document) -> bool:
         return False  # a broken `corrected:` line: G-D10 reports it
 
 
+def _all_of(wrong: list[Refusal]) -> Refusal:
+    """One refusal for every piece a check found missing or wrong, numbered; one alone as it is
+    (CE-358). The list stays on ``parts``."""
+    if len(wrong) == 1:
+        return wrong[0]
+    out = Refusal(f"{len(wrong)} things are missing or wrong: " + "; ".join(f"({i}) {r.message}" for i, r in enumerate(wrong, 1)),
+                  "; ".join(f"({i}) {r.remedy}" for i, r in enumerate(wrong, 1)))
+    out.parts = wrong
+    return out
+
+
+def _gather(wrong: list[Refusal], fn: Callable[..., Any], *args: Any, default: Any = None) -> Any:
+    """``fn(*args)``, or ``default`` with what it refused added to ``wrong`` (CE-358)."""
+    try:
+        return fn(*args)
+    except Refusal as r:
+        wrong.extend(getattr(r, "parts", None) or [r])
+        return default
+
+
 class CloseGate(NamedTuple):
     """What ``Engine._close_gate`` decided about a close's gate tier (CE-309)."""
 
@@ -636,12 +659,15 @@ class Engine:
                 raise Refusal(f"the receipt says `{t}`, but the run ledger says `{true}` on {here}", fix)
             if t in ("red", "partial"):
                 clause = L.first_clause(guards)
+                short: list[Refusal] = []
                 if not any(clause in " ".join(o.split()) for o in owed):
-                    raise Refusal(f"a `{t}` close has no Still owed line holding its first clause",
-                                  f'add `--owed "{clause}"` and `context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"`')
+                    short.append(Refusal(f"a `{t}` close has no Still owed line holding its first clause",
+                                         f'add `--owed "{clause}"` and `context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"`'))
                 if self.w.baton and not any(r.kind.name == self.w.baton and r.doc.get("session") == key and str(r.doc.get("title", "")).startswith(WHOLE_GATE) for r in self._carried()):
-                    raise Refusal(f"a `{t}` close has no open `{WHOLE_GATE}` baton of this session",
-                                  f'`context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"` before the close')
+                    short.append(Refusal(f"a `{t}` close has no open `{WHOLE_GATE}` baton of this session",
+                                         f'`context-engine baton add "{WHOLE_GATE}: {clause}" --why "<why>"` before the close'))
+                if short:
+                    raise _all_of(short)
         green = GATE.last_whole_green(rows, gate, scope.name)
         phrase = L.green_phrase(green["id"], green["head"], green["started"]) if green else (L.carried_green(self.read_ledger()) or L.green_phrase("unknown"))
         green_id = here if t == "whole" else (green or {}).get("id", "unknown")
@@ -742,34 +768,45 @@ class Engine:
         An id with no record, or ids run together, in the rows, a summary line or a Still owed line
         refuses the close, naming the field (CE-312, AC-255).
 
+        Every missing or wrong piece above is refused at once, numbered (CE-358). Not checked: the
+        banner's refusals and the entry's prose come after, so they can cost a second try.
+
         Its one commit takes every lane of the session (CE-126): what a subagent working under
         this key left uncommitted, a dead one's included, goes in with the close."""
         self.store.commit_every_lane = True
         self._check(key, actor, closed_ok=True)
+        self._open_entry(self.read_ledger(), key)  # a closed or missing stub is said alone
+        wrong: list[Refusal] = []  # CE-358: every missing piece down to the banner is refused at once
         summary = [s.strip() for s in summary if s.strip()]
         if not rows.strip():
-            raise Refusal("the close has no rows", "name the items this session touched, e.g. `CE-2 (closed); AC-10 (tested)`")
+            wrong.append(Refusal("the close has no rows", "name the items this session touched, e.g. `CE-2 (closed); AC-10 (tested)`"))
         if not 1 <= len(summary) <= 7:
-            raise Refusal(f"the summary has {len(summary)} lines", "give the owner digest in 1 to 7 lines (FRAMEWORK §5.6)")
+            wrong.append(Refusal(f"the summary has {len(summary)} lines", "give the owner digest in 1 to 7 lines (FRAMEWORK §5.6)"))
         for name in ("guards", "read"):
             if not (receipts.get(name) or "").strip():
-                raise Refusal(f"the close has no `{name}` receipt", "guards: the gate and lint results, verbatim; read: what was read to start work")
-        if bad := self._gate_receipt_problem(" ".join(receipts["guards"].split())):
-            raise Refusal(bad, f"put the gate's own result line in it (its pass count, e.g. `1112 passed`), or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt in {CONFIG_NAME} to its result line ('' turns the check off; CE-123, CE-192)")
+                wrong.append(Refusal(f"the close has no `{name}` receipt", "guards: the gate and lint results, verbatim; read: what was read to start work"))
+        guards = " ".join((receipts.get("guards") or "").split())
+        bad = self._gate_receipt_problem(guards) if guards else ""
+        if bad:
+            wrong.append(Refusal(bad, f"put the gate's own result line in it (its pass count, e.g. `1112 passed`), or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt in {CONFIG_NAME} to its result line ('' turns the check off; CE-123, CE-192)"))
         receipts = dict(receipts)
         if (receipts.get("pushed") or "").strip():  # CE-176, DEC-238: before any write
-            receipts["pushed"] = self._pushed_receipt(receipts["pushed"])
+            receipts["pushed"] = _gather(wrong, self._pushed_receipt, receipts["pushed"], default=receipts["pushed"])
+        ci_warn = ""
         if (receipts.get("ci") or "").strip():  # CE-267: before any write
-            receipts["ci"] = self._hash_receipt("ci", receipts["ci"], "`--ci \"<sha>: green|red, <the run's id or URL>\"`")
-            ci_warn = self._ci_receipt_check(receipts["ci"])  # CE-339: a green one is checked against CI
-        else:
-            ci_warn = ""
-        gc = self._close_gate(key, " ".join(receipts["guards"].split()), [*(owed or [])], receipts.get("ci") or "")  # CE-309: the tier, before any write
+            form = "`--ci \"<sha>: green|red, <the run's id or URL>\"`; a run that has not reported yet goes in --owed, and the next session's orient asks for it"
+            if ci := _gather(wrong, self._hash_receipt, "ci", receipts["ci"], form):
+                receipts["ci"] = ci
+                ci_warn = _gather(wrong, self._ci_receipt_check, ci, default="")  # CE-339: a green one is checked against CI
+        gc = None
+        if guards and not bad:  # CE-309: the tier, before any write
+            gc = _gather(wrong, self._close_gate, key, guards, [*(owed or [])], receipts.get("ci") or "")
         if gc:
             receipts["guards"] = gc.guards
             owed = [*(owed or []), *([gc.owed_line] if gc.owed_line else [])]
 
         def check(led: L.Ledger, stub: L.Entry) -> None:
+            found: list[Refusal] = []
             stated = receipts.get("asked") or ""
             if not stated and stub.field("asked"):
                 receipts["asked"] = stated = stub.field("asked")
@@ -777,18 +814,18 @@ class Engine:
             pending, overdue = self._pending_asks(led)
             missing = [q for q in pending if q not in named]
             if missing:
-                raise Refusal(
+                found.append(Refusal(
                     f"the `asked` receipt does not name {_one(missing)}, which sit at NOW or NEXT",
                     "raise each in chat, one line each, then run `ask raised`; or demote the question to LATER. "
                     "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none",
-                )
-            unraised = [q for q in overdue if q not in named]
+                ))
+            unraised = [q for q in overdue if q not in named and q not in missing]
             if unraised:
-                raise Refusal(f"overdue owner questions {_one(unraised)} were not raised this session (G-W8)", "raise each in chat, then run `ask raised`, or `ask later` if the owner defers. "
-                                                                     "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none")
+                found.append(Refusal(f"overdue owner questions {_one(unraised)} were not raised this session (G-W8)", "raise each in chat, then run `ask raised`, or `ask later` if the owner defers. "
+                                                                     "A receipt given with `--asked` names the ids it opens with (`ASK-5, ASK-6 raised in chat`), and one opening with `none` names none"))
             if unsaid := self._unsaid_tasks(stub.field(L.TASKS), rows):
-                raise Refusal(f"the rows do not say how {_one(unsaid)} ended, which the owner asked for (the stub's `{L.TASKS}:` line, CE-112)",
-                              f"name each in --rows with how it ended, e.g. `{unsaid[0]} (closed)` or `{unsaid[0]} (open: <why>)`")
+                found.append(Refusal(f"the rows do not say how {_one(unsaid)} ended, which the owner asked for (the stub's `{L.TASKS}:` line, CE-112)",
+                                     f"name each in --rows with how it ended, e.g. `{unsaid[0]} (closed)` or `{unsaid[0]} (open: <why>)`"))
             if granted := [x for x in re.split(r"[,\s]+", stub.field("granted") or "") if x]:  # CE-190, DEC-248
                 receipts["granted"] = ", ".join(granted)
                 said = " ".join(" ".join(summary).split())
@@ -796,26 +833,30 @@ class Engine:
                 for rid in granted:
                     words = self._grant_words(rid)
                     if words is None:
-                        raise Refusal(f"{rid} is in the stub's `granted:` line, but its `## {GRANT}` section is missing or not in the form `ask answer --grant` writes (G-W4)",
-                                      "restore it from git; owner words are never edited")
+                        found.append(Refusal(f"{rid} is in the stub's `granted:` line, but its `## {GRANT}` section is missing or not in the form `ask answer --grant` writes (G-W4)",
+                                             "restore it from git; owner words are never edited"))
+                        continue
                     if " ".join(words.split()) not in said:
                         lines.append(f'`{rid} granted: "{" ".join(words.split())}"`')
                 if lines:
-                    raise Refusal(f"the summary does not quote the owner's words of {'a one-off grant' if len(lines) == 1 else f'{len(lines)} one-off grants'} made this session (DEC-162: the words go in the ledger summary)",
-                                  f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or put the quoted words in a line of your own; the engine writes no summary line itself")
+                    found.append(Refusal(f"the summary does not quote the owner's words of {'a one-off grant' if len(lines) == 1 else f'{len(lines)} one-off grants'} made this session (DEC-162: the words go in the ledger summary)",
+                                         f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or put the quoted words in a line of your own; the engine writes no summary line itself"))
             if decided := [x for x in re.split(r"[,\s]+", stub.field("decided") or "") if x]:  # CE-218: the owner's digest names every question an agent closed
                 receipts["decided"] = ", ".join(decided)
                 lines = []
                 for rid in decided:
                     ad = self.store.get(rid).doc.get("agent_decided")
                     if not isinstance(ad, dict) or not ad.get("decision"):
-                        raise Refusal(f"{rid} is in the stub's `decided:` line, but carries no `agent_decided:` naming its decision (G-W4)", "restore it from git; an agent decision is never edited out")
+                        found.append(Refusal(f"{rid} is in the stub's `decided:` line, but carries no `agent_decided:` naming its decision (G-W4)", "restore it from git; an agent decision is never edited out"))
+                        continue
                     pair = {rid, str(ad["decision"])}
                     if not any(pair <= set(ID_RE.findall(" ".join(line.split()))) for line in summary):
                         lines.append(f"`{_decided_line(rid, str(ad['decision']))}`")
                 if lines:
-                    raise Refusal(f"the summary does not name {'a question' if len(lines) == 1 else f'{len(lines)} questions'} an agent decided this session with {'its decision' if len(lines) == 1 else 'their decisions'} (the owner can only overturn what the digest tells them)",
-                                  f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or name the question and its decision in a line of your own; the engine writes no summary line itself")
+                    found.append(Refusal(f"the summary does not name {'a question' if len(lines) == 1 else f'{len(lines)} questions'} an agent decided this session with {'its decision' if len(lines) == 1 else 'their decisions'} (the owner can only overturn what the digest tells them)",
+                                         f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or name the question and its decision in a line of your own; the engine writes no summary line itself"))
+            if found:
+                raise _all_of(found)
 
         def count_accepts() -> None:  # CE-237 (DEC-391): the digest counts what a reviewer accepted without raising it
             ids, actors = self._accepts_this_session(key)
@@ -840,12 +881,14 @@ class Engine:
                 raise Refusal(f"the summary does not quote the owner's words of {'an amendment' if len(lines) == 1 else f'{len(lines)} amendments'} recorded `--speaker` this session (CE-278: the owner can only catch a false claim of their words if the digest shows them)",
                               f"add {'the line' if len(lines) == 1 else 'the lines'} {'; '.join(lines)} to the summary (`--summary`), or put the quoted words in a line of your own; the engine writes no summary line itself")
 
-        count_accepts()
-        count_spoken()
-        check(self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
-        self._log_ids_known([("close's rows", rows),
-                             *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
-                             *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
+        _gather(wrong, count_accepts)
+        _gather(wrong, count_spoken)
+        _gather(wrong, check, self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
+        _gather(wrong, self._log_ids_known, [("close's rows", rows),
+                                             *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
+                                             *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
+        if wrong:
+            raise _all_of(wrong)
         banner = banner.strip()
         if banner:
             if not self.w.handoff:
@@ -1087,6 +1130,19 @@ class Engine:
             return head + f"; {len(still)} of {len(states)} still open ({', '.join(still)}): close the session when every one is closed"
         return head + "; every named task is closed: do the clean close now (close eagerly)"
 
+    def newer_own_session(self, session: str) -> str:
+        """The newest open stub keyed after ``session``'s that the same actor opened, else "": words
+        written under ``session`` may have been said in that one (CE-358). Only an open ``session``.
+
+        Not checked: a key the ledger lacks, and two live sessions of one model."""
+        if not self.w.ledger or not (self.root / self.w.ledger).is_file():  # the write is done: never refuse for the note
+            return ""
+        led = self.read_ledger()
+        stubs = {e.key: committed_actor((e.field("opened") or "").partition(" by ")[2].strip()) for e in led.entries if e.kind == "open"}
+        mine = stubs.get(session)
+        newer = [k for k, a in stubs.items() if mine and a == mine and key_order(k) > key_order(session)]
+        return max(newer, key=key_order) if newer else ""
+
     def staleness(self, keys: list[str]) -> dict[str, tuple[int, str]]:
         """For each key, how many other sessions closed or paused after its last activity, and when
         that was (``last_active``): DEC-29's window (CE-124). The op log is read in order, so a
@@ -1209,7 +1265,8 @@ class Engine:
         n, last = self.staleness([key]).get(key, (0, "?"))
         if n < ABANDON_AFTER and not force:
             raise Refusal(f"{key} is not stale: it last did anything at {last}, and {n} closes or pauses came after (the window is {ABANDON_AFTER}, DEC-29)",
-                          "show it to the owner; abandon it now only on the owner's word, with --force")
+                          f"if its conversation goes on here (the machine restarted, say), keep its key: set CE_SESSION={key} and work or close under it; "
+                          f"if the owner says it is dead, --force; otherwise leave it: housekeeping abandons it after {ABANDON_AFTER - n} more closes or pauses")
         return self._abandon(key, n, last, session=session, actor=actor, forced=n < ABANDON_AFTER)
 
     def _hk_abandon_stale(self, *, session: str, actor: str, dry: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
@@ -1811,7 +1868,7 @@ class Engine:
             probs = rv.bad or R.problems(R.Review(affects=rv.risks[0].fields.get("affects"), risks=rv.risks, fame=dict.fromkeys(R.FAME, "-")))
             if probs:
                 probs = [p.replace("no `affects:` line naming who can be hurt", "no `affects:` field naming who can be hurt") for p in probs]
-                raise Refusal(f"the residual {g[:60]!r} is not well-formed: {'; '.join(probs)}", f"write it as `{RESIDUAL_FORM}`, its rung one of {', '.join(r for r in R.RUNGS if r != 'eliminate')}")
+                raise Refusal(f"the residual {g[:60]!r} is not well-formed: {'; '.join(probs)}", f"write it as `{RESIDUAL_FORM}`, its rung one of {', '.join(r for r in R.RUNGS if r != 'eliminate')}; e.g. {RESIDUAL_EXAMPLE}")
             out.append(rv.risks[0])
         return out
 
@@ -2510,13 +2567,28 @@ class Engine:
                 out += [f"  - {op}: {line}" for op, line in acts]
                 out += [f"  - not done: {n}" for n in notes]
             added = lines() - before
-        out.append(f"not done by hk run (do these rows of procedures § Housekeeping yourself): {'; '.join(HK_NOT_RUN[phase])}")
+        if left := self._hk_left(phase, session):
+            out.append(f"not done by hk run (do these rows of procedures § Housekeeping yourself): {'; '.join(left)}")
         w = f"{made} write{'s' if made != 1 else ''}"
         if check:
             out.append(f"hk run {phase} --check: {w} planned" + (f", cap {cap}" if cap else "") + "; nothing written; no model (0 tokens)")
         else:
             out.append(f"hk run {phase}: {w}, {added} op log line{'s' if added != 1 else ''}; no model (0 tokens)")
         return "\n".join(out)
+
+    def _hk_left(self, phase: str, session: str) -> list[str]:
+        """The rows of procedures § Housekeeping that `hk run` leaves to the session and that are
+        owed now (CE-358): at `start`, foreign commits and an open pause record; at `close`,
+        append-only records not stamped.
+
+        Not checked: whether a pause record's paths are all committed yet."""
+        if phase == "start":
+            left = ["foreign commits (hk reconcile, then § Reconciling foreign commits)"] if self.foreign_lines(session) else []
+            if any(r.kind.name == self.w.pause for r in self._carried()):
+                left.append("a pause record whose paths are all committed (`pause resume <id>`)")
+            return left
+        ids = [r.id for name, k in self.store.config.kinds.items() if k.mode == "append-only" for r in self.store.records(name, []) if not r.doc.get("body_sha")]
+        return [f"stamp {D.compact_ids(ids)} (record stamp), once their text is final"] if ids else []
 
     def housekeeping_owed(self) -> list[str]:
         """Orient's keyless "Housekeeping owed" lines (DEC-136): every stale `kind: open` stub, the
@@ -6247,12 +6319,6 @@ class Engine:
 # since its last activity. Provenance: JUDGEMENT, the owner's; wrong if a live session idles that long.
 ABANDON_AFTER = 3
 # the rows of procedures § Housekeeping that `hk run <phase>` leaves to the session (CE-6)
-HK_NOT_RUN = {
-    "start": ("foreign commits (§ Reconciling foreign commits)", "a pause record whose paths are all committed (`pause resume <id>`)"),
-    "close": ("stamp final append-only records (`record stamp <ids>`)", "raise ratcheting floors and regenerate other generated files", "mark what housekeeping updated (`task touch --mechanical <id>`)"),
-}
-
-
 class Part(NamedTuple):
     """One orient section: its heading, its body, where the rest is when the body is cut, and its
     claim on the cap (lower ``rank`` is served first)."""

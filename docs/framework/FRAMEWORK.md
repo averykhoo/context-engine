@@ -2229,7 +2229,7 @@ the session approves the batch.
 - `hk run <phase>` runs that phase's tier-0 operations in order (start: `session abandon
   --stale`, `hk.stamp_asked`, `hk.comment` with `scan`; close: `hk.expire_batons`, `hk.close`
   with `scan`), each with the `hk_` actor rule (the caller's actor, else
-  `process:housekeep`), lists every operation, and ends with the rows it does not do; `--check`
+  `process:housekeep`), lists every operation, and ends with those still owed that it does not do; `--check`
   lists the plan and writes nothing. The gate only checks, through lint (G-W3, G-W9, G-W11),
   and never writes.
 

@@ -14,9 +14,11 @@ procedures.md § Housekeeping in order:
 3. Each write as its own section says: the actor is yours, or `process:housekeep`; every line is
    `"mechanical": true` but an abandon's. When the run abandoned or closed anything (milestones),
    commit all its writes in one commit by path at the end; otherwise they go with your next commit.
-4. List every operation you did, one line each, then the rows `hk run` does not do, which you do
-   next: at start, foreign commits and pause records whose paths are committed; at close, `record
-   stamp`, ratchets and other generated files, and `task touch --mechanical`.
+4. List every operation you did, one line each, then the rows `hk run` leaves that are owed now,
+   which you do next (no line when none is): at start, foreign commits (`hk reconcile`, then
+   procedures § Reconciling foreign commits) and, when a pause record is open, resuming one whose
+   paths are all committed; at close, `record stamp` for any append-only record with no `body_sha`.
+   The other rows of § Housekeeping are not listed: check them yourself where the repo has them.
 5. Count them (G-W10): the operations, and the op log lines the run added (`wc -l` on the op log
    before and after). Where `[housekeeping] max_writes` is set and the plan has more operations,
    stop before the first write and ask the owner; go on only on the owner's word.

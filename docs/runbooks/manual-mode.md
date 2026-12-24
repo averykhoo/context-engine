@@ -289,6 +289,9 @@ runs the close housekeeping, step 5 writes the entry, step 6 the banner when one
 step 7 reads the board the close leaves.
 The engine makes them one commit; by hand, commit them together at the end.
 
+Check everything in steps 2 and 3 first, then list every missing or wrong piece at once, numbered:
+one pass to fix them, not one for each.
+
 1. Your stub must exist and still say `kind: open`. A session closes or pauses only once. The
    entry you write must add no G-D1, G-D5 or G-D8 failure to the ledger (as § context-engine
    banner set, in its step 4, does for the banner).
@@ -486,7 +489,8 @@ stub; over MCP `session_abandon(key, force, stale)`). By hand, for each stub:
    more `session.close` or `session.pause` lines of other sessions come after that in the op log
    (and, when the last activity is a commit, are no older than the commit; with no op line and
    no commit, no older than its `opened` time). Abandon a stub short
-   of that only on the owner's word.
+   of that only on the owner's word; if its conversation goes on here (the machine restarted, say),
+   do not abandon it: set `CE_SESSION` to its key and work or close under it.
 3. Change its heading to `## <key> · kind: abandoned`, keep its lines, and add `- **abandoned:**
    <your key>: never closed or paused; last active <time>, <n> closes or pauses since` (with
    `; on the owner's word (--force)` when it was short of the window), then `- **derived
@@ -1433,7 +1437,9 @@ one first.
 reasonably practicable to eliminate, FRAMEWORK §7.4), reviewed item or not, and state the
 answer (`--residual`, repeatable): `none`, or one line per risk in the form `<risk> | rung:
 <reduce|collective|individual> | why: <why not eliminated> | control: <the guard or rule> |
-affects: <who>`, each on one line. Check each line as a design review's `- residual:` line is
+affects: <who>`, each on one line. For example: `--residual "a stale cache shows old prices |
+rung: collective | why: the source sends no change notice | control: the hourly refresh |
+affects: the shop's customers"`. Check each line as a design review's `- residual:` line is
 checked (a rung other than `eliminate`, a `why`, a `control`, no other field) plus an `affects`;
 refuse `none` given with a risk, and refuse `none` for an item whose design review lists a
 `- residual:` line (its risks are filed at this close, so the answer is not "none": close without
@@ -2012,9 +2018,11 @@ procedures.md § Housekeeping in order:
 3. Each write as its own section says: the actor is yours, or `process:housekeep`; every line is
    `"mechanical": true` but an abandon's. When the run abandoned or closed anything (milestones),
    commit all its writes in one commit by path at the end; otherwise they go with your next commit.
-4. List every operation you did, one line each, then the rows `hk run` does not do, which you do
-   next: at start, foreign commits and pause records whose paths are committed; at close, `record
-   stamp`, ratchets and other generated files, and `task touch --mechanical`.
+4. List every operation you did, one line each, then the rows `hk run` leaves that are owed now,
+   which you do next (no line when none is): at start, foreign commits (`hk reconcile`, then
+   procedures § Reconciling foreign commits) and, when a pause record is open, resuming one whose
+   paths are all committed; at close, `record stamp` for any append-only record with no `body_sha`.
+   The other rows of § Housekeeping are not listed: check them yourself where the repo has them.
 5. Count them (G-W10): the operations, and the op log lines the run added (`wc -l` on the op log
    before and after). Where `[housekeeping] max_writes` is set and the plan has more operations,
    stop before the first write and ask the owner; go on only on the owner's word.

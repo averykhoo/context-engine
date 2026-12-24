@@ -351,9 +351,15 @@ def id_reserve(e: Engine, c: Caller, kind: str, count: int = 1) -> tuple[int, st
 def ask_new(e: Engine, c: Caller, title: str, pri: str = "NEXT", brief: str = "", blocks: list[str] | None = None, body: str = "", id: str = "", answered: str = "", decision_title: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False) -> tuple[int, str]:
     """File an owner question (ASK-n); raise it in chat this session. `body` states the context, two or more options (one list item or `###` heading each, or one bold-led line each where it has neither) and a recommendation with its why, or `none (too costly): <why>` or `none (needs human judgement): <why>`; a body lacking one is refused (FRAMEWORK §5.3). `id` is one this session reserved (`id_reserve`), or keeps an imported number (Q8 as ASK-8; then `task_set` aliases=[Q8]). `answered`: the owner already answered it in chat (a question with no ask record behind it): their words, verbatim; the question is filed closed and the words recorded as a decision titled `decision_title`, as ask_answer does (with `ruling` and `ruled_by` for a delegated ruling), in one milestone. With `grant` (and `answered`, no `decision_title`), the words were a one-off permission: recorded as ask_answer's `grant` records them, minting no decision."""
     if answered or decision_title or ruling or ruled_by or grant:
-        return 0, e.ask_answered(title, answered, title=decision_title, pri=pri, brief=brief, body=body, blocks=blocks or [], rid=id, ruling=ruling, ruled_by=ruled_by, grant=grant, **c.kw)
+        return 0, _whose(e, c, e.ask_answered(title, answered, title=decision_title, pri=pri, brief=brief, body=body, blocks=blocks or [], rid=id, ruling=ruling, ruled_by=ruled_by, grant=grant, **c.kw))
     rec = e.ask_new(title, pri=pri, brief=brief, body=body, blocks=blocks or [], rid=id, **c.kw)
     return 0, f"{rec.id}: question created at {pri}; raise it in chat this session"
+
+
+def _whose(e: Engine, c: Caller, line: str) -> str:
+    """``line``, a write of an owner's words, noting a newer open session of this actor (CE-358)."""
+    key = e.newer_own_session(c.session)
+    return line + (f"; NOTE: recorded under {c.session}, but you also have a newer open session, {key}: if the owner said this there, set CE_SESSION={key} for what follows" if key else "")
 
 
 @op(write=True)
@@ -365,7 +371,7 @@ def ask_raised(e: Engine, c: Caller, ids: list[str]) -> tuple[int, str]:
 @op(write=True)
 def ask_comment(e: Engine, c: Caller, id: str, words: str) -> tuple[int, str]:
     """The owner spoke on a question without answering it: record their words verbatim, blockquoted and dated, under the question's `## Owner words`, and leave it open (it counts as asked this session, as `ask later` does). `ask answer` later cites them. Not for an answer: that closes it (`ask answer`)."""
-    return 0, e.ask_comment(id, words, **c.kw)
+    return 0, _whose(e, c, e.ask_comment(id, words, **c.kw))
 
 
 @op(write=True)
@@ -377,7 +383,7 @@ def ask_later(e: Engine, c: Caller, id: str) -> tuple[int, str]:
 @op(write=True)
 def ask_answer(e: Engine, c: Caller, id: str, words: str, title: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False) -> tuple[int, str]:
     """Record the owner's answer, verbatim, as a decision titled `title`, and close the question. If the owner delegated the ruling, `words` are their delegating words, `ruling` the ruling and `ruled_by` who made it (both or neither): the decision is `actor: owner asked` with `ruled_by`, and the ruling sits under `## Ruling`, apart from the owner's words. Answering a question at NOW while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote. `title` is required unless `grant`. With `grant`, the words are a one-off permission (the owner said yes to one thing, making no choice to keep): no decision is minted and no `title`, `ruling` or `ruled_by` is taken; the words go verbatim under the question's `## Grant`, hashed into its `answered:`, the session stub gets a `granted:` line, and `session_close` refuses a summary that does not quote the words."""
-    return 0, e.ask_answer(id, words, title=title, ruling=ruling, ruled_by=ruled_by, grant=grant, **c.kw)
+    return 0, _whose(e, c, e.ask_answer(id, words, title=title, ruling=ruling, ruled_by=ruled_by, grant=grant, **c.kw))
 
 
 @op(write=True)
@@ -462,7 +468,9 @@ def pause_resume(e: Engine, c: Caller, id: str) -> tuple[int, str]:
 def record_new(e: Engine, c: Caller, kind: str, title: str, body: str, fields: dict[str, str] | None = None, id: str = "") -> tuple[int, str]:
     """A new decision or story, stamped when it is created, with the next free id or `id` (one this session reserved with `id_reserve`). Owner words go in `body` verbatim; set actor=owner in `fields`. Where the owner's words are kept apart (`[guards] words` set, stories `replaced`): `record new <words kind>` records one whole message of the owner's, verbatim, with actor `owner` or `human:<id>`; a story is an agent's statement (actor `agent (<who>)`), its `words` naming the words records or decisions it rests on, created with no hash. A ruling made on the owner's delegation: `ruled_by` (who ruled) and an actor that is not the owner alone (`owner asked`) in `fields`, and a body of the owner's delegating words verbatim, then a `## Ruling` section holding the ruling."""
     rec = e.record_new(kind, title, body, fields or {}, rid=id, **c.kw)
-    return 0, f"{rec.id}: created{' and stamped' if rec.doc.get('body_sha') else ''} ({_rel(e, rec.path)})"
+    line = f"{rec.id}: created{' and stamped' if rec.doc.get('body_sha') else ''} ({_rel(e, rec.path)})"
+    actor = str(rec.doc.get("actor") or "").lower()
+    return 0, _whose(e, c, line) if actor == "owner" or actor.startswith("human:") else line
 
 
 @op(write=True)
@@ -474,7 +482,8 @@ def record_stamp(e: Engine, c: Caller, ids: list[str]) -> tuple[int, str]:
 @op(write=True)
 def record_amend(e: Engine, c: Caller, id: str, text: str = "", speaker: str = "", see: str = "") -> tuple[int, str]:
     """Append a dated entry under ## Amendments: the only change an append-only body takes. With `speaker` (`owner` or `human:<id>`, CE-278, DEC-420), `text` is that person's words, verbatim: the entry keeps the recording agent in its header and opens with the engine-written lead `owner's words (by owner): `, the op line records `speaker`, `decision accept --owners` does not hold the decision back for it, lint fails the lead with no op line, and the session close digest must quote it. Without it the entry is the agent's own call, which an owner's own decision refuses (CE-286, DEC-377): record the call as a new decision with `refs` naming this one, then `see` (a decision id whose `refs` include `id`) writes the engine's fixed pointer entry `see <id> (a call recorded as its own decision)`: no text, no `speaker`. The op line carries a hash of the entry's text, which lint checks."""
-    return 0, e.amend(id, text, speaker=speaker, see=see, **c.kw)
+    line = e.amend(id, text, speaker=speaker, see=see, **c.kw)
+    return 0, _whose(e, c, line) if speaker else line
 
 
 @op(write=True)

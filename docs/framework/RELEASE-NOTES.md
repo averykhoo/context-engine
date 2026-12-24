@@ -155,6 +155,11 @@ component, procedure, guard and operation.
   each open question once: the ones to raise, then one line naming the rest (CE-243; no upgrade step).
 - `hk reconcile` writes the `kind: foreign` ledger entry for the commits orient lists as foreign
   (CE-322; no upgrade step).
+- Clearer refusals and less noise (CE-358; no upgrade step): `session close` names every missing
+  piece down to the banner at once; a malformed `--residual` shows an example; a not-stale
+  `session abandon` says how to keep the key; `decision --help` names `record new decision`; an
+  owner-words write under the older of an actor's open sessions says so; an inconsistent gate part
+  says to run it again; `hk run` lists only the rows it leaves that are owed.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

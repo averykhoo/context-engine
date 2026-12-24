@@ -11,7 +11,8 @@ stub; over MCP `session_abandon(key, force, stale)`). By hand, for each stub:
    more `session.close` or `session.pause` lines of other sessions come after that in the op log
    (and, when the last activity is a commit, are no older than the commit; with no op line and
    no commit, no older than its `opened` time). Abandon a stub short
-   of that only on the owner's word.
+   of that only on the owner's word; if its conversation goes on here (the machine restarted, say),
+   do not abandon it: set `CE_SESSION` to its key and work or close under it.
 3. Change its heading to `## <key> · kind: abandoned`, keep its lines, and add `- **abandoned:**
    <your key>: never closed or paused; last active <time>, <n> closes or pauses since` (with
    `; on the owner's word (--force)` when it was short of the window), then `- **derived

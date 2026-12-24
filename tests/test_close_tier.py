@@ -553,3 +553,14 @@ def test_with_gate_ci_the_owed_line_and_orient_name_the_ci_push_not_a_local_run(
     assert "push the commit to its CI branch (CI is the whole gate here) and record the verdict with `--ci`" in line and "gate run --detach" not in line
     (gate_line,) = _gate_lines(e)
     assert "push the commit to its CI branch" in gate_line and "gate run --detach" not in gate_line
+
+
+def test_a_red_close_with_neither_owed_line_nor_baton_names_both(repo):
+    """CE-358: sabotage `_close_gate` raising at its first miss."""
+    _write(repo, command=RED)
+    e = _engine(repo)
+    assert _tests_run(repo) == 1
+    key = e.session_start(actor=ACTOR)
+    with pytest.raises(Refusal) as r:
+        _close(e, key, "red: 1 failed")
+    assert "no Still owed line" in r.value.message and "no open `whole gate` baton" in r.value.message

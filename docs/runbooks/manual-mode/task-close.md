@@ -36,7 +36,9 @@ one first.
 reasonably practicable to eliminate, FRAMEWORK §7.4), reviewed item or not, and state the
 answer (`--residual`, repeatable): `none`, or one line per risk in the form `<risk> | rung:
 <reduce|collective|individual> | why: <why not eliminated> | control: <the guard or rule> |
-affects: <who>`, each on one line. Check each line as a design review's `- residual:` line is
+affects: <who>`, each on one line. For example: `--residual "a stale cache shows old prices |
+rung: collective | why: the source sends no change notice | control: the hourly refresh |
+affects: the shop's customers"`. Check each line as a design review's `- residual:` line is
 checked (a rung other than `eliminate`, a `why`, a `control`, no other field) plus an `affects`;
 refuse `none` given with a risk, and refuse `none` for an item whose design review lists a
 `- residual:` line (its risks are filed at this close, so the answer is not "none": close without

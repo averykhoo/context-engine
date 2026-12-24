@@ -305,7 +305,7 @@ def build() -> argparse.ArgumentParser:
     rm.add_argument("key", help="superseded_by")
     rm.add_argument("--apply", action="store_true", help="write the changes (one write, one `migrate` op line per record); without it, say what would change")
 
-    dc = _sub(groups, "decision", "decision records (FRAMEWORK §6.5)").add_subparsers(dest="op", required=True)
+    dc = _sub(groups, "decision", 'decision records (FRAMEWORK §6.5); write a new one with "record new decision"').add_subparsers(dest="op", required=True)
     ds = _sub(dc, "supersede", "NEW replaces OLD: link them both ways and mark OLD SUPERSEDED")
     ds.add_argument("old", help="the decision being replaced, or an alias")
     ds.add_argument("new", help="the decision that replaces it, or an alias")

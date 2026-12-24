@@ -3,6 +3,8 @@
 
 import argparse
 
+import pytest
+
 from context_engine.cli import build
 
 
@@ -49,3 +51,10 @@ def test_every_help_renders():
     """Every parser's --help formats without error (a stray `%` in a help string breaks it)."""
     for name, parser in _walk(build(), "context-engine"):
         assert parser.format_help(), name
+
+
+def test_decision_help_names_the_command_that_writes_one(capsys):
+    """CE-358: there is no `decision new`."""
+    with pytest.raises(SystemExit):
+        build().parse_args(["decision", "--help"])
+    assert 'record new decision' in " ".join(capsys.readouterr().out.split())
