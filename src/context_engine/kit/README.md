@@ -498,7 +498,8 @@ makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
    its interpreter, and check `.gitignore` ignores `.context-engine/` (`init` adds the line).
    Delete the old environment only once nothing names it.
 2. Copy the new kit's `contract.md` over `docs/framework/contract.md` (the framework's file: it is
-   replaced whole, never merged; a beta's contract changes under the same version, so copy it at every upgrade). If the engine's major.minor moved, replace the text between the
+   replaced whole, never merged; a beta's contract changes under the same version, so copy it at
+   every upgrade). If the engine's major.minor moved, replace the text between the
    kit markers in `CLAUDE.md`, markers included, with the new kit's `bootloader.md` block. **From
    an inline block** (a kit from before `bootloader.md`, whose block holds the rules themselves):
    move its gate command to a `## Gate` section below the end marker first, then replace the

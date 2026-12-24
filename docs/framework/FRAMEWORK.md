@@ -1664,8 +1664,8 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   checked to exist when linked (`relaxes` writes its backlink too); `decision.relink(id, old,
   new)` moves one `code:` link of a current decision when the code moves, checked the same way;
   a superseded decision's links are history. `tasks` takes a board item only, at `link` and at
-  `record.new`; `record.new` checks its other id links as `link` does, and `decision.unlink(id, target)` removes one entry of
-  `tasks`, never the last, or the last closed, task of an agent's BUILT call;
+  `record.new`; `record.new` checks its other id links as `link` does, and `decision.unlink(id,
+  target)` removes one entry of `tasks`, never the last, or the last closed, task of an agent's BUILT call;
 - `decision.find(text, tag, status, links_to)` gives one-line rows, `decision.show(id, section)`
   one decision, `decision.import(path)` migrates a log (below), and **`why(target)`** gives, for a
   task, criterion, decision or `file::symbol`, the decisions that link it, each with the field
@@ -3118,8 +3118,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   run in a container on a fresh clone), is a **push check** (`[gate.push]`): it runs on `gate run --push`,
   after the local gate where no green run covers it, and is recorded against the commit it tested and that commit's content id of the `require` scope, held apart from
   the scope ids so it covers no scope; a later commit with the same `require` content is covered by it. `[gate.ci]` names the
-  workflow that is the whole gate: its newest completed run on exactly the commit (started by a push or by hand, never a pull request's, which tests the
-  merge commit), succeeded, is the whole gate
+  workflow that is the whole gate: its newest completed run on exactly the commit (started by a push or
+  by hand, never a pull request's, which tests the merge commit), succeeded, is the whole gate
   (`gate status --require <scope>+push`, `--rev <sha>` for a commit that is not HEAD), and anything else is not green;
   an unreachable CI is unknown, never green; CI is read only where `[gate.ci]` is declared, never inferred from a workflow file, so a
   repo without it keeps the local whole run as its push gate; with it the local whole run is not asked, and `gate run --push` never runs it.
@@ -3366,6 +3366,6 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
   the harness's memory, scratch plans, an issue tracker, code comments) is filed on the board and
   cleared from its source, in the session that imports the board. A code comment may stay, at the
   agent's discretion, if it names its task's id. A kept engine feedback file is not such a list: its
-  entries go to the engine's issues (§6.12), not to the board. G-W15 checks the paths the repo lists. A file the
-  records replace is retired: living references to it are repointed, then it is archived (§7.3), or
-  frozen and routed as history.
+  entries go to the engine's issues (§6.12), not to the board. G-W15 checks the paths the repo
+  lists. A file the records replace is retired: living references to it are repointed, then it is
+  archived (§7.3), or frozen and routed as history.

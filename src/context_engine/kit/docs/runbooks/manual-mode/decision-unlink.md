@@ -7,8 +7,8 @@ mistake. `<target>` need not name a record. Refuse, and write nothing, when:
 - the id names no decision;
 - `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
   field is not removed by this operation;
-- it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is an agent's call marked BUILT, which rests
-  on a closed task: link the task that built it first.
+- it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is
+  an agent's call marked BUILT, which rests on a closed task: link the task that built it first.
 
 Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.
 The body and `body_sha` do not change. Log one `unlink` line with fields `["tasks"]`.

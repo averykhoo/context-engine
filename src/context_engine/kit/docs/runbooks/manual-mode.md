@@ -2338,8 +2338,8 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
    stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
    but a board item that exists or an id this session reserved (where `[working] board` is set). Stop,
-  too, if its `refs`, `creates`, `amends` or `retires` names anything but a record or criterion row
-  that exists or an id this session reserved. A
+   too, if its `refs`, `creates`, `amends` or `retires` names anything but a record or criterion row
+   that exists or an id this session reserved. A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a
@@ -2830,11 +2830,11 @@ state and the record in one logged write; lint (G-W4) fails a `PROVISIONAL` deci
 ### context-engine decision link
 
 Add `<target>` to one link field of a decision. `--rel` names the field; without it, a board
-item's id goes to `tasks`
-(which takes a board item only: refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
-`--rel relaxes` for one this decision narrows (which also adds this decision to the other's
-`narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is § context-engine
-decision supersede. Check the target
+item's id goes to `tasks` (which takes a board item only: refuse any other value there;
+§ context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a
+decision needs `--rel relaxes` for one this decision narrows (which also adds this decision to the
+other's `narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is
+§ context-engine decision supersede. Check the target
 first: a record id must exist; a criterion id must be a row (`| AC-n |`) of the criteria file
 `[working] criteria` names; any other id is refused; a `code` path must be written from the
 repo root with `/` (no `\`, no `..`, no leading `/` or drive), name a file (not a directory or
@@ -2854,8 +2854,8 @@ mistake. `<target>` need not name a record. Refuse, and write nothing, when:
 - the id names no decision;
 - `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
   field is not removed by this operation;
-- it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is an agent's call marked BUILT, which rests
-  on a closed task: link the task that built it first.
+- it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is
+  an agent's call marked BUILT, which rests on a closed task: link the task that built it first.
 
 Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.
 The body and `body_sha` do not change. Log one `unlink` line with fields `["tasks"]`.
@@ -3003,9 +3003,9 @@ on a branch; nothing is written if any check fails.
    as an evidence doc, with a `## Not imported`, a `## Headings kept inside entries` and a
    `## Sub-headings kept inside entries` list (step 2); `--dry-run` prints it, ready to save, after its summary, and writes nothing to the
    repo, not even the lock file. Every entry the import set BUILT because the log gave no status is
-   reviewed, and `decision set <id> --set decision_status=<status>` corrects any that was parked, in this same session (later, an owner's decision needs the
-   owner's words first, § context-engine decision set),
-   deferred or not built.
+   reviewed, and `decision set <id> --set decision_status=<status>` corrects any that was parked,
+   deferred or not built, in this same session (later, an owner's decision needs the owner's words
+   first, § context-engine decision set).
 
 **Why:** the import gives a homogeneous series and keeps each number, and each old id stays a
 resolvable alias, so a commit message or a docstring that cites `D-27` still finds its record;
@@ -3268,10 +3268,11 @@ passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the
 the local gate, it names `gate run --push`, which runs just what is missing (the readers alone when only they moved).
 With `[gate.ci]` (`workflow`, and `repo` or the `remote`'s GitHub URL), `--require <scope>+push` reads CI instead of the local gate: ask
 `GET https://api.github.com/repos/<owner>/<name>/actions/runs?head_sha=<full sha>` (or the repository's Actions page filtered by that
-commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is the workflow file, that are not from a fork and whose `event` is `push` or `workflow_dispatch` (a pull request's run tests the merge commit, not this one), only the
+commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is the workflow file, that are not from a fork and whose
+`event` is `push` or `workflow_dispatch` (a pull request's run tests the merge commit, not this one), only the
 newest (by `created_at`) counts: green when it is `completed` with conclusion `success`; running when it is not completed; red for any other
-conclusion. No such run (a pull request's alone is none), or an answer you cannot read (offline, a rate limit), is not green. Every `[gate.push]` check must also have
-passed on the commit, and, when checking HEAD, the scope has no uncommitted change; no local whole run, readers or parts are asked.
+conclusion. No such run (a pull request's alone is none), or an answer you cannot read (offline, a rate limit), is not green.
+Every `[gate.push]` check must also have passed on the commit, and, when checking HEAD, the scope has no uncommitted change; no local whole run, readers or parts are asked.
 `--rev <sha>` checks that commit instead of HEAD (the tree is then not looked at). Only `[gate.ci]` makes CI the whole gate: a workflow file alone does not, so without the table CI is never read here, `--rev` is refused, and a green CI run (a private repo with limited minutes runs CI for a few checks) is a partial check that never satisfies `+push`. A token, if one is needed, goes only in the request header.
 Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it. A `--tests` line (`kind` `tests`) whose `tested` holds the `require` scope's id is read apart from the scope's coverage: it passed (the newest such line, with the command now) and covers a *commit*, never `--require`.
 
