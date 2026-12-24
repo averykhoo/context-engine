@@ -6,6 +6,7 @@ import dataclasses
 import re
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -498,9 +499,9 @@ def test_merge_settings_refuses_a_hard_linked_or_read_only_file_before_writing_a
     (tmp_path / "twin.json").unlink()
     os.chmod(p, stat.S_IREAD)
     if getattr(os, "geteuid", lambda: 1)() == 0:  # root may write any file: answer from the mode bits, as for a user
-        real = os.access
-        monkeypatch.setattr(os, "access", lambda f, m, **k: real(f, m, **k)
-                            and not (m & os.W_OK and not os.stat(f).st_mode & stat.S_IWUSR))
+        stand_in = SimpleNamespace(**vars(os))
+        stand_in.access = lambda f, m, **k: os.access(f, m, **k) and not (m & os.W_OK and not os.stat(f).st_mode & stat.S_IWUSR)
+        monkeypatch.setattr(B, "os", stand_in)
     try:
         with pytest.raises(Refusal, match="is not writable"):
             B.init(tmp_path, TASK, merge_settings=True)
