@@ -8,6 +8,7 @@ Each test is sabotaged by hand (CE-298's commit message names each)."""
 import pytest
 
 from context_engine import gate as G
+from context_engine.errors import Refusal
 from context_engine.working import Engine
 
 from test_close_tier import SCOPES, _cfg, _engine
@@ -40,6 +41,34 @@ def _close(root, guards="whole: gate 3 passed", cover=True):
         assert G.run(root, g, session=key, actor=ACTOR)[0] == 0  # step 2: the whole gate
     out = e.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"], receipts={"guards": guards, "read": "board only"})
     return e, key, out, g
+
+
+@pytest.mark.criterion("AC-256")
+def test_a_sessions_records_never_stale_the_code_gate(tmp_path):
+    """CE-313: a session's start, records and close leave a code gate fresh when its scope leaves them out;
+    the engine itself refuses a bad tier or id at the close, so the gate need not read the records."""
+    root = _repo(tmp_path, SCOPES)
+    e = _engine(root)
+    key = e.session_start(actor=ACTOR)
+    g = gate_of(root)
+    assert G.run(root, g, session=key, actor=ACTOR)[0] == 0
+    ran = len(G.read_rows(root / g.ledger))
+
+    def close(key, guards="whole: gate 3 passed", summary="built it"):
+        return e.session_close(key, actor=ACTOR, rows="none", summary=[summary], receipts={"guards": guards, "read": "board only"})
+
+    task = e.new("task", "A task", session=key, actor=ACTOR)
+    e.comment(task.id, "worked on it", session=key, actor=ACTOR)
+    close(key)
+    assert G.status(root, g, require="code")[0] == 0 and len(G.read_rows(root / g.ledger)) == ran
+    key = e.session_start(actor=ACTOR)
+    assert G.status(root, g, require="code")[0] == 0 and len(G.read_rows(root / g.ledger)) == ran
+    with pytest.raises(Refusal, match="red"):
+        close(key, guards="red: gate 1 failed")
+    with pytest.raises(Refusal, match="runs ids together"):
+        close(key, summary="did CE-1CE-2")
+    (root / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    assert G.status(root, g, require="code")[0] != 0
 
 
 @pytest.mark.criterion("AC-223")

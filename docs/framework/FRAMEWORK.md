@@ -3049,7 +3049,10 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   stands in for the push, and the nag for a whole gate never refuses. **An exclusion fails open** (an
   excluded file can no longer make a green run stale), so it is verified by a guard, never a
   survey alone: a test that reads an excluded path fails unless the scope names it as a
-  **reader**. The readers are a part of their own, keyed on every file: after a hand edit outside
+  **reader**. The engine checks its own records (`lint` at rest, and refusals before each write: receipts,
+  the gate tier, id shapes), so a repo's own gate does not check them again, and leaves their paths out of
+  its code scope and freshness keys; a test that must read them is a reader, never a reason to stale the
+  code gate. The readers are a part of their own, keyed on every file: after a hand edit outside
   the scope they alone re-run. A concurrent write voids only the ids it touched. A gate too long
   for one command is split into **parts** (`[gate.parts]`), each its own command keyed on the
   scope it reads, in place of the readers, and the guard checks each part's tests against that
