@@ -132,7 +132,7 @@ gate_receipt = '(?i)\d+ passed|passed \d+|^\s*not run\b|\bgate\b[^;,.]*?\bnot ru
 whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since the last `whole` one before every close and orient nag that the whole gate is owed; nothing is refused; 0 is off; provenance: JUDGEMENT, engine default (nag, never refuse); wrong if it nags on routine small-task days, or a red first seen at a push traces past five closes
 dup_threshold = 0.4          # `task new` refuses a board item at least this like one of its kind, until --not-dup names it; 0 is off; provenance: MEASURED 2026-12-23, the engine repo's 426 filings replayed: 6.8% refused, 5 of 14 paraphrases caught; wrong if agents pass --not-dup without reading, or a real duplicate scores below it
 
-[working.caps]               # board tier caps: NOW holds exactly this many, others at most
+[working.caps]               # board tier caps: NOW holds exactly this many; others at most, owner questions counted apart
 NOW = 1                      # provenance: JUDGEMENT, FRAMEWORK §5.2 (one thing at a time); wrong if the work never fits one item at a time
 NEXT = 5                     # provenance: JUDGEMENT, engine default; wrong if NEXT routinely overflows with work that is really next
 

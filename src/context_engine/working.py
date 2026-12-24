@@ -1336,13 +1336,19 @@ class Engine:
             return None
         return None if len(holders) == cap else f"NOW holds {len(holders)} ({_one(holders)}); the cap is exactly {cap}"
 
-    def _cap_check(self, pri: str, exclude: str | None = None) -> None:
+    def _cap_check(self, pri: str, kind: str, exclude: str | None = None) -> None:
+        """Refuse a tier at its cap. Below NOW, owner questions and other items are counted apart,
+        each against the cap; NOW counts both together (CE-243)."""
         cap = self.w.caps.get(pri)
         if cap is None:
             return
-        holders = [r.id for r in self._open_board() if r.doc.get("pri") == pri and r.id != exclude]
+        asks = kind == self.w.question
+        holders = [r.id for r in self._open_board() if r.doc.get("pri") == pri and r.id != exclude
+                   and (pri == "NOW" or (r.kind.name == self.w.question) == asks)]
         if len(holders) >= cap:
-            raise Refusal(f"{pri} already holds {len(holders)} of {cap} ({_one(holders)})", f"demote one with `task promote <id> LATER` first")
+            apart = asks and pri != "NOW"
+            remedy = f"demote one with `task promote <id> LATER` first" + ("; a question at LATER is raised only when it is overdue" if apart else "")
+            raise Refusal(f"{pri} already holds {len(holders)} of {cap}{' owner questions' if apart else ''} ({_one(holders)})", remedy)
 
     def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True, compare: Callable[[], str] | None = None, labels: list[str] | None = None) -> Record:
         """File a board item with the next free id, or with ``rid`` when an import keeps a number
@@ -1369,7 +1375,7 @@ class Engine:
         if labels:
             extra = {**(extra or {}), "labels": clean_labels(labels)}
         if capped:
-            self._cap_check(pri)
+            self._cap_check(pri, kind)
         if pri in ("NOW", "NEXT") and deps:  # CE-336: a blocked task is not filed into NEXT or NOW (DEC-374)
             self._blocked_check("the new item", {"deps": list(deps), "labels": (extra or {}).get("labels")})
         fields: dict[str, Any] = {"title": title}
@@ -1577,7 +1583,7 @@ class Engine:
             if rec.doc.get("state") != "open":
                 raise Refusal(f"{rid} is closed", "reopen it first")
             old.append(str(rec.doc.get("pri")))
-            self._cap_check(pri, exclude=rid)
+            self._cap_check(pri, kind.name, exclude=rid)
             if pri == "NOW" and rec.doc.get("review"):
                 self._review_ready(rid, rec.doc.body, rec.doc.get("review"))
             if pri in ("NOW", "NEXT"):
@@ -5333,8 +5339,8 @@ class Engine:
             lines.append(f"- {len(still)} of {len(states)} still open" if still else "- every one is closed: do the clean close now")
             sections.append(Part("Tasks the owner asked for: close when every one is closed", "\n".join(lines), "`context-engine session tasks`", rank=0))
 
-        top = [ln for ln in self.list(pri="NOW")]
-        sections.append(Part("Board: NOW and NEXT", "\n".join(top + self.list(pri="NEXT")) or "empty", "`context-engine task list`", rank=1))
+        work = tuple(k for k in self._board() if k != self.w.question)  # CE-243: a question is shown once, in the raise part
+        sections.append(Part("Board: NOW and NEXT", "\n".join(self.list(pri="NOW", kinds=work) + self.list(pri="NEXT", kinds=work)) or "empty", "`context-engine task list`", rank=1))
         due = self.rerank_due()
         if due:
             sections.append(Part("Rerank due: tell the owner", "\n".join(f"- {d}" for d in due) + "\n" + RERANK_HOW, RERANK_REST, rank=1))
@@ -5382,7 +5388,11 @@ class Engine:
         qs = {q.id: q for q in self._questions()}
         raise_ = [f"- {i}: {qs[i].doc.get('title')} (last asked {qs[i].doc.get('last_asked') or 'never'}{', overdue' if i in overdue else ''})" for i in dict.fromkeys(pending + overdue)]
         asks = f"the {self.store.config.kind(self.w.question).prefix}- items in `context-engine task list`" if self.w.question else "`context-engine task list`"
-        sections.append(Part("Raise in chat now, one line each", "\n".join(raise_) or "none", asks, rank=0))
+        rest = [f"{q.id} {q.doc.get('pri')}" for i, q in qs.items() if i not in pending + overdue]
+        body = "\n".join(raise_) or "none"
+        if rest:  # CE-243: every other open question is still shown, once
+            body += f"\n(open, not due: do not raise now: {', '.join(rest)})"
+        sections.append(Part("Raise in chat now, one line each", body, asks, rank=0))
 
         if line := xrepo.overdue_line(self):  # CE-28, FRAMEWORK §5.6
             sections.append(Part("Other repos' overdue questions: one line to the owner", line, f"`{self.w.question_index}`", rank=2))
@@ -6060,10 +6070,12 @@ class Engine:
             for pri, cap in self.w.caps.items():
                 holders = [r.id for r in open_ if r.doc.get("pri") == pri]
                 if pri == "NOW":
-                    short = self._now_short(open_)  # shared with `close`'s warning (CE-36)
-                else:
-                    short = f"{pri} holds {len(holders)} ({_one(holders)}); the cap is at most {cap}" if len(holders) > cap else None
-                if short:
+                    shorts = [self._now_short(open_)]  # shared with `close`'s warning (CE-36)
+                else:  # CE-243: owner questions and other items are counted apart
+                    asks = [r.id for r in open_ if r.doc.get("pri") == pri and r.kind.name == self.w.question]
+                    groups = (("", [i for i in holders if i not in asks]), (" owner questions", asks))
+                    shorts = [f"{pri} holds {len(ids)}{what} ({_one(ids)}); the cap is at most {cap}" for what, ids in groups if len(ids) > cap]
+                for short in filter(None, shorts):
                     # CE-70: a fresh board's first `task new` lands at LATER, so name the step, not just the verb
                     fill = pri == "NOW" and len(holders) < cap
                     one = "which open item is worked on now" if cap == 1 else f"which open items are worked on now (NOW holds exactly {cap})"

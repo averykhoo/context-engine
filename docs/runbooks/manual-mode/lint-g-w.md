@@ -25,7 +25,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   hand-set `status` hides one; an agent's call accepted by hand leaves no record of its review.*
 - **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
   items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
-  not on a rank). NEXT holds at most 5.
+  not on a rank). NEXT holds at most 5 owner questions and, counted apart, at most 5 other items.
 - **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
   `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
   `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of

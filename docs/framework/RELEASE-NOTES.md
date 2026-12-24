@@ -151,6 +151,8 @@ component, procedure, guard and operation.
   **Upgrade (at cb764696):** copy the new contract (kit README § 4, step 2); `CLAUDE.md` does not change.
 - `task new --label` (repeatable) gives a new item its labels, and a board line shows them; `bug`
   marks what exists and does something wrong (CE-311; no upgrade step).
+- Below NOW, owner questions and work are counted apart against a tier's cap, and `orient` shows
+  each open question once: the ones to raise, then one line naming the rest (CE-243; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

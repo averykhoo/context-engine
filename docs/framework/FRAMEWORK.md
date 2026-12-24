@@ -953,7 +953,8 @@ a single revertible cutover commit.
 **Ranking:** NOW (exactly 1), NEXT (≤5), LATER, SOMEDAY, HOLD. HOLD, the optional last tier of the
 task kind, is held: parked until something outside the board releases it, so it is never ready.
 No NOW rule and no rerank counts it, it has no cap, and it enters with a comment naming what
-releases it. An owner assignment overrides the
+releases it. Below NOW, owner questions and other items are counted apart, each against the tier's
+cap; NOW holds its one item whatever the kind. An owner assignment overrides the
 ranking. Do not re-rank at session start. Ranking runs at two cadences:
 - **the standup, at every clean close** (§6.3 item 4): a light reorder of what the session
   touched, with no full read of the board;
@@ -1001,7 +1002,8 @@ into the flat directory once the schema carries `state` (§11.4).
   - an `asked:` receipt in the ledger proves it, and a missing receipt is red; a receipt names the
     questions whose ids it opens with, so one that opens with any other word (`none raised: ASK-30 ...`)
     proves none;
-  - the NEXT cap bounds how many questions are being pressed at once.
+  - questions have their own count, up to the NEXT cap, which bounds how many are being pressed at
+    once without taking a place from the work.
 - **The board is the owner's only tracker for questions,** so the agent must ask, and keep reminding:
   - every open question carries `last_asked: <session key>`;
   - **at session start**, the session raises, in chat, one line each, every NEXT-tier
@@ -1313,7 +1315,8 @@ letter suffix); none is renumbered.
 `orient()` returns, in one size-capped response: the banner; this session's open batons and
 pause records, then other sessions'; the other sessions still open; the last close's rows,
 digest and still-owed lines (for a session that follows or continues one, that one's, with the
-conversation's thread); the NEXT tier; owner questions to raise; HEAD against its upstream and
+conversation's thread); the NEXT tier's work; owner questions to raise, with every other open
+question named on one line; HEAD against its upstream and
 the last push; and the top item's brief, Traps and Read first. What it generates, the banner
 does not repeat (§5.1). At the cap, what the session must act on is served first and the banner
 last but one: only the last close's part comes after it, and gives way whole when the banner
@@ -3017,7 +3020,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   `none (needs context)` (§6.5). Not checked: whether a question's parts are any good, a closed question,
   whether whoever ran `decision.accept` reviewed the calls, and whether `covered_by` names an owner record
   (checked at the write).
-- **G-W5:** tier caps: NOW = 1 while any task not at HOLD is open (an open owner question alone does not require a NOW item), NEXT ≤ 5.
+- **G-W5:** tier caps: NOW = 1 while any task not at HOLD is open (an open owner question alone does not require a NOW item), NEXT ≤ 5, owner questions counted
+  apart from other items, each to 5.
 - **G-W6:** ledger receipts are present and well-formed, including `asked:` when a NOW or NEXT
   question exists, and a `guards:` receipt matching `[working] gate_receipt` (by default a gate
   pass count, or a statement that the gate was not run; `''` checks nothing), and a `rows:` line

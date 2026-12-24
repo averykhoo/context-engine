@@ -589,7 +589,8 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    when every one is closed` part (its bytes come with parts 0, 2, 3 and 5's): one `- <id>:
    <state>` line per id the line names (`missing` when no record has the id), then `- <n> of <m>
    still open`, or `- every one is closed: do the clean close now`; the rest is `session tasks`;
-4. board items at NOW and NEXT (as `context-engine task list`, with their labels), headed `Board: NOW and NEXT`; say
+4. board items at NOW and NEXT but the owner questions, which part 5 shows (as `context-engine
+   task list`, with their labels), headed `Board: NOW and NEXT`; say
    `empty` when there are none;
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
@@ -649,7 +650,9 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
 5. owner questions to raise now, headed `Raise in chat now, one line each`: open at NOW or NEXT,
-   or overdue (see session close step 3); say `none` when there are none;
+   or overdue (see session close step 3); say `none` when there are none; then, when other questions
+   are open, one last line naming them with their tiers, which are not to be raised:
+   `(open, not due: do not raise now: ASK-5 LATER, ASK-9 SOMEDAY)`;
    then, only when `[working] question_index` is set and another repo's shard in the index's
    `.d` directory holds an overdue question (its bytes come with parts 6 and 7's), headed `Other repos'
    overdue questions: one line to the owner`, with one line and no question text: `also N overdue
@@ -1010,7 +1013,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   hand-set `status` hides one; an agent's call accepted by hand leaves no record of its review.*
 - **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
   items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
-  not on a rank). NEXT holds at most 5.
+  not on a rank). NEXT holds at most 5 owner questions and, counted apart, at most 5 other items.
 - **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
   `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
   `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
@@ -1203,7 +1206,8 @@ is one no other write hands out, so the citation is right before the record exis
 
 1. Pick the kind: task (`<prefix>-n`, `PRJ-n` say) or question (`ASK-n`; prefer `context-engine ask new`).
 2. The brief is at most 120 characters. Every named dep must exist. The tier's cap must have room
-   (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
+   (NOW 1, counting open items of both kinds; NEXT 5, counting open questions apart from the other
+   items, 5 of each). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
 3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board
@@ -1304,7 +1308,8 @@ would be red on it (off with it). Unsetting it is always taken.
 
 ### context-engine task promote
 
-Item open; `pri` a valid tier; the target tier has room, not counting the item itself. Set `pri`,
+Item open; `pri` a valid tier; the target tier has room, not counting the item itself (below NOW, a question counts only
+questions and any other item only the others, as in § task new). Set `pri`,
 `moved: <key>`, `updated: <key>`. **To NEXT or NOW, a blocked item is refused** while an open dep
 sits below NEXT (a closed dep never blocks): promote the blocker first, drop the dep (`task dep`), or
 label the item `epic` when its job is to do other tasks (an epic is exempt). **Moving a blocker

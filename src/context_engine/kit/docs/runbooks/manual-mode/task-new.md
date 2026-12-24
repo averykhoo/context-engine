@@ -4,7 +4,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 1. Pick the kind: task (`<prefix>-n`, `PRJ-n` say) or question (`ASK-n`; prefer `context-engine ask new`).
 2. The brief is at most 120 characters. Every named dep must exist. The tier's cap must have room
-   (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
+   (NOW 1, counting open items of both kinds; NEXT 5, counting open questions apart from the other
+   items, 5 of each). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
 3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board

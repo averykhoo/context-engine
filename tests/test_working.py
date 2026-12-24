@@ -1985,9 +1985,9 @@ def test_ask_new_answered_files_the_question_closed_with_the_owners_decision(eng
     decision being the one `ask answer` writes, so no decision is built by hand."""
     key = started(eng)
     base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key]
-    for n in range(5):  # NEXT is full; an answered question never holds a place in it
-        task(eng, key, title=f"Next {n}", pri="NEXT")
-    with pytest.raises(Refusal, match="NEXT already holds 5"):
+    for n in range(5):  # NEXT is full of questions; an answered question never holds a place in it
+        eng.ask_new(f"Next {n}?", body=ASK_BODY, **kw(key))
+    with pytest.raises(Refusal, match="NEXT already holds 5 of 5 owner questions"):
         eng.ask_new("Still open?", body=ASK_BODY, **kw(key))
     t = task(eng, key, title="Waits on the colour")
     words = tmp_path / "words.md"
@@ -1995,7 +1995,7 @@ def test_ask_new_answered_files_the_question_closed_with_the_owners_decision(eng
     argv = ["ask", "new", "Red or blue?", "--answered-file", str(words), "--decision-title", "Blue", "--blocks", t.id]
     assert main([*base, *argv]) == 0, capsys.readouterr().err
     out = capsys.readouterr().out
-    q = eng.store.get(next(r for r in eng.store.heads("question")).id)
+    q = eng.store.get(next(r for r in eng.store.heads("question") if r.doc.get("state") == "closed").id)
     assert out.startswith(f"{q.id}: filed as answered in chat, recorded as DEC-1") and f"unblocked {t.id}" in out, out
     assert q.doc.get("state") == "closed" and q.doc.get("status") == "deprecated" and q.doc.get("pri") == "NEXT"
     assert q.doc.get("answered")["decision"] == "DEC-1" and q.doc.get("last_asked") == key
@@ -4609,3 +4609,71 @@ def test_an_epic_label_given_at_task_new_lets_a_blocked_item_into_next(eng):
     with pytest.raises(Refusal, match="waits on"):
         task(eng, key, "Waits", pri="NEXT", deps=[parked.id])
     assert task(eng, key, "Does the others", pri="NEXT", deps=[parked.id], labels=["Epic"]).doc.get("labels") == ["epic"]
+
+
+# -- owner questions apart from the work (CE-243) ---------------------------------------
+
+
+def ask(eng, key, title, pri="NEXT"):
+    return eng.ask_new(title, body=ASK_BODY, pri=pri, **kw(key))
+
+
+def test_next_counts_owner_questions_apart_from_other_items(eng):
+    key = started(eng)
+    for n in range(5):
+        task(eng, key, title=f"Work {n}", pri="NEXT")
+        ask(eng, key, f"Question {n}?")
+    with pytest.raises(Refusal, match=r"NEXT already holds 5 of 5 \(") as work:
+        task(eng, key, title="One too many", pri="NEXT")
+    assert "owner question" not in work.value.message and "ASK-" not in work.value.message
+    with pytest.raises(Refusal, match="NEXT already holds 5 of 5 owner questions") as asked:
+        ask(eng, key, "One too many?")
+    assert "raised only when it is overdue" in asked.value.remedy and "CE-" not in asked.value.message
+    assert not [f for f in eng.lint() if f.guard == "G-W5" and f.message.startswith("NEXT")]
+
+
+def test_promote_into_next_counts_the_promoted_items_own_kind(eng):
+    key = started(eng)
+    for n in range(5):
+        task(eng, key, title=f"Work {n}", pri="NEXT")
+    q = ask(eng, key, "Later?", pri="LATER")
+    t = task(eng, key, title="Sixth")
+    eng.promote(q.id, "NEXT", **kw(key))
+    with pytest.raises(Refusal, match="NEXT already holds 5 of 5"):
+        eng.promote(t.id, "NEXT", **kw(key))
+
+
+def test_a_question_at_now_still_fills_now(eng):
+    key = started(eng)
+    ask(eng, key, "Now?", pri="NOW")
+    with pytest.raises(Refusal, match="NOW already holds 1 of 1"):
+        task(eng, key, pri="NOW")
+
+
+def test_lint_g_w5_counts_next_questions_apart(eng):
+    key = started(eng)
+    for n in range(5):
+        task(eng, key, title=f"Work {n}", pri="NEXT")
+        ask(eng, key, f"Question {n}?")
+    red = lambda: [f.message for f in eng.lint() if f.guard == "G-W5" and f.message.startswith("NEXT")]
+    assert not red()
+    sixth = ask(eng, key, "Sixth?", pri="LATER")
+    path = eng.store.get(sixth.id).path
+    path.write_text(path.read_text(encoding="utf-8").replace("pri: LATER", "pri: NEXT"), encoding="utf-8")
+    (said,) = red()
+    assert said.startswith("NEXT holds 6 owner questions (") and "CE-" not in said
+
+
+def test_orient_shows_every_open_question_exactly_once(eng):
+    key = started(eng)
+    task(eng, key, title="The work", pri="NEXT")
+    near = ask(eng, key, "Near?")
+    stale = ask(eng, key, "Stale?", pri="LATER")
+    fresh = ask(eng, key, "Fresh?", pri="SOMEDAY")
+    eng.ask_raised([fresh.id], **kw(key))
+    out = eng.orient(key)
+    for q in (near, stale, fresh):
+        assert len(re.findall(rf"{q.id}\b", out)) == 1, (q.id, out)
+    assert f"(open, not due: do not raise now: {fresh.id} SOMEDAY)" in out
+    assert "The work" in out
+    assert any(near.id in x for x in eng.list()) and any(fresh.id in x for x in eng.list())  # the board keeps both
