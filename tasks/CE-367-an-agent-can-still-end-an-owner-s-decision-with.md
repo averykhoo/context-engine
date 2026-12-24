@@ -3,13 +3,15 @@ type: Task
 id: CE-367
 title: An agent can still end an owner's decision with decision set REJECTED or DEFERRED
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-24
 moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 An agent can still end an owner's decision with `decision set` REJECTED or DEFERRED.
@@ -30,3 +32,5 @@ Done when an agent cannot do so without the owner's words behind it, or lint nam
 ## Log
 
 - 2026-12-24b (claude-code/sonnet-5.6): Measured by the planner and again by the builder: of 490 decisions, 192 are the owner's own, and none would have been refused. INV-294 is retired; INV-23 now stands for BUILT only.
+- 2026-12-24b (claude-code/sonnet-5.6): closed: decision set refuses to end an owner's decision without the owner's words (e965759a, 5585923e, DEC-496)
+  residual risk: INV-298

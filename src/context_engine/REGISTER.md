@@ -2101,3 +2101,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the close makes no network call
 - **control:** individual: the warning says as this clone last saw it
 - **from:** CE-366, session 2026-12-24b
+
+## INV-298: The engine checks that the owner's words were recorded, not what they say, and a hand edit is unchecked
+
+- **affects:** owners relying on their decisions standing
+- **why not eliminated:** no operation can read intent
+- **control:** individual: the refusal and the close digest's quote of spoken entries
+- **from:** CE-367, session 2026-12-24b
