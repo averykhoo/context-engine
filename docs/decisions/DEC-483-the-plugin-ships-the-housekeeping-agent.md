@@ -8,6 +8,7 @@ tasks: [CE-281]
 decided: 2026-12-24
 session: 2026-12-24b
 body_sha: sha256:9f32c0e4b24783716e6e8332f168d37a4946173da379e37444fef84441384baf
+supersedes: [DEC-306]
 ---
 
 **Decision:** the housekeeping agent is shipped by the plugin, as `context-engine:housekeeper` (plugin/agents/housekeeper.md), with only the hk_run and hk_comment tools; this repo's .claude/agents/ copy keeps its bytes. It replaces DEC-306.
