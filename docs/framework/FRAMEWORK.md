@@ -3100,8 +3100,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   the gate tier, id shapes), so a repo's own gate does not check them again, and leaves their paths out of
   its code scope and freshness keys; a test that must read them is a reader, never a reason to stale the
   code gate. The readers are a part of their own, keyed on every file: after a hand edit outside
-  the scope they alone re-run. A concurrent write voids only the ids it touched. A gate too long
-  for one command is split into **parts** (`[gate.parts]`), each its own command keyed on the
+  the scope they alone re-run. A concurrent write voids only the ids it touched. A command may name
+  the repo's test interpreter through a placeholder that each clone resolves (`{test-python}`). A gate
+  too long for one command is split into **parts** (`[gate.parts]`), each its own command keyed on the
   scope it reads, in place of the readers, and the guard checks each part's tests against that
   part's own scope; each part's run records every scope's id. Parts are separate commands, so separate
   processes may run them at once, but one `gate run` holds the working tree's gate lock (G-V3), so a second run

@@ -684,9 +684,10 @@ property sweep) is keyed on a scope holding only the logic it exercises, so pros
 run yet are checked by hand (FRAMEWORK §11.1).
 
 **The scoped gate.** `[gate] command` in `context.toml` is a list of words naming the repo's own
-test interpreter and command (`{python}` is the engine's, not the repo's), with `require = "code"`
-and a `[gate.scopes.code]` whose `exclude` lists the records and prose no test reads, and
-`readers` the tests that do read them. `context-engine gate run` records the result against the
+test interpreter and command (`{python}` is the engine's, not the repo's; where its path differs
+per clone, write `{test-python}` and put the path on the one line of `.context-engine/test-python`,
+gitignored), with `require = "code"` and a `[gate.scopes.code]` whose `exclude` lists the records
+and prose no test reads, and `readers` the tests that do read them. `context-engine gate run` records the result against the
 scope's content id; `context-engine gate status --require code` says whether the code gate is
 left, and `commit` refuses a code path until it is green. The details are in
 `context.toml.template`'s comments and `docs/runbooks/gate.md` § The scoped gate (FRAMEWORK §8.5

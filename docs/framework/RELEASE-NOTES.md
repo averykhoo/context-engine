@@ -17,6 +17,10 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A gate command may name each clone's test interpreter.** `{test-python}` in any command under `[gate]` stands for the
+  path on the one line of this clone's gitignored test-python file, beside engine-python; without one the run is refused.
+  Every machine on the repo needs this engine before the word is used (an older one fails to start the command, never a
+  false green). No upgrade step. FRAMEWORK §8.5; CE-316.
 - **`task new` refuses a near-duplicate, on by default (no upgrade step).** A new task that reads like one of its kind,
   open or closed, at `[working] dup_threshold` (0.4 where unset; `0` turns it off) is refused until `--not-dup` names
   every match, and `task find` ranks the board by the same shared wording. A score is not meaning: a reworded duplicate

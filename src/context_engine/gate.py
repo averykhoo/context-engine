@@ -24,7 +24,7 @@ nothing refuses (``Refusal``); no id is ever invented, and a run whose ids could
 records none, so it matches nothing.
 
 **What it does not see:** gitignored files and the environment (the interpreter, installed
-packages). A green row means "the command passed against these sources", not full provenance;
+packages, and the one `{test-python}` names). A green row means "the command passed against these sources", not full provenance;
 so the push still runs the full gate (FRAMEWORK §6.8). It hashes bytes, so a checkout that
 rewrites line endings (``core.autocrlf=true``) moves the id with no content change: a false red,
 never a false green (kit README § 2a; init warns, ``bootstrap.eol_warnings``; DEC-273).
@@ -115,6 +115,8 @@ PASSED, FAILED, INCONSISTENT = "PASSED", "FAILED", "INCONSISTENT"
 LEDGER = ".context/gate/runs.jsonl"
 RUN_LOCK = "run.lock"  # in the run ledger's directory: one gate run per working tree (G-V3)
 PYTHON = "{python}"  # in `command`: the interpreter the engine runs on
+TEST_PYTHON = "{test-python}"  # in any command: this clone's test interpreter, which TEST_PYTHON_FILE names
+TEST_PYTHON_FILE = ".context-engine/test-python"
 REV = "{rev}"  # in a push check's `command`: the full sha of the commit the run tests
 PART_ENV = "CE_GATE_PART"  # set to the part's name for a part's command, so scope_guard keys on that part's scope
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -140,6 +142,24 @@ class Scope:
 
 def _argv(command: tuple[str, ...]) -> list[str]:
     return [sys.executable if a == PYTHON else a for a in command]
+
+
+def _test_python(root: Path, words: list[str]) -> list[str]:
+    """``words`` with each `{test-python}` replaced by the interpreter on the one line of this
+    clone's `.context-engine/test-python`; without one the run is refused, never given the
+    engine's (CE-316). Not checked: that the file is ignored, or that the interpreter exists."""
+    if TEST_PYTHON not in words:
+        return words
+    try:
+        path = (root / TEST_PYTHON_FILE).read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeDecodeError):
+        path = ""
+    if len(path.splitlines()) != 1:
+        raise Refusal(f"the gate command names {TEST_PYTHON}, but {TEST_PYTHON_FILE} does not name one interpreter",
+                      "write the path of this clone's test interpreter on one line of that file (gitignored: each clone and worktree has its own)")
+    if not os.path.isabs(path) and (os.sep in path or "/" in path):
+        path = str(root / path)
+    return [path if w == TEST_PYTHON else w for w in words]
 
 
 @dataclass(frozen=True)
@@ -664,6 +684,8 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
     _check_args(gate, readers, parts, stale, push, fresh, tests)
     if tests is not None:
         _check_tests(root, tests)
+    for command in (gate.command, *(p.command for p in gate.parts), *(c.command for c in gate.push)):
+        _test_python(root, list(command))
     ledger = _ledger_path(root, gate)
     if detach:
         if push:
@@ -858,7 +880,7 @@ def _run_push_check(root: Path, ledger: Path, check: PushCheck, sha: str, sessio
     started = time.time()
     log = ledger.parent / f"{dt.datetime.fromtimestamp(started).strftime('%Y%m%dT%H%M%S')}-{os.getpid()}-push-{check.name}.log"
     env = {k: v for k, v in os.environ.items() if k != PART_ENV}
-    argv = check.argv(sha)
+    argv = _test_python(root, check.argv(sha))
     with open(log, "wb") as out:
         try:
             code = subprocess.run(argv, cwd=root, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env).returncode
@@ -909,6 +931,7 @@ def _run_one(root: Path, gate: Gate, ledger: Path, argv: list[str], command: tup
     its log. ``tag`` goes in the log's name, so parts run in the same second keep their logs.
     ``tests`` makes it a targeted row (CE-306): the ``require`` id goes in ``tested``, never ``scopes``,
     and the row is INCONSISTENT when that id moved."""
+    argv = _test_python(root, argv)
     before = {k: v for k, v in scope_ids(root, gate).items() if keep(k)}
     started = time.time()
     log = ledger.parent / f"{dt.datetime.fromtimestamp(started).strftime('%Y%m%dT%H%M%S')}-{os.getpid()}{'-' + tag if tag else ''}.log"

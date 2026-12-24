@@ -3171,7 +3171,8 @@ green too; the scope's own definition is in the hash, so a changed glob matches 
 ### context-engine gate run
 
 `context-engine gate run [--readers|--tests <id>...|--push [--fresh]] [--detach]` (CLI only). By hand: compute every id; run `[gate]
-command` from the root (`{python}` is the engine's interpreter; with `--readers`, every scope's
+command` from the root (`{python}` is the engine's interpreter, `{test-python}` the one named in
+`.context-engine/test-python`, and stop if that file does not name one; with `--readers`, every scope's
 readers appended to it, and only the `+readers` ids), its output to a log file; compute the ids
 again. Append one JSON line to `[gate] ledger` (default `.context/gate/runs.jsonl`): `started`,
 `seconds`, `status` (`PASSED` on exit 0, else `FAILED`; `INCONSISTENT`, with empty `scopes`, when
