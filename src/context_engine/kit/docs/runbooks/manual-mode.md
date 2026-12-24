@@ -25,6 +25,9 @@ every write needs. To do one operation by hand, read common.md and that operatio
 one; the order a procedure runs them in is the companion runbook, [procedures.md](procedures.md).
 Edit those files, never this one: in the engine repo the gate fails if this file is not their
 stitch, if a `context-engine` subcommand has no file, or if a file has no **Why**.
+In a repo that adopted the kit, make it again with `<engine-python> -m context_engine.manual` from
+the root. By hand: copy this directory's README.md and put in place of each line that is only a link
+to a file here that file's text without its first two lines; point links one directory up.
 
 ## When the engine and this runbook disagree
 
@@ -3199,7 +3202,7 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
 3. Copy `HANDOFF.md`, `docs/charter.md`, `docs/criteria.md`, `docs/ledger/session-log.md` and
    every runbook under the kit's `docs/runbooks/` (`manual-mode.md`, `procedures.md`, `gate.md`,
    `sabotage.md`, `fan-out.md` and `release.md`) from the kit to the same paths, skipping any that
-   exist. Also copy the kit's `agents/*.md` (the plugin's six agent types) to `.claude/agents/`,
+   exist. Also copy the kit's `agents/*.md` (the plugin's worker and five role types) to `.claude/agents/`,
    skipping any that exist, whatever the settings flags and whether or not the plugin is enabled: an
    enabled plugin may not be installed. Report one that differs from the kit's as not this
    engine's copy.
@@ -3222,7 +3225,9 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    since the hook holds this machine's paths: when you write the hook and neither
    `.claude/.gitignore` nor the repo's `.gitignore` ignores it, write `.claude/.gitignore` holding
    `settings.local.json` if that is absent; on every later run that finds the hook and nothing
-   ignoring it, say so.
+   ignoring it, say so. On every run, if nothing ignores `.claude/worktrees/` (Claude Code's
+   worktrees), add the line `worktrees/` to `.claude/.gitignore`, creating it if absent (leave it
+   absent on a run that just said it is missing).
 5. For each of `docs/decisions`, `docs/stories`, `docs/working`, `docs/evidence` and `tasks`
    that does not exist, create it with an empty `.gitkeep`. Create
    `.context/.gitignore` and `.scratch/.gitignore`, each holding the line `*`, if absent. If no

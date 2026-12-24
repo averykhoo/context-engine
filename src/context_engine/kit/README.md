@@ -20,7 +20,7 @@ a process the owner starts: Claude Code starts the engine's MCP server itself, p
 | `docs/runbooks/sabotage.md` | `docs/runbooks/sabotage.md` | seeing every new test, guard or refusal fail before believing it |
 | `docs/runbooks/fan-out.md` | `docs/runbooks/fan-out.md` | delegating to agents, workflows, and the build rounds |
 | `docs/runbooks/release.md` | `docs/runbooks/release.md` | tag, publish, confirm, and the fresh-user install trial |
-| `agents/` | `.claude/agents/` | the plugin's six agent types, for a repo or session without the plugin |
+| `agents/` | `.claude/agents/` | the plugin's worker and five role types, for a repo or session without the plugin |
 
 `init` also writes the `SessionStart` hook (§ Hook) and creates `docs/decisions/`, `docs/stories/`, `docs/working/`, `docs/evidence/` and
 `tasks/` (each with an empty `.gitkeep`), and `.context/` and `.scratch/`
@@ -114,7 +114,9 @@ is 2 to 5 capitals, never a reserved one (`EXP`, `HAZ`) or another kind's standa
 It writes every kit file the repo is missing and prints one line naming what it created and what
 it skipped. It never overwrites a file, and a file it creates is LF whatever the engine's
 checkout. It appends `.context-engine/`
-to the repo's `.gitignore` unless that already ignores it (§ 1), and `<op log> merge=union` (the op log
+to the repo's `.gitignore` unless that already ignores it (§ 1), `worktrees/` (Claude Code's
+worktrees) to `.claude/.gitignore`, creating it if absent, unless something ignores them already,
+and `<op log> merge=union` (the op log
 `context.toml` names) to its `.gitattributes` unless that already gives the op log `merge=union`,
 keeping each file's line endings. It appends
 the kit block (`bootloader.md`) to an existing `CLAUDE.md` only when no kit block is there (`<!-- context-engine kit <version> begin -->`); a
@@ -192,7 +194,8 @@ session's context at startup, resume, `/clear` and compaction, so the session-st
 rest on the agent remembering a rule. `init` writes it to `.claude/settings.local.json`, and
 `.claude/.gitignore` (holding `settings.local.json`) beside it when that is absent, unless the
 repo's own `.gitignore` already ignores the file; a merge into an existing file does the same, and
-every later run that finds the hook with nothing ignoring it says so.
+every later run that finds the hook with nothing ignoring it says so. With or without the hook,
+it also makes that file ignore `worktrees/`, unless something ignores `.claude/worktrees/` already.
 The command names this machine's engine interpreter and repo root, so the file is
 machine-local, like the MCP registration: each clone runs `init` (or adds it by hand) once.
 When the file already exists it holds the owner's permission grants (Claude Code writes them
@@ -271,7 +274,10 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   | `context-engine:watcher` | Bash, Write, ToolSearch, Monitor, TaskStop | haiku | CI watcher |
   | `context-engine:lead` | Agent and the builder's | sonnet | a task owner that delegates, started through the Agent tool (a workflow agent gets no Agent tool) |
 
-  Name one as an Agent call's `subagent_type` or a workflow `agent()`'s `agentType`; a caller's `model` wins
+- **the housekeeping agent**, `context-engine:housekeeper` (haiku; FRAMEWORK §6.11): its only tools are the
+  server's `hk_run` and `hk_comment`; start it with your session key.
+
+  Name a role type as an Agent call's `subagent_type` or a workflow `agent()`'s `agentType`; a caller's `model` wins
   over the type's. `context-engine:worker` stays the default the hook starts an untyped call as, and the
   fallback for a task that needs a tool no role type has (an MCP tool). ToolSearch is in every list so that Monitor,
   TaskStop and the web tools are loaded when a task needs them (`select:<name>`), their names alone costing a
@@ -307,7 +313,9 @@ keep `git` on the PATH.
 
 **Without the plugin, by hand** (FRAMEWORK P16): copy the plugin's `skills/*` folders into the repo's
 `.claude/skills/`, add the hook (§ Hook) and register the server (§ 1). The skills then answer to
-`/intake` and so on instead of `/context-engine:intake`; nothing else changes. `init`
+`/intake` and so on instead of `/context-engine:intake`; nothing else changes. The housekeeping agent is
+the plugin's `agents/housekeeper.md`: copy it into `.claude/agents/`, and the two names in its `tools` line
+become `mcp__context-engine__hk_run` and `mcp__context-engine__hk_comment`. `init`
 writes `agents/*.md` into `.claude/agents/` (a file that exists is kept); they are `worker`, `reader` and
 so on, without `context-engine:`, and the lead falls back to those names itself. There is no hook then, so
 start every subagent as one by its bare name: an Agent call's `subagent_type`, a workflow `agent()`'s
@@ -452,7 +460,8 @@ makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
    by hand), and likewise each file of `.claude/agents/` the kit ships (`init` adds a missing one, and
    labels one that is not the kit's copy), and run `init` for any runbook the new kit adds (it writes every missing file of
    `docs/runbooks/manual-mode/`; `manual-mode.md` is generated from that directory, so a repo's own
-   edit goes in the operation's file and the stitched file is replaced with the kit's). Copy every `[[routes]]` entry the
+   edit goes in the operation's file and the stitched file is made again with `<engine-python> -m
+   context_engine.manual`). Copy every `[[routes]]` entry the
    new `context.toml.template` adds for a path of its own (a runbook's, a new component's) into
    `context.toml` too: lint cannot tell that one is missing (G-D0 counts a runbook covered by the
    `Runbooks` directory route, and G-R1 and G-D1 check only the routes there are). A route that
@@ -632,6 +641,6 @@ They are the repo's own copies from then on (see § 4 for upgrades).
 
 ## Skills, workflows and agents
 
-The kit ships the plugin's agent types (`agents/`), which `init` writes into `.claude/agents/`, and no
+The kit ships the plugin's worker and role types (`agents/`), which `init` writes into `.claude/agents/`, and no
 `.claude/skills/` or `.claude/workflows/`: the procedures' skills, the default subagent type's hooks and the
-`context-engine:` names come with the Claude Code plugin (§ Claude Code plugin), or are copied from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.
+`context-engine:` names and the housekeeping agent come with the Claude Code plugin (§ Claude Code plugin), or are copied from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.

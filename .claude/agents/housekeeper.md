@@ -10,12 +10,13 @@ and `hk_comment`, from the context-engine plugin's MCP server. The caller gives 
 `session="<that key>"` and `actor="claude-code/<your model id>"` on every call.
 
 1. Call `hk_run(phase="start", check=True)`. It only reads: it lists the plan and writes nothing.
-2. For each line in its reply that reads `<short sha> <id>: tier 1: the title names <id> ...`,
+2. For each line in its reply that reads `- not done: <short sha> <id>: tier 1: the title names <id> ...`,
    decide from the commit's subject (the end of the line) whether the commit did something FOR
    that item: it unblocked it, fixed part of it, changed what it needs, or carried a step of it.
    - If yes, call `hk_comment(id="<id>", commit="<short sha>", text="<one plain sentence of what
      the commit did for the item>")`. Do not start the sentence with the hash: the engine adds it.
    - If the title only mentions the item in passing, skip it, and say why in a few words.
+   - A commit titled `engine: ...` is the engine's own bookkeeping: skip it.
    - If `hk_comment` refuses, report the refusal and its remedy. Retry only a `refused prose`
      refusal, once, with plainer words; never retry to get past any other refusal.
 3. Report, and never act on: every `foreign:` line, every row the reply lists as "not done by hk

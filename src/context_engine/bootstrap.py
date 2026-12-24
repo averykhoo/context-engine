@@ -5,7 +5,8 @@ The kit is text in ``kit/`` beside this module, shipped as package data, so a pl
 copies the files a repo is missing and creates the empty record directories. It only ever
 creates: an existing file is never touched, except that ``CLAUDE.md`` gets the kit block
 appended when no kit block (of any version) is in it yet, the repo's ``.gitignore`` gets the
-engine env's line appended when it does not ignore that yet (DEC-41), and the repo's
+engine env's line appended when it does not ignore that yet (DEC-41), ``.claude/.gitignore`` gets
+``worktrees/`` appended when nothing ignores Claude Code's worktrees (CE-246), and the repo's
 ``.gitattributes`` gets the op log's ``merge=union`` line appended when it does not give the op
 log that yet (CE-53). It warns, and changes nothing, where the checkout converts line endings
 (``eol_warnings``). An existing ``context.toml`` is kept,
@@ -54,6 +55,7 @@ CONTRACT_TARGET = "CLAUDE.md"
 GATE_PLACEHOLDER = "<this repo's own test command>"  # the bootloader's Gate stub, until the owner fills it in
 SETTINGS = ".claude/settings.local.json"  # the SessionStart hook: machine-local (absolute paths)
 SETTINGS_IGNORE = ".claude/.gitignore"
+WORKTREES_IGNORE = "worktrees/\n"
 # DEC-41: a target repo's engine runs from a pinned, non-editable install in ENGINE_ENV, inside the
 # repo's folder and gitignored, never from the repo's own env (kit README § 1). init cannot create
 # it (it runs from it); it makes the repo's own .gitignore ignore ENGINE_DIR, so no clone commits it.
@@ -66,7 +68,7 @@ ENGINE_IGNORE = f"# context-engine: the engine's pinned env (kit README § 1)\n{
 REPO_ATTRIBUTES = ".gitattributes"
 UNION_COMMENT = "# context-engine: two branches' op lines merge line by line (FRAMEWORK §5.5 rule 4)"
 ATTR_SPECIAL = set(" \t\"\\*?[")  # an op log path holding one needs quoting or escaping in .gitattributes
-APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES)  # files init appends to in place, never replaces
+APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES, SETTINGS_IGNORE)  # files init appends to in place, never replaces
 # what --skip-settings says when there is no settings file: init writes no hook (CE-77)
 SKIP_ABSENT = "--skip-settings: no hook written; the Claude Code plugin's hook runs orient, or add it by hand, kit README § Hook"
 IMPORT_RE = re.compile(r"^@(\S+)[ \t]*$", re.MULTILINE)  # a CLAUDE.md import: `@path` on a line of its own
@@ -396,7 +398,8 @@ def plan(root: Path, prefixes: dict[str, str] | None = None, settings: str = "")
         skipped.append(CONTRACT_DEST)
     else:
         writes[CONTRACT_DEST] = (KIT / CONTRACT).read_text(encoding="utf-8")
-    agents = {} if (root / AGENTS_DIR).exists() and not (root / AGENTS_DIR).is_dir() else AGENTS  # a file there: skip, name it
+    a_file = any(p.exists() and not p.is_dir() for p in (root / AGENTS_DIR, (root / AGENTS_DIR).parent))
+    agents = {} if a_file else AGENTS  # a file there or at `.claude`: skip, name it
     if not agents:
         skipped.append(f"{AGENTS_DIR} (not a directory: no agent file written)")
     for src, dst in agents.items():  # not in FILES: no config path covers them, and `_used` would drop them
@@ -453,6 +456,7 @@ def plan(root: Path, prefixes: dict[str, str] | None = None, settings: str = "")
         else:
             writes[f"{d}/.gitignore"] = "*\n"
     _plan_engine_ignore(root, writes, skipped, seen, labels, warnings)
+    _plan_worktrees_ignore(root, writes, skipped, seen, labels, warnings)
     _plan_union(root, cfg.oplog, writes, skipped, seen, labels, warnings)
     warnings += eol_warnings(root)  # every run, a re-run included: that is how an adopted repo sees it
     return writes, [labels.get(k, k) for k in writes], skipped, seen, warnings
@@ -554,6 +558,33 @@ def _plan_engine_ignore(root: Path, writes: dict[str, str], skipped: list[str], 
     writes[REPO_IGNORE] = old + (add.replace("\n", "\r\n") if "\r\n" in old else add)
     seen[REPO_IGNORE] = old
     labels[REPO_IGNORE] = f"{REPO_IGNORE} ({ENGINE_DIR}/ appended)"
+
+
+def _plan_worktrees_ignore(root: Path, writes: dict[str, str], skipped: list[str], seen: dict[str, str], labels: dict[str, str], warnings: list[str]) -> None:
+    """Claude Code keeps its worktrees in ``.claude/worktrees/``, whole checkouts git would list as untracked:
+    ``.claude/.gitignore`` ignores them, created or appended to on any run, the hook written or not (CE-246)."""
+    if _ignored(root, "worktrees", directory=True):
+        return
+    if SETTINGS_IGNORE in writes:
+        writes[SETTINGS_IGNORE] += WORKTREES_IGNORE
+        return
+    path = root / SETTINGS_IGNORE
+    if path.parent.exists() and not path.parent.is_dir():
+        return
+    if not path.exists():
+        if not any(w.startswith(f"{SETTINGS_IGNORE} is absent") for w in warnings):  # that warning asks for the file
+            writes[SETTINGS_IGNORE] = WORKTREES_IGNORE
+        return
+    try:
+        old = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return
+    nl = "\r\n" if "\r\n" in old else "\n"
+    writes[SETTINGS_IGNORE] = old + ("" if not old or old.endswith("\n") else nl) + WORKTREES_IGNORE.replace("\n", nl)
+    seen[SETTINGS_IGNORE] = old
+    labels[SETTINGS_IGNORE] = f"{SETTINGS_IGNORE} (worktrees/ appended)"
+    if SETTINGS_IGNORE in skipped:
+        skipped.remove(SETTINGS_IGNORE)
 
 
 def union_line(oplog: str) -> str:
@@ -714,9 +745,9 @@ def _ignore_lines(path: Path) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
 
 
-def _ignored(root: Path) -> bool:
-    """Whether the repo's own ``.gitignore`` and then ``.claude/.gitignore`` ignore the settings
-    file, read the way git reads them: the last matching line wins, a negation (`!`) re-includes,
+def _ignored(root: Path, name: str = "settings.local.json", directory: bool = False) -> bool:
+    """Whether the repo's own ``.gitignore`` and then ``.claude/.gitignore`` ignore ``.claude/<name>``
+    (the settings file by default; ``directory`` lets a pattern ending in ``/`` match it), read the way git reads them: the last matching line wins, a negation (`!`) re-includes,
     a deeper file overrides the root one, and an excluded ``.claude`` directory cannot be
     re-included. An approximation of ``git check-ignore`` (init does not use git): it does not read
     ``.git/info/exclude``, ``core.excludesFile`` or other nested files, so it errs toward writing
@@ -727,15 +758,18 @@ def _ignored(root: Path) -> bool:
     for ln in _ignore_lines(root / ".gitignore"):
         neg = ln.startswith("!")
         pat = (ln[1:] if neg else ln).lstrip("/")
+        if directory:
+            pat = pat.rstrip("/")
         if pat.rstrip("/") == ".claude":  # the directory itself: nothing under it can be re-included
             if not neg:
                 return True
             continue
-        if fnmatch.fnmatchcase(".claude/settings.local.json", pat) or ("/" not in pat and fnmatch.fnmatchcase("settings.local.json", pat)):
+        if fnmatch.fnmatchcase(f".claude/{name}", pat) or ("/" not in pat and fnmatch.fnmatchcase(name, pat)):
             state = not neg
     for ln in _ignore_lines(root / SETTINGS_IGNORE):
         neg = ln.startswith("!")
-        if fnmatch.fnmatchcase("settings.local.json", (ln[1:] if neg else ln).lstrip("/")):
+        pat = (ln[1:] if neg else ln).lstrip("/")
+        if fnmatch.fnmatchcase(name, pat.rstrip("/") if directory else pat):
             state = not neg
     return state
 
@@ -774,7 +808,7 @@ def _write(root: Path, rel: str, text: str, seen: dict[str, str], done: list[str
     so_far = f"created so far: {', '.join(done) or 'none'}; run init again, it skips what exists"
     if rel in APPENDED and rel in seen:
         if _current(path) != seen[rel]:
-            what = {CONTRACT_TARGET: "the kit block", REPO_IGNORE: f"{ENGINE_DIR}/"}.get(rel, "the op log's merge=union line")
+            what = {CONTRACT_TARGET: "the kit block", REPO_IGNORE: f"{ENGINE_DIR}/", SETTINGS_IGNORE: "worktrees/"}.get(rel, "the op log's merge=union line")
             raise Refusal(f"{rel} changed while init ran, so {what} was not appended", so_far)
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(text)

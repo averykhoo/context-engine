@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import time
@@ -12,6 +13,11 @@ REPO = Path(__file__).resolve().parents[1]
 SESSION = "2026-10-08c"
 ACTOR = "claude-code/test"
 WORKER = Path(__file__).with_name("_worker.py")
+# Who is running the tests is not the tests' business (CE-347): a lead's CE_AGENT makes session_start refuse.
+# By name, never by prefix: CE_GATE_PART and CE_SCOPE_GUARD are the scope guard's.
+CALLER_ENV = ("CE_SESSION", "CE_ACTOR", "CE_AGENT", "CE_CO_AUTHOR")
+for _v in CALLER_ENV:
+    os.environ.pop(_v, None)
 # An owner question's body with the three parts `ask new` requires (FRAMEWORK §5.3, CE-44)
 ASK_BODY = """**Question:** which way?
 
@@ -61,7 +67,6 @@ def _no_machine_git_config(tmp_path_factory, monkeypatch):
     empty.touch()
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
-    monkeypatch.delenv("CE_CO_AUTHOR", raising=False)  # nor the machine's Co-Authored-By override (CE-197)
 
 
 @pytest.fixture
