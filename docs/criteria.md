@@ -327,8 +327,8 @@ back through the digest (FRAMEWORK §3.3).
 | AC-230 | A commit that changes only prose, task or record files needs no code or fuzz gate run, in every adopted repo | US-27 | tested |
 | AC-231 | A story edit checks that its criteria have claiming tests, or that the story is pending, without running the full gate | US-27 | tested |
 | AC-232 | A commit adding or changing a test requires the full gate | US-27 | tested |
-| AC-233 | init writes docs/context-engine-feedback.md with its header and the CLAUDE.md feedback rule outside the kit markers | US-28 | planned |
-| AC-234 | lint names an adopted repo that has no feedback file or no feedback rule in CLAUDE.md | US-28 | planned |
+| AC-233 | The kit's contract says where engine feedback goes (this repo's issues) and what it may hold: no PII, and code details only from a public repo | US-28, DEC-479 | planned |
+| AC-234 | At session start in the engine's repo, a new issue by the owner's account is filed as a task and any other is only shown to the owner | US-28, DEC-479 | planned |
 | AC-235 | A test that opens a file outside the running part's scope fails unless the scope names it as a reader | US-10, DEC-301 | tested |
 | AC-254 | A board item can carry a bug label: task new takes --label, and orient and task list show it on the item's line (CE-311) | US-30 | planned |
 | AC-255 | An id-shaped token that resolves to no record, or ids run together, in a session close, task comment, record new or ask answer text is refused before it is written, naming the token (CE-312) | US-31 | planned |
