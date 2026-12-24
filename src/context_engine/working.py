@@ -3256,6 +3256,9 @@ class Engine:
                 fields[key] = self.today()
             elif key not in fields and k.types.get(key) == "key":
                 fields[key] = session
+        if kind == self.w.decision and "actor" in k.required and fields.get("actor") in (None, ""):  # never a default: `actor` is fixed at creation (CE-321)
+            raise Refusal("the decision has no `actor`: who decided is never guessed",
+                          f"the owner's own words or choice: `--set actor=owner`; your own call: `--set \"actor={committed_actor(actor)}\"`, born {D.PROVISIONAL} (over MCP, the `actor` key of `fields`)")
         self._stale_after_check(fields, can_unset=False)
         if kind == self.store.config.guards.stories:
             self._story_checks(fields)  # after the defaults: a story recorded today needs no `--set date`

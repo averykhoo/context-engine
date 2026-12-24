@@ -13,6 +13,7 @@ from context_engine import decisions as D
 from context_engine import guards as G
 from context_engine import okf
 from context_engine import ops as engine_ops
+from context_engine.actors import committed_actor
 from context_engine.cli import main
 from context_engine.errors import Refusal
 from context_engine.working import Engine
@@ -2009,3 +2010,24 @@ def test_an_import_line_backs_a_heading_note_only_where_it_wrote_one(eng):
     log.write_text("".join(json.dumps({k: v for k, v in o.items() if not (o.get("op") == "import" and k == "note")}, ensure_ascii=False) + "\n" for o in raw), encoding="utf-8")
     assert [f for f in eng.lint() if f.guard == "G-D10"] == []
     assert D.hand_amendments(body, G.amendment_backing(eng).get("D-1", collections.Counter())) == []
+
+
+def test_a_decision_with_no_actor_is_refused_with_both_flags(eng):
+    who = "claude-code/claude-test-9-9-20260101"
+    before = ops(eng) if (eng.root / "ops.jsonl").exists() else []
+    for fields in ({}, {"actor": ""}, {"actor": "null"}):
+        with pytest.raises(Refusal, match="no `actor`") as r:
+            eng.record_new("decision", "A call", WORDS, fields, session=S, actor=who)
+        assert "--set actor=owner" in r.value.remedy and f'--set "actor={committed_actor(who)}"' in r.value.remedy, r.value.remedy
+    assert not list((eng.root / "decisions").glob("*.md")) and (ops(eng) if (eng.root / "ops.jsonl").exists() else []) == before
+    mine = eng.record_new("decision", "Mine", WORDS, {"actor": committed_actor(who)}, session=S, actor=who)
+    assert mine.doc.get("decision_status") == D.PROVISIONAL
+    assert eng.record_new("decision", "Theirs", WORDS, {"actor": "owner"}, **W).doc.get("actor") == "owner"
+
+
+def test_a_decision_kind_that_does_not_require_actor_takes_none(tmp_path):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["kinds"]["decision"]["required"] = ["title"]
+    (tmp_path / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    rec = Engine(tmp_path, today=lambda: dt.date(2026, 10, 12)).record_new("decision", "A call", WORDS, {}, **W)
+    assert rec.doc.get("actor") is None

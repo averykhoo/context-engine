@@ -7,7 +7,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 2. Frontmatter: `type`, `id`, `title`, then the keys you were given. Any **required** key you
    were not given is filled only if its only possible value is the present: a date-typed key (`decided`,
    `date`) with today, a key-typed one (`session`) with your session key. Everything else
-   required, `actor` above all, must be given; if it is missing, stop. If you were given
+   required, `actor` above all, must be given; if it is missing, stop (the engine names both spellings:
+   `actor=owner` for the owner's words, your own actor for your own call). If you were given
    `stale_after`, stop unless it is a timestamp with its offset that has not yet passed (G-D4 of
    § context-engine lint; off with it). For a story (the kind
    `[guards] stories` names), stop too unless it passes G-I2 and G-I1 of § context-engine lint:
