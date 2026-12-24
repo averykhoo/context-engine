@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **The close removes the .gitkeep files `init` wrote.** `hk run close`, which `session close` runs, deletes an empty,
+  committed .gitkeep once its directory holds another committed file; a directory with nothing else keeps it. No
+  upgrade step. FRAMEWORK §6.11; CE-357.
 - **Orient warns about line endings in a clone that converts them.** Where a gate is set and git checks this repo's text
   files out CRLF, `orient` says so and names the per-clone fix (kit README § 2a), not only `init`. Nothing is written. No
   upgrade step. FRAMEWORK §8.5; CE-318.

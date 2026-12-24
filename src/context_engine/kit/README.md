@@ -27,7 +27,8 @@ a process the owner starts: Claude Code starts the engine's MCP server itself, p
 (each carrying its own `.gitignore`, holding `*`). It appends `.context-engine/` (the engine's
 environment, § 1) to the repo's own `.gitignore`, creating that file if it is absent, unless a
 line there already ignores it. It appends the op log's `merge=union` line to the repo's own
-`.gitattributes` the same way, so two branches' op lines merge without a conflict.
+`.gitattributes` the same way, so two branches' op lines merge without a conflict. The close's
+housekeeping removes a `.gitkeep` once its directory holds another committed file.
 
 **Agents post engine trouble in public.** The contract has them report it to the GitHub issues of the engine's
 repo without asking each time: no personal data or secrets ever, code details only from a public repo, a generic

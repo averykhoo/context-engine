@@ -47,7 +47,8 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    worktrees), add the line `worktrees/` to `.claude/.gitignore`, creating it if absent (leave it
    absent on a run that just said it is missing).
 5. For each of `docs/decisions`, `docs/stories`, `docs/working`, `docs/evidence` and `tasks`
-   that does not exist, create it with an empty `.gitkeep`. Create
+   that does not exist, create it with an empty `.gitkeep` (the close's
+   housekeeping removes it later). Create
    `.context/.gitignore` and `.scratch/.gitignore`, each holding the line `*`, if absent. If no
    line of the repo's `.gitignore` ignores `.context-engine/` (the engine's environment, kit
    README § 1), append `# context-engine: the engine's pinned env (kit README § 1)` and

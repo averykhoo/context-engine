@@ -109,6 +109,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | baton expire | `new` then `hk.expire_batons`, both mechanical | the task, then the baton or pause | as above |
 | hk close | `close`, mechanical (the task close's line) | the item | as task close |
 | hk stamp | `hk.stamp_asked`, mechanical, one line per question, with `as` | the question | `["last_asked", "updated"]` |
+| hk run close, a .gitkeep removed | `hk.gitkeep`, mechanical | id and path = the file | `["removed"]` |
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
@@ -2004,7 +2005,10 @@ procedures.md § Housekeeping in order:
 
 1. **start:** § context-engine session abandon with `--stale`, § context-engine hk stamp, then §
    context-engine hk comment with `--scan`.
-2. **close:** § context-engine baton expire, then § context-engine hk close with `--scan`.
+2. **close:** § context-engine baton expire, then § context-engine hk close with `--scan`, then,
+   in each directory that `init` made with a `.gitkeep` (§ context-engine init, step 5), delete
+   that file when it is empty and committed and `git ls-tree -r --name-only HEAD -- <dir>` names
+   another file that is still there.
 3. Each write as its own section says: the actor is yours, or `process:housekeep`; every line is
    `"mechanical": true` but an abandon's. When the run abandoned or closed anything (milestones),
    commit all its writes in one commit by path at the end; otherwise they go with your next commit.
@@ -3336,7 +3340,8 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    worktrees), add the line `worktrees/` to `.claude/.gitignore`, creating it if absent (leave it
    absent on a run that just said it is missing).
 5. For each of `docs/decisions`, `docs/stories`, `docs/working`, `docs/evidence` and `tasks`
-   that does not exist, create it with an empty `.gitkeep`. Create
+   that does not exist, create it with an empty `.gitkeep` (the close's
+   housekeeping removes it later). Create
    `.context/.gitignore` and `.scratch/.gitignore`, each holding the line `*`, if absent. If no
    line of the repo's `.gitignore` ignores `.context-engine/` (the engine's environment, kit
    README § 1), append `# context-engine: the engine's pinned env (kit README § 1)` and

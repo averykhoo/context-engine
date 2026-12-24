@@ -10,7 +10,10 @@ procedures.md § Housekeeping in order:
 
 1. **start:** § context-engine session abandon with `--stale`, § context-engine hk stamp, then §
    context-engine hk comment with `--scan`.
-2. **close:** § context-engine baton expire, then § context-engine hk close with `--scan`.
+2. **close:** § context-engine baton expire, then § context-engine hk close with `--scan`, then,
+   in each directory that `init` made with a `.gitkeep` (§ context-engine init, step 5), delete
+   that file when it is empty and committed and `git ls-tree -r --name-only HEAD -- <dir>` names
+   another file that is still there.
 3. Each write as its own section says: the actor is yours, or `process:housekeep`; every line is
    `"mechanical": true` but an abandon's. When the run abandoned or closed anything (milestones),
    commit all its writes in one commit by path at the end; otherwise they go with your next commit.
