@@ -212,3 +212,29 @@ def test_the_build_ladder_runs_plan_check_between_the_planner_and_the_builder():
     assert "`plan.check` (CLI `plan check <plan>`)" in step1 and "goes back to the planner before any builder starts" in step1, step1
     row = " ".join(text[text.index("| Checks |"):].split("\n", 1)[0].split())
     assert "`plan.check(path)`" in row, row
+
+
+# -- the mark's two edge cases: a shared bare name, a wrong-case path (CE-236) ----------------
+
+
+@pytest.mark.criterion("AC-210")
+def test_a_new_path_does_not_exempt_a_symbol_cited_by_a_bare_name_the_repo_has(tmp_path):
+    root = _repo(tmp_path)
+    plan = "Add `tests/fx/mod.py` (new): `mod.py::no_such_qq`, `mod.py::Thing`, `mod.py` and `tests/fx/mod.py::no_such_qq`.\n"
+    code, out = check(root, "plan.md", plan)
+    assert code == 1 and "1 of 2 cited fail" in out and "has no `no_such_qq` (from `mod.py::no_such_qq`)" in out, out
+
+
+@pytest.mark.criterion("AC-210")
+def test_a_new_path_that_differs_only_in_case_from_an_existing_one_is_not_new(tmp_path):
+    root = _repo(tmp_path)
+    code, out = check(root, "plan.md", "Add `SRC/pkg/mod.py` (new): `SRC/pkg/mod.py::dead`.\n")
+    assert code == 1 and "`SRC/pkg/mod.py` is marked (new) but differs only in case from `src/pkg/mod.py`" in out, out
+    assert "`SRC/pkg/mod.py` does not exist (case-exact)" in out and "2 of 2 cited fail" in out, out
+    code, out = check(root, "plan.md", "Add `SRC/pkg/mod.py::dead` (new).\n")
+    assert code == 1 and "`SRC/pkg/mod.py` does not exist" in out, out
+    code, out = check(root, "plan.md", "Add `SRC/pkg/brand_new.py` (new) and `src/pkg/brand_new.py::x`.\n")
+    assert code == 1, out  # the new file's own case still counts
+    code, out = check(root, "plan.md", "Add `SRC/pkg/brand_new.py` (new).\n")
+    assert code == 0 and "1 marked (new)" in out, out
+

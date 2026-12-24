@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **`plan check` closes two gaps in ` (new)` (no upgrade step).** A new path no longer exempts a `file::symbol` cited
+  by a bare name the repo already has, and a path differing only in case from an existing one is not new on any
+  platform. FRAMEWORK §6.6; CE-236.
 - **`hk run start` lists records added with no op line (no contract change, no upgrade step).** A record file or
   criterion row added in the session's commit range that no `new`, `import` or `criterion.new` line creates is listed
   as not done, once, by the session that reconciles that range. It writes nothing. FRAMEWORK §6.11; CE-234.

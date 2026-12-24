@@ -1163,7 +1163,10 @@ one the plan creates: skip it, and every other citation of that path, of a path 
 its bare name, or of that `path::Name` and the names under it (`Name.attr`), wherever it stands
 in the plan. That holds only while the path does not exist: a marked path that exists (a bare
 name: any file of that name) is not new, so its mark skips nothing and fails as `marked (new) but
-exists`; a plan that adds to a file marks each new `path::Name`, not the file. Write each failing
+exists`; a plan that adds to a file marks each new `path::Name`, not the file. A marked path that
+differs only in case from an existing one is not new on any platform: its mark skips nothing and
+fails as `differs only in case from`. A marked path never skips a `path::Name` cited by a bare file
+name that some file of the repo already has: check that one against the existing file. Write each failing
 span as `line <n>: <problem>`. Any failure, or a plan with no
 citation at all (none checked and none marked new), fails the check (exit 1), and the plan goes
 back to its planner.

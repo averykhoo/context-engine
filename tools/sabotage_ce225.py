@@ -24,12 +24,17 @@ S = [
     ("AC-210", GD, "    lines = list(prose(text))", '    lines = list(enumerate(text.split("\\n"), 1))', TP + " -k every_citation_resolves"),
     ("AC-210", GD, "    if not raw or not p.is_file():", "    if not raw:", TP + " -k names_no_file"),
     # verify-1 findings 1 and 2 (DEC-341 amended): a mark on a path that exists exempts nothing and fails
-    ("AC-210", GD, "                elif is_pointer(span) and not path_exists(files, span, here):", "                elif is_pointer(span):", TP + " -k on_a_path_that_exists"),
+    ("AC-210", GD, "                elif is_pointer(span) and not path_exists(files, span, here) and not twin(span):", "                elif is_pointer(span) and not twin(span):", TP + " -k on_a_path_that_exists"),
     ("AC-210", GD, "                if not v and NEW_MARK_RE.match(line, m.end()):", "                if False:", TP + " -k on_a_path_that_exists"),
     ("AC-210", GD, "    return files.find(span) is not None or files.case_exact(span.rstrip(\"/\"), here) is not None", "    return files.case_exact(span.rstrip(\"/\")) is not None or files.case_exact(span.rstrip(\"/\"), here) is not None", TP + " -k on_a_bare_name"),
     ("AC-210", "src/context_engine/ops.py", "    return GD.plan_check(e.root, path)", "    return 0, GD.plan_check(e.root, path)[1]", TP + " -k exit_code_on_the_cli"),
     ("AC-210", "src/context_engine/cli.py", '    ("plan", "check"): "plan_check",', '    ("plan", "check"): "lint",', "tests/test_mcp.py -k plan_check"),
-    ("AC-210", "docs/framework/FRAMEWORK.md", "   (P8); then `plan.check` (CLI", "   (P8); then `plan.chek` (CLI", TP + " -k build_ladder_runs_plan_check"),
+    ("AC-210", "docs/framework/FRAMEWORK.md", "Then `plan.check` (CLI", "Then `plan.chek` (CLI", TP + " -k build_ladder_runs_plan_check"),
+    # CE-236: a shared bare name, and a path differing only in case from an existing one
+    ("AC-210", GD, "                if not old and any(_covered(d, r[\"file\"]) for d in paths) or any(", "                if any(_covered(d, r[\"file\"]) for d in paths) or any(", TP + " -k cited_by_a_bare_name"),
+    ("AC-210", GD, "        return here.relative_to(self.root).as_posix() if off else None", "        return None", TP + " -k differs_only_in_case"),
+    ("AC-210", GD, "                    if not twin(r[\"file\"]):", "                    if True:", TP + " -k differs_only_in_case"),
+    ("AC-210", GD, "            if twin is None:\n                return None", "            if twin is None:\n                break", TP + " -k differs_only_in_case"),
     # the G-D3 refactor: the shared verdicts keep each failure's remedy (existing AC-107, AC-108 tests)
     ("AC-108", GD, "                    (bad if v[1] else unsure).append", "                    (unsure if v[1] else bad).append", "tests/test_guards.py -k ambiguous_bare_name_only_when"),
     ("AC-107", GD, "POINTER_REMEDY if v[1] else AMBIGUOUS_REMEDY", "AMBIGUOUS_REMEDY if v[1] else POINTER_REMEDY", "tests/test_guards.py -k backticked_paths_in_the_docs_paths"),

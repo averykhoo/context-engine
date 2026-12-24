@@ -235,6 +235,20 @@ class Files:
             hit = self.root / names[0] if names else None
         return hit
 
+    def case_twin(self, rel: str, base: Path | None = None) -> str | None:
+        """The repo-relative path that differs from ``rel`` (under ``base``, else the root) only
+        in the case of some part, or None: the same answer on every file system (CE-236)."""
+        here, off = base or self.root, False
+        for part in Path(rel).parts:
+            if part == "..":
+                return None
+            names = os.listdir(here) if here.is_dir() else []
+            twin = part if part in names else next((n for n in sorted(names) if n.casefold() == part.casefold()), None)
+            if twin is None:
+                return None
+            here, off = here / twin, off or twin != part
+        return here.relative_to(self.root).as_posix() if off else None
+
     def differing(self, name: str) -> list[str]:
         """The repo paths a bare file name ``name`` matches when it is not at the repo root, matches
         more than one file, and their texts differ (line endings ignored); else none (CE-144, DEC-114).
@@ -827,12 +841,19 @@ def plan_problems(files: Files, text: str, here: Path | None = None) -> tuple[in
     new: its mark exempts nothing, and is itself a problem (`marked (new) but exists`), since a
     plan that adds to a file marks each new `file::symbol`, and one that believes an existing
     file is new may have the builder overwrite it (CE-225 verify-1, DEC-341's amendment).
+    Likewise a path differing only in case from an existing one is not new on any platform, and a
+    new path does not exempt a `file::symbol` cited by a bare name the repo has (CE-236).
     Returns (citations checked, citations exempt as new, ``line <n>: <problem>`` for each that
     names nothing, names files whose texts differ, or is a path marked new that exists, in order).
 
     Not checked: spans that are no citation by G-D3's shapes (globs, placeholders, spaces, URLs,
     a leading `.` or `/`), anything outside backticks, a `file::symbol` marked new that already
     exists, and which definition a symbol word is (a grep, as G-D3's)."""
+    def twin(path: str) -> str | None:
+        if path_exists(files, path, here):
+            return None
+        return files.case_twin(path) or (files.case_twin(path, here) if here else None)
+
     lines = list(prose(text))
     paths: set[str] = set()
     refs: set[tuple[str, str]] = set()
@@ -841,15 +862,17 @@ def plan_problems(files: Files, text: str, here: Path | None = None) -> tuple[in
             if NEW_MARK_RE.match(line, m.end()):
                 span = m.group(1).strip()
                 if r := CODE_REF_RE.match(span):
-                    refs.add((r["file"], r["symbol"]))
-                elif is_pointer(span) and not path_exists(files, span, here):
+                    if not twin(r["file"]):
+                        refs.add((r["file"], r["symbol"]))
+                elif is_pointer(span) and not path_exists(files, span, here) and not twin(span):
                     paths.add(span)
     cited, new, problems = 0, 0, []
     for n, line in lines:
         for m in SPAN_RE.finditer(line):
             span = m.group(1).strip()
             if r := CODE_REF_RE.match(span):
-                if any(_covered(d, r["file"]) for d in paths) or any(
+                old = "/" not in r["file"] and files.find(r["file"]) is not None  # a new path never stands for a bare name the repo has
+                if not old and any(_covered(d, r["file"]) for d in paths) or any(
                         _covered(f, r["file"]) and (r["symbol"] == s or r["symbol"].startswith(s + ".")) for f, s in refs):
                     new += 1
                     continue
@@ -861,6 +884,8 @@ def plan_problems(files: Files, text: str, here: Path | None = None) -> tuple[in
                 v = path_verdict(files, span, here)
                 if not v and NEW_MARK_RE.match(line, m.end()):
                     v = (f"`{span}` is marked (new) but exists: mark the new symbols (or files) in it instead", True)
+                elif v and NEW_MARK_RE.match(line, m.end()) and (existing := twin(span)):
+                    v = (f"`{span}` is marked (new) but differs only in case from `{existing}`", True)
             else:
                 continue
             cited += 1
