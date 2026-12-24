@@ -1630,19 +1630,22 @@ def new_text_refs(e: Engine, text: str, allow: frozenset[str] = frozenset()) -> 
     return _body_refs(text, record_ids(e), e.store.alias_map(), id_series(e), allow)
 
 
-def _body_refs(text: str, known: dict[str, Path], aliases, series: re.Pattern[str], allow: frozenset[str], first: int = 1) -> list[str]:
+def _body_refs(text: str, known: dict[str, Path], aliases, series: re.Pattern[str], allow: frozenset[str], first: int = 1, every: bool = True) -> list[str]:
     """``cite_problems`` on ``text``, a body read below a stub frontmatter, numbered so that its
     line ``first`` is line 1."""
     lines = ((n - 3 - (first - 1), line) for n, line in prose(CITE_STUB + text.replace("\r\n", "\n"), history=True))
-    return cite_problems(lines, known, aliases, series, {}, allow)
+    return cite_problems(lines, known, aliases, series, {}, allow, every=every)
 
 
 LINE_AT_RE = re.compile(r"^line \d+: ")  # how every G-D3 message opens (``links``, ``path_pointers``)
+CITED_TEXT_RE = re.compile(r"(?<= § ).*(?=` names no heading of )")  # the text a section message quotes after `§`
 
 
-def fresh(before: list[str], after: list[str]) -> list[str]:
+def fresh(before: list[str], after: list[str], by_id: bool = False) -> list[str]:
     """The problems of ``after`` that ``before`` does not account for: exact matches go first, then
-    the rest are matched as a multiset with the line number blanked, since text above may have moved."""
+    the rest are matched as a multiset with the line number blanked, since text above may have moved.
+    ``by_id`` also knows a section citation by its id alone: a correction may land in the text quoted
+    after it (CE-248). Without it, one bad section replaced by another is a new problem."""
     old = collections.Counter(before)
     rest = []
     for p in after:
@@ -1650,10 +1653,15 @@ def fresh(before: list[str], after: list[str]) -> list[str]:
             old[p] -= 1
         else:
             rest.append(p)
-    left = collections.Counter(LINE_AT_RE.sub("", p) for p in old.elements())
+
+    def same(p: str) -> str:
+        p = LINE_AT_RE.sub("", p)
+        return CITED_TEXT_RE.sub("", p) if by_id else p
+
+    left = collections.Counter(same(p) for p in old.elements())
     out = []
     for p in rest:
-        key = LINE_AT_RE.sub("", p)
+        key = same(p)
         if left[key] > 0:
             left[key] -= 1
         else:
@@ -1661,7 +1669,7 @@ def fresh(before: list[str], after: list[str]) -> list[str]:
     return out
 
 
-def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = frozenset(), first: int = 1) -> list[str]:
+def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = frozenset(), first: int = 1, appendonly: bool = False) -> list[str]:
     """The write-time twin of ``record_refs`` for a write to a stored record's body (CE-183): what
     G-D3 would fail in ``after``, the body as the write leaves it, that it does not already fail
     in ``before``, the body now. Reading the body as it will stand, not the text passed in, is what
@@ -1670,9 +1678,15 @@ def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = froze
     id in the bare text hides nothing there; and `record correct` echoes its anchor and its text into
     a `corrected:` entry (okf.py::correction_entry) as well as inserting the text in place. What
     the body already fails is left out, wherever a section write moved it (``fresh``): an old red is
-    lint's, not this write's. Line numbers count from line ``first`` of ``after``."""
+    lint's, not this write's. With ``appendonly``, both are also read as lint reads that record at rest,
+    since a write can make a later citation on a line its first (CE-248). Line numbers count from line
+    ``first`` of ``after``."""
     known, aliases, series = record_ids(e), e.store.alias_map(), id_series(e)
-    return fresh(_body_refs(before, known, aliases, series, allow, first), _body_refs(after, known, aliases, series, allow, first))
+    out: list[str] = []
+    for every in (True, False) if appendonly else (True,):
+        old, new = (_body_refs(t, known, aliases, series, allow, first, every) for t in (before, after))
+        out += [p for p in fresh(old, new, by_id=appendonly) if p not in out]
+    return out
 
 
 def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -> list[str]:

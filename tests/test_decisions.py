@@ -1846,6 +1846,52 @@ def test_a_correction_is_checked_in_place_and_in_the_entry_that_echoes_its_ancho
     assert g_d3(e) == []
 
 
+def test_a_correction_beside_a_tolerated_second_citation_is_written_and_one_that_moves_it_first_is_not(tmp_path):
+    """CE-248: a correction adds no citation by changing the text a message quotes after an old one,
+    so it is written; one that leaves the second citation as its line's first is refused, since lint
+    reads that one at rest."""
+    e = cites_engine(tmp_path, off=["G-D3"])
+    target = dec(e, body="## 1. Good\n\ntext\n")
+    near, at = (dec(e, body=f"See {target} § 1 and {target} § 7.\n") for _ in range(2))
+    moved = dec(e, body=f"See {target} § 1 and {target} § 7.\n")
+    e = cites_engine(tmp_path)
+    assert g_d3(e) == []
+    e.correct(near, "§ 7", "sic: 1", **W)
+    e.correct(at, f"and {target}", "sic", **W)
+    before = files(tmp_path)
+    with pytest.raises(Refusal, match=re.escape(f"`{target} § 7.` names no heading of {target}")):
+        e.correct(moved, f"See {target}", "sic", **W)
+    assert files(tmp_path) == before
+    assert g_d3(e) == []
+
+
+def test_a_section_write_that_swaps_one_bad_section_for_another_is_refused(tmp_path):
+    """CE-248: only an append-only record knows a citation by its id alone; a board item is edited
+    in place, so a different bad section is this write's own."""
+    e = cites_engine(tmp_path, off=["G-D3"])
+    target = dec(e, body="## 1. Good\n\ntext\n")
+    rid = e.new("task", "A", body=f"## Traps\n\n{target} § 7 old\n\n## Read first\n\nx\n\n## Log\n", **W).id
+    e = cites_engine(tmp_path)
+    before = files(tmp_path)
+    with pytest.raises(Refusal, match=re.escape(f"`{target} § 8 new` names no heading of {target}")):
+        e.section(rid, "Traps", f"{target} § 8 new", **W)
+    assert files(tmp_path) == before
+    e.section(rid, "Traps", f"moved down\n\n{target} § 7 old", **W)  # the old red is lint's, wherever it moved
+
+
+def test_an_amendment_or_correction_whose_second_citation_is_bad_is_refused(tmp_path):
+    """CE-248: a write to a stamped record is read past the first citation of a line, though lint
+    reads only the first there at rest."""
+    e = cites_engine(tmp_path)
+    target = dec(e, body="## 1. Good\n\ntext\n")
+    rid = dec(e, body=f"See {target} § 1 today.\n")
+    before = files(tmp_path)
+    for write in (lambda: e.amend(rid, f"see {target} § 1 and {target} § 7", speaker="owner", **W), lambda: e.correct(rid, "today", f"and {target} § 7", **W)):
+        with pytest.raises(Refusal, match=re.escape(f"names no heading of {target}")):
+            write()
+        assert files(tmp_path) == before
+
+
 @pytest.mark.criterion("AC-101")
 def test_lint_g_i3_fails_a_hand_edited_capitalised_owner(eng):
     """CE-138: G-I3 matches the owner in any case at rest too, where a hand edit puts it."""

@@ -212,7 +212,7 @@ BOARD_CODE_REMEDY = ("lint G-D3 would fail it, and the next milestone would comm
                      "backticks. Nothing was written")
 
 # The remedy of the write-time twin of G-D3's record citations (CE-183, DEC-205 to DEC-209)
-CITES_REMEDY = ("the text is stamped and never edited, so lint G-D3 would fail it for good: put an id of another repo in backticks "
+CITES_REMEDY = ("the text is stamped and never edited, so a citation G-D3 fails there cannot be fixed later: put an id of another repo in backticks "
                 "(`` `ASK-32` ``), saying which repo in the words around it, since G-D3 does not read inline code (in an owner's quote that is "
                 "markup, not a change of their words; in a new record a blockquote is the alternative, but an amendment's first line follows its "
                 "`- **<key> (<actor>):**` prefix, so a `>` or a fence opened there hides nothing); cite an id of this repo only once it exists "
@@ -3725,7 +3725,7 @@ class Engine:
                 first = after[: after.rfind(head) + 1].count("\n") + 1
             else:  # the text's first line, as `record new` counts it: a body is written below a blank line
                 first = len(after) - len(after.lstrip("\n")) + 1
-            self._cites_refuse(what, G.added_refs(self, before, after, allow, first))
+            self._cites_refuse(what, G.added_refs(self, before, after, allow, first, appendonly=True))
         return check
 
     def _stale_after_check(self, fields: dict[str, Any], *, can_unset: bool) -> None:
