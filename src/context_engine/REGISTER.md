@@ -2079,3 +2079,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the engine cannot tell an agent recording the owner's answer from one that did not get it
 - **control:** individual: the rule in manual-mode decision-set.md
 - **from:** CE-360, session 2026-12-24b
+
+## INV-295: Amendment entries logged before the hash, and text written by record retire, record confirm and decision import, are not bound to an op line, so an edit there passes lint
+
+- **affects:** owners relying on accept --owners
+- **why not eliminated:** nothing is backfilled and those ops write no hash
+- **control:** reduce: G-D10 on hashed amend lines and the close digest's quote of spoken entries
+- **from:** CE-304, session 2026-12-24b
