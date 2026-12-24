@@ -2110,3 +2110,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** no operation can read intent
 - **control:** individual: the refusal and the close digest's quote of spoken entries
 - **from:** CE-367, session 2026-12-24b
+
+## INV-299: A commit subject holding a hex word can make a foreign commit count as already named, so hk reconcile leaves it out
+
+- **affects:** sessions reconciling foreign commits
+- **why not eliminated:** the ledger's hashes are read from free text
+- **control:** individual: orient's foreign-commit lines and reading the entry written
+- **from:** CE-322, session 2026-12-24b
