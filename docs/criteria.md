@@ -50,9 +50,9 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-189 | A board item created closed (`create_many`, as an import does, or `new`) gets `status: deprecated` derived from `state: closed`, its other keys and the caller's fields unchanged; a create whose `status` contradicts its `state` (closed but not deprecated, or deprecated but not closed) is refused before any byte, unless `[guards] off` names G-W4; a kind off `[working] board` is never given a `status` (CE-179) | US-5 | tested |
 | AC-193 | An open task at HOLD (the optional last tier of the task kind) is never ready: G-W5's NOW rule, the empty-NOW warnings of `task close` and `session close`, and orient's rerank due count only tasks not at HOLD, so a board of held tasks and open questions only may leave NOW empty, while any other open task needs NOW filled (CE-352); orient flags a NOW or NEXT item whose dep is held as `which is HOLD (held)`; `task list` sorts HOLD last; `task promote <id> HOLD` where the task enum lacks HOLD is refused with a remedy naming `[kinds.task]` and `context.toml.template`, a question's remedy unchanged; context.toml and the kit template put HOLD last on the task kind only (CE-188) | DEC-162, DEC-244, DEC-245, DEC-246 | tested |
 | AC-196 | A legacy board imports through `task import <file>` (JSON Lines of id, fields, body), all or nothing, every id and value kept and nothing defaulted; each record's op line keeps in `as` the moved/updated/closed/last_asked values it was written with, so G-W7 is clean on the result and red on a later hand edit; a value the schema does not take (a plain date in a session-key field) is refused naming its line and id; every bad line is named in one refusal; `as` is written only by the import (CE-178) | US-5, DEC-264 | tested |
-| AC-295 | `task new` refuses a near-duplicate of its kind at `[working] dup_threshold`, writing nothing, until `--not-dup` names every match, which the item's Log records; a bad, used or reserved `--id` is reported first | US-37 | planned |
-| AC-296 | `task find` ranks the items of every board kind by the same score, and names those that do not parse | US-37 | planned |
-| AC-298 | `session close` warns, never refuses, when commits of HEAD are on no remote-tracking ref; it is quiet with no remote or when only its own commit is unpushed, and makes no network call | US-25 | planned |
+| AC-295 | `task new` refuses a near-duplicate of its kind at `[working] dup_threshold`, writing nothing, until `--not-dup` names every match, which the item's Log records; a bad, used or reserved `--id` is reported first | US-37 | tested |
+| AC-296 | `task find` ranks the items of every board kind by the same score, and names those that do not parse | US-37 | tested |
+| AC-298 | `session close` warns, never refuses, when commits of HEAD are on no remote-tracking ref; it is quiet with no remote or when only its own commit is unpushed, and makes no network call | US-25 | tested |
 
 ## MCP (CE-3)
 
@@ -102,7 +102,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | id | criterion | from | status |
 |---|---|---|---|
 | AC-35 | Lint fails G-D0, naming the remedy, when the contract (`[engine] contract`, default `CLAUDE.md`) is missing, has no `framework:` line, has one that is not `major.minor` or `major.minor.*`, has one whose major.minor differs from the installed engine's, or holds a kit block whose begin marker names another version (the kit block half is AC-58); `0.5` and `0.5.*` both pass against any engine `0.5.N` (DEC-23) | US-9 | tested |
-| AC-297 | A framework version is a beta or frozen by the `framework:` line of the kit's contract: lint names both versions when a repo's copy differs, orient shows a beta, `upgrade --dry-run` says which it is, a freeze asks an adopter only for the contract copy, and a test holds a frozen version's contract to the hash in its release-notes heading | US-9, DEC-480 | planned |
+| AC-297 | A framework version is a beta or frozen by the `framework:` line of the kit's contract: lint names both versions when a repo's copy differs, orient shows a beta, `upgrade --dry-run` says which it is, a freeze asks an adopter only for the contract copy, and a test holds a frozen version's contract to the hash in its release-notes heading | US-9, DEC-480 | tested |
 
 ## Kit block (CE-38)
 
@@ -187,7 +187,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-247 | The exact actor id a caller gave is kept, once per session and spelling, in the clone's uncommitted state (the actors.jsonl file in the private dir, git-ignored), where a trial can read it (CE-216) | DEC-324 | tested |
 | AC-248 | The `Co-Authored-By` model name derived from an actor is the same for the API id and its committed form (claude-code/claude-opus-5-5 and claude-code/opus-5.5 both name Opus 5.5) (CE-216) | DEC-324, DEC-171 | tested |
 | AC-249 | Lint and the guards accept an agent actor and a `ruled_by` in either the API-id form or the committed form, so records already written keep their ids and are never rewritten (CE-216) | DEC-324 | tested |
-| AC-294 | Lint names each task-shaped line in the paths `[guards] todos` lists that names no open board item, baton or pause, and each listed path that holds no file git lists; the kit's adoption steps file every recorded task on the board and clear its source | DEC-459 | planned |
+| AC-294 | Lint names each task-shaped line in the paths `[guards] todos` lists that names no open board item, baton or pause, and each listed path that holds no file git lists; the kit's adoption steps file every recorded task on the board and clear its source | DEC-459 | tested |
 
 ## Correctness chain (CE-25)
 
@@ -362,7 +362,7 @@ back through the digest (FRAMEWORK §3.3).
 | AC-221 | When a push is asked for, the clean close runs before it and the push carries the close commit; the close records no push, the push is read from git and attributed to the close commit's Session trailer | US-25 | tested |
 | AC-222 | Orient lists a CI verdict owed for the last pushed sha until a session close records it with a --ci receipt naming that sha | US-25 | tested |
 | AC-223 | An engine-written record line after a green gate does not leave a push waiting on a re-run the agent must start: the check runs without the agent asking | US-25 | tested |
-| AC-291 | `criterion set --claimed-by <file>` names which claiming file the `claimed by` cell holds, with or without a status change, and refuses, writing nothing, a file that does not claim the criterion, a row that is not `tested` or `manual`, and a table without the column; without it, a cell that names a claiming file is kept, and the reply names the other files that claim the row | US-2, DEC-33, DEC-486 | planned |
+| AC-291 | `criterion set --claimed-by <file>` names which claiming file the `claimed by` cell holds, with or without a status change, and refuses, writing nothing, a file that does not claim the criterion, a row that is not `tested` or `manual`, and a table without the column; without it, a cell that names a claiming file is kept, and the reply names the other files that claim the row | US-2, DEC-33, DEC-486 | tested |
 
 ## Cross-repo owner-question index (CE-28)
 
