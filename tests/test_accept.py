@@ -215,6 +215,7 @@ def test_decision_set_refuses_accepted_and_names_the_op(eng):
 # -- a deferred owner decision: one route for a yes (CE-353) -----------------------------------------
 
 
+@pytest.mark.criterion("AC-292")
 def test_both_refusals_on_a_deferred_owner_decision_name_the_new_decision_route(eng):
     old = new(eng, status="DEFERRED")
     before = snapshot(eng)
@@ -234,6 +235,7 @@ def test_both_refusals_on_a_deferred_owner_decision_name_the_new_decision_route(
     assert eng._deferred_owner_decision(old) is None
 
 
+@pytest.mark.criterion("AC-292")
 def test_decision_set_never_makes_the_owners_own_decision_provisional(tmp_path):
     e = engine(tmp_path)
     for rid in (new(e, status="DEFERRED"), new(e)):
@@ -907,6 +909,7 @@ def _words_red(e):
     return [f for f in e.lint() if f.guard == "G-D10" and "no longer reads as it was logged" in f.message]
 
 
+@pytest.mark.criterion("AC-293")
 @pytest.mark.parametrize("form", ["spoken", "plain", "see"])
 def test_an_edited_amendment_is_red(eng, form):
     rid = new(eng) if form != "plain" else new(eng, actor=ACTOR)
@@ -923,6 +926,7 @@ def test_an_edited_amendment_is_red(eng, form):
     assert len(_words_red(eng)) == 1
 
 
+@pytest.mark.criterion("AC-293")
 def test_a_removed_amendment_or_an_added_indented_line_is_red(eng):
     rid = new(eng)
     bare = eng.store.get(rid).path.read_text(encoding="utf-8")
@@ -958,6 +962,7 @@ def test_an_amendments_edited_header_is_red(eng, old, new_):
     assert len(_words_red(eng)) == 1
 
 
+@pytest.mark.criterion("AC-293")
 def test_an_amendment_logged_before_the_hash_is_not_checked(eng):
     rid = new(eng)
     eng.amend(rid, OWNER_WORDS, speaker="owner", **W)
@@ -970,6 +975,7 @@ def test_an_amendment_logged_before_the_hash_is_not_checked(eng):
     assert _words_red(eng) == []
 
 
+@pytest.mark.criterion("AC-293")
 def test_the_hash_survives_a_later_amendment_and_crlf(eng):
     rid = new(eng)
     eng.amend(rid, "first line\nsecond line  \n\n- **x (y):** header-shaped\nlast\u2028after\n   ", speaker="owner", **W)
@@ -982,6 +988,7 @@ def test_the_hash_survives_a_later_amendment_and_crlf(eng):
     assert _words_red(eng) == []
 
 
+@pytest.mark.criterion("AC-293")
 def test_an_amend_line_under_a_record_whose_kind_is_now_replaced_is_not_checked(eng):
     tid = eng.new("task", "T", **W).id  # as a story moved to the words kind leaves its old id's lines
     with (eng.root / eng.store.config.oplog).open("a", encoding="utf-8") as fh:
@@ -989,6 +996,7 @@ def test_an_amend_line_under_a_record_whose_kind_is_now_replaced_is_not_checked(
     assert _words_red(eng) == []
 
 
+@pytest.mark.criterion("AC-293")
 @pytest.mark.parametrize("header", ["human:morgan", "owner"])
 def test_a_hand_written_owner_header_on_an_agents_decision_needs_its_op_line(eng, header):
     call, logged = new(eng, actor=ACTOR), new(eng, actor=ACTOR, title="Logged")
