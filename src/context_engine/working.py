@@ -276,7 +276,7 @@ def _close_readers_after(fn):
             self.store.after_batch.append(readers)
             return out
         line, nl, rest = out.partition("\n")
-        return line + readers() + nl + rest
+        return line + self.store.run_deferred([readers]) + nl + rest
 
     return run
 

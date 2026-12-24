@@ -5,9 +5,13 @@ remember. A red result is a WARNING and the close stands; a repo with no readers
 
 Each test is sabotaged by hand (CE-298's commit message names each)."""
 
+from contextlib import contextmanager
+
 import pytest
 
 from context_engine import gate as G
+from context_engine.commit import Outcome
+from context_engine.store import Refusal
 from context_engine.working import Engine
 
 from test_close_tier import SCOPES, _cfg, _engine
@@ -207,3 +211,76 @@ def test_work_deferred_in_a_batch_that_raised_does_not_leak_into_the_next_batch(
     with store.batch():
         pass
     assert store.after_text == "" and store.after_batch == []
+
+
+def test_a_deferred_raise_is_a_warning_and_the_rest_still_run(tmp_path):
+    store = _engine(_repo(tmp_path, WITH)).store
+
+    def boom():
+        raise RuntimeError("boom\nline two")
+
+    with store.batch():
+        store.after_batch += [lambda: "; A", boom, lambda: "; B", lambda: None]
+    text = store.after_text
+    assert "; A; WARNING" in text and "RuntimeError: boom line two" in text and "; B; WARNING" in text, text
+    assert "TypeError" in text and "\n" not in text, text
+
+
+@contextmanager
+def _no_interrupt():
+    """An escaped Ctrl-C fails the test instead of ending the pytest run."""
+    try:
+        yield
+    except KeyboardInterrupt:
+        pytest.fail("KeyboardInterrupt escaped the operation")
+
+
+def test_ctrl_c_in_the_readers_keeps_the_close_and_its_commit_line(tmp_path, monkeypatch):
+    from context_engine.ops import OPS, Caller
+
+    def boom(*a, **k):
+        raise KeyboardInterrupt
+
+    def covered(name):
+        root = _repo(tmp_path / name, WITH)
+        e = _engine(root)
+        key = e.session_start(actor=ACTOR)
+        assert G.run(root, gate_of(root), session=key, actor=ACTOR)[0] == 0
+        return e, key
+
+    args = dict(rows="CE-1 (closed)", summary=["built it"], guards="whole: gate 3 passed", read="board only", housekeeping=False)
+    e, key = covered("op")
+    with monkeypatch.context() as m, _no_interrupt():
+        m.setattr(G, "run", boom)
+        code, out = OPS["session_close"].call(e, Caller(session=key, actor=ACTOR), **args)
+    assert code == 0 and "KeyboardInterrupt" in out, out
+    assert "; committed " in out and e.read_ledger().get(key).kind == "close", out
+    e, key = covered("direct")
+    with monkeypatch.context() as m, _no_interrupt():
+        m.setattr(G, "run", boom)
+        out = e.session_close(key, actor=ACTOR, rows=args["rows"], summary=args["summary"], receipts={"guards": args["guards"], "read": args["read"]})
+    assert "WARNING" in out and "KeyboardInterrupt" in out, out
+
+
+def test_ctrl_c_skips_the_remaining_deferred_work(tmp_path):
+    store = _engine(_repo(tmp_path, WITH)).store
+    ran = []
+
+    def stop():
+        raise KeyboardInterrupt
+
+    with _no_interrupt(), store.batch():
+        store.after_batch += [stop, lambda: ran.append(1) or "; late"]
+    assert not ran and "KeyboardInterrupt" in store.after_text, store.after_text
+
+
+def test_a_deferred_raise_does_not_hide_a_missed_pause_commit(tmp_path):
+    store = _engine(_repo(tmp_path, WITH)).store
+
+    def boom():
+        raise RuntimeError("boom")
+
+    with pytest.raises(Refusal, match="written but not committed"):
+        with store.batch():
+            store._missed = Outcome(note="no git")
+            store.after_batch.append(boom)
