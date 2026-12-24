@@ -4,7 +4,7 @@ id: CE-375
 title: A task's close joins its own work commit
 pri: LATER
 state: open
-deps: []
+deps: [CE-363]
 goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-24
