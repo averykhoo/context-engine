@@ -90,6 +90,16 @@ def test_the_other_checks_of_task_new_still_refuse_first(tmp_path):
     assert "CE-98" in refused(eng, key, (B[0], B[1] + " See CE-98."))
 
 
+def test_a_bad_or_used_kept_id_is_reported_before_the_duplicate(tmp_path):
+    eng, key = make(tmp_path)
+    a = new(eng, key, A)
+    [theirs] = eng.store.reserve("task", 1, session=eng.session_start(actor=ACTOR), actor=ACTOR)
+    for bad, said in (("ASK-9", "is not an id of the task series"), ("CE-09", "no leading zeros"), (a, "already in use"), (theirs, "is reserved by session")):
+        got = refused(eng, key, B, id=bad)
+        assert said in got and "reads like" not in got, got
+    assert "reads like" in refused(eng, key, B, id="CE-40")
+
+
 def test_a_closed_item_counts(tmp_path):
     eng, key = make(tmp_path)
     a = new(eng, key, A)
@@ -137,6 +147,14 @@ def test_the_reply_names_near_matches(tmp_path):
     assert f"; reads like {a} 0." in line and "close this" in line
 
 
+def test_task_find_reads_every_board_kind(tmp_path):
+    eng, key = make(tmp_path)
+    a = new(eng, key, A)
+    q = eng.new("question", B[0], body=f"{B[1]}\n\n{ASK_BODY}", session=key, actor=ACTOR).id
+    rows = run(eng, key, "task_find", text=B[0]).splitlines()
+    assert sorted(r.split()[1] for r in rows) == sorted([a, q])
+
+
 def test_zero_turns_the_check_off(tmp_path):
     eng, key = make(tmp_path, dup_threshold=0)
     first = new(eng, key, A)
@@ -181,6 +199,15 @@ def test_an_item_that_does_not_parse_is_passed_over_and_named(tmp_path, how):
     found = run(eng, key, "task_find", text="login button").splitlines()
     assert found[0].split()[1] == f and named in found[-1]
     assert run(eng, key, "task_find", text="zzz").splitlines()[0] == "no matching items"
+
+
+def test_an_unreadable_item_is_named_beside_a_near_match(tmp_path):
+    eng, key = make(tmp_path, dup_threshold=0.9)
+    a, f = new(eng, key, A), new(eng, key, F)
+    path = eng.store.find(f)
+    path.write_bytes(BROKEN["bad YAML"](path.read_bytes()))
+    line = run(eng, key, "task_new", title=B[0], body=B[1])
+    assert f"; reads like {a} 0." in line and f"; not compared (does not parse): {path.relative_to(eng.root).as_posix()}" in line
 
 
 def test_the_threshold_is_a_number_from_0_to_1():

@@ -1373,12 +1373,15 @@ class Engine:
             k = self.store.config.kind(kind)
             own = rid.strip() or f"{k.prefix}-{max(self.store.ids_in_use(k) | self.store._numbers(k, self.store.reserved_ids(k)), default=0) + 1}"  # the id `store.new` will take
             self._board_cites_refuse(f"{kind} body", G.new_text_refs(self, text, self._cite_allow(session, own)))
-        if compare and (log := compare()):
-            text = self._log_line(session, actor, log)(text)
         if rid:
             k = self.store.config.kind(kind)
             if not k.id_re.match(rid.strip()):
                 raise Refusal(f"{rid} is not an id of the {k.name} series", f"give an id of the form {k.prefix}-n, or none for the next free one")
+            if compare:
+                self.store.check_new_id(k, rid.strip(), session)
+        if compare and (log := compare()):
+            text = self._log_line(session, actor, log)(text)
+        if rid:
             return self.store.create_many(kind, [(rid.strip(), fields, text)], session=session, actor=actor, op="new")[0]
         return self.store.new(kind, fields, text, session=session, actor=actor)
 

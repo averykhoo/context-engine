@@ -1180,6 +1180,22 @@ class Store:
                 self._write_all([r for _, r in todo], lambda r: self._log(op, r.id, r.path, session, actor, fields[r.id], False))
         return recs
 
+    @staticmethod
+    def _refuse_taken(kind: Kind, rid: str, session: str, used: set[int], created: set[str], reserved: dict[str, str]) -> None:
+        """Refuse an id the caller chose that is misspelled, was ever used, or is another session's reservation."""
+        m = kind.id_re.fullmatch(rid)
+        if not m or int(m.group(1)) < 1 or rid != f"{kind.prefix}-{int(m.group(1))}":
+            want = f"{kind.prefix}-{int(m.group(1))}" if m and int(m.group(1)) >= 1 else f"{kind.prefix}-n, n from 1"
+            raise Refusal(f"{rid} is not an id of the {kind.name} series as the engine writes it", f"give {want}: no leading zeros")
+        if int(m.group(1)) in used or rid in created:
+            raise Refusal(f"{rid} is already in use" + (" (the op log shows it was created before)" if int(m.group(1)) not in used else ""), "an id is never reused (G-D2)")
+        if reserved.get(rid, session) != session:
+            raise Refusal(f"{rid} is reserved by session {reserved[rid]}", "use an id this session reserved (`id reserve`), or none for the next free one: a reserved id is its session's alone")
+
+    def check_new_id(self, kind: Kind, rid: str, session: str) -> None:
+        """``create_many``'s check of a chosen id, for a caller with a slower check to run first; the write repeats it under the lock (CE-326)."""
+        self._refuse_taken(kind, rid, session, self.ids_in_use(kind), self.created_ids(), self.reserved_ids(kind))
+
     def create_many(self, kind_name: str, items: list[tuple[str, dict[str, Any], str]], *, session: str, actor: str, op: str, keep_history: bool = False,
                     extra: dict[str, dict[str, Any]] | None = None) -> list[Record]:
         """Write several new records with ids the caller chose (an import keeps every id), all or
@@ -1202,14 +1218,7 @@ class Store:
             created = self.created_ids()
             reserved = self.reserved_ids(kind)
             for rid, fields, body in items:
-                m = kind.id_re.fullmatch(rid)
-                if not m or int(m.group(1)) < 1 or rid != f"{kind.prefix}-{int(m.group(1))}":
-                    want = f"{kind.prefix}-{int(m.group(1))}" if m and int(m.group(1)) >= 1 else f"{kind.prefix}-n, n from 1"
-                    raise Refusal(f"{rid} is not an id of the {kind.name} series as the engine writes it", f"give {want}: no leading zeros")
-                if int(m.group(1)) in used or rid in created:
-                    raise Refusal(f"{rid} is already in use" + (" (the op log shows it was created before)" if int(m.group(1)) not in used else ""), "an id is never reused (G-D2)")
-                if reserved.get(rid, session) != session:
-                    raise Refusal(f"{rid} is reserved by session {reserved[rid]}", "use an id this session reserved (`id reserve`), or none for the next free one: a reserved id is its session's alone")
+                self._refuse_taken(kind, rid, session, used, created, reserved)
                 clash = [k for k in TOOL_OWNED if k in fields]
                 if clash:
                     raise Refusal(f"`{clash[0]}` is set by the engine", f"drop `{clash[0]}` from the fields")
