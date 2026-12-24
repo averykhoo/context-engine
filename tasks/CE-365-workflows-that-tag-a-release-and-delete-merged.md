@@ -31,3 +31,5 @@ Done when both exist, tests pin their permissions, triggers and refusals (each s
 - `.github/workflows/gate.yml`, `tests/test_ci.py`, `docs/runbooks/release.md`
 
 ## Log
+
+- 2026-12-24b (claude-code/opus-5.6): Built and merged (53220828, 3df5b4a4); an independent verifier passed it on round 2, after six defects in round 1 were fixed. Kept open for its first real run, which needs it on `main`.  Owed, in order: the owner's settings (Settings > Environments > `release`: themselves as required reviewer, "Prevent self-review" off, administrators' bypass off, deployment branch `main` only); then a run with a bad hash, which must refuse; then a real version with the approval rejected; one unmerged `ci/` branch kept to see it survive the cleanup. Untried until then: whether the job's token may read the environment, tag and delete; the approval pause; GitHub's refusal on differing workflow files; how odd run names show. If main's workflow files change while a run waits for approval, the push may be refused, which is safe.
