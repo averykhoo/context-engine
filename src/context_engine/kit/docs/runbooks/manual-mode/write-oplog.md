@@ -14,6 +14,8 @@ the record holds to its kept legacy value.
 record's id and file, in the same order; `id` is then the list folded into ranges (`DEC-n..m, DEC-k`)
 and `path` the first file. Every file in `paths` goes into the commit that carries the line, as
 `path` does.
+`waits`, last and always `true`, only on the lines of an operation that records owner words or a decision
+(§ Committing a write lists them) under `commit = "milestones"`: the write waits for a commit.
 `guard` and `text`, only on a `waive` line, name the guard and the exact text it signs off.
 
 | Operation | `op` | `id`, `path` | `fields` |

@@ -16,6 +16,13 @@ own and the session's (`context-engine commit`).
 per board edit and cost every write a git process under the engine lock, for writes that cost
 little to lose. What a milestone commits is what is costly to lose or must be at HEAD now.
 
+**Why owner words wait** (CE-363, narrowing DEC-36): one commit for each made about a third of all
+commits. Their op lines carry `waits` (`store.py::Store.waiting`), and four things take them: the
+session's next commit (`commit.py::select`), the plugin's hook at the end of a turn, any engine write once the oldest is `store.py::WAIT_MAX` old, and `session
+start`. The last three are `store.py::Store.flush_waiting`: one commit for each session and lane, under
+its own key, so words are never committed under another's name. A waiting line never refuses the
+session's own commit of paths: lint and the gate check only what the paths bring.
+
 **Why the session's own lines, not every uncommitted line** (CE-125, which replaced CE-45's
 sweep as the default): the commit is derived from the op log against HEAD, not from what this
 process remembers, so every write of this session still uncommitted goes in. Taking every other

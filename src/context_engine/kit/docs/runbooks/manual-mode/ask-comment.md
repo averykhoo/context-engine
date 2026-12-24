@@ -25,5 +25,5 @@ ever appended. A later `ask answer` quotes the final answer as always and adds o
 `<id> § Owner words`.
 
 **Why:** a partial answer is owner intent, so it is recorded verbatim at once (FRAMEWORK §6.2), but it is not
-an answer, so the question stays open (§5.3). It is a milestone (§5.5 rule 4): the words exist in one transcript
-until committed.
+an answer, so the question stays open (§5.3). The words exist in one transcript
+until committed, so they wait only for your next commit or the end of your turn (§5.5 rule 4).

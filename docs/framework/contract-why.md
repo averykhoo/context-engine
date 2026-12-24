@@ -293,6 +293,10 @@ whoever wrote those, so the log and the files agree. Until late in 0.6 a path co
 session's other lines, which name files it does not carry. The engine says which lines it left
 behind so a skipped one is seen.
 
+Owner words and decisions were each a commit of their own, a third of all commits, because a session
+that died once left some uncommitted for two days. They now wait for the session's next commit or
+the turn's end, and whatever session comes next commits what one left (CE-363).
+
 - **record:** the owner's global `CLAUDE.md` § Not yet in the framework ("a green tree is the
   cheapest resume point"), audited as R30 in `docs/evidence/global-claude-md-audit-2026-11-07e.md`
   § 3; CE-214, move it into the kit; CE-45, commit the op log with every commit; CE-335, a path

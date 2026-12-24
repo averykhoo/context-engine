@@ -68,6 +68,11 @@ def test_the_subject_names_this_sessions_records_and_the_body_whose_else(mrepo):
     assert msg.startswith("Record DEC-9: About DEC-9\n") and "Also carries 1 op log line left uncommitted by session 2026-12-24a" in msg, msg
 
 
+def flush(root):
+    """What the plugin's hook does at the end of a turn (CE-363)."""
+    Engine(root).store.flush_waiting()
+
+
 def last(root, fmt="%s"):
     return subprocess.run(["git", "log", "-1", f"--format={fmt}"], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
 
@@ -79,8 +84,10 @@ def close(root, c, first="filed the parser task", **kw):
 def test_the_engines_own_commits_are_titled_from_what_they_hold(mrepo):
     c = start(mrepo)
     run(mrepo, "record_new", c, kind="decision", title="Keep the parser", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
+    flush(mrepo)
     assert last(mrepo) == "Record DEC-1: Keep the parser"
     run(mrepo, "ask_new", c, title="May I push?", answered="yes, this once", grant=True)
+    flush(mrepo)
     assert last(mrepo) == "Answer ASK-1: May I push?" and S[:2] not in last(mrepo), last(mrepo)
     run(mrepo, "baton_add", c, step="Run the gate", why="no time")
     assert last(mrepo) == "Baton BTN-1: Run the gate"
@@ -114,6 +121,7 @@ def test_a_refused_close_titles_nothing_after_it(mrepo):
             finally:
                 assert e.store.commit_title is None
     run(mrepo, "record_new", c, kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
+    flush(mrepo)
     assert last(mrepo) == "Record DEC-1: Kept"
 
 

@@ -143,9 +143,11 @@ this role for every request, one task or several, and by default whenever the bo
   up one tier, never to a guess: reading to most, most to one `fable` reader, fable to the owner.
 - **Commit on a green gate whenever the session changed something** (FRAMEWORK P9), by path:
   `context-engine commit <paths> -m "<message>"` takes only the uncommitted op lines naming a path
-  it carries (any session's or lane's, to a fixed point over the paths those lines name), and
-  leaves the session's other lines uncommitted, naming them in its reply; `commit -m` with no paths
-  takes the session's own lines of its lane. A plain `git commit -o <paths>` is only for paths no
+  it carries (any session's or lane's, to a fixed point over the paths those lines name) and the
+  session's own waiting owner words, and leaves its other lines uncommitted, naming them in its
+  reply; `commit -m` with no paths takes the session's own lines of its lane. Recorded owner words and
+  decisions wait for the next commit: the plugin's hook commits them when a turn ends; without the
+  plugin, end a turn that recorded some with `context-engine commit -m "<what>"`. A plain `git commit -o <paths>` is only for paths no
   uncommitted op line names. Never `git add -A`, never `git stash`: sessions may share the working
   tree.
 - **An agent commit's message ends in one trailer paragraph** (§6.10): `Session: <key>` with every

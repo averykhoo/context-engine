@@ -255,16 +255,27 @@ def _decided_line(rid: str, dec: str) -> str:
 def _milestone(fn):
     """The operation is a milestone (FRAMEWORK §5.5 rule 4, DEC-36): under the `milestones`
     policy its end commits its writes, with every op log line HEAD lacks and the files they
-    name. Milestones are what must reach HEAD at once: a task's close, owner words (a story or
-    decision recorded, amended, retired or superseded; a story confirmed; a question answered, or decided by an agent), a hand-off to the
+    name. Milestones are what must reach HEAD at once: a task's close, a hand-off to the
     next session (a baton, a pause), the session's own close or pause, another session's stub
-    abandoned, and the banner, which a
-    clean close writes after the session's close. Every other write stays uncommitted and goes
-    into the next commit."""
+    abandoned, and the banner. Owner words and decisions wait (``_waits``); every other write
+    stays uncommitted and goes into the next commit."""
 
     @functools.wraps(fn)
     def run(self, *args, **kw):
         with self.store.milestone():
+            return fn(self, *args, **kw)
+
+    return run
+
+
+def _waits(fn):
+    """The operation records owner words or a decision, and its writes wait for a commit (CE-363, FRAMEWORK
+    §5.5 rule 4): the session's next one, the turn's end, the 30-minute cap or the next `session start`
+    takes them, whichever comes first (``store.Store.waiting``)."""
+
+    @functools.wraps(fn)
+    def run(self, *args, **kw):
+        with self.store.waiting():
             return fn(self, *args, **kw)
 
     return run
@@ -467,6 +478,7 @@ class Engine:
             raise Refusal(f"both --follows {follows} and --continues {continues}", "a session links back to one closed session: --continues for the next turn of the same conversation, --follows for work found wanting after a close")
         path = self._path("ledger")
         with self.store.lock():
+            self.store.flush_waiting()  # first, so the start head holds what a dead session left waiting (CE-363)
             led = self.read_ledger()
             if follows or continues:
                 self._followable(led, follows or continues, "continue" if continues else "follow")
@@ -2576,7 +2588,7 @@ class Engine:
                           G.ASK_REMEDY + "; write the body to a file and pass it with `--body-file`")
         return self.new(self._role("question"), title, session=session, actor=actor, pri=pri, brief=brief, body=text, extra=extra, rid=rid)
 
-    @_milestone
+    @_waits
     def ask_answered(self, question: str, words: str, *, title: str, session: str, actor: str, pri: str = "NEXT", brief: str = "", body: str = "", blocks: list[str] | None = None, rid: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False) -> str:
         """CE-111: file a question the owner already answered in chat (one put through a chat
         question tool, with no ask record behind it) and record the answer, in one milestone:
@@ -2717,7 +2729,7 @@ class Engine:
         self._board_set(rid, {"last_asked": session}, session=session, actor=actor, body=self._log_line(session, actor, "owner said later; still open"), op="ask.later")
         return f"{rid}: deferred by the owner, last_asked {session}, still open"
 
-    @_milestone
+    @_waits
     def ask_comment(self, rid: str, words: str, *, session: str, actor: str) -> str:
         """The owner spoke on a question without answering it (CE-208): their ``words`` go verbatim,
         as a blockquoted, dated entry, under `## Owner words` (level 2, above the Log, so the
@@ -2757,7 +2769,7 @@ class Engine:
         self._board_set(rid, {"last_asked": session}, session=session, actor=actor, body=body, check=check, op="ask.comment")
         return f"{rid}: the owner's words recorded under ## {OWNER_WORDS}, last_asked {session}, still open"
 
-    @_milestone
+    @_waits
     def ask_answer(self, rid: str, words: str, *, title: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False, session: str, actor: str) -> str:
         """Record the owner's words verbatim as a decision (`actor: owner`), close the question,
         and report what it unblocked. When the owner delegated the ruling (CE-113), ``words`` are
@@ -2951,7 +2963,7 @@ class Engine:
                 continue
         return out
 
-    @_milestone
+    @_waits
     def ask_decide(self, rid: str, why: str, *, title: str, sources: list[str], opinion: str, opinion_by: str, session: str, actor: str) -> str:
         """Close the open owner question ``rid`` with the agent's own PROVISIONAL decision, derived
         from owner-authored ``sources`` and checked by one second opinion (CE-218, US-24,
@@ -3153,7 +3165,7 @@ class Engine:
             raise Refusal(f"the message's `Session:` trailer names {other[0]}, not this session ({session})", "drop the trailer, and the engine adds this session's")
         rels = [self._commit_path(x) for x in paths]
         lane = self.store.lane  # a subagent's commit takes its own lane's lines (CE-126; set by `ops.Op.call`)
-        named = C.named_paths(self.root, self.store.config.oplog, session, tuple(rels), sweep, lane)  # read outside the lock, as `_lint_carried` is
+        named = C.named_paths(self.root, self.store.config.oplog, session, tuple(rels), sweep, lane, waiting=False)  # read outside the lock, as `_lint_carried` is
         GATE.check_commit(self.root, self.store.config.gate, rels, tuple(self.store.config.guards.tests), named=named)  # a code path needs a green gate run, or a `--tests` run, on its scope (CE-78, CE-306, CE-211)
         self._lint_carried(rels, session, sweep, lane)
         out = self.store.commit_paths(message, rels, session, sweep=sweep, co_author=co, lane=lane)
@@ -3179,13 +3191,13 @@ class Engine:
         still reports it. Read without the lock: a write landing meanwhile is checked by the next
         commit, or the gate."""
         oplog = self.store.config.oplog
-        carried = C.carried_paths(self.root, oplog, session, tuple(rels), sweep, lane)
+        carried = C.carried_paths(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False)  # owner words that wait never refuse a commit of paths (CE-363)
         dirs = tuple(r.rstrip("/") + "/" for r in rels)
         bad = [f for f in self.lint() if f.path in carried or f.path.startswith(dirs)]
         if any(_unparseable_oplog(f, oplog) for f in bad):
             # G-W7's parse failure is for the working op log; the commit leaves out another
             # session's broken line, so refuse only for one it would take, and name it (CE-128)
-            taken = C.unparseable(C.taken_lines(self.root, oplog, session, tuple(rels), sweep, lane))
+            taken = C.unparseable(C.taken_lines(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False))
             named = []
             if taken:
                 lines = (self.root / oplog).read_bytes().decode("utf-8", errors="replace").splitlines()
@@ -3311,7 +3323,7 @@ class Engine:
 
     # -- append-only records (G-D10) ----------------------------------------------------
 
-    @_milestone
+    @_waits
     def record_new(self, kind: str, title: str, body: str, raw: dict[str, str], *, session: str, actor: str, rid: str = "") -> Record:
         """A new decision or story, stamped when it is created, with the next free id or ``rid``
         (one this session reserved, or a never-used id of the series). A required key the caller left out
@@ -3521,7 +3533,7 @@ class Engine:
             self.store.stamp(rid, session=session, actor=actor)
         return f"stamped {len(ids)}: {_one(ids)}"
 
-    @_milestone
+    @_waits
     def amend(self, rid: str, text: str | None, *, session: str, actor: str, speaker: str = "", see: str = "") -> str:
         """Append a dated entry under ``## Amendments``; the text above it never changes.
 
@@ -3611,7 +3623,7 @@ class Engine:
         rec, count = self.store.waive(rid, guard, text, reason, session=session, actor=actor, check=check)
         return f"{rid}: waived {guard} on {text!r} ({count} in the body above it); `waived:` logged under ## Amendments; {guard} left in {rid}: {len(left)}"
 
-    @_milestone
+    @_waits
     def retire(self, rid: str, why: str, *, by: str, superseded_by: str = "", session: str, actor: str) -> str:
         """Retire a story (FRAMEWORK §3.2): `story_status: retired` with the derived OKF
         `status: deprecated`, `superseded_by` on it and `supersedes` on its successor when one
@@ -3701,7 +3713,7 @@ class Engine:
         tail += f"; superseded by {new}, which now supersedes {rid}" if new else ""
         return f"{rid}: retired by {by} (status: deprecated){tail}; the reason is under {'## Log' if apart else '## Amendments'}"
 
-    @_milestone
+    @_waits
     def confirm(self, rid: str, words: str, *, by: str = "owner", status: str = "live", session: str, actor: str) -> str:
         """Confirm a story an agent reconstructed (FRAMEWORK §3.2, §11.4): `story_status:
         unconfirmed` becomes ``status`` (`live`, or `unspecified` while no criterion comes from it),
@@ -3782,7 +3794,7 @@ class Engine:
         if self.store.config.kind_for_id(rid).name != self._decision_kind():
             raise Refusal(f"{rid} is not a decision", f"name a {self.store.config.kind(self._decision_kind()).prefix}-n record")
 
-    @_milestone
+    @_waits
     def supersede(self, old: str, new: str, *, session: str, actor: str) -> str:
         """``new`` replaces ``old``: both directions are written under one lock, and ``old``
         becomes SUPERSEDED with the derived OKF ``status: deprecated``. An owner's own decision is

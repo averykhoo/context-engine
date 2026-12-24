@@ -34,7 +34,7 @@ def cut(text: str, limit: int) -> str:
     return head.rstrip(" ,;:") + "..."
 
 
-def _ids(ids: list[str]) -> str:
+def ids_text(ids: list[str]) -> str:
     """``ids`` once each, by prefix in the order given, consecutive ones as a range, with a count from
     three up; too many apart to list are the first and a count."""
     ids = list(dict.fromkeys(ids))
@@ -82,15 +82,15 @@ def subject(ops: list[dict], title_of: Callable[[str], str], limit: int) -> str:
         ids = [i for i in ids if op == "new" or i not in new]
         if not ids:
             continue
-        text, whose = f"{VERBS[op]} {_ids(ids)}", ids[0]
+        text, whose = f"{VERBS[op]} {ids_text(ids)}", ids[0]
         if op == "new":
-            text += "".join(f", {how} {_ids(qs)}" for how, qs in answers.items())
+            text += "".join(f", {how} {ids_text(qs)}" for how, qs in answers.items())
         elif op == "supersede" and len(replaced) == 1 and replaced[0][1] and replaced[0][1] not in new:
             text, whose = f"{text} with {replaced[0][1]}", replaced[0][1]
         named.append((text, whose))
     for op in ALONE:
         if ids := [q for k, q in alone if k == op]:
-            named.append((ALONE[op].format(_ids(ids)), ids[0]))
+            named.append((ALONE[op].format(ids_text(ids)), ids[0]))
     title = next((t for _, i in named if (t := title_of(path.get(i, "")).strip())), "")
     if not named or not title:
         return ""

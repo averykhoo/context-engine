@@ -1,14 +1,15 @@
 """The engine commits its writes by path, at milestones (FRAMEWORK §5.5 rule 4, DEC-36).
 
-``[engine] commit`` says when (``store.Store._commit``): at a milestone (task close, the
-owner-words writes, a baton or pause, session close or pause, the banner), after every write, or
+``[engine] commit`` says when (``store.Store._commit``): at a milestone (task close, a baton or
+pause, session close or pause, the banner), after every write, or
 never but a pause. A write that is not a milestone stays uncommitted and goes into the next
-commit, which carries it whole. The session's own commits go through ``commit`` too
+commit, which carries it whole; one of owner words is marked ``waits``, and any commit of its session,
+the turn's end, a 30-minute cap or `session start` takes it (``store.Store.flush_waiting``, CE-363). The session's own commits go through ``commit`` too
 (``context-engine commit <paths> -m ...``), so they never split a record from its op line.
 
 A commit carries **op log lines that HEAD lacks, every file those lines name, and the op log
 itself**: with paths given (CE-335), the lines, any session's or lane's, that name a path it carries
-(to a fixed point over the paths they name), so the session's other lines wait for a commit with no
+(to a fixed point over the paths they name) and the session's own that wait, so its other lines wait for a commit with no
 paths, a milestone or the close; with none, the session's own lines of its lane. So the op log at HEAD never runs ahead of, or behind, the records
 it names, and a clean checkout of any commit passes G-W7 on its own. With no paths, another session's
 uncommitted lines (it is still working, its commit failed, it died, or it ran by hand or on an
@@ -159,6 +160,7 @@ class Outcome:
     left_out: tuple[str, ...] = field(default_factory=tuple)
     carried: tuple[str, ...] = field(default_factory=tuple)
     left: tuple[tuple[str, int], ...] = field(default_factory=tuple)  # (session or `<key> lane <lane>`, op lines) left uncommitted (CE-125, CE-126)
+    waits: bool = False  # nothing was committed yet: the write waits for the next commit or the turn's end (CE-363)
     warn: str = ""  # committed, but something after it failed and needs a hand step
     banner_only: tuple[str, ...] = field(default_factory=tuple)  # the orientation note, committed as HEAD's plus the banner (CE-175)
 
@@ -178,7 +180,17 @@ class Outcome:
             return f"; committed {self.sha}" + (f" ({'; '.join(extra)})" if extra else "")
         if self.note:
             return f"; not committed: {self.note}"
-        return ""
+        return WAITS if self.waits else ""
+
+
+# What the reply of a write that waits says: that it waits, and everything that ends the wait (CE-363)
+WAITS = ("; uncommitted: your next commit takes it, or the plugin's hook when the turn ends (without the plugin, end the turn with "
+         "`context-engine commit -m \"<what>\"`)")
+
+
+def waits(line: str, o: dict) -> bool:
+    """An op line written to wait for a commit (``store.Store.waiting``, CE-363)."""
+    return o.get("waits") is True
 
 
 def left_behind(left: tuple[tuple[str, int], ...], own: str | None = None) -> str:
@@ -267,14 +279,18 @@ def op_paths(o: dict) -> list[str]:
 
 
 def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: bool = False,
-           lane: str | None = None) -> tuple[list[str], list[str]]:
+           lane: str | None = None, only: Callable[[str, dict], bool] | None = None, waiting: bool = True) -> tuple[list[str], list[str]]:
     """Split uncommitted op lines into those a commit by ``session`` takes and those it leaves.
 
     With ``given`` paths (``context-engine commit <paths>``, CE-335) it takes only the lines,
     any session's or lane's, that name a path it carries: a ``given`` path, a file under a given
-    directory, or a path a taken line names in turn (to a fixed point). The session's other
-    lines, and a line that does not parse, stay out for a commit with no paths, a milestone or
-    the close.
+    directory, or a path a taken line names in turn (to a fixed point); and, unless ``waiting``
+    is False, its own lines that wait for a commit (``waits``, CE-363), with their files. The
+    session's other lines, and a line that does not parse, stay out for a commit with no paths,
+    a milestone or the close.
+
+    With ``only`` (CE-363) it takes its own lines for which ``only(line, parsed)`` holds, and to the
+    same fixed point every line naming a file one of them names; a line that does not parse stays.
 
     With no ``given`` path (CE-125) it takes its own lines; another session's line naming a path
     one of its own lines names, since that file holds the write; and a line that does not parse,
@@ -309,9 +325,10 @@ def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: b
 
     at = [op_paths(o) if o is not None else [] for o in parsed]
     under = tuple(g.rstrip("/") + "/" for g in given)
-    if given:  # a path commit (CE-335): the lines naming a carried path, to a fixed point
-        paths = set(given)
-        took = [False] * len(lines)
+    if given or only:  # a path commit (CE-335) or a narrowed one (CE-363): from its seeds to a fixed point over the paths
+        seed = only or (waits if waiting else lambda ln, o: False)
+        took = [o is not None and own(o) and seed(ln, o) for ln, o in zip(lines, parsed)]
+        paths = set(given) | {p for ps, t in zip(at, took) if t for p in ps}
         grew = True
         while grew:
             grew = False
@@ -673,10 +690,11 @@ def _others(lines: list[dict], session: str, lane: str | None = None) -> tuple[s
 
 def commit(root: Path, oplog: str, session: str, *, title: str | None = None, lead: tuple[str, ...] = (), body: str = "",
            trailers: tuple[str, ...] = (), text: str | None = None, paths: tuple[str, ...] = (), sweep: bool = False,
-           co_author: str | None = None, lane: str | None = None, handoff: str | None = None) -> Outcome:
+           co_author: str | None = None, lane: str | None = None, handoff: str | None = None,
+           only: Callable[[str, dict], bool] | None = None) -> Outcome:
     """Commit ``session``'s uncommitted op lines of ``lane`` (``select``: None is the
     coordinator's, ``EVERY_LANE`` every lane; with ``sweep``, every line) with the files they
-    name. Call it holding the lock.
+    name; with ``only``, those of them it holds for (``select``). Call it holding the lock.
 
     An engine commit's message is built from ``title``, ``lead``, ``body`` and ``trailers``
     (``message``). The session's own commit passes its message as ``text`` and its own
@@ -717,7 +735,7 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:  # a killed hook may still hold a file
         try:
             how = dict(title=title, lead=tuple(lead), body=body, trailers=tuple(trailers), co_author=co_author, lane=lane, title_of=lambda p: _title(root / p))
-            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff)
+            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff, only)
         except subprocess.TimeoutExpired:
             lock = gitdir / "index.lock"
             left = f"; it left {lock} behind: remove it once no git command is running" if lock.exists() and lock.stat().st_mtime >= started - 1 else ""
@@ -774,19 +792,48 @@ def pending(root: Path, oplog: str, session: str | None = None, lane: str | None
     return out
 
 
+def waiting(root: Path, oplog: str) -> list[dict]:
+    """The op lines HEAD lacks that wait for a commit (``waits``, CE-363), any session's or lane's, in
+    order; none where there is no op log, no git work tree or no commit yet. An op log with no such
+    line costs one read and no git process. Where git cannot say what HEAD holds, the newest such
+    line alone, so that committing it is tried and says why it fails."""
+    log = root / oplog
+    if not log.is_file():
+        return []
+    text = log.read_bytes().decode("utf-8", errors="replace")
+    if '"waits": true' not in text or not _in_git_tree(root):
+        return []
+    git = _Git(root)
+    try:
+        head = _head_oplog(git, oplog)
+        known = head is not None or git.run("rev-parse", "--git-dir").returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        head, known = None, False
+    fresh = new_lines(text, head) if head is not None else [] if known else [ln for ln in text.splitlines() if '"waits": true' in ln][-1:]
+    out = []
+    for ln in fresh:
+        try:
+            o = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(o, dict) and waits(ln, o) and isinstance(o.get("session"), str):
+            out.append(o)
+    return out
+
+
 def carried_paths(root: Path, oplog: str, session: str, given: tuple[str, ...] = (), sweep: bool = False,
-                  lane: str | None = None) -> set[str]:
+                  lane: str | None = None, waiting: bool = True) -> set[str]:
     """The paths, relative to ``root``, a commit by ``session`` (of ``lane``) of ``given`` would carry: those,
     and when it takes any op line, the op log and the paths its taken lines name (``select``).
     Read without git's help when there is no git or no HEAD (then every line counts)."""
-    return set(given) | named_paths(root, oplog, session, given, sweep, lane)
+    return set(given) | named_paths(root, oplog, session, given, sweep, lane, waiting)
 
 
 def named_paths(root: Path, oplog: str, session: str, given: tuple[str, ...] = (), sweep: bool = False,
-                lane: str | None = None) -> set[str]:
+                lane: str | None = None, waiting: bool = True) -> set[str]:
     """The paths the op lines such a commit takes bring along: the op log, when it takes any line, and
     the paths those lines name (``select``), whether or not ``given`` holds them. Empty when it takes none."""
-    fresh = taken_lines(root, oplog, session, given, sweep, lane)
+    fresh = taken_lines(root, oplog, session, given, sweep, lane, waiting)
     out = {oplog} if fresh else set()
     for ln in fresh:
         try:
@@ -799,9 +846,10 @@ def named_paths(root: Path, oplog: str, session: str, given: tuple[str, ...] = (
 
 
 def taken_lines(root: Path, oplog: str, session: str, given: tuple[str, ...] = (), sweep: bool = False,
-                lane: str | None = None) -> list[str]:
+                lane: str | None = None, waiting: bool = True) -> list[str]:
     """The uncommitted op log lines a commit by ``session`` (of ``lane``) of ``given`` would take (``select``).
-    Read without git's help when there is no git or no HEAD (then every line counts).
+    Read without git's help when there is no git or no HEAD (then every line counts). ``waiting``
+    False leaves out what only waits for a commit (CE-363), so it cannot refuse one it has no part in.
 
     ``unparseable(taken_lines(...))`` empty means the op log this commit puts at HEAD parses,
     though the working file may not: a line that does not parse and names another session is
@@ -817,7 +865,7 @@ def taken_lines(root: Path, oplog: str, session: str, given: tuple[str, ...] = (
         except (OSError, subprocess.TimeoutExpired):
             pass
     fresh = new_lines(log.read_bytes().decode("utf-8", errors="replace"), head or "")
-    return select(fresh, session, given, sweep, lane)[0] if head is not None else fresh
+    return select(fresh, session, given, sweep, lane, waiting=waiting)[0] if head is not None else fresh
 
 
 def _detached(git: _Git, gitdir: Path) -> bool:
@@ -833,7 +881,8 @@ def _detached(git: _Git, gitdir: Path) -> bool:
 
 
 def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: Path, remedy: str, how: dict,
-            text: str | None, given: tuple[str, ...], sweep: bool = False, handoff: str | None = None) -> Outcome:
+            text: str | None, given: tuple[str, ...], sweep: bool = False, handoff: str | None = None,
+            only: Callable[[str, dict], bool] | None = None) -> Outcome:
     lane = how.get("lane")
     log = root / oplog
     fresh: list[str] = []
@@ -850,7 +899,7 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
                                  f"break G-W7 at HEAD; restore them (`git show HEAD:./{oplog}`), then {remedy}"))
         fresh = new_lines(working, head_text)
         if head is not None:  # before the first commit every line goes in: no HEAD to build a partial op log on (CE-133)
-            fresh, left = select(fresh, session, given, sweep, lane)
+            fresh, left = select(fresh, session, given, sweep, lane, only)
     whose = _whose(left)
     if not fresh and not given:
         if text is None:

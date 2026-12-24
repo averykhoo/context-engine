@@ -5,7 +5,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 `context-engine commit [<paths> ...] -m "<title>" [-m "<paragraph>" ...] [--sweep] [--co-author
 "<name> <email>" | --model <model-id>]` (or `-F <file>`; over MCP `commit(paths, message, sweep,
 co_author, model)`). With paths it takes the uncommitted op lines
-naming a path it carries, any session's or lane's, and the paths those lines name in turn; with none, your session's
+naming a path it carries, any session's or lane's, and the paths those lines name in turn, and your own lines that
+wait (`"waits": true`: owner words and decisions, § What every write does), which it does not lint; with none, your session's
 uncommitted op lines of your lane (`CE_AGENT`) (§ What every write does, **Commit the write**). Your session's other
 lines stay uncommitted, and the reply names them: ``left uncommitted: <n> op lines of this session that name no path
 given; `context-engine commit -m` with no paths, a milestone or the close takes them``; another session's lines it
@@ -18,7 +19,7 @@ counted. By hand: check that first, then:
 
 1. Re-read `git status` and `git log -3`: another session may have committed since.
 2. Take the uncommitted op lines naming a path you carry, whoever's, and the paths they name in turn, until
-   no new path appears (with no paths, your session's lines of your lane; with `--sweep`, every line), as § What every write does, **Commit the write**, says.
+   no new path appears, starting from your own lines that wait too (with no paths, your session's lines of your lane; with `--sweep`, every line), as § What every write does, **Commit the write**, says.
 3. `git add -- <each named file git has never seen>` that you take, and every new file under a
    directory you name (with lines left behind, add them to the temporary index of step 5 instead). Do not name a path git ignores (the engine refuses one; `git add
    -f` it first if it belongs in git), the whole repo (`.`), a path outside the root, or

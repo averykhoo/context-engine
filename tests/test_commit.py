@@ -561,11 +561,13 @@ MILESTONE_CONFIG["kinds"]["story"] = STORY
 MILESTONE_CONFIG["kinds"]["decision"]["enums"]["decision_status"] += ["SUPERSEDED", "ACCEPTED"]
 MILESTONE_CONFIG["guards"] = {**CONFIG["guards"], "stories": "story"}
 MILESTONE_CONFIG["working"] = {**CONFIG["working"], "baton_max_age": 0}  # 0: expiry has work at once
-# DEC-36's milestones: a task's close, the owner-words writes, a hand-off (baton, pause) and the
+# DEC-36's milestones, less the owner-words writes, which wait (WAITS, CE-363): a task's close, a hand-off (baton, pause) and the
 # session's own close or pause; and the banner, which a clean close writes after the session's
 # close (CE-55's call: DEC-36 names it in neither list). Every other write stays uncommitted until the next commit.
-MILESTONES = {"task_close", "ask_answer", "ask_comment", "ask_decide", "record_new", "record_amend", "record_retire", "record_confirm", "decision_supersede",
+MILESTONES = {"task_close",
               "baton_add", "pause_open", "session_close", "session_pause", "session_abandon", "banner_set", "hk_close"}
+# Owner words and decisions: every line of the call is marked to wait, and the reply says so (CE-363).
+WAITS = {"ask_answer", "ask_comment", "ask_decide", "record_new", "record_amend", "record_retire", "record_confirm", "decision_supersede"}
 OWNER = {"actor": "owner", "story_status": "live"}
 
 
@@ -588,7 +590,7 @@ def trailers(root, rev="HEAD") -> list[str]:
 def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     """Every write operation, walked once under the default policy: exactly DEC-36's milestones
     commit, each carrying what rode along, and a new write operation must be placed here."""
-    committed, walked = set(), []
+    committed, waited, walked = set(), set(), []
     c = ops.Caller(actor=ACTOR)
 
     def lines() -> int:
@@ -598,6 +600,12 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
         before, logged = count(mrepo), lines()
         _, line = run(mrepo, op, c, **kw)
         walked.append(op)
+        wrote = [json.loads(ln).get("waits") for ln in (mrepo / "ops.jsonl").read_text(encoding="utf-8").splitlines()[logged:]]
+        assert wrote in ([True] * len(wrote), [None] * len(wrote)), (op, "every line of a call waits, or none")
+        if wrote[0]:
+            waited.add(op)
+            assert line.endswith(C.WAITS) and count(mrepo) == before, (op, line)
+            return line
         assert lines() > logged, (op, "wrote nothing, so the walk cannot place it")
         if count(mrepo) != before:
             committed.add(op)
@@ -705,7 +713,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     (mrepo / "decisions" / "DEC-89-by-hand.md").write_text(red, encoding="utf-8")
     w("record_stamp", ids=["DEC-89"])
     w("record_waive", id="DEC-89", guard="G-D3", text="DEC-77", reason="another repo's id")  # CE-239: not a milestone, it rides along
-    assert committed == MILESTONES
+    assert committed == MILESTONES and waited == WAITS
     writes = {o.name for o in ops.OPS.values() if o.write}
     assert writes - set(walked) == {"init", "commit", "record_migrate"}  # init commits nothing; commit is the session's own (below); record_migrate needs a list-valued record: tests/test_migrate.py
 
