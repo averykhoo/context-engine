@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, NamedTuple
+from typing import Any, Callable, Iterable, NamedTuple
 
 from . import __version__
 from . import archive as A
@@ -2877,6 +2877,11 @@ class Engine:
         return sid if srec.kind.name == self.w.decision and D.owners_own(d) and str(d.get(D.STATUS_KEY)) == "DEFERRED" else None
 
     @staticmethod
+    def _deferred_routes(named: Iterable[tuple[str, Any]]) -> str:
+        """``DEFERRED_YES`` for each (id, frontmatter) that is an owner's DEFERRED decision, to end a remedy (CE-353)."""
+        return "".join(f"; {i}: " + DEFERRED_YES.replace("{id}", i) for i, d in named if str(d.get(D.STATUS_KEY)) == "DEFERRED" and D.owners_own(d))
+
+    @staticmethod
     def _deferred_remedy(did: str) -> str:
         """What to do about a deferred decision named as a source: poke the owner to resolve it (DEC-460 call 4)."""
         return (f"treat {did} as no decision and ask the owner to resolve it (`decision show {did}`, then `ask new` it as a question, or put it to the owner in chat); "
@@ -3961,7 +3966,7 @@ class Engine:
             owned = [i for i in todo if D.owners_own(docs[i])]
             if owned:
                 raise Refusal(f"`--built` does not take the owner's own decision{'s' if len(owned) > 1 else ''} {D.compact_ids(owned)}",
-                              "an owner's decision moves to BUILT on the owner's words: `record amend` them, then `decision set <id> --set decision_status=BUILT`")
+                              "an owner's decision moves to BUILT on the owner's words: `record amend` them, then `decision set <id> --set decision_status=BUILT`" + self._deferred_routes((i, docs[i]) for i in owned))
             self._built_tasks_closed(todo, docs)
             reviewers = self._built_reviewers(todo, docs, actor)
             for i in todo:
@@ -3984,9 +3989,8 @@ class Engine:
             wrong = [(i, str(recs[i].doc.get(D.STATUS_KEY))) for i in todo if str(recs[i].doc.get(D.STATUS_KEY)) not in ok]
             if wrong:
                 said = "; ".join(f"{i} is {st}" + (f" (by {', '.join(D.superseded_ids(recs[i].doc.get('superseded_by')))})" if st == "SUPERSEDED" else "") for i, st in wrong)
-                routes = "".join(f"; {i}: " + DEFERRED_YES.replace("{id}", i) for i, st in wrong if st == "DEFERRED" and D.owners_own(recs[i].doc))
                 raise Refusal(f"only a {'PROVISIONAL or ACCEPTED' if built else 'PROVISIONAL'} decision is {'marked BUILT' if built else 'accepted'}: {said}",
-                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, " + ("a DEFERRED or REJECTED one was not carried out" if built else "an ACCEPTED one already reviewed (`--built` marks it BUILT once its task is closed)") + routes)
+                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, " + ("a DEFERRED or REJECTED one was not carried out" if built else "an ACCEPTED one already reviewed (`--built` marks it BUILT once its task is closed)") + self._deferred_routes((i, recs[i].doc) for i, _ in wrong))
             out: dict[str, list[str]] = {}
             for i in todo:
                 doc = recs[i].doc

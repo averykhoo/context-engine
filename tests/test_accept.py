@@ -218,11 +218,17 @@ def test_decision_set_refuses_accepted_and_names_the_op(eng):
 def test_both_refusals_on_a_deferred_owner_decision_name_the_new_decision_route(eng):
     old = new(eng, status="DEFERRED")
     before = snapshot(eng)
-    for run in (lambda: eng.decision_set(old, {"decision_status": "ACCEPTED"}, **W), lambda: eng.decision_accept([old], **W)):
+    for run in (lambda: eng.decision_set(old, {"decision_status": "ACCEPTED"}, **W), lambda: eng.decision_accept([old], **W),
+                lambda: eng.decision_accept([old], built=True, **W)):
         with pytest.raises(Refusal) as r:
             run()
         assert "actor=owner" in r.value.remedy and f"decision supersede {old} <new>" in r.value.remedy
         assert snapshot(eng) == before
+    for run in (lambda: eng.decision_accept([new(eng, actor=ACTOR, status="DEFERRED")], gap=True, **W),
+                lambda: eng.decision_accept([new(eng, title="Standing")], built=True, **W)):
+        with pytest.raises(Refusal) as r:  # an agent's deferral, and an owner's decision that stands, have no such route
+            run()
+        assert "decision supersede" not in r.value.remedy
     newer = new(eng, title="Yes")
     eng.supersede(old, newer, **W)  # the route both name
     assert eng._deferred_owner_decision(old) is None
