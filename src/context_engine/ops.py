@@ -87,7 +87,7 @@ class Op:
         if not (self.write and self.engine) or kw.get("dry_run") or kw.get("apply") is False:  # `apply=False`: a dry run (`record migrate`)
             return self.fn(target, c, **kw)
         store = target.store
-        store.last_commit, store.flushed = Outcome(), ""
+        store.last_commit = Outcome()
         try:
             with store.batch():
                 code, text = self.fn(target, c, **kw)

@@ -174,13 +174,24 @@ def _now() -> str:
     return dt.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def _waited(o: dict, seconds: float) -> bool:
-    """An op line at least ``seconds`` old; one whose time cannot be read, or lies ahead of this clock, counts."""
+def waited(o: dict) -> float | None:
+    """The seconds since an op line was written; None when its time cannot be read or lies ahead of this clock."""
     try:
         age = (dt.datetime.now().astimezone() - dt.datetime.fromisoformat(str(o.get("at")))).total_seconds()
     except (ValueError, TypeError):
-        return True
-    return age >= seconds or age < -60
+        return None
+    return age if age >= -60 else None
+
+
+def _waited(o: dict, seconds: float) -> bool:
+    """An op line at least ``seconds`` old; one whose age is not known counts."""
+    age = waited(o)
+    return age is None or age >= seconds
+
+
+def waiting_ids(lines: list[dict]) -> list[str]:
+    """The records the op lines ``lines`` write to, without the session keys their ledger lines hold."""
+    return list(dict.fromkeys(i for i in (str(o.get("id")) for o in lines) if not SESSION_RE.match(i)))
 
 
 def check_lane(lane: str | None) -> str | None:
@@ -221,6 +232,7 @@ class Store:
         self.commit_trailers: list[str] = []  # the next commit's trailers before `Session:` (a task close's `Closes:`)
         self._batch_lines: set[str] = set()  # the op lines logged since the last commit point, as text: what a milestone takes (CE-343)
         self._lead: list[str] = []  # `<op> <id>` of the lines logged since the last commit point: this operation's
+        self.lock_wait: float | None = None  # seconds to wait for the lock in all, for a caller that must not be held up (the end of a turn)
         self._waits = False  # the lines being logged wait for a commit (`waiting()`)
         self._waited = False  # one did since the last commit point
         self.flushed = ""  # what the reply says of waiting writes this operation committed, or could not (``flush_waiting``)
@@ -684,7 +696,8 @@ class Store:
 
     def _file_lock(self) -> FileLock:
         self.private_dir()
-        return FileLock(self.root / self.config.lockfile, timeout=self.config.lock_timeout)
+        wait = self.lock_wait
+        return FileLock(self.root / self.config.lockfile, timeout=self.config.lock_timeout if wait is None else wait, patient=wait is None)
 
     @contextmanager
     def _lock(self) -> Iterator[None]:
@@ -786,7 +799,8 @@ class Store:
         """Commit every write that waits (``waiting``), whoever made it, once the oldest has waited
         ``older_than`` seconds: one commit for each session and lane, under its own key and co-author,
         holding only its waiting lines and any line on the same files. It never raises for a commit
-        that fails: those writes go on waiting, and ``flushed`` says so (CE-363)."""
+        that fails: those writes go on waiting, and ``flushed`` says so (CE-363). A write whose file is
+        gone goes on waiting too, and is named: committing its line would delete the record at HEAD."""
         out: list[commit_mod.Outcome] = []
         if self.config.commit != "milestones" or not self._held and not commit_mod.waiting(self.root, self.config.oplog):
             return out  # with nothing waiting it takes no lock
@@ -804,18 +818,31 @@ class Store:
                 mine = [o for o in (commit_mod.waiting(self.root, self.config.oplog) if out else lines) if who(o) == key]
                 if not mine:
                     continue  # an earlier one carried them: they name the same files
+                whose = commit_mod.label(*key)
+                gone = {p for o in mine for p in commit_mod.op_paths(o) if not (self.root / p).exists()}
+                if gone:
+                    lost = commit_mod.Outcome(note=f"{', '.join(sorted(gone))} {'is' if len(gone) == 1 else 'are'} gone (deleted by hand?): restore it, or `context-engine commit -m` commits its removal")
+                    out.append(lost)
+                    self.flushed += f"; WARNING: owner words of {whose} are not committed: {lost.note}"
+                    mine = [o for o in mine if not gone.intersection(commit_mod.op_paths(o))]
+                    if not mine:
+                        continue
                 try:
-                    done = commit_mod.commit(self.root, self.config.oplog, key[0], lane=key[1], only=commit_mod.waits, handoff=self._handoff(),
+                    done = commit_mod.commit(self.root, self.config.oplog, key[0], lane=key[1],
+                                             only=lambda ln, o, gone=gone: commit_mod.waits(ln, o) and not gone.intersection(commit_mod.op_paths(o)),
                                              co_author=commit_mod.co_author(str(mine[-1].get("actor") or ""), strict=False))
                 except Exception as exc:
                     done = commit_mod.Outcome(note=f"the commit raised {type(exc).__name__}: {exc}")
                 out.append(done)
                 failed += not done.sha
-                ids = ids_text([i for i in (str(o.get("id")) for o in mine) if not SESSION_RE.match(i)]) or "op lines"
-                whose = commit_mod.label(*key)
+                ids = ids_text(waiting_ids(mine)) or "op lines"
                 self.flushed += (f"; committed owner words {whose} left uncommitted: {ids} ({done.sha}{f'; WARNING: {done.warn}' if done.warn else ''})" if done.sha
                                  else f"; WARNING: owner words of {whose} are not committed and go on waiting: {ids} ({done.note or 'git made no commit'})")
         return out
+
+    def overdue(self) -> bool:
+        """Whether a write has waited past ``WAIT_MAX``."""
+        return any(_waited(o, WAIT_MAX) for o in commit_mod.waiting(self.root, self.config.oplog))
 
     def _commit(self) -> None:
         """Holding the lock: commit what the writes since the last commit put in the op log, if
@@ -839,8 +866,8 @@ class Store:
             took = [] if flushed else self.flush_waiting(WAIT_MAX)
             self._flushed = False
             mine = lambda o: (o["session"], commit_mod._lane(o)) == (session, self.lane)  # noqa: E731
-            self.last_commit = commit_mod.Outcome(waits=waited and commit_mod._in_git_tree(self.root) and (
-                not took or any(map(mine, commit_mod.waiting(self.root, self.config.oplog)))))
+            waits = waited and commit_mod._in_git_tree(self.root) and (not took or any(map(mine, commit_mod.waiting(self.root, self.config.oplog))))
+            self.last_commit = commit_mod.Outcome(waits=waits, note=commit_mod.blocked(self.root) if waits else "")
             return
         # a milestone but the session's end takes its own lines and those that wait, not every line of its lane (CE-343)
         only = (lambda ln, o: ln in wrote or commit_mod.waits(ln, o)) if policy == "milestones" and milestone and not (every or always) else None

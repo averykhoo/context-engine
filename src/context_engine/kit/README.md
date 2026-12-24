@@ -265,7 +265,8 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
 - **the `SessionStart` hook**, running `orient`;
 - **three end-of-turn hooks** (`Stop`, `StopFailure` and `Interrupt`), which commit the owner words and
   decisions that wait (FRAMEWORK §5.5 rule 4), each session's under its own key. They say nothing when none
-  waits, never block the end of a turn, and tell you when some could not be committed. An older client that
+  waits, never block the end of a turn, and wait about 2 seconds at most for the engine lock. When some could not
+  be committed, `Stop` tells you; Claude Code drops what the other two say, and orient names the words. An older client that
   does not know `Interrupt` ignores that one: the next turn's end commits the words;
 - **the MCP server**, as `plugin:context-engine:engine`: its tools are
   `mcp__plugin_context-engine_engine__<group>_<verb>`;

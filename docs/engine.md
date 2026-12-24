@@ -21,8 +21,12 @@ commits. Their op lines carry `waits` (`store.py::Store.waiting`), and four thin
 session's next commit (`commit.py::select`), the plugin's hook at the end of a turn
 (`hook.py::turn_end`), any engine write once the oldest is `store.py::WAIT_MAX` old, and `session
 start`. The last three are `store.py::Store.flush_waiting`: one commit for each session and lane, under
-its own key, so words are never committed under another's name. A waiting line never refuses the
-session's own commit of paths: lint and the gate check only what the paths bring.
+its own key, so words are never committed under another's name. Lint and the gate check only what a
+commit's paths bring, so a waiting record they would fail does not refuse the session's commit of paths; one whose
+frontmatter does not parse does, since the commit carries it. A commit of only some lines also takes the
+new records its records cite (`commit.py::_needs`), or a clean checkout of it fails G-D3. The hook commits
+in the project and in the linked worktree of it the turn ended in (`hook.py::checkouts`), never in another
+repository, which may pin another engine.
 
 **Why the session's own lines, not every uncommitted line** (CE-125, which replaced CE-45's
 sweep as the default): the commit is derived from the op log against HEAD, not from what this

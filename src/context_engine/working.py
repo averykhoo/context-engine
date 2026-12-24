@@ -44,8 +44,8 @@ from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config, Kind
 from .errors import Refusal
-from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line
-from .subject import cut
+from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIT_MAX, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line, waited, waiting_ids
+from .subject import RECORDS, cut, ids_text
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 LEADING_IDS_RE = re.compile(r"\s*([A-Z]+-\d+\b(?:(?:[\s,&]|and\b)+[A-Z]+-\d+\b)*)\s*(?::|$)")  # the ids a `record retire --why` opens with, before its colon (CE-349)
@@ -2308,6 +2308,22 @@ class Engine:
             raise Refusal(f"{session} has no ledger entry, so its range of commits is unknown", "pass `--since <rev>`: the scan then reads <rev>..HEAD")
         return L.foreign_range(self.root, led, session, self.w.ledger)
 
+    def _records_only(self, full: str, subject: str) -> bool:
+        """Whether a commit is the engine's own of records: it is titled as one, and changed only the op log
+        and files its op lines name."""
+        if not RECORDS.match(subject):
+            return False
+        log = self.store.config.oplog
+        named = {log}
+        for ln in (L._git(self.root, "show", "--format=", "--unified=0", full, "--", log) or "").splitlines():
+            if ln.startswith("+{"):
+                try:
+                    named.update(C.op_paths(json.loads(ln[1:])))
+                except ValueError:
+                    return False
+        files = L._git(self.root, "show", "--format=", "--name-only", "--relative", "-z", full) or ""
+        return {f for f in files.strip("\n").split("\0") if f} <= named
+
     def hk_comment_plan(self, *, session: str, actor: str, since: str = "") -> tuple[list[tuple[str, str, str]], list[str]]:
         """What `hk comment --scan` would write, and what it skips: ``([(id, short sha, text)],
         [skip lines])``, oldest commit first. Writes nothing. Each commit in the range
@@ -2334,6 +2350,8 @@ class Engine:
             full, subject, closes_raw, msg = parts[0], parts[1].strip(), parts[2], parts[3]
             lead = [i for i in self.leading_ids(subject) if i in heads]
             named = [i for i in dict.fromkeys(ID_RE.findall(subject)) if i in heads and i not in lead]
+            if not lead and named and self._records_only(full, subject):
+                continue  # it records words about the task; it did nothing for it (CE-363)
             if not lead and not named:
                 continue
             if not re.search(r"^Session:", msg, re.MULTILINE):
@@ -3168,7 +3186,7 @@ class Engine:
             raise Refusal(f"the message's `Session:` trailer names {other[0]}, not this session ({session})", "drop the trailer, and the engine adds this session's")
         rels = [self._commit_path(x) for x in paths]
         lane = self.store.lane  # a subagent's commit takes its own lane's lines (CE-126; set by `ops.Op.call`)
-        named = C.named_paths(self.root, self.store.config.oplog, session, tuple(rels), sweep, lane, waiting=False)  # read outside the lock, as `_lint_carried` is
+        named = C.named_paths(self.root, self.store.config.oplog, session, tuple(rels), sweep, lane)  # read outside the lock, as `_lint_carried` is
         GATE.check_commit(self.root, self.store.config.gate, rels, tuple(self.store.config.guards.tests), named=named)  # a code path needs a green gate run, or a `--tests` run, on its scope (CE-78, CE-306, CE-211)
         self._lint_carried(rels, session, sweep, lane)
         out = self.store.commit_paths(message, rels, session, sweep=sweep, co_author=co, lane=lane)
@@ -5308,6 +5326,22 @@ class Engine:
 
     # -- orient (FRAMEWORK §6.1) --------------------------------------------------------
 
+    def waiting_lines(self) -> list[str]:
+        """The owner words and decisions no commit holds yet: how many, which, whose, for how long, what
+        takes them and what stops it now (CE-363)."""
+        lines = C.waiting(self.root, self.store.config.oplog)
+        ids = waiting_ids(lines)
+        if not ids:
+            return []
+        ages = [waited(o) for o in lines]
+        age = "of an unknown age" if None in ages else f"the oldest for {int(max(ages) // 60)} min"
+        whose = ", ".join(dict.fromkeys(C.label(o["session"], C._lane(o)) for o in lines))
+        out = [f"- {len(ids)} not committed: {ids_text(ids)} ({whose}), {age}; taken by the next commit of that session (`context-engine commit -m`), the next `session start`, "
+               f"the plugin's hook when a turn ends in this checkout, or an engine write once the oldest has waited {WAIT_MAX // 60} min"]
+        if why := C.blocked(self.root):
+            out.append(f"- none of these can commit now: {why}")
+        return out
+
     def orient(self, session: str | None = None) -> str:
         """The session-start read in one response, never over ``orient_max_bytes`` (AC-17)."""
         led = self.read_ledger()
@@ -5319,6 +5353,10 @@ class Engine:
         sections: list[Part] = []
         sections.append(Part(f"Banner ({b.key})" if b else "Banner", b.text if b else "no banner", BANNER_REST, rank=BANNER_RANK))
         sections.append(Part("Batons and pauses: do these first", "\n".join(self.carried_lines(session)) or "none", "`context-engine baton list`", rank=0))
+
+        waiting = self.waiting_lines()
+        if waiting:  # CE-363
+            sections.append(Part("Owner words not committed yet", "\n".join(waiting), "`git diff HEAD -- " + self.store.config.oplog + "`", rank=0))
 
         others = [e for e in led.entries if e.kind == "open" and e.key != session]
         seen = self.last_active([e.key for e in others])

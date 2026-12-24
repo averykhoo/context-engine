@@ -8,12 +8,14 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
 
 from context_engine import cli, ops
 from context_engine import commit as C
+from context_engine import lock as LOCK
 from context_engine import store as ST
 from context_engine.errors import Refusal
 from context_engine.lock import FileLock
@@ -226,7 +228,8 @@ def test_words_git_cannot_answer_for_are_written_and_said_to_wait(mrepo, monkeyp
         monkeypatch.setenv("PATH", "")
     else:
         monkeypatch.setenv("GIT_CONFIG_COUNT", "bad")
-    assert words(mrepo, c, "Two").endswith(C.WAITS)
+    line = words(mrepo, c, "Two")
+    assert "; not committed: git " in line and "it waits in the working tree" in line and C.WAITS not in line, line
     said = flush(mrepo)
     assert "go on waiting: DEC-2 (" in said and ("git is not installed" in said or "git refuses this repo" in said), said
 
@@ -239,6 +242,118 @@ def test_a_flush_stops_trying_after_three_sessions_fail_and_counts_the_rest(mrep
     monkeypatch.setattr(C, "commit", lambda root, log, key, **kw: tried.append(key) or C.Outcome(note="no"))
     said = flush(mrepo)
     assert tried == [c.session for c in who[:3]] and said.endswith("; those of 2 more sessions or lanes go on waiting"), said
+
+
+def test_a_waiting_record_deleted_by_hand_is_named_and_neither_deleted_nor_claimed_at_head(mrepo):
+    """Its line goes on waiting, the other words go in, and a record HEAD holds is not removed there."""
+    c = start(mrepo)
+    words(mrepo, c, "One")
+    flush(mrepo)
+    run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
+    words(mrepo, c, "Two")
+    gone = next((mrepo / "decisions").glob("DEC-1-*.md"))
+    gone.unlink()
+    said = flush(mrepo)
+    assert f"decisions/{gone.name} is gone (deleted by hand?)" in said and "committed owner words" in said, said
+    assert waiting(mrepo) == ["DEC-1"] and [o["id"] for o in added(mrepo)] == ["DEC-2"]
+    assert git(mrepo, "ls-tree", "--name-only", "HEAD", f"decisions/{gone.name}").strip()
+    n = count(mrepo)
+    assert "is gone" in flush(mrepo) and count(mrepo) == n  # alone, it makes no commit
+    git(mrepo, "checkout", "--", f"decisions/{gone.name}")
+    assert "is gone" not in flush(mrepo)
+
+
+def test_a_flush_is_signed_by_the_newest_words_actor(mrepo):
+    c = start(mrepo)
+    words(mrepo, ops.Caller(c.session, "claude-code/claude-opus-5-5"), "One")
+    words(mrepo, ops.Caller(c.session, "claude-code/claude-sonnet-5-1"), "Two")
+    flush(mrepo)
+    assert [t for t in trailers(mrepo) if t.startswith("Co-")] == ["Co-Authored-By: Claude Sonnet 5.1 <noreply@anthropic.com>"]
+
+
+def test_a_refused_operation_says_what_it_flushed_first(mrepo):
+    dead = start(mrepo)
+    words(mrepo, dead, "One")
+    with pytest.raises(Refusal) as r:
+        run(mrepo, "session_start", ops.Caller(actor=ACTOR), follows="2020-01-01a")
+    assert waiting(mrepo) == [] and f"(committed owner words {dead.session} left uncommitted: DEC-1 ({head(mrepo)}))" in r.value.remedy, r.value.remedy
+
+
+# -- a clean checkout of any commit lints ----------------------------------------------------
+
+
+@pytest.mark.parametrize("how", ["flush", "baton", "task_close", "commit a.py", "commit the item"])
+def test_a_commit_takes_the_new_records_its_records_cite_and_no_more(mrepo, tmp_path, how):
+    """A decision cites an item filed a moment ago, whose body cites another: without both, G-D3 is red on a clean checkout."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Deepest work")
+    run(mrepo, "task_new", c, title="Cited by the words", body="It follows CE-1.\n\n## Log\n\n- CE-3 is only in the log")
+    run(mrepo, "task_new", c, title="Nobody cites this")
+    run(mrepo, "task_new", c, title="To close now")
+    run(mrepo, "task_comment", c, id="CE-3", text="a note")
+    text = "CE-2 goes first; `CE-3` is code.\n\n> CE-3 is a quotation"
+    if how == "commit the item":
+        run(mrepo, "task_new", c, title="The item", body=text)
+        run(mrepo, "commit", c, paths=[next((mrepo / "tasks").glob("CE-5-*.md")).relative_to(mrepo).as_posix()], message="CE-5: filed")
+    elif how == "baton":
+        run(mrepo, "baton_add", c, step="Finish CE-2", why="no time")
+    else:
+        run(mrepo, "record_new", c, kind="decision", title="Order", body=text, fields=OWNER)
+        if how == "flush":
+            assert "WARNING" not in flush(mrepo)
+        elif how == "task_close":
+            run(mrepo, "task_close", c, id="CE-4", msg="done")
+        else:
+            (mrepo / "a.py").write_text("a = 1\n", encoding="utf-8")
+            run(mrepo, "commit", c, paths=["a.py"], message="CE-9: a")
+    at = {f.split("-")[1] for f in files_at(mrepo) if f.startswith("tasks/CE-")}
+    assert {"1", "2"} <= at and "3" not in at and ("4" in at) is (how == "task_close"), files_at(mrepo)
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+def test_a_commit_takes_the_section_its_words_cite(mrepo, tmp_path):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    run(mrepo, "commit", c, message="Board")
+    run(mrepo, "task_section", c, id="CE-1", name="Plan", text="Do it.")
+    run(mrepo, "record_new", c, kind="decision", title="By the plan", body="As CE-1 § Plan says.", fields=OWNER)
+    flush(mrepo)
+    assert any("CE-1-" in f for f in files_at(mrepo)) and lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+# -- what waits is in sight ------------------------------------------------------------------
+
+
+def test_orient_names_the_words_no_commit_holds_and_nothing_when_none_waits(mrepo, monkeypatch):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Board")
+    assert "Owner words not committed" not in Engine(mrepo).orient()
+    at = (dt.datetime.now().astimezone() - dt.timedelta(minutes=12)).isoformat(timespec="seconds")
+    with monkeypatch.context() as m:
+        m.setattr(ST, "_now", lambda: at)
+        words(mrepo, c, "One")
+    words(mrepo, c, "Two")
+    text = Engine(mrepo).orient().split("## Owner words not committed yet\n", 1)[1].split("\n## ", 1)[0]
+    assert text.startswith(f"- 2 not committed: DEC-1..2 ({c.session}), the oldest for 12 min; taken by the next commit of that session"), text
+    assert "none of these can commit now" not in text
+    git(mrepo, "checkout", "-q", "--detach")
+    assert "- none of these can commit now: HEAD is detached" in Engine(mrepo).orient()
+    git(mrepo, "checkout", "-q", "main")
+    flush(mrepo)
+    assert "Owner words not committed" not in Engine(mrepo).orient()
+
+
+@pytest.mark.parametrize("state, why", [("detached", "HEAD is detached"), ("MERGE_HEAD", "a merge is in progress"), ("rebase-merge", "a rebase is in progress")])
+def test_a_write_no_commit_can_take_now_says_why(mrepo, state, why):
+    c = start(mrepo)
+    if state == "detached":
+        git(mrepo, "checkout", "-q", "--detach")
+    elif state == "MERGE_HEAD":
+        (mrepo / ".git" / state).write_text(git(mrepo, "rev-parse", "HEAD"), encoding="utf-8")
+    else:
+        (mrepo / ".git" / state).mkdir()
+    line = words(mrepo, c, "One")
+    assert f"; not committed: {why}" in line and "it waits in the working tree" in line and C.WAITS not in line, line
 
 
 # -- the cap -------------------------------------------------------------------------------------
@@ -268,6 +383,29 @@ def test_any_sessions_write_commits_another_sessions_old_words(mrepo, monkeypatc
     line = run(mrepo, how, b, **kw)[1]
     assert waiting(mrepo) == [] and f"committed owner words {a.session} left uncommitted: DEC-1 ({head(mrepo)})" in line, line
     assert f"Session: {a.session}" in trailers(mrepo) and {o["session"] for o in added(mrepo) if o["id"] == "DEC-1"} == {a.session}
+
+
+def test_the_cap_goes_by_the_oldest_words_whatever_came_after(mrepo, monkeypatch):
+    c = start(mrepo)
+    now = dt.datetime.now().astimezone()
+    for title, minutes in (("Old", 31), ("New", 0)):
+        with monkeypatch.context() as m:
+            m.setattr(ST, "_now", lambda minutes=minutes: (now - dt.timedelta(minutes=minutes)).isoformat(timespec="seconds"))
+            m.setattr(ST, "WAIT_MAX", 10**9)  # neither write commits as it is made
+            words(mrepo, c, title)
+    assert waiting(mrepo) == ["DEC-1", "DEC-2"]
+    run(mrepo, "task_new", c, title="Board")
+    assert waiting(mrepo) == []
+
+
+def test_an_impatient_waiter_gives_up_though_the_lock_changes_hands(tmp_path, monkeypatch):
+    tokens = iter(range(300))  # a patient waiter runs out of them, at about 3 s
+    monkeypatch.setattr(LOCK, "_try_lock", lambda fd: False)
+    monkeypatch.setattr(LOCK, "_token", lambda fd: next(tokens))
+    t = time.monotonic()
+    with pytest.raises(LOCK.LockHeld):
+        FileLock(tmp_path / "lock", timeout=0.2, patient=False).__enter__()
+    assert time.monotonic() - t < 5
 
 
 # -- session start -------------------------------------------------------------------------------

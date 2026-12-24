@@ -16,7 +16,8 @@ open task its title leads with. By hand:
    hash in the log that the commit's full hash starts with). A commit with a `Session:` line whose
    title names an open task anywhere else (`tidy the docs for PRJ-4`, or `PRJ-3: ... PRJ-4` for
    PRJ-4) is a `tier 1` line for that task, unless its `Closes:` names it or the log already cites
-   the hash: write nothing for it, list it, and leave it to a judgement (yours, or the repo's
+   the hash, or the commit is the engine's own of records (titled `Record <id>...`, `Amend`, `Close <key>`
+   and the like, changing only the op log and files its op lines name): write nothing for it, list it, and leave it to a judgement (yours, or the repo's
    tier-1 housekeeping agent's, FRAMEWORK §6.11). Commit bodies are not read for ids.
 3. Otherwise add `- <your key> (<actor>): <short sha>: <subject>` to the item's `## Log` (§
    context-engine task comment) and log `comment` with `"mechanical": true`. One item by hand is

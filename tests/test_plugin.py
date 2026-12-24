@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import sysconfig
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -24,6 +25,7 @@ import context_engine
 from context_engine import bootstrap as B
 from context_engine import hook
 from context_engine import ops
+from context_engine.lock import FileLock
 
 from conftest import _toml
 from test_mcp import text
@@ -645,6 +647,42 @@ def test_words_the_end_of_a_turn_cannot_commit_are_named_to_the_user_and_never_b
     assert _end_turn(root, tmp_path).stdout == b"" and _git(root, "log", "-1", "--format=%s").strip() == "Record DEC-1: Kept"
 
 
+def test_the_end_of_a_turn_in_a_linked_worktree_commits_its_words_and_leaves_another_repo_alone(tmp_path):
+    """The event's `cwd` picks a worktree of the project beside it; another repository may pin another engine."""
+    root, key = _waiting_repo(tmp_path / "repo")
+    tree = tmp_path / "tree"
+    _git(root, "worktree", "add", "-q", "-b", "side", str(tree))
+    other, _ = _waiting_repo(tmp_path / "other")
+    o = ops.OPS["record_new"]
+    o.call(o.target(tree), ops.Caller(key, "claude-code/claude-opus-5-5"), kind="decision", title="In the tree", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
+    (tree / "sub").mkdir()
+    amend = ops.OPS["record_amend"]
+    event = lambda cwd: json.dumps({"cwd": str(cwd)}).encode()
+    before = _git(other, "rev-parse", "HEAD")
+    assert _end_turn(root, tmp_path, data=event(other)).stdout == b"" and _git(other, "rev-parse", "HEAD") == before
+    assert _git(root, "log", "-1", "--format=%s").strip() == "Record DEC-1: Kept"  # the project's own go in wherever the turn ends
+    assert _git(tree, "log", "-1", "--format=%s").strip() == "base"
+    amend.call(amend.target(root), ops.Caller(key, "claude-code/claude-opus-5-5"), id="DEC-1", text="wider", speaker="owner")
+    assert _end_turn(root, tmp_path, data=event(tree / "sub")).stdout == b"" and _git(root, "log", "-1", "--format=%s").strip() == "Amend DEC-1: Kept"  # both
+    assert _git(tree, "log", "-1", "--format=%s").strip() == "Record DEC-1: In the tree"
+
+
+def test_the_end_of_a_turn_waits_about_two_seconds_for_the_lock_and_speaks_only_past_the_cap(tmp_path):
+    root, _ = _waiting_repo(tmp_path / "repo")
+    before = _git(root, "rev-parse", "HEAD")
+    cfg = ops.OPS["orient"].target(root).store.config
+    with FileLock(root / cfg.lockfile):
+        t = time.monotonic()
+        p = _end_turn(root, tmp_path)
+        took = time.monotonic() - t
+        assert (p.returncode, p.stdout) == (0, b"") and 1.5 < took < 10, (took, p)
+        log = root / cfg.oplog
+        log.write_text(re.sub(r'"at": "[^"]*"', '"at": "2026-10-08T00:00:00+00:00"', log.read_text(encoding="utf-8")), encoding="utf-8")
+        assert "another engine process holds the lock" in json.loads(_end_turn(root, tmp_path).stdout)["systemMessage"]
+    assert _git(root, "rev-parse", "HEAD") == before
+    assert _end_turn(root, tmp_path).stdout == b"" and _git(root, "rev-parse", "HEAD") != before
+
+
 def test_the_end_of_turn_hook_never_blocks_whatever_fails(tmp_path, capsysbinary, monkeypatch):
     root, _ = _waiting_repo(tmp_path / "repo")
     before = _git(root, "rev-parse", "HEAD")
@@ -657,11 +695,15 @@ def test_the_end_of_turn_hook_never_blocks_whatever_fails(tmp_path, capsysbinary
     broken = _framework_repo(tmp_path / "broken")
     (broken / "context.toml").write_text("[engine\n", encoding="utf-8")
     for name, project, env in (("no context.toml", bare, {}), ("no project", tmp_path / "nope", {}), ("no engine", _framework_repo(tmp_path / "none", python=None), {}),
-                               ("engine exits 2", root, {"PYTHONPATH": str(two.parent)}), ("a config that does not parse", broken, {})):
+                               ("engine exits 2", root, {"PYTHONPATH": str(two.parent)})):
         p = _end_turn(project, tmp_path, **env)
         assert p.returncode == 0 and p.stdout == b"", (name, p)
+    p = _end_turn(broken, tmp_path)
+    said = json.loads(p.stdout)["systemMessage"]
+    assert p.returncode == 0 and said.startswith("context-engine: context.toml does not parse (") and said.count("context.toml") == 1 and "\n" not in said and len(said) < 200, said
     assert _git(root, "rev-parse", "HEAD") == before
     monkeypatch.chdir(root)
+    monkeypatch.setattr(hook, "sys", SimpleNamespace(stdin=io.TextIOWrapper(io.BytesIO(b"{}")), stdout=sys.stdout))
     monkeypatch.setattr("context_engine.store.Store.flush_waiting", lambda self: 1 / 0)
     assert hook.main(["stop"]) == 0
     assert "ZeroDivisionError" in json.loads(capsysbinary.readouterr().out)["systemMessage"]

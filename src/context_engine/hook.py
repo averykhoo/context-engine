@@ -45,6 +45,7 @@ import sys
 from pathlib import Path
 
 WORKER = "context-engine:worker"  # the plugin's name and its agent's: a bare `worker` is not found
+LOCK_WAIT = 2.0  # seconds a turn's end waits for the engine lock; provenance: JUDGEMENT, wrong if words often miss a turn's end for it (CE-363)
 DEFAULT_TYPES = frozenset({"", "general-purpose", "claude"})
 AGENT_TOOLS = frozenset({"Agent", "Task"})
 # The plugin's role types a workflow agent can take (FRAMEWORK §6.6), each with only its role's tools; not its
@@ -191,22 +192,66 @@ def _may_wait(root: Path) -> bool:
     return head.returncode != 0 or not set(lines) <= set(head.stdout.decode("utf-8", "replace").splitlines())
 
 
-def turn_end(root: Path) -> dict | None:
-    """The end of a turn: commit the owner words that wait, each session's under its own key
-    (``store.Store.flush_waiting``, CE-363). None, or a message for the user when some could not be
-    committed; never a decision, so it neither blocks the turn's end nor starts another. Words left
-    waiting are tried again at the next turn's end, commit, or `session start`."""
-    if not _may_wait(root):
-        return None
+def _repo_dir(path: Path) -> Path | None:
+    """The git directory every worktree of ``path``'s repository shares, read from its files."""
+    for p in (path, *path.parents):
+        dot = p / ".git"
+        if dot.is_dir():
+            return dot.resolve()
+        if dot.is_file():
+            own = (p / dot.read_text(encoding="utf-8").partition("gitdir:")[2].strip()).resolve()
+            common = own / "commondir"
+            return (own / common.read_text(encoding="utf-8").strip()).resolve() if common.is_file() else own
+    return None
+
+
+def checkouts(project: Path, event: dict) -> list[Path]:
+    """Where a turn's words may wait: the project, and the linked worktree of it that the event's ``cwd``
+    is in. Another repository is left alone: it may pin another engine, and the turn was not its own."""
+    cwd = event.get("cwd")
+    if isinstance(cwd, str) and Path(cwd).is_dir():
+        here = Path(cwd).resolve()
+        for p in (here, *here.parents):
+            if (p / "context.toml").is_file():
+                same = p != project.resolve() and (common := _repo_dir(p)) is not None and common == _repo_dir(project.resolve())
+                return [project, p] if same else [project]
+            if (p / ".git").exists():
+                break
+    return [project]
+
+
+def _flush(root: Path) -> list[str]:
+    """What the user is told of the words waiting in ``root``: nothing where none waits or all are committed."""
+    import tomllib
+
     try:
+        if not _may_wait(root):
+            return []
+    except tomllib.TOMLDecodeError as exc:
+        return [f"context.toml does not parse ({exc}), so owner words may wait uncommitted"]
+    try:
+        from .lock import LockHeld
         from .store import Store
 
-        why = [o.note or "git made no commit" for o in Store(root).flush_waiting() if not o.sha]
+        store = Store(root)
+        store.lock_wait = LOCK_WAIT
+        try:
+            why = [o.note or "git made no commit" for o in store.flush_waiting() if not o.sha]
+        except LockHeld:  # an engine write is running: whoever commits next takes the words
+            why = ["another engine process holds the lock"] if store.overdue() else []
     except Exception as exc:
         why = [f"{type(exc).__name__}: {exc}"]
-    if not why:
-        return None
-    return {"systemMessage": f"context-engine: owner words are not committed, and wait in the working tree: {'; '.join(dict.fromkeys(why))}"}
+    return [f"owner words are not committed, and wait in the working tree: {'; '.join(dict.fromkeys(why))}"] if why else []
+
+
+def turn_end(*roots: Path) -> dict | None:
+    """The end of a turn: commit the owner words that wait in each of ``roots``, each session's under its
+    own key (``store.Store.flush_waiting``, CE-363). None, or a message for the user when some could not
+    be committed (Claude Code shows it at `Stop` and drops it at the two others); never a decision, so it neither blocks
+    the turn's end nor starts another. Words left waiting are tried again at the next turn's end, commit or
+    `session start`, and orient shows them."""
+    said = [line for root in roots for line in _flush(root)]
+    return {"systemMessage": f"context-engine: {'; '.join(dict.fromkeys(said))}"} if said else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -214,7 +259,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         mode = sys.argv[1:] if argv is None else argv
         if mode == ["stop"]:
-            out = turn_end(Path.cwd())  # the launcher starts it at the project's root
+            project = Path.cwd()  # the launcher starts it at the project's root
+            try:
+                event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+                roots = checkouts(project, event if isinstance(event, dict) else {})
+            except (ValueError, OSError):
+                roots = [project]
+            out = turn_end(*roots)
         elif mode == ["pre-tool-use"]:
             out = respond(json.loads(sys.stdin.buffer.read().decode("utf-8")))
         else:

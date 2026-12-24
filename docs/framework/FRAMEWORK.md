@@ -1167,7 +1167,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
    tree and one transcript (§6.2), so the write's op line is marked `waits`, its reply says that it
    waits and what ends it, and whichever comes first commits it:
    - the session's own next commit, of any kind: one of paths takes them too;
-   - the end of the turn, where the plugin's hook runs (§6.9); without the plugin, the session ends a
+   - the end of a turn in that checkout, or in a linked worktree of the project, where the plugin's hook
+     runs (§6.9); it waits about 2 seconds for the engine lock, then leaves them. Without the plugin, the session ends a
      turn that recorded some with `context-engine commit -m "<what>"`;
    - any session's next engine write or commit once the oldest has waited 30 minutes;
    - the next `session.start` in that checkout, which says whose words it committed. A process killed
@@ -1175,7 +1176,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
 
    What commits another session's waiting words makes one commit for each session and lane, under that
    session's own key and co-author, of its waiting lines and any line on the same files, never its
-   board edits. Where it cannot commit, it says so and the words go on waiting.
+   board edits. Where it cannot commit (a detached HEAD, a merge, a record's file deleted by hand), it says so
+   and the words go on waiting; so does the write's own reply. `orient` counts and names what waits.
 
    Every other write (a task's new, set, comment, touch, section, dep, promote and reopen; a
    question's new, raised and later; baton done, pause resume; decision set, link, unlink, relink and
@@ -1186,7 +1188,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      op log itself. A task's close, a baton, an abandon and the banner take the lines of their own
      call, the session's that wait, and any line on the same files, so one task's close never
      carries another's half-done records; the session's close and pause, and a `commit` with no
-     paths, take all the session's lines. Lint reads the op log and the records together
+     paths, take all the session's lines. A commit of only some lines also takes each new record
+     its records cite, and what those cite, so that a clean checkout passes G-D3. Lint reads the op log and the records together
      (G-W7), so a record committed without the line that wrote it fails on a clean checkout of
      that commit, and a line committed without its record claims a write the commit does not
      hold; the engine makes neither. Another session's lines stay in the tree, and the reply
@@ -1328,7 +1331,7 @@ letter suffix); none is renumbered.
 
 **With the engine, items 2–5 are one call.** `session.start` mints the key (§5.5), then
 `orient()` returns, in one size-capped response: the banner; this session's open batons and
-pause records, then other sessions'; the other sessions still open; the last close's rows,
+pause records, then other sessions'; owner words no commit holds yet; the other sessions still open; the last close's rows,
 digest and still-owed lines (for a session that follows or continues one, that one's, with the
 conversation's thread); the NEXT tier; owner questions to raise; HEAD against its upstream and
 the last push; and the top item's brief, Traps and Read first. What it generates, the banner

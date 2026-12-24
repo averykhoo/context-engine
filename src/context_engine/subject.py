@@ -21,6 +21,10 @@ ANSWERS = {"ask.answer": "answering", "ask.decide": "deciding"}  # with the deci
 ALONE = {"ask.answer": "Answer {}", "ask.decide": "Decide {}", "ask.comment": "Owner's words on {}"}  # with none
 
 
+# how a commit that only records opens, whoever's words follow: housekeeping reads no task's work in it (CE-363)
+RECORDS = re.compile(r"(?:Record|Amend|Retire|Confirm|Supersede|Answer|Decide|Owner's words on|Baton) [A-Z]+-\d+|(?:Close|Pause|Abandon) \d{4}-\d{2}-\d{2}[a-z]+\b|Banner: |Records: ")
+
+
 def cut(text: str, limit: int) -> str:
     """``text`` on one line, control characters read as spaces, cut at a word with `...` to fit ``limit``."""
     line = " ".join("".join(c if c.isprintable() else " " for c in text).split())

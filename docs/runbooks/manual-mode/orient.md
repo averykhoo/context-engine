@@ -20,6 +20,10 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
 2. open batons and pauses (`docs/working/`, `state: open`), headed `Batons and pauses: do these
    first`: your own session's first, then pauses before batons, each pause with its resume step
    and branch; say `none` when there are none;
+   then, only when an op line with `"waits": true` is uncommitted (`git diff HEAD -- <op log>`), an
+   `Owner words not committed yet` part (its bytes come with parts 0, 2, 3 and 5's): one line with how
+   many records, their ids, whose, how long the oldest has waited, and what commits them (§ Committing a
+   write); then, when HEAD is detached or a merge or the like is in progress, a line saying so;
 3. other sessions with an open stub in the ledger, headed `Other open sessions: show the owner,
    one line each`, which the session then shows the owner, one line each (`procedures.md` §
    Session start): the key, its `opened` value, and `; last active <time> (<what>)`, the newest
