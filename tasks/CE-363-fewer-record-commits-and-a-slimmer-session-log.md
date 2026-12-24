@@ -26,3 +26,7 @@ Put to the owner, not yet answered:
 The state itself stays in git: a fresh cloud container gets nothing else.
 
 Done when the owner has chosen, and the choice is built or this is dropped.
+
+## Log
+
+- 2026-12-24b (claude-code/opus-5.6): Owner said okay, 2026-12-24 (DEC-481), to going ahead with committing records together at the end of a turn or with the next work commit. Starts after CE-355 and CE-364, which change the same file. CE-351's titles go with it.
