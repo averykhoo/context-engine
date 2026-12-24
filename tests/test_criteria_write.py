@@ -346,11 +346,13 @@ def row(root) -> str:
     return crit(root).decode()[len(KIT_HEAD):]
 
 
+@pytest.mark.criterion("AC-291")
 def test_the_first_claiming_file_is_written_and_the_others_are_named(repo):
     out = claimed(repo).criterion_set("AC-1", status="tested", **W)
     assert row(repo) == ROW.format("tested", A) and f"also claimed in {B} (--claimed-by" in out, out
 
 
+@pytest.mark.criterion("AC-291")
 def test_claimed_by_chooses_the_file_with_or_without_a_status(repo):
     claimed(repo).criterion_set("AC-1", status="tested", claimed_by=B, **W)
     assert row(repo) == ROW.format("tested", B)
@@ -361,11 +363,13 @@ def test_claimed_by_chooses_the_file_with_or_without_a_status(repo):
     assert "already says that" in refused(repo, e.criterion_set, "AC-1", claimed_by=A, **W)
 
 
+@pytest.mark.criterion("AC-291")
 def test_a_cell_naming_a_claiming_file_is_kept(repo):
-    claimed(repo, "tested", B).criterion_set("AC-1", status="manual", **W)
-    assert row(repo) == ROW.format("manual", B)
+    out = claimed(repo, "tested", B).criterion_set("AC-1", status="manual", **W)
+    assert row(repo) == ROW.format("manual", B) and f"also claimed in {A} (--claimed-by" in out, out
 
 
+@pytest.mark.criterion("AC-291")
 def test_a_backticked_cell_naming_a_claiming_file_is_kept_and_the_others_are_named(repo):
     out = claimed(repo, "tested", f"`{B}`").criterion_set("AC-1", status="manual", **W)
     assert row(repo) == ROW.format("manual", f"`{B}`") and f"also claimed in {A}" in out, out
@@ -378,17 +382,20 @@ def test_criterion_new_names_the_first_of_several_claiming_files(repo):
     assert row(repo) == ROW.format("tested", A)
 
 
+@pytest.mark.criterion("AC-291")
 def test_a_backslash_path_is_taken(repo):
     claimed(repo).criterion_set("AC-1", status="tested", claimed_by="tests\\test_b.py", **W)
     assert row(repo) == ROW.format("tested", B)
 
 
+@pytest.mark.criterion("AC-291")
 def test_one_file_claiming_twice_counts_once(repo):
     e = claimed(repo)
     write(repo, B, TEST + TEST.replace("test_a", "test_again"))
     assert f"also claimed in {B} (--claimed-by" in e.criterion_set("AC-1", status="tested", **W)
 
 
+@pytest.mark.criterion("AC-291")
 def test_claimed_by_refusals_write_nothing(repo):
     e = claimed(repo, "tested", A)
     msg = refused(repo, e.criterion_set, "AC-1", claimed_by="tests/test_c.py", **W)
@@ -403,6 +410,7 @@ def test_claimed_by_refusals_write_nothing(repo):
     assert "no `claimed by` column" in refused(repo, Engine(repo).criterion_set, "AC-1", claimed_by=A, **W)
 
 
+@pytest.mark.criterion("AC-291")
 def test_claimed_by_is_taken_unchecked_where_no_tests_are_named(repo):
     write(repo, "context.toml", _toml(config({"tests": []})))
     out = claimed(repo, "tested").criterion_set("AC-1", claimed_by="drivers/x.py", **W)
