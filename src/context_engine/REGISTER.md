@@ -2056,3 +2056,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** four hand edits the verifier found; no operation does it
 - **control:** individual: the words are append-only and hash-pinned, stories change only in reviewed commits, and CE-362 adds the notice
 - **from:** CE-349, session 2026-12-22d
+
+## INV-292: A renamed or new binary whose file name is not UTF-8 is not checked, and git can still rewrite it under a bare text attribute
+
+- **affects:** repos with such file names
+- **why not eliminated:** the engine reads git's file lists as UTF-8 text
+- **control:** reduce: the kit README says never to use a bare text attribute
+- **from:** CE-355, session 2026-12-24b
