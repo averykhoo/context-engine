@@ -3,13 +3,15 @@ type: Task
 id: CE-368
 title: Small cases left uncovered after CE-329, CE-314 and CE-312
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-24
 moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Small uncovered cases and wording left over from CE-329, CE-314 and CE-312.
@@ -30,3 +32,6 @@ Small uncovered cases and wording left over from CE-329, CE-314 and CE-312.
 - DEC-485, DEC-486, DEC-487
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): closed: record new checks its other id links, unlink keeps the last closed task, and the small cases have tests (e864602f, 4882732b, DEC-497)
+  residual risk: none
