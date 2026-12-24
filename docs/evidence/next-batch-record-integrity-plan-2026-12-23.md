@@ -1,5 +1,8 @@
 # Plan: CE-345, CE-321, CE-329, CE-314 (record integrity)
 
+FROZEN 2026-12-24 (session 2026-12-24b): CE-345, CE-321, CE-329, CE-314 closed; below, the plan as
+it stood
+
 ACTIVE-PLAN until its tasks close; written 2026-12-23, not started (DEC-472).
 
 Read at `main` 51e51b1e, 2026-12-23. Four commits, in this order: CE-345 (`store.py`, one line of
