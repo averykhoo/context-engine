@@ -1,6 +1,6 @@
 # A context-engineering framework for agent-built repos
 
-**LIVING. Framework 0.7. Status: DRAFT.** This is the framework: what it is for, its rules,
+**LIVING. Framework 0.7-beta. Status: DRAFT.** This is the framework: what it is for, its rules,
 components, procedures and guards, written for whoever uses it, owner or agent. It is the source
 of truth for what the `context-engine` repo builds.
 
@@ -2257,7 +2257,8 @@ script and MCP prove insufficient.
   changed, and the decision or story that says why. Each upgrade step opens `**Upgrade (at
   <sha>):**`, naming the engine commit it is needed from (the newest, where it answers several),
   so a repo moving its engine pin selects its steps by ancestry, not by a section's date (the
-  upgrade procedure, §8.0).
+  upgrade procedure, §8.0). A version's heading says beta until the freeze, then the date and the
+  contract's hash (`release.md` § Freeze a framework version).
 - **Engine feedback:** trouble a repo has with the engine, its kit or the contract goes to the
   engine repo's public issues, not to a file in the repo. An issue holds no personal data and no
   secrets, and code details only from a repo that is already public; a private or sensitive repo
@@ -2573,8 +2574,12 @@ that does not trigger fails silently (P7), and the contract must hold in every s
 - **G-D0:** the contract's `framework: <major.minor>` equals the installed engine's
   major.minor. The framework is versioned `major.minor`; the engine is `major.minor.patch`, and
   its major.minor is the framework version it implements. An engine fix moves only the patch; a
-  framework change the engine must follow moves the minor of both. Below 1.0 is draft; there is
-  no `-draft` suffix, and `0.5.*` reads as `0.5`. Lint checks every `framework:` line of the
+  framework change the engine must follow moves the minor of both. Below 1.0 is draft, and
+  `0.5.*` reads as `0.5`. A version is a **beta** until the owner freezes it: the framework's own
+  contract then says `framework: <major.minor>-beta`, and its text may change under that version.
+  Frozen, the label is gone and any change to the contract is a new major.minor, which starts as a
+  beta. The pin in a repo's own contract file never carries the label, and the engine's version
+  never says it. Lint checks every `framework:` line of the
   contract (`contract` in `[engine]`, `CLAUDE.md` by default) and the version in its kit block's
   begin marker; a kit block of the engine's version must be the kit's block text, and the file
   it imports must equal the installed engine's `kit/contract.md`, line endings aside. A missing
@@ -2583,7 +2588,9 @@ that does not trigger fails silently (P7), and the contract must hold in every s
   an existing `context.toml`). `orient` opens with these failures,
   so a session whose contract did not load is told at once.
 - **Upgrade procedure:** `context-engine upgrade --dry-run`, run from a clone of the new engine,
-  prints what follows for this repo and writes nothing. Read every release-note step (`RELEASE-NOTES.md` beside this document)
+  prints what follows for this repo and writes nothing. It says whether the new framework version
+  is a beta; a repo on a beta copies the contract once more when it is frozen, and changes nothing
+  else for it. Read every release-note step (`RELEASE-NOTES.md` beside this document)
   whose `**Upgrade (at <sha>):**` commit the pin lacks (`git merge-base --is-ancestor <sha> <pin>`
   exits 1, in a clone of the engine), and the kit README's steps by pin; bump the engine's pinned
   ref (rebuild its environment, `.context-engine/env/`, at the new ref, §6.9 step 2, keeping the

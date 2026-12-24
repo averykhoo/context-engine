@@ -66,3 +66,18 @@ artifact the way a stranger would. Its brief says:
 | Have a verifier agent (not the trial agent) re-run every `BROKEN` repro against the source; the coordinator reads its report and makes the call | an agent's report is evidence, not a finding (FRAMEWORK §6.6) |
 | Put the trial in a tracked evidence doc the same hour, and file a board item for each `BROKEN` or `CONFUSING` finding | scratch is throwaway space: anything kept only there is lost (P10) |
 | Fix everything `BROKEN` and release it as the next patch version | a published version cannot be repaired in place |
+
+## Freeze a framework version
+
+Only the engine's own repo does this; any other repo skips it. The freeze is not a release: it
+makes no tag and leaves the package version alone.
+
+| Do | Why |
+|---|---|
+| 1. Have the owner's word for it, recorded as their decision, after a trial of the beta on one repo whose findings are fixed or filed | it is the point after which the contract cannot change under this version |
+| 2. Drop `-beta` from the `framework:` line of the kit's `contract.md`, copy that file over `docs/framework/contract.md`, and drop it from the banner of `FRAMEWORK.md` | the kit block, `CLAUDE.md` and the package version never carried it |
+| 3. In `RELEASE-NOTES.md`, make the version's heading `## <version>, frozen <date> (contract sha256 <12>): ...`, with the first 12 characters of `sha256sum docs/framework/contract.md`, taken after step 2 on a file with LF line ends | the hash is what a test holds the contract to |
+| 4. Add a bullet that says the version is frozen. Run the gate and commit, the task's id leading | the notes tell an adopter |
+| 5. In a second commit, open that bullet's upgrade step with the first commit's hash, and list it in the kit README's Steps by pin. The step is one copy | a repo finds the step by ancestry, and a commit cannot name itself |
+| 6. Push as any other push of `main`: the owner's permission, on a green gate | a push of `main` is the owner's |
+| 7. From then on a contract change opens the next version: the package's major.minor, the kit block and its markers and every copy of that block, the contract's line as `<next>-beta`, the spec's banner, a new section in the notes | a frozen contract never changes |

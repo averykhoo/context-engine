@@ -2,7 +2,8 @@
 
 Read-only for the target repo. It is run by the NEW engine from a clone of the engine repo (kit
 README § 4, "Before you start"), because three of its answers live only there: the release notes,
-the history that says which steps a pin is past, and the new kit. Four parts:
+the history that says which steps a pin is past, and the new kit. It opens with whether the new
+framework version is a beta or frozen (DEC-480). Four parts:
 
 * the release-note steps the pin lacks, selected by ancestry, never by a section's date (CE-240);
 * the kit files the upgrade replaces, adds, or leaves to a merge by hand;
@@ -153,7 +154,9 @@ def replace_kit(copy: Path, cfg: C.Config, old_kit: Path | None) -> list[str]:
         dest = contract.parent / K.CONTRACT_DEST
         had, want = _lf(dest), _lf(K.KIT / K.CONTRACT)
         if had != want:
-            out.append(f"- {dest.relative_to(copy).as_posix()}: {'added' if had is None else 'replaced whole'}")
+            was, now = K.framework(had or ""), K.framework(want)
+            moved = f" ({was} -> {now})" if was and was != now else ""
+            out.append(f"- {dest.relative_to(copy).as_posix()}: {'added' if had is None else 'replaced whole'}{moved}")
             _put(dest, want)
     uses = K._uses(cfg)
     unsure = "" if old_kit else "; the old kit is not at hand, so check git for edits of your own first"
@@ -224,6 +227,11 @@ def dry_run(root: Path | str, pin: str = "") -> tuple[int, str]:
     out = [f"upgrade (dry run): {old[:9]} ({_date(old)}) -> {new[:9]} ({_date(new)}); nothing in this repo is written"]
     if not _past(old, new):
         out.append(f"warning: the pin is not in {new[:9]}'s history, so this would be a downgrade or a move to another branch")
+    version = K.framework()
+    state = "a beta, so its contract may still change in place, and a repo on it copies the contract once more when it is frozen"
+    if not version.endswith(K.BETA):
+        state = "frozen, so its contract changes only with a new version"
+    out.append(f"Framework {version}: {state}")
     owed = [s for s in steps((CHECKOUT / NOTES).read_text(encoding="utf-8")) if not _past(s.sha, old)]
     out += ["", f"Release-note steps the pin lacks: {len(owed)}"]
     for s in owed:

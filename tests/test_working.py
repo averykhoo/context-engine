@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -3025,6 +3026,7 @@ def test_a_framework_pin_with_another_major_minor_fails_lint_naming_the_remedy(e
     ("  framework: 0.5\n", "has no `framework:` line"),  # only a line of its own is the pin
     ("framework: 0.5-draft\n", "`framework: 0.5-draft` is not a major.minor version"),
     ("framework: 0.5.3\n", "`framework: 0.5.3` is not a major.minor version"),
+    ("framework: 0.7-beta\n", "`framework: 0.7-beta` is not a major.minor version"),  # the label is the kit contract's only
     ("framework: five\n", "`framework: five` is not a major.minor version"),
     ("framework:\n", "`framework: ` is not a major.minor version"),
 ])
@@ -3081,6 +3083,53 @@ def test_an_imported_contract_that_is_not_the_engines_fails_g_d0(eng, edit):
     [(path, message, remedy)] = pinned(eng, booted())
     assert path == K.CONTRACT_DEST and message.startswith("is not the installed engine's kit/contract.md")
     assert "copy the engine's kit/contract.md over it" in remedy and "CLAUDE.md, outside the kit markers" in remedy
+
+
+def kit_labelled(tmp_path, monkeypatch, value):
+    """Point the engine at a copy of the kit whose contract says ``framework: <value>``."""
+    kit = tmp_path / f"kit-{value}"
+    shutil.copytree(K.KIT, kit)
+    p = kit / K.CONTRACT
+    text, n = re.subn(r"(?m)^framework:.*$", f"framework: {value}", p.read_text(encoding="utf-8"))
+    assert n == 1
+    p.write_text(text, encoding="utf-8", newline="\n")
+    monkeypatch.setattr(K, "KIT", kit)
+
+
+@pytest.mark.parametrize("kit, copy, says", [
+    ("0.7-beta", "framework: 0.7", "its framework version is 0.7, the engine's is 0.7-beta: a beta, so the text may change again"),
+    ("0.7", "framework: 0.7-beta", "its framework version is 0.7-beta, the engine's is 0.7: frozen"),
+    ("0.7", "no version line", "its framework version is none, the engine's is 0.7: frozen"),
+])
+def test_a_stale_contract_copy_is_red_and_both_versions_are_named(eng, tmp_path, monkeypatch, kit, copy, says):
+    kit_labelled(tmp_path, monkeypatch, kit)
+    copy_contract(eng, f"# old\n\n{copy}\n")
+    [(path, message, _)] = pinned(eng, booted())
+    assert path == K.CONTRACT_DEST
+    assert message == f"is not the installed engine's kit/contract.md, and the framework owns this file ({says})"
+
+
+def test_the_freeze_asks_an_adopter_only_for_the_contract_copy(eng, tmp_path, monkeypatch):
+    real = K.KIT
+    kit_labelled(tmp_path, monkeypatch, "0.7-beta")
+    copy_contract(eng)
+    claude = booted()
+    assert pinned(eng, claude) == []
+    monkeypatch.setattr(K, "KIT", real)
+    kit_labelled(tmp_path, monkeypatch, "0.7")
+    assert [p for p, _, _ in pinned(eng, claude)] == [K.CONTRACT_DEST]
+    copy_contract(eng)
+    assert pinned(eng, claude) == []
+
+
+def test_orient_names_a_beta_framework_and_is_silent_when_it_is_frozen(eng, tmp_path, monkeypatch):
+    real = K.KIT
+    kit_labelled(tmp_path, monkeypatch, "0.7-beta")
+    out = eng.orient(None)
+    assert "## Framework 0.7-beta: not frozen yet" in out and "Nothing to do now" in out
+    monkeypatch.setattr(K, "KIT", real)
+    kit_labelled(tmp_path, monkeypatch, "0.7")
+    assert "not frozen yet" not in eng.orient(None)
 
 
 @pytest.mark.criterion("AC-58")

@@ -75,7 +75,8 @@ the kit markers.
 **The pin** is two things: the ref in that install line (a release tag once there are releases;
 a full commit SHA until then), and the `framework: <major.minor>` line in `CLAUDE.md`, which
 must match the engine's major.minor (`context-engine lint` checks, as G-D0, this line, the kit
-block's marker version, the block's text and the imported contract). Write the ref into the first ledger entry's summary, so the
+block's marker version, the block's text and the imported contract). That line never carries `-beta`: whether the
+version is a beta is line 3 of `docs/framework/contract.md`. Write the ref into the first ledger entry's summary, so the
 repo records which engine it was bootstrapped with.
 
 Register the MCP server as part of setup by installing the plugin (§ Claude Code plugin), which brings it:
@@ -458,7 +459,7 @@ makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
    its interpreter, and check `.gitignore` ignores `.context-engine/` (`init` adds the line).
    Delete the old environment only once nothing names it.
 2. Copy the new kit's `contract.md` over `docs/framework/contract.md` (the framework's file: it is
-   replaced whole, never merged). If the engine's major.minor moved, replace the text between the
+   replaced whole, never merged; a beta's contract changes under the same version, so copy it at every upgrade). If the engine's major.minor moved, replace the text between the
    kit markers in `CLAUDE.md`, markers included, with the new kit's `bootloader.md` block. **From
    an inline block** (a kit from before `bootloader.md`, whose block holds the rules themselves):
    move its gate command to a `## Gate` section below the end marker first, then replace the

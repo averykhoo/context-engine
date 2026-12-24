@@ -195,6 +195,7 @@ readers = [
     "tests/test_runbook.py::test_the_orient_section_names_the_parts_in_the_order_orient_shows_them",
     "tests/test_trailers.py::test_no_documented_commit_message_puts_session_outside_the_last_paragraph",
     "tests/test_version.py::test_the_spec_names_the_framework_version_the_engine_implements",
+    "tests/test_version.py::test_a_frozen_contract_is_the_text_that_was_frozen",
     "tests/test_working.py::test_the_runbook_pause_commit_carries_the_same_trailer",
     # the engine's register, outside `code` since CE-297: each test below opens it or lists src/context_engine/
     "tests/test_config.py::test_every_guard_id_a_lint_failure_carries_is_in_lint_ids",  # lists src/context_engine/
