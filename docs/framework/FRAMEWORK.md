@@ -1483,7 +1483,7 @@ numbered for citation (the order is below):
      - `spoken:` the records amended this session with the owner's words (`record amend --speaker`), which the
        summary must quote;
      - `housekeeping:` what item 6a's `hk run close` did, which `session.close` runs itself
-       first (its count of writes and op log lines);
+       first (its count of writes and op log lines); left out when it wrote nothing;
      - `banner:` `set`, or `kept <key>` when the close left the banner as it was (G-W1);
      - `pushed:` a push orient flagged as made while no session was open (§6.1): the pushed
        commit's hash, then what was pushed and whether the gate ran first; orient stops flagging it

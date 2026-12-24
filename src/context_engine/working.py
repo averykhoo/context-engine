@@ -178,6 +178,7 @@ BANNER_RANK, LAST_CLOSE_RANK = 3, 4
 # The `housekeeping:` receipt a one-call close checks its entry's prose with before `hk run close`
 # writes (CE-195): as wide as a real one at up to 99 writes (`hk run close: 2 writes, 3 op log lines`)
 HK_RECEIPT_STANDIN = "hk run close: 00 writes, 00 op log lines"
+HK_NOTHING = "hk run close: 0 writes, 0 op log lines"  # a run that did nothing leaves no receipt
 # CE-309 (DEC-435, DEC-443): a baton titled with WHOLE_GATE is a red or partial close's debt, marked done by a `whole` close;
 # the engine's own nag (never a baton, DEC-443's ruling) opens its Still owed line with WHOLE_GATE_OWED
 WHOLE_GATE = "whole gate"
@@ -686,7 +687,7 @@ class Engine:
         """Write the session's ledger entry over its stub, refusing a malformed receipt (AC-11, G-W6, G-W8).
 
         The clean close in one call (CE-195, DEC-163): with ``housekeeping``, `hk run close` runs
-        first and its count is the entry's `housekeeping:` receipt; with ``banner`` (and the
+        first and its count, when it wrote anything, is the entry's `housekeeping:` receipt; with ``banner`` (and the
         ``seen`` hash, as `banner set` takes it), the banner is replaced after the entry, and the
         entry's `banner:` receipt says `set`; without it the banner is left as it is, and the
         receipt says `kept <its key>`, which G-W1 reads. Everything is one milestone, so one
@@ -883,6 +884,8 @@ class Engine:
         elif housekeeping:
             done = self.hk_run("close", session=key, actor=actor)
             receipts["housekeeping"] = done.splitlines()[-1].split("; no model", 1)[0]
+            if receipts["housekeeping"] == HK_NOTHING:  # the op log already shows it (CE-363)
+                del receipts["housekeeping"]
         self._finalise(key, actor, render, "session.close", check)
         st = self.store  # titled after every refusal, so a refused close titles nothing; a title housekeeping's own close set is kept in the body
         st.commit_body = "\n\n".join(x for x in (st.commit_title, st.commit_body) if x and x.strip())

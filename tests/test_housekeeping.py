@@ -724,6 +724,16 @@ def test_session_close_does_the_clean_close_in_one_call_and_one_commit(eng, caps
     assert entry.receipt("banner") == f"kept {now}" and entry.receipt("housekeeping") is None and _g(eng, "G-W1") == []
 
 
+def test_a_close_whose_housekeeping_wrote_nothing_leaves_no_receipt_for_it(eng, capsys):
+    """CE-363: only a run that wrote, or could not run, is worth a ledger line."""
+    now = _board(eng)[0]
+    base = ["--root", str(eng.root), "--actor", ACTOR, "--session", now]
+    assert main([*base, "session", "close", "--rows", "none", "--summary", "s", "--guards", "gate 3 passed", "--read", "r"]) == 0, capsys.readouterr().err
+    entry = eng.read_ledger().get(now)
+    assert entry.kind == "close" and entry.receipt("housekeeping") is None and "housekeeping" not in entry.text, entry.text
+    assert _g(eng, "G-W1") == [] and _g(eng, "G-W6") == []
+
+
 @pytest.mark.criterion("AC-186")
 def test_the_close_warns_of_the_now_that_its_own_housekeeping_emptied(eng):
     """CE-191: `hk close` closes the NOW item inside the call, so the board is read after it: G-W5 is
