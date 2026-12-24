@@ -1,0 +1,31 @@
+# Deletes each ci/ branch whose head is already on main, for a session that cannot delete a branch itself
+# (CE-365, DEC-481). tools/ci_cleanup.py is main's own copy, as only a push to main starts this; the by-hand
+# command is in docs/runbooks/procedures.md § Push and CI. tests/test_release_workflow.py pins this file.
+name: ci-cleanup
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Delete the merged ci/ branches
+        run: python tools/ci_cleanup.py
