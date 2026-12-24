@@ -366,6 +366,18 @@ def test_a_cell_naming_a_claiming_file_is_kept(repo):
     assert row(repo) == ROW.format("manual", B)
 
 
+def test_a_backticked_cell_naming_a_claiming_file_is_kept_and_the_others_are_named(repo):
+    out = claimed(repo, "tested", f"`{B}`").criterion_set("AC-1", status="manual", **W)
+    assert row(repo) == ROW.format("manual", f"`{B}`") and f"also claimed in {A}" in out, out
+
+
+def test_criterion_new_names_the_first_of_several_claiming_files(repo):
+    write(repo, "docs/criteria.md", KIT_HEAD)
+    write(repo, B, TEST)
+    Engine(repo).criterion_new("a holds", "US-1", status="tested", rid="AC-1", **W)
+    assert row(repo) == ROW.format("tested", A)
+
+
 def test_a_backslash_path_is_taken(repo):
     claimed(repo).criterion_set("AC-1", status="tested", claimed_by="tests\\test_b.py", **W)
     assert row(repo) == ROW.format("tested", B)

@@ -2303,7 +2303,9 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`: only § context-engine
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
    stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
-   but a board item that exists or an id this session reserved (where `[working] board` is set). A
+   but a board item that exists or an id this session reserved (where `[working] board` is set). Stop,
+  too, if its `refs`, `creates`, `amends` or `retires` names anything but a record or criterion row
+  that exists or an id this session reserved. A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a
@@ -2794,8 +2796,8 @@ state and the record in one logged write; lint (G-W4) fails a `PROVISIONAL` deci
 ### context-engine decision link
 
 Add `<target>` to one link field of a decision. `--rel` names the field; without it, a board
-item's id goes to `tasks` (which takes a board item only:
-refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
+item's id goes to `tasks`
+(which takes a board item only: refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
 `--rel relaxes` for one this decision narrows (which also adds this decision to the other's
 `narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is § context-engine
 decision supersede. Check the target
@@ -2818,7 +2820,7 @@ mistake. `<target>` need not name a record. Refuse, and write nothing, when:
 - the id names no decision;
 - `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
   field is not removed by this operation;
-- it is the only entry of `tasks` and the decision is an agent's call marked BUILT, which rests
+- it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is an agent's call marked BUILT, which rests
   on a closed task: link the task that built it first.
 
 Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.

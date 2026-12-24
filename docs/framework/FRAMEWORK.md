@@ -1157,7 +1157,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      session's end, `session.abandon` (§7.1).
 
    Every other write (a task's new, set, comment, touch, section, dep, promote and reopen; a
-   question's new, raised and later; baton done, pause resume; decision set, link, relink and
+   question's new, raised and later; baton done, pause resume; decision set, link, unlink, relink and
    import; record stamp and correct; session start; housekeeping) **stays uncommitted and goes
    into the next commit**, whoever makes it: it costs little to lose, and a commit per write
    would grow history by a commit per board edit.
@@ -1657,8 +1657,8 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   checked to exist when linked (`relaxes` writes its backlink too); `decision.relink(id, old,
   new)` moves one `code:` link of a current decision when the code moves, checked the same way;
   a superseded decision's links are history. `tasks` takes a board item only, at `link` and at
-  `record.new`, and `decision.unlink(id, target)` removes one entry of it, never the last task of an
-  agent's BUILT call;
+  `record.new`; `record.new` checks its other id links as `link` does, and `decision.unlink(id, target)` removes one entry of
+  `tasks`, never the last, or the last closed, task of an agent's BUILT call;
 - `decision.find(text, tag, status, links_to)` gives one-line rows, `decision.show(id, section)`
   one decision, `decision.import(path)` migrates a log (below), and **`why(target)`** gives, for a
   task, criterion, decision or `file::symbol`, the decisions that link it, each with the field

@@ -1661,6 +1661,7 @@ def files(root) -> dict[str, bytes]:
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and ".context" not in p.parts}
 
 
+@pytest.mark.criterion("AC-255")
 def test_record_new_refuses_a_text_citing_an_id_no_record_has_before_anything_is_written(eng):
     """CE-183 (DEC-205): a stamped text is never edited, so `record new` refuses, before any byte,
     a citation lint G-D3 would fail at rest, read as lint reads it (inline code, blockquotes,
@@ -1689,6 +1690,11 @@ def test_record_new_refuses_a_text_citing_an_id_no_record_has_before_anything_is
             dec(eng, body=body)
         assert len(list(eng.store.records("decision"))) == n
     assert g_d3(eng) == []
+
+
+@pytest.mark.criterion("AC-255")
+def test_record_new_and_ask_answer_refuse_run_together_ids(eng):
+    why = dec(eng)
     n = len(list(eng.store.records("decision")))
     with pytest.raises(Refusal, match=re.escape(f"at line 1: runs ids together: {why}{why}")):  # CE-312
         dec(eng, body=f"per {why}{why}\n")
@@ -2229,6 +2235,53 @@ def test_unlink_refuses_writing_nothing(eng):
     own = dec(eng, "Owners", tasks=f"[{tid}]")
     eng.unlink(own, tid, **W)
     assert eng.store.get(own).doc.get("tasks") is None
+
+
+def _closed(e, **extra):
+    tid = e.new("task", "T", extra=extra or None, **W).id
+    e.close(tid, "done", residuals=["none"], **W)
+    return tid
+
+
+@pytest.mark.criterion("AC-290")
+def test_unlink_takes_an_alias_for_the_decision_or_the_task(eng):
+    tid = eng.new("task", "T", extra={"aliases": ["T-9"]}, **W).id
+    rid = dec(eng, tasks=f"[{tid}]", aliases="[OLD-1]")
+    assert "is an alias of" in eng.unlink("OLD-1", "T-9", **W)
+    assert eng.store.get(rid).doc.get("tasks") is None
+
+
+@pytest.mark.criterion("AC-290")
+def test_unlink_keeps_the_last_closed_task_of_an_agents_built_call(eng):
+    done, open_ = _closed(eng), eng.new("task", "Open", **W).id
+    rid = dec(eng, tasks=f"[{done}, {open_}]", actor=ACTOR, imported_from="an old log")
+    before = _files(eng.root), ops(eng)
+    with pytest.raises(Refusal, match="only closed task"):
+        eng.unlink(rid, done, **W)
+    assert (_files(eng.root), ops(eng)) == before
+    eng.unlink(rid, open_, **W)
+    assert eng.store.get(rid).doc.get("tasks") == [done]
+    one, two = _closed(eng), _closed(eng)
+    both = dec(eng, "Two closed", tasks=f"[{one}, {two}]", actor=ACTOR, imported_from="an old log")
+    eng.unlink(both, one, **W)
+    assert eng.store.get(both).doc.get("tasks") == [two]
+
+
+ID_LINKS = ["refs", "creates", "amends", "retires"]
+
+
+@pytest.mark.parametrize("field", ID_LINKS)
+def test_record_new_checks_the_other_id_links_it_is_given(eng, field):
+    other = dec(eng, "Another", aliases="[OLD-1]")
+    mine = eng.store.reserve("decision", 1, **W)[0]
+    theirs = eng.store.reserve("decision", 1, session="2026-10-12e", actor=ACTOR)[0]
+    before = files(eng.root)
+    for bad, match in [("US-9", "no record US-9"), ("AC-999", "not a record or a criterion"), ("foo", "is not an id"), (theirs, f"no record {theirs}")]:
+        with pytest.raises(Refusal, match=match):
+            dec(eng, **{field: f"[{bad}]"})
+        assert files(eng.root) == before, bad
+    rid = dec(eng, **{field: f"[{other}, AC-7, OLD-1, {mine}]"})
+    assert eng.store.get(rid).doc.get(field) == [other, "AC-7", mine]
 
 
 def test_unlink_runs_from_the_cli(eng):
