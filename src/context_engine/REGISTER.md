@@ -2073,12 +2073,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** reduce: AC-255's refusals and lint's run-together check
 - **from:** CE-312, session 2026-12-24b
 
-## INV-294: An agent can still end an owner's decision without owner words by decision set REJECTED or DEFERRED
+## INV-294: (retired 2026-12-24b: decision set now refuses it without the owner's words, CE-367) An agent can still end an owner's decision without owner words by decision set REJECTED or DEFERRED
 
 - **affects:** owners relying on their decisions standing
 - **why not eliminated:** the engine cannot tell an agent recording the owner's answer from one that did not get it
 - **control:** individual: the rule in manual-mode decision-set.md
 - **from:** CE-360, session 2026-12-24b
+- **retired:** session 2026-12-24b (claude-code/sonnet-5.6): decision set now refuses it without the owner's words, CE-367; kept so its id is never reused
 
 ## INV-295: Amendment entries logged before the hash, and text written by record retire, record confirm and decision import, are not bound to an op line, so an edit there passes lint
 

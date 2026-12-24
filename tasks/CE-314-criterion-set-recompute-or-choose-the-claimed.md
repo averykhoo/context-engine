@@ -33,3 +33,4 @@ Fix sketch: a --claimed-by option, or recompute the cell from the markers.
 - 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-record-integrity-plan-2026-12-23.md
 - 2026-12-24b (claude-code/sonnet-5.6): closed: criterion set --claimed-by chooses the claiming file a row names (c3017c02, DEC-486)
   residual risk: none
+- 2026-12-24b (claude-code/sonnet-5.6): The reply names the other claiming files when the cell is kept too (83896fab); AC-291 is tested. Its decision is DEC-486.

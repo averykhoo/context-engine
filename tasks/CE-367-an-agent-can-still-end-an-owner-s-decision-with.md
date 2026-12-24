@@ -28,3 +28,5 @@ Done when an agent cannot do so without the owner's words behind it, or lint nam
 - `working.py::Engine.supersede`
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): Measured by the planner and again by the builder: of 490 decisions, 192 are the owner's own, and none would have been refused. INV-294 is retired; INV-23 now stands for BUILT only.

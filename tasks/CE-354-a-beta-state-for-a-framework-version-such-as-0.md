@@ -32,3 +32,4 @@ Done when the owner has picked a form and a version can be told apart as beta or
 ## Log
 
 - 2026-12-24b (claude-code/opus-5.6): Owner said okay, 2026-12-24 (the newest decision linked here), to this, as put to them: 0.7 is labelled beta until it is frozen, as 0.7-beta. The rest of the sketch above stays the agent's, PROVISIONAL, for the planner to settle.
+- 2026-12-24b (claude-code/sonnet-5.6): Built, 0.7 not frozen (cb764696, DEC-494). The freeze waits for the owner's word after a trial on one repo, by release.md § Freeze a framework version; filed as CE-373. INV-32's control may add the frozen-contract test.
