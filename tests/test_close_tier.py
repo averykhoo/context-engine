@@ -65,7 +65,7 @@ def _code_id(root) -> str:
 
 
 def _close(e: Engine, key: str, guards: str, owed=(), ci: str = "", **kw) -> str:
-    return e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"],
+    return e.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"],
                            receipts={"guards": guards, "read": "board only", **({"ci": ci} if ci else {})}, owed=list(owed), **kw)
 
 

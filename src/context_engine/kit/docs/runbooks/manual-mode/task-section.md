@@ -9,7 +9,8 @@ result's `## Design review` as in `task promote`, and do not write it while a ch
 closed item, never `## Kill bar`: its close judged it (comment the correction, or reopen the
 item and run again). On a question, never `## Grant`: it holds owner words that only § ask
 answer's one-off permission writes (comment instead). The text may add no citation that lint G-D3
-would fail (a record id or `<id> § <heading>` that names nothing; a closed item's section aside);
+would fail (a record id or `<id> § <heading>` that names nothing, or ids run together; a closed
+item's section aside);
 another repo's id goes in backticks.
 
 **Why:** the `## Traps` and `## Read first` sections are replaced as they get better. The Log is history, so it is only

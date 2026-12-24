@@ -2794,7 +2794,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   and so does a name in a `paths` doc whose own directory holds a file of that name. A file
   deleted but not staged, which git still lists, counts as gone, as it will once committed.
   A current record's prose cites only ids of the configured series that name a record (or an
-  alias of one), and a `<id> § <heading>` names a section its target has: a `#` heading, a
+  alias of one), ids run together (`PRJ-1PRJ-2`) are red, and a `<id> § <heading>` names a section its target has: a `#` heading, a
   paragraph led at column 0 by a bold span opening with a number, a `§` before it allowed
   (`**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`, where it starts a list or follows a blank line, a heading,
   another item or an indented line), by its text or its number; nothing indented, and no number or bold span
@@ -2804,7 +2804,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   read as it will stand in the record (an amendment below its entry's prefix, a correction in
   place and in the `corrected:` entry that repeats its anchor), allowing the id being written
   and ids the session reserved; an id of another repo goes in backticks. A text a `record.waive`
-  entry of that record signs off is skipped on the lines up to the entry (§6.5).
+  entry of that record signs off is skipped on the lines up to the entry (§6.5). `task.comment`
+  and `session.close` refuse an unresolved or run-together id before writing, though lint never
+  reads a Log or the ledger.
 - **G-D4:** every doc declares its liveness (P2) near the top, within a window of lines
   (`liveness_lines`, 10 by default): a frontmatter `liveness:` key (a value that is not a liveness
   word is red), or a line that opens a block (the first, or one after a blank line, a heading or

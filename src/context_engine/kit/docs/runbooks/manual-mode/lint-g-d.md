@@ -62,7 +62,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   unless it is in a `paths` doc whose own directory holds that name. A file deleted but not
   staged counts as gone. In each current record (not `status: deprecated`), outside inline code,
   fenced code, blockquotes, `*HISTORY —*` lines and a task's `## Log`: every id of a configured
-  series names a record or an alias of one, and every `<id> § <section>` names a section of that
+  series names a record or an alias of one, no ids are run together (two or more with nothing
+  between them, one of them of a configured series: `PRJ-1PRJ-2`), and every `<id> § <section>` names a section of that
   record: a `#` heading, a paragraph led at column 0 by a bold span opening with a number
   (a `§` before it allowed: `**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`: a list's first item, or one
   after a blank line, a heading, another item or an indented line); quoted, its text exactly

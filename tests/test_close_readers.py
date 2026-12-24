@@ -38,7 +38,7 @@ def _close(root, guards="whole: gate 3 passed", cover=True):
     g = gate_of(root)
     if cover:
         assert G.run(root, g, session=key, actor=ACTOR)[0] == 0  # step 2: the whole gate
-    out = e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": guards, "read": "board only"})
+    out = e.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"], receipts={"guards": guards, "read": "board only"})
     return e, key, out, g
 
 
@@ -96,7 +96,7 @@ def test_the_engine_lock_is_free_while_the_readers_run(tmp_path, monkeypatch):
         return real(*a, **k)
 
     monkeypatch.setattr(G, "run", spy)
-    out = e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
+    out = e.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
     assert seen == {"held": False, "other": "FREE"}, seen
     assert "gate readers green" in out.splitlines()[0], out
 
@@ -113,7 +113,7 @@ def test_a_refusal_reading_the_gate_state_is_a_warning_and_the_close_stands(tmp_
         raise Refusal("`git ls-files` could not run (test)", "none")
 
     monkeypatch.setattr(G, "scope_ids", boom)
-    out = e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
+    out = e.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
     assert "WARNING: the close could not run the gate readers" in out, out
     assert e.read_ledger().get(key).kind == "close"
 
@@ -124,7 +124,7 @@ def test_a_targeted_close_runs_no_readers(tmp_path):
     key = e.session_start(actor=ACTOR)
     g = gate_of(root)
     assert G.run(root, g, session=key, actor=ACTOR, tests=["tests/test_x.py"])[0] == 0
-    out = e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "targeted: tests/test_x.py 1 passed", "read": "board only"})
+    out = e.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"], receipts={"guards": "targeted: tests/test_x.py 1 passed", "read": "board only"})
     assert "gate readers" not in out, out
 
 
@@ -154,7 +154,7 @@ def test_a_close_through_the_cli_and_mcp_path_runs_the_readers_with_the_lock_fre
     g = gate_of(root)
     assert G.run(root, g, session=key, actor=ACTOR)[0] == 0
     seen = _spied(root, e, monkeypatch)
-    code, out = OPS["session_close"].call(e, Caller(session=key, actor=ACTOR), rows="CE-1 (closed)", summary=["built it"],
+    code, out = OPS["session_close"].call(e, Caller(session=key, actor=ACTOR), rows="`CE-1` (closed)", summary=["built it"],
                                           guards="whole: gate 3 passed", read="board only", housekeeping=False)
     assert code == 0 and seen == [{"held": False, "other": "FREE"}], (seen, out)
     first = out.splitlines()[0]
@@ -171,7 +171,7 @@ def test_a_close_inside_an_enclosing_batch_runs_the_readers_at_its_end(tmp_path,
     assert G.run(root, gate_of(root), session=key, actor=ACTOR)[0] == 0
     seen = _spied(root, e, monkeypatch)
     with e.store.batch():
-        out = e.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
+        out = e.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"], receipts={"guards": "whole: gate 3 passed", "read": "board only"})
         assert seen == [] and "gate readers" not in out, (seen, out)
     assert seen == [{"held": False, "other": "FREE"}], seen
     assert "gate readers green on the close's writes" in e.store.after_text, e.store.after_text
@@ -191,7 +191,7 @@ def test_a_readers_run_that_raises_is_a_warning_and_the_close_keeps_its_commit_l
         raise RuntimeError("readers blew up")
 
     monkeypatch.setattr(G, "run", boom)
-    code, out = OPS["session_close"].call(e, Caller(session=key, actor=ACTOR), rows="CE-1 (closed)", summary=["built it"],
+    code, out = OPS["session_close"].call(e, Caller(session=key, actor=ACTOR), rows="`CE-1` (closed)", summary=["built it"],
                                           guards="whole: gate 3 passed", read="board only", housekeeping=False)
     assert code == 0 and "WARNING: the close could not run the gate readers (readers blew up)" in out, out
     assert "; committed " in out and e.read_ledger().get(key).kind == "close", out

@@ -293,7 +293,12 @@ The engine makes them one commit; by hand, commit them together at the end.
    `whole:`, `targeted:`, `red:`, `partial:` (each followed by text) or `not run`; the pattern is read
    on the text after `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first
    clause (up to the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
-3. Check the asked ids: the ids your `asked` text opens with (ids separated by commas, spaces, `and` or `..`, each
+3. Unless `[guards] off` names G-D3, stop if the rows, a summary line or a Still owed line, read
+   outside inline code, fenced code, blockquotes and `*HISTORY —*` lines, cites an id of a
+   configured series that no record or alias has (one this session reserved passes), or runs ids
+   together (`PRJ-1PRJ-2`). Put another repo's id in backticks, saying which repo. Write nothing,
+   housekeeping included, until it passes.
+   Then check the asked ids: the ids your `asked` text opens with (ids separated by commas, spaces, `and` or `..`, each
    optionally followed by one bracketed note, up to the first other word: `ASK-5, ASK-6 raised in chat` names both; a text that opens
    with any other word, `none raised: ASK-30 ...`, names none) **plus** those in the stub's
    `- **asked:**` line (written by `ask raised`). Together they must name every open owner question at NOW or
@@ -858,7 +863,8 @@ records that were valid when written but stale now. A non-empty result is a fail
   unless it is in a `paths` doc whose own directory holds that name. A file deleted but not
   staged counts as gone. In each current record (not `status: deprecated`), outside inline code,
   fenced code, blockquotes, `*HISTORY —*` lines and a task's `## Log`: every id of a configured
-  series names a record or an alias of one, and every `<id> § <section>` names a section of that
+  series names a record or an alias of one, no ids are run together (two or more with nothing
+  between them, one of them of a configured series: `PRJ-1PRJ-2`), and every `<id> § <section>` names a section of that
   record: a `#` heading, a paragraph led at column 0 by a bold span opening with a number
   (a `§` before it allowed: `**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`: a list's first item, or one
   after a blank line, a heading, another item or an indented line); quoted, its text exactly
@@ -1177,7 +1183,7 @@ is one no other write hands out, so the citation is right before the record exis
 2. The brief is at most 120 characters. Every named dep must exist. The tier's cap must have room
    (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
-   would fail (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
+   would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
 3. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a
@@ -1339,6 +1345,10 @@ it), so a dangling or self dep would mislead.
 Append to `## Log` (create the heading at the end if missing) one line
 `- <key> (<actor>): <text>`, with further lines indented two spaces (a blank line becomes two
 spaces). The section is written as heading, blank line, entries. Never edit an earlier log line.
+Stop first, unless `[guards] off` names G-D3, if the text, outside inline code, fenced code,
+blockquotes and `*HISTORY —*` lines, cites an id of a configured series that no record or alias has
+(one this session reserved passes), or runs ids together (`PRJ-1PRJ-2`). A mechanical comment, such
+as one quoting commit subjects in housekeeping, is not checked.
 
 **Why:** the log is the item's history in place. Being only ever appended to keeps it trustworthy.
 
@@ -1494,7 +1504,8 @@ result's `## Design review` as in `task promote`, and do not write it while a ch
 closed item, never `## Kill bar`: its close judged it (comment the correction, or reopen the
 item and run again). On a question, never `## Grant`: it holds owner words that only § ask
 answer's one-off permission writes (comment instead). The text may add no citation that lint G-D3
-would fail (a record id or `<id> § <heading>` that names nothing; a closed item's section aside);
+would fail (a record id or `<id> § <heading>` that names nothing, or ids run together; a closed
+item's section aside);
 another repo's id goes in backticks.
 
 **Why:** the `## Traps` and `## Read first` sections are replaced as they get better. The Log is history, so it is only
@@ -2293,7 +2304,8 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    § context-engine record amend, once the record exists). Stop too, unless `[guards] off` names
    G-D3, if the text, outside inline code, fenced code, blockquotes and `*HISTORY —*` lines,
    cites an id of a configured series that no record or alias has (other than the id being
-   written, or one this session reserved: § context-engine id reserve), or a `<id> § <section>`
+   written, or one this session reserved: § context-engine id reserve), runs ids together
+   (`PRJ-1PRJ-2`), or cites a `<id> § <section>`
    whose target has no such section (as § lint's G-D3 reads one): lint G-D3 would fail the stamped text for good. An id of
    another repo goes in backticks, with the repo named in the words around it; in an owner's
    quote that is markup, not a change of their words (or quote the words as a blockquote).

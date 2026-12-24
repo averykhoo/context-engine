@@ -15,6 +15,9 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **Id shapes are refused when written (no contract change).** `task comment` and `session close` refuse an id that
+  names no record, and every write-time G-D3 check and lint's G-D3 refuse ids run together (`PRJ-1PRJ-2`). Inline code,
+  fences, blockquotes, history notes and a mechanical comment are not read. FRAMEWORK §8.3; CE-312.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's

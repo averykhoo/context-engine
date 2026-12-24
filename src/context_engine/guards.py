@@ -1182,7 +1182,7 @@ def _cites_heading(rest: str, heads: list[str]) -> bool:
 def record_refs(e: Engine) -> list[Failure]:
     """G-D3 on what a current record's body cites of other records (CE-105): every id in a
     configured series names a record (or an alias of one), so an id cited before it was allocated, or
-    mistyped, is red; and a `<id> § <heading>` citation names a section that record has (a `#`
+    mistyped, is red, and so are ids run together (CE-312); and a `<id> § <heading>` citation names a section that record has (a `#`
     heading, a numbered bold paragraph lead or a top-level ordered item, ``_headings``; a quoted
     name exactly; an unquoted one by the section it starts with, or by its number). A text a valid
     `waived:` entry of that same append-only record signs off (``record_waivers``, DEC-347) is dropped from each
@@ -1469,11 +1469,28 @@ def id_series(e: Engine) -> re.Pattern[str]:
     return re.compile(rf"(?<![\w-])(?:{prefixes})-[0-9]+(?![\w-])")
 
 
+RUN_TOGETHER_RE = re.compile(r"(?<![\w-])[A-Z]+-[0-9]+(?:[A-Z]+-[0-9]+)+")  # `CE-1CE-2`
+ANY_ID_RE = re.compile(r"[A-Z]+-[0-9]+")
+
+
+def id_problems(line: str, known, aliases, series: re.Pattern[str], allow: frozenset[str] = frozenset()) -> list[str]:
+    """The ids of ``series`` in one prose line that name no record, and ids run together (at least one
+    of ``series``); inline code is not read. Not checked: an id glued to a word or by a hyphen (CE-312)."""
+    bad = [f"names {c}, which is no record (cited before it was allocated, or mistyped)"
+           for c in dict.fromkeys(series.findall(SPAN_RE.sub("", line)))
+           if c not in known and c not in aliases and c not in allow]
+    # a space for each span: the text either side of inline code is not run together
+    for tok in dict.fromkeys(RUN_TOGETHER_RE.findall(SPAN_RE.sub(" ", line))):
+        if any(series.fullmatch(p) for p in ANY_ID_RE.findall(tok)):
+            bad.append(f"runs ids together: {tok} (put a space or a comma between them)")
+    return bad
+
+
 def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], aliases, series: re.Pattern[str],
                   heads: dict[str, list[str]], allow: frozenset[str] = frozenset(), waived: Sequence[tuple[str, int]] = ()) -> list[str]:
     """G-D3's record citations in ``lines`` (``prose(text, history=True)``'s (number, line)
     pairs): each id of ``series`` that is neither in ``known``, nor an alias, nor in ``allow``,
-    and each `<id> § <heading>` whose target in ``known`` has no such heading (``heads`` caches
+    ids run together (``id_problems``, CE-312), and each `<id> § <heading>` whose target in ``known`` has no such heading (``heads`` caches
     the targets' sections). A task's `## Log` is skipped, and so is inline code. ``waived``: (text, line) of the
     waivers of this record (DEC-347): a text one signs off is dropped from each line up to the waiver's own
     (which echoes it), and from no line below it."""
@@ -1487,10 +1504,8 @@ def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], alia
         for t, upto in waived:
             if n <= upto:
                 line = line.replace(t, " ")  # a space, not "": the text either side cannot join into a new id
+        bad += [f"line {n}: {p}" for p in id_problems(line, known, aliases, series, allow)]
         bare = SPAN_RE.sub("", line)
-        for cited in dict.fromkeys(series.findall(bare)):
-            if cited not in known and cited not in aliases and cited not in allow:
-                bad.append(f"line {n}: names {cited}, which is no record (cited before it was allocated, or mistyped)")
         for m in SECTION_REF_RE.finditer(bare):
             target = known.get(m["id"])
             if target is None:
@@ -1536,6 +1551,19 @@ def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = froze
     known, aliases, series = record_ids(e), e.store.alias_map(), id_series(e)
     old = set(_body_refs(before, known, aliases, series, allow, first))
     return [p for p in _body_refs(after, known, aliases, series, allow, first) if p not in old]
+
+
+def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -> list[str]:
+    """``id_problems`` over a text about to become a log or ledger entry, which lint does not read
+    at rest, taken as `- <text>` with later lines indented (CE-312). Section citations are not checked."""
+    entry = "- " + "\n  ".join(text.strip().splitlines())
+    lines = [line for _, line in prose(entry, history=True)]
+    known, series = record_ids(e), id_series(e)
+
+    def run(aliases):
+        return list(dict.fromkeys(p for ln in lines for p in id_problems(ln, known, aliases, series, allow)))
+
+    return run(e.store.alias_map()) if run(()) else []  # alias_map opens every record: only when an id failed
 
 
 # -- G-T3 existence in normative text ----------------------------------------------------
