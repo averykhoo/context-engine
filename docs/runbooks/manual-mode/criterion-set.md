@@ -10,7 +10,10 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    closing pipe), and the row keeps its line ending. A status is compared as lint reads it
    (`**Planned**` is already `planned`), so nothing is rewritten just to drop formatting.
 3. Make the checks of § criterion new step 3 on the values that change. Moving a row to `tested`
-   or `manual` fills a `Claimed by` column with the claiming file.
+   or `manual` fills a `Claimed by` column: a cell already naming a claiming file is kept, else
+   it takes the first claiming file in name order. You may instead choose any file that claims the
+   id (`--claimed-by <file>`, also alone on a `tested` or `manual` row); refuse any other file. When
+   several files claim it, say which others do.
 4. Log one op line naming the columns changed.
 
 **Why:** a criteria census (FRAMEWORK §6.2 step 6) rewrites and retires criteria, and a criterion

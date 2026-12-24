@@ -512,8 +512,14 @@ def decision_accept(e: Engine, c: Caller, ids: list[str] | None = None, owners: 
 
 @op(write=True)
 def decision_link(e: Engine, c: Caller, id: str, target: str, rel: str = "") -> tuple[int, str]:
-    """Link a decision to a task, story, criterion or `file::symbol`; `rel` is tasks, creates, amends, retires, relaxes, code or refs (inferred for tasks and code). An alias (an earlier id) is linked as the record it names."""
+    """Link a decision to a task, story, criterion or `file::symbol`; `rel` is tasks, creates, amends, retires, relaxes, code or refs (inferred for tasks and code). `tasks` takes a board item (a task or question) only. An alias (an earlier id) is linked as the record it names."""
     return 0, e.link(id, target, rel, **c.kw)
+
+
+@op(write=True)
+def decision_unlink(e: Engine, c: Caller, id: str, target: str) -> tuple[int, str]:
+    """Remove one entry from a decision's `tasks`, linked by mistake; the target need not name a record. Refused: a target that is not in `tasks` (a link in another field stays), and the last task of an agent's BUILT call."""
+    return 0, e.unlink(id, target, **c.kw)
 
 
 @op(write=True)
@@ -562,9 +568,9 @@ def criterion_new(e: Engine, c: Caller, text: str, source: str, status: str = "p
 
 
 @op(write=True)
-def criterion_set(e: Engine, c: Caller, id: str, status: str = "", text: str = "", source: str = "") -> tuple[int, str]:
-    """Rewrite cells of one criterion row in place: `status` (`tested` or `manual` only once a test or driver claims it, G-T2), `text`, `source`; only those cells change. A rewrite or retirement a criteria census finds (§6.2 step 6) is made here."""
-    return 0, e.criterion_set(id, status=status, text=text, source=source, **c.kw)
+def criterion_set(e: Engine, c: Caller, id: str, status: str = "", text: str = "", source: str = "", claimed_by: str = "") -> tuple[int, str]:
+    """Rewrite cells of one criterion row in place: `status` (`tested` or `manual` only once a test or driver claims it, G-T2), `text`, `source`; only those cells change. `claimed_by` names which claiming file the `claimed by` cell holds, with or without a status change. A rewrite or retirement a criteria census finds (§6.2 step 6) is made here."""
+    return 0, e.criterion_set(id, status=status, text=text, source=source, claimed_by=claimed_by, **c.kw)
 
 
 # -- the session's own commits (FRAMEWORK §5.5 rule 4) --------------------------------------

@@ -35,6 +35,10 @@ component, procedure, guard and operation.
 - **A repo's gate need not re-check the engine's records (no contract change, no upgrade step).** `lint` and the
   write-time refusals check them, so a repo whose gate scans records for receipts or id shapes may drop that scan and
   leave the record paths out of its code scope and freshness keys. FRAMEWORK §8.5; CE-313.
+- **`criterion set --claimed-by <file>` (no upgrade step).** It names which claiming file a row's `claimed by` cell
+  holds; without it a cell naming a claiming file is now kept, and the reply names the other claimants (§8.0.2). CE-314.
+- **A decision's `tasks` takes board items only (no upgrade step).** `decision link` and `record new` refuse any other
+  value, and `decision unlink <id> <target>` removes an entry linked by mistake (§6.5). CE-329.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's

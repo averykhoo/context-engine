@@ -11,7 +11,7 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   both directions and the derived OKF status;
 - the key is a link field (`relaxes`, `creates`, `amends`, `retires`, `tasks`, `code`, `refs`):
   use `decision link`, or `decision relink` to move a `code` link; no operation removes an id
-  link (ids are never reused, so one never goes stale);
+  link (ids are never reused, so one never goes stale), except a `tasks` one (`decision unlink`);
 - the key is `narrowed_by`: it is the backlink `relaxes` writes, so run `decision link <other>
   <id> --rel relaxes` on the decision that narrows this one;
 - the key is `answers` (written once by `ask answer`), or provenance: `actor`, `decided`,

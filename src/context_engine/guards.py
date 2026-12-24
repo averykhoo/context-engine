@@ -3687,14 +3687,20 @@ def specified(e: Engine) -> list[Failure]:
 
 
 def claim_sites(e: Engine) -> tuple[dict[str, tuple[str, int]], list[Failure]]:
+    """``claim_lines`` cut to each id's first claim, which is what `claims` reads at rest."""
+    found, out = claim_lines(e)
+    return {cid: sites[0] for cid, sites in found.items()}, out
+
+
+def claim_lines(e: Engine) -> tuple[dict[str, list[tuple[str, int]]], list[Failure]]:
     """G-T2's claim scan: each criterion id the `[guards] claim` pattern finds in the files under
-    `[guards] tests` -> (repo-relative path, line) of its first claim; and a G-T2 failure for each
-    listed path that does not exist. `claims` reads it at rest, and `criterion new` and `criterion
-    set` at the write, before a row is made `tested` or `manual` (CE-42). Empty while `tests` is
-    unset."""
+    `[guards] tests` -> every (repo-relative path, line) claiming it, in file-name order; and a
+    G-T2 failure for each listed path that does not exist. `criterion new` and `criterion set` read
+    it at the write, before a row is made `tested` or `manual` (CE-42, CE-314). Empty while `tests`
+    is unset."""
     g = e.store.config.guards
     pattern = re.compile(g.claim)
-    found: dict[str, tuple[str, int]] = {}
+    found: dict[str, list[tuple[str, int]]] = {}
     out: list[Failure] = []
     for rel in g.tests:
         p = e.root / rel
@@ -3705,7 +3711,7 @@ def claim_sites(e: Engine) -> tuple[dict[str, tuple[str, int]], list[Failure]]:
         for f in files:
             for n, line in enumerate(_text(f).split("\n"), 1):
                 for m in pattern.finditer(line):
-                    found.setdefault(m.group(1), (f.relative_to(e.root).as_posix(), n))
+                    found.setdefault(m.group(1), []).append((f.relative_to(e.root).as_posix(), n))
     return found, out
 
 

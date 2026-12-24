@@ -683,6 +683,20 @@ class Store:
                 finally:
                     self._held = False
 
+    def run_deferred(self, work: list[Callable[[], str]]) -> str:
+        """The text of work run after its operation wrote: a raise becomes a warning, never a failed operation,
+        and Ctrl-C skips what is left. Whitespace is collapsed: the text ends the reply's first line (CE-345)."""
+        said = ""
+        for f in work:
+            try:
+                said += f()
+            except (Exception, KeyboardInterrupt) as exc:
+                why = " ".join(f"{type(exc).__name__}: {exc}".split()).rstrip(": ")
+                said += f"; WARNING: work left to the end of this operation did not finish ({why}): what the operation wrote stands"
+                if isinstance(exc, KeyboardInterrupt):
+                    break
+        return said
+
     @contextmanager
     def batch(self) -> Iterator[None]:
         """One commit for every write inside, made when the outermost batch ends. The lock is
@@ -694,7 +708,8 @@ class Store:
 
         Work an operation defers to the batch's end (``after_batch``: a close's gate readers, CE-298) runs
         once the outermost batch has ended without an exception, after its commit, with the lock let go;
-        what it says is ``after_text``, for the batch's owner to put in its reply (``ops.py::Op.call``)."""
+        what it says is ``after_text``, for the batch's owner to put in its reply (``ops.py::Op.call``). Deferred work
+        that raises is a warning in that text (``run_deferred``)."""
         if self._batch:
             self._batch += 1
             try:
@@ -710,7 +725,7 @@ class Store:
             finally:
                 self._batch = 0
         after, self.after_batch = self.after_batch, []
-        self.after_text = "".join(f() for f in after)
+        self.after_text = self.run_deferred(after)
         missed, self._missed = self._missed, None
         if missed is not None:
             r = Refusal(

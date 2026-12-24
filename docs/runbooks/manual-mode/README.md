@@ -207,6 +207,8 @@ to a file here that file's text without its first two lines; point links one dir
 
 - [context-engine decision link](decision-link.md)
 
+- [context-engine decision unlink](decision-unlink.md)
+
 - [context-engine decision relink](decision-relink.md)
 
 - [context-engine decision find](decision-find.md)
