@@ -2065,3 +2065,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the engine reads git's file lists as UTF-8 text
 - **control:** reduce: the kit README says never to use a bare text attribute
 - **from:** CE-355, session 2026-12-24b
+
+## INV-293: A bad id can still be stamped where the check does not reach: glued to a word or hyphenated, or in session pause, task close messages, batons and close receipts; an owner quote holding backticks and a bare foreign id may be awkward to put in a digest
+
+- **affects:** every repo's records
+- **why not eliminated:** those writes and forms are outside what AC-255 names
+- **control:** reduce: AC-255's refusals and lint's run-together check
+- **from:** CE-312, session 2026-12-24b
