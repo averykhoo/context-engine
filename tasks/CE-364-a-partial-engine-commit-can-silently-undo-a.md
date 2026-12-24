@@ -3,7 +3,7 @@ type: Task
 id: CE-364
 title: A partial engine commit can silently undo a commit another session lands at the same moment
 brief: Lost work, silent; in the engine today. After CE-355, before CE-343
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
