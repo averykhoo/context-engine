@@ -1,5 +1,7 @@
 # Plan: CE-312 then CE-313 (id shapes at write time; records and the repo's gate)
 
+FROZEN 2026-12-24 (session 2026-12-24b): CE-312, CE-313 closed; below, the plan as it stood
+
 ACTIVE-PLAN until its tasks close; written 2026-12-23, not started (DEC-472).
 
 Read-only survey of 2026-12-23, main at 51e51b1e. No suite was run, only two one-off measurements

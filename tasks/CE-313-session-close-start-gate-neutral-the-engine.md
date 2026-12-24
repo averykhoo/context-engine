@@ -4,13 +4,15 @@ id: CE-313
 title: 'Session close/start gate-neutral: the engine enforces receipt and id-shape checks itself so repos need not scan records'
 brief: 'US-32: engine does receipt and id-shape checks itself'
 pri: LATER
-state: open
+state: closed
 deps: [CE-312]
 goals: [G-2]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-11b
-updated: 2026-12-22d
+moved: 2026-12-24b
+updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Session close/start gate-neutral: the engine enforces receipt and id-shape checks itself so repos need not scan records
@@ -29,3 +31,5 @@ Depends on CE-312 (id-shape refusal); owner words US-31, US-32. Bears on the 0.7
 ## Log
 
 - 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-lint-ids-plan-2026-12-23.md
+- 2026-12-24b (claude-code/sonnet-5.6): closed: the rule that a repo's gate need not re-check engine records is stated and pinned (96e5caa1)
+  residual risk: none
