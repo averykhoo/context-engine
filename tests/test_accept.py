@@ -81,7 +81,7 @@ def snapshot(e):
 
 def test_an_owners_own_decision_is_born_accepted_and_an_agents_call_provisional(eng):
     assert status(eng, new(eng)) == "ACCEPTED"
-    assert status(eng, new(eng, actor="human:avery")) == "ACCEPTED"
+    assert status(eng, new(eng, actor="human:morgan")) == "ACCEPTED"
     assert status(eng, new(eng, actor="Owner")) == "ACCEPTED"  # any case (CE-138)
     assert status(eng, new(eng, actor=ACTOR)) == "PROVISIONAL"
     assert status(eng, new(eng, actor=G.DELEGATED_ACTOR, ruled_by="claude-code/fable")) == "PROVISIONAL"
@@ -91,7 +91,7 @@ def test_an_owners_own_decision_is_born_accepted_and_an_agents_call_provisional(
     assert not D.owners_own({"actor": "owner", "ruled_by": "claude-code/fable"}) and not D.owners_own({"actor": "owner", "ruled_by": ""})
 
 
-@pytest.mark.parametrize("actor", ["owner asked", "owner + agent", "owner/claude-code", "the owner", "human:avery and claude", "claude-code/owner", "human:", ""])
+@pytest.mark.parametrize("actor", ["owner asked", "owner + agent", "owner/claude-code", "the owner", "human:morgan and claude", "claude-code/owner", "human:", ""])
 def test_an_actor_that_only_mentions_the_owner_is_not_the_owners_own(tmp_path, actor):
     # the whole actor is one human, or the decision skips review: born ACCEPTED, swept by --owners, exempt from G-W4
     assert not D.owners_own({"actor": actor})
@@ -191,7 +191,7 @@ def test_accept_refuses_an_unknown_id_a_decision_not_provisional_and_a_supersede
 
 def test_owners_applies_the_born_accepted_rule_to_decisions_recorded_before_it(tmp_path):
     old = engine(tmp_path, [s for s in STATUSES if s != "ACCEPTED"])  # before the upgrade
-    mine, theirs = new(old, status="PROVISIONAL"), new(old, actor="human:avery", status="PROVISIONAL")
+    mine, theirs = new(old, status="PROVISIONAL"), new(old, actor="human:morgan", status="PROVISIONAL")
     call = new(old, actor=ACTOR)
     ruled = new(old, actor=G.DELEGATED_ACTOR, ruled_by="claude-code/fable")
     built = new(old, status="BUILT")
@@ -471,7 +471,7 @@ def test_hand_amendments_reads_entries_and_skips_op_owned_ones():
         '- **2026-11-01b (claude-code/x):** waived: G-D3 x1 (+4) "text" because: a formula\n\n'
         "- **2026-11-01c (claude-code/x):** imported heading note: SUPERSEDED by D-9\n\n"
         "- **2026-11-02a (claude-code/opus):** Agent decision under D-4.\n  A second line, indented.\n\n"
-        "- **2026-11-02b (human:avery):** Owner: do it.\n\n"
+        "- **2026-11-02b (human:morgan):** Owner: do it.\n\n"
         "- **2026-11-02c (Owner):** the same.\n\n"
         "Loose text, not in entry form.\nA second loose line.\n\n"
         "- **2026-11-03a (claude-code/sonnet):** another call\n"
@@ -801,8 +801,8 @@ def test_an_owner_spoken_amendment_keeps_the_recorder_gets_a_lead_and_is_not_hel
 
 def test_a_human_speaker_is_taken_and_a_bad_speaker_is_refused_writing_nothing(eng):
     rid = new(eng)
-    eng.amend(rid, "their words", speaker="human:avery", **W)
-    assert "owner's words (by human:avery): their words" in eng.store.get(rid).doc.body
+    eng.amend(rid, "their words", speaker="human:morgan", **W)
+    assert "owner's words (by human:morgan): their words" in eng.store.get(rid).doc.body
     keep = snapshot(eng)
     for bad in ("agent", "Owner", "owner asked", "human:", "claude-code/x"):
         with pytest.raises(Refusal, match="neither `owner` nor `human:<id>`") as r:
@@ -947,10 +947,10 @@ def test_lint_dates_an_agent_amendment_on_an_owners_decision_by_its_op_line(eng)
     bad = [f for f in eng.lint() if f.guard == "G-D10"]
     assert len(bad) == 1 and "claude-code/y" in bad[0].message and "on or after 2026-12-09" in bad[0].message
     one = new(eng, title="Other")
-    eng.amend(one, "the owner's own", session="2026-12-09b", actor="human:avery")  # an owner actor's, with its op line
+    eng.amend(one, "the owner's own", session="2026-12-09b", actor="human:morgan")  # an owner actor's, with its op line
     assert [f for f in eng.lint() if f.guard == "G-D10" and one in f.path] == []
     path = eng.store.get(one).path  # a copied entry has no second op line
-    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n- **2026-12-09b (human:avery):** the owner's own\n", encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n- **2026-12-09b (human:morgan):** the owner's own\n", encoding="utf-8")
     assert len([f for f in eng.lint() if f.guard == "G-D10" and one in f.path]) == 1
     call = new(eng, actor=ACTOR, title="Call")  # an agent's call may take amendments
     cpath = eng.store.get(call).path

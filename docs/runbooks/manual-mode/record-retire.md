@@ -33,6 +33,20 @@ name this step). `record retire <id> --by <who> --why "<words>" [--superseded-by
    new), so a confirmation of the story does not carry over: it waits for § context-engine record
    confirm, and G-T1 does not read it until then.
 
+**Where the repo keeps owner words apart** (`[guards] words`, stories `replaced`): the story has no hash and no
+amendments, so step 2's hash and words-as-typed checks do not apply, and the reason goes on a dated line under
+`## Log` (`- <session> (<actor>): retired (by <who>): <why>`, appended as a task's log is), not under `## Amendments`.
+`--by owner`: stop unless `--why` opens with the id of at least one record holding the owner's withdrawing words, then a
+colon (several ids may stand before it; an id after it is not taken, since it may be words that still hold; a words record whose
+`status` is unset or `stable`, or the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`) that
+the story's `words` does not list yet: its own words do not withdraw it. Add the ids before the colon to the story's `words`, and say which you took. From then on
+no words record among them, old or new, is a source for a call or a new story, unless a story that is neither `retired`
+nor `invented` cites them (§ context-engine ask decide, step 4). So where the same message asks for something else,
+record that story, citing the message, before this retire. If the retire already ran, or the new instruction became only a
+task, add the message's id by hand to `words` of a standing story that asks for it (`context-engine commit <path>`): it
+counts again, and a new story may then cite it. `--by agent`: stop if the successor has `invented`, or its `words` lack
+any id in the story's `words`: owner words never stop counting on an agent's call.
+
 **Why:** a story is the owner's words, so retiring one is owner intent, as recording it is: who
 decided and why are kept with the story, under its amendments, and the op log line is what lint
 reads. G-I2 fails a story marked retired that no logged `retire` retired (a hand edit of

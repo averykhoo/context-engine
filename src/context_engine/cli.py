@@ -253,9 +253,9 @@ def build() -> argparse.ArgumentParser:
     pres = _sub(pz, "resume", "pick a pause back up and mark it done")
     pres.add_argument("id", help="the pause record's id")
 
-    r = _sub(groups, "record", "append-only records: decisions and stories").add_subparsers(dest="op", required=True)
+    r = _sub(groups, "record", "append-only records: decisions and stories (and the owner's words, where they are kept apart)").add_subparsers(dest="op", required=True)
     rn = _sub(r, "new", "a new decision or story, stamped when it is created; owner words verbatim, with --set actor=owner")
-    rn.add_argument("kind", help="an append-only kind, e.g. decision or story")
+    rn.add_argument("kind", help="an append-only kind, e.g. decision or story; where the owner's words are kept apart, their words kind, and story makes an agent's statement (unhashed)")
     rn.add_argument("title", help="the record's title")
     rn.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="a frontmatter field, e.g. actor=owner; repeat for each")
     rn.add_argument("--id", default="", help="an id this session reserved (`id reserve`), cited before the record was written (default: the next free one)")
@@ -284,7 +284,7 @@ def build() -> argparse.ArgumentParser:
     rr.add_argument("--by", required=True, help="owner or human:<id> (then --why holds their words verbatim), or agent (only with --superseded-by)")
     rr.add_argument("--superseded-by", default="", help="the replacement story (a new record with the same words)")
     why = rr.add_mutually_exclusive_group(required=True)
-    why.add_argument("--why", help="the owner's words verbatim, or what was wrong with the story")
+    why.add_argument("--why", help="the owner's words verbatim, or what was wrong with the story; where the owner's words are kept apart, open with the id of the record holding their words and a colon (`SAID-n: ...`; an id after the colon is not taken)")
     why.add_argument("--file", type=Path, help="read `why` from a file (owner words keep their line breaks)")
     rf = _sub(r, "confirm", "confirm a story an agent reconstructed: unconfirmed to live, with the owner's words")
     rf.add_argument("id", help="the story's id")
@@ -375,7 +375,7 @@ def build() -> argparse.ArgumentParser:
     crs.add_argument("--text", default="", help="the criterion's new words, one line")
     crs.add_argument("--from", dest="source", default="", help="the story or decision ids it comes from")
 
-    wy = _sub(groups, "why", "the decisions that link a task, criterion or file::symbol")
+    wy = _sub(groups, "why", "the decisions that link a task, criterion or file::symbol (and, where the owner's words are kept apart, the stories and tasks that cite a words record)")
     wy.add_argument("target", help="a task, story, criterion or decision id, or file::symbol")
 
     dd = _sub(groups, "doc", "freeze or archive a hand-written doc (FRAMEWORK §6.7, §7.3)").add_subparsers(dest="op", required=True)

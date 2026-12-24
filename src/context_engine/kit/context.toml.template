@@ -58,6 +58,18 @@ required = ["title", "actor", "date", "story_status", "goals"]
 enums = { story_status = ["live", "unspecified", "unconfirmed", "retired"] }  # FRAMEWORK §3.2
 types = { aliases = "list", date = "date", goals = "list", supersedes = "list", superseded_by = "path" }   # goals: the charter's GOAL-n ids; the links only `record retire` writes
 
+# Optional: keep the owner's words in a kind of their own, apart from the stories (FRAMEWORK §3.2). Uncomment this table,
+# make [kinds.story] above `mode = "replaced"` with `words = "list"` in its `types`, and set `words = "words"` in [guards]
+# below; then a repo with stories already recorded migrates them (README § 4; a story's title is its statement
+# unless you write another). A repo that does none of this is unchanged.
+# [kinds.words]
+# type = "Words"
+# prefix = "SAID"
+# dir = "docs/words"
+# mode = "append-only"
+# required = ["title", "actor", "date"]
+# types = { aliases = "list", date = "date" }
+
 [kinds.task]
 type = "Task"
 prefix = "TASK"   # init writes the prefix the owner chose: 2 to 5 capitals naming the board, e.g. CE; by hand, set it here
@@ -154,6 +166,7 @@ coverage_maps = ""           # G-D12: a repo-relative glob of frozen, dated cove
 # criteria, is red (half set).
 charter = ""                 # G-I1: the charter (docs/charter.md); its table rows led by a goal id (`| GOAL-1 | ... |`) are the goals a story's `goals` may name
 stories = ""                 # G-I1, G-I2, G-T1, G-T6: the kind holding the stories ("story"); G-T1 and G-T6 also read [working] criteria
+words = ""                   # the append-only kind holding the owner's words apart from the stories (see the commented [kinds.words] above); with stories `replaced`, a story is an agent's statement citing them. Empty: stories hold the words
 task_goals = ""              # G-I1: the board kind ("task") whose open items must name, in `goals`, the charter goals they serve; set it with `charter`, after `task set <id> --set goals=[GOAL-n]` on every open task
 tests = []                   # G-T2: files and directories where tests and drivers claim criteria (e.g. ["tests"])
 claim = '''criterion(?:\(\s*["']|:\s*)([A-Z]+-[1-9][0-9]*)'''   # G-T2: one group, the claimed id; this default reads `@pytest.mark.criterion("AC-n")` and a `criterion: AC-n` comment

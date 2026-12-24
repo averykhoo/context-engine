@@ -36,8 +36,12 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   `retired` with `status: deprecated`; only a `retired` story has `status: deprecated`; every id
   in a story's `superseded_by` or `supersedes` is a story, and only a retired story has
   `superseded_by`. Not read: a retired story's frontmatter after its retirement, its amendments, and
-  whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. **G-T1**, every
-  `live` story's id is in the `from` cell of a criterion that is not `retired`, and every
+  whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. Where the repo keeps owner words apart
+  (`[guards] words` set, stories `replaced`), G-I2 reads instead: every record of the words kind has `actor` `owner` or
+  `human:<id>`; every story that is not `retired` has `actor: agent (<who>)`, a date and a status, no `body_sha`, every
+  id in `words` a words record or a decision, `invented` (when present) a sentence, and, when `live` or `unspecified` and
+  not invented, at least one cited record holding the owner's words; no `confirm` line is read. **G-T1**, every
+  `live` story (but one with `invented` set, where owner words are kept apart) has its id in the `from` cell of a criterion that is not `retired`, and every
   `unspecified` story's id is a whole word in an open board item. **G-T2**, every `tested` or
   `manual` criterion is claimed, every claimed id is a criterion, and every status is planned, tested, manual, deviates or retired. **G-T6**, every
   `from` cell names at least one id, each a story or decision that exists (a criterion's actor is

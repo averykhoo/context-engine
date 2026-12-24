@@ -181,6 +181,12 @@ def check_lane(lane: str | None) -> str | None:
     return v
 
 
+def log_line(session: str, actor: str, text: str) -> str:
+    """One `## Log` entry: `- <session> (<actor>): <text>`, a text's later lines indented (CE-349)."""
+    lines = text.strip().splitlines()
+    return f"- {session} ({actor}): {lines[0]}" + "".join(f"\n  {ln}" for ln in lines[1:])
+
+
 class Store:
     def __init__(self, root: Path | str, config: Config | None = None):
         self.root = Path(root).resolve()
@@ -1090,6 +1096,7 @@ class Store:
         amend: dict[str, str] | None = None,
         one_line: str = "",
         check: BodyCheck | None = None,
+        log: dict[str, str] | None = None,
     ) -> dict[str, Record]:
         """Change the frontmatter of several records as one write: under one lock, every record
         is re-read, changed by ``mutate`` (which may refuse, and returns id -> changed keys), and
@@ -1099,11 +1106,14 @@ class Store:
         ``one_line``: log the whole write as one op line with that label as its ``id`` and every
         record changed in ``ids`` and ``paths`` (``_log``'s ``many``; the changed keys must be the
         same for each), instead of one line per record. ``check`` is called on each amended body as
-        ``amend`` calls it, before anything is written."""
+        ``amend`` calls it, before anything is written. ``log`` (id -> text, CE-349) is ``amend``'s
+        counterpart for a `replaced` record: a dated line under ``## Log``, which a record with no hash and no
+        amendments keeps; an append-only record is refused it."""
         self._check_caller(session, actor)
         amend = amend or {}
+        log = log or {}
         with self._lock():
-            recs = {i: self.get(i) for i in dict.fromkeys([*ids, *amend])}
+            recs = {i: self.get(i) for i in dict.fromkeys([*ids, *amend, *log])}
             bodies = {i: r.doc.body for i, r in recs.items()}
             changed = mutate(recs)
             for i, r in recs.items():
@@ -1121,13 +1131,22 @@ class Store:
                 r.doc.set_body(amended(r.doc.body, text, session, actor))
                 if check:
                     check(i, bodies[i], r.doc.body)
+            for i, text in log.items():
+                r = recs[i]
+                if r.kind.mode == "append-only":
+                    raise Refusal(f"{i} is an append-only record", "an append-only record takes amendments, not a log: use `amend`")
+                if not text.strip():
+                    raise Refusal("empty log entry", "say what changed and why")
+                r.doc.set_body(okf.append_to_section(r.doc.body, "Log", log_line(session, actor, text)))
+                if check:
+                    check(i, bodies[i], r.doc.body)
             for i, r in recs.items():
                 owned = [k for k in changed.get(i, ()) if k in TOOL_OWNED]
                 if owned:
                     raise Refusal(f"`{owned[0]}` is owned by the engine", "ids, types and body_sha never change this way")
                 self._validate(r.kind, r.doc, r.path)
-            todo = [(i, r) for i, r in recs.items() if changed.get(i) or i in amend]
-            fields = {i: list(changed.get(i) or ()) + (["body"] if i in amend else []) for i, _ in todo}
+            todo = [(i, r) for i, r in recs.items() if changed.get(i) or i in amend or i in log]
+            fields = {i: list(changed.get(i) or ()) + (["body"] if i in amend or i in log else []) for i, _ in todo}
             if one_line and todo:
                 written = [r for _, r in todo]
                 keys = list(dict.fromkeys(k for i, _ in todo for k in fields[i]))

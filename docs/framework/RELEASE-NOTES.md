@@ -15,6 +15,15 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
+  `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
+  the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's
+  statement that cites such records in `words:`: unhashed, hand-edited, with `invented:` for an idea no words back. G-I2
+  reads the new form; an owner record is a story only through the words it cites (§3.2, §5.3, §6.5, §8.1); `record
+  confirm` is refused there and `record retire` names the words and logs under `## Log`; `why` lists the citing stories
+  and tasks. Words stop counting as the owner's once every story citing them is retired. A repo that sets neither key
+  behaves as before, but for one hole closed in every repo: a `story_status: live` on a record that is no story (an agent's
+  decision, a task) no longer makes it an owner record. DEC-462, DEC-465, DEC-466.
 - **The contract is reworded, and every rule leads with bold text.** New: the Claude Code plugin comes first and a hand
   `claude mcp add` is only the fallback where it cannot be installed; multi-line text goes through a file; a question is
   triaged before it is raised, and a deferred decision settles none; doubt goes up one tier; every subagent starts as a

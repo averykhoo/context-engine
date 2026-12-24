@@ -2,6 +2,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 ### context-engine record confirm
 
+Where the repo keeps owner words apart (`[guards] words`, stories `replaced`), stop: nothing here is confirmed. Record the owner's words (§ context-engine record new, the words kind, `actor: owner`), add the new id to the story's `words:`, and set `story_status: live` by hand; lint G-I2 checks it.
+
 Confirm a story an agent reconstructed (`actor: agent (reconstructed from ...)`, `story_status:
 unconfirmed`): the owner read it and said it is what they meant. `record confirm <id> --file
 <words.md> [--by <who>] [--status unspecified]`.
