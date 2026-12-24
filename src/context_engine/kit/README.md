@@ -568,6 +568,10 @@ listed here. A lint failure not listed names its own remedy (step 3).
   Install the plugin once on each machine, even where `.claude/settings.json` enables it (§ Claude Code plugin).
 - From `dc81735` (2026-12-24, framework 0.7), G-D3 fails ids run together (`PRJ-1PRJ-2`): run lint; sign off one in a stamped
   body with `record waive`, fix it in place anywhere else.
+- From `841f2a0a` (2026-12-24, framework 0.7), G-D3 checks every `<id> § <section>` on a line, not only the first: run
+  lint and fix in place what it fails in a task, a question or another editable record.
+- From `ab278d03` (2026-12-24, framework 0.7), G-T8 fails a `manual` criterion no open board item names: run lint, then
+  file one task naming each.
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
   numbered paragraph lead or a top-level ordered item is a section, so lint again first. From
   `319971a` (2026-11-17), `context-engine record waive <id> G-D3 "<exact text>" --reason "<why>"`
