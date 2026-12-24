@@ -546,6 +546,7 @@ def test_g_d3_a_bold_paragraph_lead_opening_with_a_number_is_a_section(tmp_path)
     assert reds(e, "G-D3") == ["stories/US-1-s.md: line 6: `DEC-1 § 6` names no heading of DEC-1", "stories/US-1-s.md: line 7: `DEC-1 § 10.2` names no heading of DEC-1"]
 
 
+@pytest.mark.criterion("AC-301")
 def test_g_d3_checks_every_section_citation_on_a_line_of_an_editable_record(tmp_path):
     e = linked(tmp_path)
     write(tmp_path, "decisions/DEC-1-x.md", "---\nid: DEC-1\ntitle: x\n---\n## 1. Good\n\n## 2. Per `DEC-1 § 9`\n")
@@ -558,6 +559,7 @@ def test_g_d3_checks_every_section_citation_on_a_line_of_an_editable_record(tmp_
     assert reds(e, "G-D3") == []
 
 
+@pytest.mark.criterion("AC-301")
 def test_g_d3_reads_the_first_citation_only_in_an_append_only_record_at_rest_and_all_at_the_write(tmp_path):
     cfg = config()
     cfg["kinds"]["decision"] = {"type": "Decision", "prefix": "DEC", "dir": "decisions", "mode": "append-only", "required": ["title"]}
@@ -1524,6 +1526,7 @@ def test_g_d15_flags_exactly_the_c0_bytes_and_del_less_tab_lf_cr():
 # -- a citation of a scratch file (CE-370) ----------------------------------------------
 
 
+@pytest.mark.criterion("AC-307")
 @pytest.mark.parametrize(
     "text, expect",
     [

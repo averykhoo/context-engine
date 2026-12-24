@@ -9,7 +9,7 @@ goals: [G-6]
 source: session 2026-11-10b
 created: 2026-11-10
 moved: 2026-11-10b
-updated: 2026-12-11b
+updated: 2026-12-24b
 ---
 
 Ship a rule for long-running jobs in the kit (adhoc's layer-2 note, pasted by the owner 2026-11-10; audit: .scratch/adhoc-feedback-2026-11-10/audit.md items 7 and 8).
@@ -24,3 +24,4 @@ Changes: kit/docs/runbooks/fan-out.md (a "Long jobs" part under Watchers; the do
 ## Log
 
 - 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (intervals, '2026-12-07: the harness stops a background command after 2 hours'): the harness stops a background command at the 7200000 ms cap; a CORE-MATH run was lost and the CI watcher stopped before its verdict. What worked: detach, then a re-armed bounded waiter. Owner words US-33 (2-hour background cap). 0.7: fan-out.md Long gates only.
+- 2026-12-24b (claude-code/sonnet-5.6): The audit this item cites (adhoc-feedback-2026-11-10, audit.md, items 7 and 8) is in the scratch folder of the owner's PC only; it was not rescued and no tracked copy exists. The points it raised are the ones listed in this item's body.

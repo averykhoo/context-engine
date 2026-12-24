@@ -1846,6 +1846,7 @@ def test_a_correction_is_checked_in_place_and_in_the_entry_that_echoes_its_ancho
     assert g_d3(e) == []
 
 
+@pytest.mark.criterion("AC-301")
 def test_a_correction_beside_a_tolerated_second_citation_is_written_and_one_that_moves_it_first_is_not(tmp_path):
     """CE-248: a correction adds no citation by changing the text a message quotes after an old one,
     so it is written; one that leaves the second citation as its line's first is refused, since lint
@@ -1865,6 +1866,7 @@ def test_a_correction_beside_a_tolerated_second_citation_is_written_and_one_that
     assert g_d3(e) == []
 
 
+@pytest.mark.criterion("AC-301")
 def test_a_section_write_that_swaps_one_bad_section_for_another_is_refused(tmp_path):
     """CE-248: only an append-only record knows a citation by its id alone; a board item is edited
     in place, so a different bad section is this write's own."""
@@ -1879,6 +1881,7 @@ def test_a_section_write_that_swaps_one_bad_section_for_another_is_refused(tmp_p
     e.section(rid, "Traps", f"moved down\n\n{target} § 7 old", **W)  # the old red is lint's, wherever it moved
 
 
+@pytest.mark.criterion("AC-301")
 def test_an_amendment_or_correction_whose_second_citation_is_bad_is_refused(tmp_path):
     """CE-248: a write to a stamped record is read past the first citation of a line, though lint
     reads only the first there at rest."""
@@ -2355,6 +2358,7 @@ def _item(eng, title="An item", **kw):
     return eng.new("task", title, **W, **kw).id
 
 
+@pytest.mark.criterion("AC-300")
 def test_supersede_and_amend_name_the_open_items_that_cite_the_decision(eng):
     old, new = dec(eng, "The old way"), dec(eng, "The new way")
     body = _item(eng, "In the body", body=f"Build it as {old} says.\n\n## Log\n")
@@ -2369,12 +2373,14 @@ def test_supersede_and_amend_name_the_open_items_that_cite_the_decision(eng):
     assert "open items" not in eng.amend(new, "nobody cites it", speaker="owner", **W)
 
 
+@pytest.mark.criterion("AC-300")
 def test_amending_a_record_that_is_no_decision_names_no_items(eng):
     sid = eng.record_new("story", "A story", "I want it.\n", {"actor": "owner"}, **W).id
     _item(eng, "Cites the story", body=f"For {sid}.\n")
     assert eng.amend(sid, "more", speaker="owner", **W) == f"{sid}: amendment added under ## Amendments (the words of owner; the close digest quotes them)"
 
 
+@pytest.mark.criterion("AC-300")
 def test_the_reply_names_eight_citers_and_counts_the_rest_and_an_unreadable_item_is_passed_over(eng):
     rid = dec(eng)
     ids = [_item(eng, f"Item number {n}", body=f"Per {rid}.\n") for n in range(10)]
@@ -2384,6 +2390,7 @@ def test_the_reply_names_eight_citers_and_counts_the_rest_and_an_unreadable_item
     assert said.endswith(f"; open items that cite {rid}: {', '.join(ids[:8])}, +2 more: re-read them"), said
 
 
+@pytest.mark.criterion("AC-300")
 def test_task_show_names_a_cited_decision_that_was_superseded_since(eng):
     old, new = dec(eng, "The old way"), dec(eng, "The new way")
     stale = _item(eng, "Stale", body=f"Build it as {old} says.\n")

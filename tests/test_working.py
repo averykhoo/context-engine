@@ -1709,6 +1709,7 @@ def _links_engine(root, links=("tasks",), off=()):
     return Engine(root, today=lambda: TODAY)
 
 
+@pytest.mark.criterion("AC-302")
 @pytest.mark.parametrize("cite, why", [("`src/gone.py::Thing`", "does not exist"), ("`src/mod.py::Gone`", "has no `Gone`"), ("`dup.py::Thing`", "names 2 files")])
 def test_task_new_refuses_a_file_symbol_lint_would_fail(eng, cite, why):
     key = started(eng)
@@ -1719,6 +1720,7 @@ def test_task_new_refuses_a_file_symbol_lint_would_fail(eng, cite, why):
     assert "(new)" in exc.value.remedy and _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-302")
 def test_task_new_takes_a_good_one_a_new_one_and_a_fenced_one_and_lint_agrees(eng):
     key = started(eng)
     on = _links_engine(eng.root)
@@ -1726,6 +1728,7 @@ def test_task_new_takes_a_good_one_a_new_one_and_a_fenced_one_and_lint_agrees(en
     assert [f for f in on.lint() if f.guard == "G-D3"] == []
 
 
+@pytest.mark.criterion("AC-302")
 @pytest.mark.parametrize("links, off", [(("docs",), ()), (("tasks",), ("G-D3",))])
 def test_task_new_asks_nothing_of_a_file_symbol_where_lint_would_not_read_it(eng, links, off):
     key = started(eng)
@@ -1733,6 +1736,7 @@ def test_task_new_asks_nothing_of_a_file_symbol_where_lint_would_not_read_it(eng
     task(_links_engine(eng.root, links, off), key, body="`src/gone.py::Thing`\n\n## Log\n")
 
 
+@pytest.mark.criterion("AC-302")
 def test_task_section_judges_only_what_it_adds_wherever_the_old_reds_move(eng):
     key = started(eng)
     off = _links_engine(eng.root, off=["G-D3"])
@@ -4627,6 +4631,7 @@ def test_the_close_quotes_every_owner_spoken_amendment_made_this_session(eng):
 # -- labels on board items (CE-311) -----------------------------------------------------
 
 
+@pytest.mark.criterion("AC-303")
 def test_task_new_stores_labels_cleaned_and_the_board_shows_them(eng, capsys):
     key = started(eng)
     base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key]
@@ -4643,6 +4648,7 @@ def test_task_new_stores_labels_cleaned_and_the_board_shows_them(eng, capsys):
     assert len(eng.list(label="bug")) == 2
 
 
+@pytest.mark.criterion("AC-303")
 @pytest.mark.parametrize("bad", ["a,b", "", "-x", "two words"])
 def test_task_new_refuses_a_malformed_label_and_writes_nothing(eng, bad):
     key = started(eng)
@@ -4652,6 +4658,7 @@ def test_task_new_refuses_a_malformed_label_and_writes_nothing(eng, bad):
     assert not list(eng.store.heads("task")) and (eng.root / "ops.jsonl").read_bytes() == before
 
 
+@pytest.mark.criterion("AC-303")
 def test_an_epic_label_given_at_task_new_lets_a_blocked_item_into_next(eng):
     key = started(eng)
     parked = task(eng, key, "Parked")
@@ -4667,6 +4674,7 @@ def ask(eng, key, title, pri="NEXT"):
     return eng.ask_new(title, body=ASK_BODY, pri=pri, **kw(key))
 
 
+@pytest.mark.criterion("AC-304")
 def test_next_counts_owner_questions_apart_from_other_items(eng):
     key = started(eng)
     for n in range(5):
@@ -4681,6 +4689,7 @@ def test_next_counts_owner_questions_apart_from_other_items(eng):
     assert not [f for f in eng.lint() if f.guard == "G-W5" and f.message.startswith("NEXT")]
 
 
+@pytest.mark.criterion("AC-304")
 def test_promote_into_next_counts_the_promoted_items_own_kind(eng):
     key = started(eng)
     for n in range(5):
@@ -4692,6 +4701,7 @@ def test_promote_into_next_counts_the_promoted_items_own_kind(eng):
         eng.promote(t.id, "NEXT", **kw(key))
 
 
+@pytest.mark.criterion("AC-304")
 def test_a_question_at_now_still_fills_now(eng):
     key = started(eng)
     ask(eng, key, "Now?", pri="NOW")
@@ -4699,6 +4709,7 @@ def test_a_question_at_now_still_fills_now(eng):
         task(eng, key, pri="NOW")
 
 
+@pytest.mark.criterion("AC-304")
 def test_lint_g_w5_counts_next_questions_apart(eng):
     key = started(eng)
     for n in range(5):
@@ -4713,6 +4724,7 @@ def test_lint_g_w5_counts_next_questions_apart(eng):
     assert said.startswith("NEXT holds 6 owner questions (") and "CE-" not in said
 
 
+@pytest.mark.criterion("AC-304")
 def test_orient_shows_every_open_question_exactly_once(eng):
     key = started(eng)
     task(eng, key, title="The work", pri="NEXT")
@@ -4731,6 +4743,7 @@ def test_orient_shows_every_open_question_exactly_once(eng):
 # -- clearer refusals (CE-358) ----------------------------------------------------------
 
 
+@pytest.mark.criterion("AC-306")
 def test_close_names_every_missing_piece_at_once_and_writes_nothing(eng):
     key = started(eng)
     granted = ask(eng, key, "May I?")
@@ -4747,6 +4760,7 @@ def test_close_names_every_missing_piece_at_once_and_writes_nothing(eng):
     assert (eng.root / "ledger.md").read_bytes() == before
 
 
+@pytest.mark.criterion("AC-306")
 def test_close_says_a_shared_remedy_once(eng):
     key = started(eng)
     with pytest.raises(Refusal) as r:
@@ -4755,6 +4769,7 @@ def test_close_says_a_shared_remedy_once(eng):
     assert r.value.remedy.count("what was read to start work") == 1 and "(2) (3) guards: " in r.value.remedy, r.value.remedy
 
 
+@pytest.mark.criterion("AC-306")
 def test_close_says_one_missing_piece_alone_and_names_a_question_once(eng):
     key = started(eng)
     with pytest.raises(Refusal) as one:
@@ -4817,6 +4832,7 @@ SCRATCH_WRITES = {
 }
 
 
+@pytest.mark.criterion("AC-307")
 @pytest.mark.parametrize("name", SCRATCH_WRITES)
 def test_a_write_citing_a_scratch_file_is_refused_and_writes_nothing(eng, monkeypatch, name):
     key = started(eng)
@@ -4835,6 +4851,7 @@ def test_a_write_citing_a_scratch_file_is_refused_and_writes_nothing(eng, monkey
     assert _files(eng) == setup["files"]
 
 
+@pytest.mark.criterion("AC-307")
 def test_a_repo_directory_called_scratchpad_may_be_cited_once_git_tracks_it(eng):
     """CE-370: every clone holds a tracked file, whatever its directory is called."""
     key = started(eng)
@@ -4852,6 +4869,7 @@ def test_a_repo_directory_called_scratchpad_may_be_cited_once_git_tracks_it(eng)
             eng.comment(rid, f"see {local}", **kw(key))
 
 
+@pytest.mark.criterion("AC-307")
 def test_owner_words_and_mechanical_writes_keep_a_scratch_path(eng):
     key = started(eng)
     q = ask(eng, key, "Which?")
@@ -4864,6 +4882,7 @@ def test_owner_words_and_mechanical_writes_keep_a_scratch_path(eng):
     eng.comment(q.id, SCRATCH, mechanical=True, **kw(key))
 
 
+@pytest.mark.criterion("AC-307")
 def test_a_section_may_keep_a_scratch_path_it_held_and_a_read_receipt_may_name_one(eng):
     key = started(eng)
     rid = _board_item(eng, key)
@@ -4875,6 +4894,7 @@ def test_a_section_may_keep_a_scratch_path_it_held_and_a_read_receipt_may_name_o
     eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(read=SCRATCH))
 
 
+@pytest.mark.criterion("AC-307")
 def test_an_old_baton_citing_a_scratch_file_still_expires_into_a_task(eng):
     k1 = started(eng)
     eng.store.new("baton", {"title": SCRATCH, "session": k1, "state": "open", "created": TODAY.isoformat(), "why": ""}, SCRATCH + "\n", session=k1, actor=ACTOR)

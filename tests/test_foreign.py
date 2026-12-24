@@ -188,6 +188,7 @@ def two_human_commits(eng):
     return h1, h2, eng.session_start(actor=ACTOR)
 
 
+@pytest.mark.criterion("AC-305")
 def test_reconcile_writes_one_entry_for_every_foreign_commit(eng):
     h1, h2, key = two_human_commits(eng)
     assert "## Foreign commits to reconcile" in eng.orient(key)
@@ -211,6 +212,7 @@ def test_reconcile_writes_one_entry_for_every_foreign_commit(eng):
     assert (eng.root / "ledger.md").read_bytes() == before
 
 
+@pytest.mark.criterion("AC-305")
 def test_reconcile_takes_the_named_commits_and_refuses_the_others(eng):
     h1, h2, key = two_human_commits(eng)
     agents = commit(eng.root, "CE-1: a milestone", session=key)
@@ -225,6 +227,7 @@ def test_reconcile_takes_the_named_commits_and_refuses_the_others(eng):
     assert found(eng, key) == [h1]
 
 
+@pytest.mark.criterion("AC-305")
 def test_reconcile_takes_an_abandoned_sessions_commits(eng):
     eng.session_start(actor=ACTOR)
     h = human(eng.root, "notes.txt", "a hand edit")
@@ -236,6 +239,7 @@ def test_reconcile_takes_an_abandoned_sessions_commits(eng):
     assert short(eng, h) in eng.read_ledger().entries[0].field("commits")
 
 
+@pytest.mark.criterion("AC-305")
 def test_reconcile_quotes_a_subject_and_checks_the_ids_of_a_text(eng):
     eng.session_start(actor=ACTOR)
     h = human(eng.root, "notes.txt", "port the other repo's CE-9999 change, which needs a `flag` and a much longer line than one")
@@ -249,6 +253,7 @@ def test_reconcile_quotes_a_subject_and_checks_the_ids_of_a_text(eng):
     assert not [f for f in eng.lint() if f.guard == "G-D3"], eng.lint()
 
 
+@pytest.mark.criterion("AC-305")
 def test_reconcile_writes_a_hash_the_ledger_can_read_back_where_git_abbreviates_shorter(eng):
     h1, h2, key = two_human_commits(eng)
     git(eng.root, "config", "core.abbrev", "5")
@@ -266,6 +271,7 @@ def test_reconcile_writes_a_given_text_unquoted(eng):
     assert eng.read_ledger().entries[0].field("commits").endswith(" Human: rewrote the notes by hand")
 
 
+@pytest.mark.criterion("AC-305")
 def test_reconcile_never_names_a_commit_another_session_just_named(eng, monkeypatch):
     """The find is a read; the ledger is read again under the lock before the entry is written."""
     h1, h2, key = two_human_commits(eng)
@@ -277,6 +283,7 @@ def test_reconcile_never_names_a_commit_another_session_just_named(eng, monkeypa
     assert sum(short(eng, h1) in x for x in named) == 1 and sum(short(eng, h2) in x for x in named) == 1
 
 
+@pytest.mark.criterion("AC-307")
 def test_reconcile_refuses_a_text_citing_a_scratch_file(eng):
     eng.session_start(actor=ACTOR)
     h = human(eng.root, "notes.txt", "wip")

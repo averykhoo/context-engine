@@ -555,6 +555,7 @@ def test_with_gate_ci_the_owed_line_and_orient_name_the_ci_push_not_a_local_run(
     assert "push the commit to its CI branch" in gate_line and "gate run --detach" not in gate_line
 
 
+@pytest.mark.criterion("AC-306")
 def test_a_red_close_with_neither_owed_line_nor_baton_names_both(repo):
     """CE-358: sabotage `_close_gate` raising at its first miss."""
     _write(repo, command=RED)

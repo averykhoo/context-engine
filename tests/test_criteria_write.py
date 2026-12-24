@@ -427,6 +427,7 @@ def test_claimed_by_is_taken_unchecked_where_no_tests_are_named(repo):
 # -- a `manual` criterion needs an open board item (CE-206, G-T8) -----------------------------
 
 
+@pytest.mark.criterion("AC-299")
 def test_manual_is_refused_until_an_open_board_item_names_the_criterion(repo):
     write(repo, "tests/test_b.py", f"# {CRIT}: AC-2\ndef drive():\n    pass\n# {CRIT}: AC-4\n")
     e = Engine(repo)
@@ -438,6 +439,7 @@ def test_manual_is_refused_until_an_open_board_item_names_the_criterion(repo):
     assert e.criterion_new("z", "US-1", status="manual", under="Core", rid="AC-4", **W).startswith("AC-4: manual row")
 
 
+@pytest.mark.criterion("AC-299")
 def test_no_manual_refusal_with_g_t8_off(repo):
     write(repo, "context.toml", _toml(config({"off": ["G-T8"]})))
     write(repo, "tests/test_b.py", f"# {CRIT}: AC-2\ndef drive():\n    pass\n")

@@ -15,7 +15,7 @@ updated: 2026-12-24b
 
 Kit README § 4 fixes from the adhoc 0.6 rehearsal (CE-241)
 
-The adhoc rehearsal of CE-241 (2026-11-19a; builder log and independent verification in `.scratch/ce241-adhoc/log.md` and `verify.md`) found these gaps in `src/context_engine/kit/README.md` § 4 and RELEASE-NOTES. The verifier confirmed each one against the README text.
+The adhoc rehearsal of CE-241 (2026-11-19a; builder log in `docs/evidence/scratch-ce241-adhoc-log-2026-11-19.md`; the independent verification file is only on the owner's PC) found these gaps in `src/context_engine/kit/README.md` § 4 and RELEASE-NOTES. The verifier confirmed each one against the README text.
 
 1. **Renaming the env with a live server.** Step 1 says a running interpreter on Windows holds its files open, so the rename fails. It did not: `mv env env-9f0e8ca` succeeded while a 0.5 MCP server (PID 9688) was running from it. Windows still reports that process's ExecutablePath as `env\python.exe`, so a search by path after the rename points at the new env, and modules the process has not yet imported load 0.6 code into a 0.5 process. Add a step before the rename: find the processes running from the env, then have the owner restart their Claude Code.
 2. **`[gate]` "whatever the pin" is not mechanical** for a gate with several parts whose tests cannot import the engine. Name gate parts and the route through PYTHONPATH (template, gate.md), and note that a repo with `core.autocrlf=true` and no `.gitattributes` stales the gate ids (§ 2a).

@@ -539,6 +539,7 @@ def test_g_i1_reds_two_rows_of_one_goal_number_a_legacy_row_and_a_goal3_row(chai
 # -- G-T8: a `manual` criterion is named by an open board item (CE-206) -----------------------
 
 
+@pytest.mark.criterion("AC-299")
 def test_g_t8_a_manual_criterion_no_open_board_item_names_is_red(chain):
     e = make(chain)
     red = ["docs/criteria.md: line 7: AC-3 is manual and no open board item names it"]
@@ -551,6 +552,7 @@ def test_g_t8_a_manual_criterion_no_open_board_item_names_is_red(chain):
     assert reds(make(chain), "G-T8") == red
 
 
+@pytest.mark.criterion("AC-299")
 def test_g_t8_is_off_when_named_off_and_quiet_on_a_missing_or_empty_criteria_file(chain):
     assert reds(make(chain, off=["G-T8"]), "G-T8") == []
     e = make(chain)

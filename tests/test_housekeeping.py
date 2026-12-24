@@ -837,6 +837,7 @@ def test_the_close_removes_a_gitkeep_once_its_directory_holds_another_committed_
     assert f"{evidence}/.gitkeep" not in held and f"{evidence}/kept.txt" in held
 
 
+@pytest.mark.criterion("AC-175")
 def test_the_close_leaves_a_gitkeep_that_no_commit_holds(eng):
     """CE-357: git could not give back a `.gitkeep` HEAD does not hold."""
     d = eng.root / "docs" / "evidence"

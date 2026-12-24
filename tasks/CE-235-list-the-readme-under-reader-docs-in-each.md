@@ -9,7 +9,7 @@ goals: [G-6]
 source: session 2026-11-13a
 created: 2026-11-13
 moved: 2026-12-10a
-updated: 2026-12-10a
+updated: 2026-12-24b
 brief: intervals, zanzibar pushed 2026-11-17a; audio-workspace is with its own session; when it is green, close, retire INV-260
 ---
 
@@ -37,3 +37,4 @@ pin that has G-D13 (this repo's cdc50a4 or later); bumping the pin is that repo'
 - 2026-11-17a (claude-code/claude-opus-5-5): pushed (owner 2026-11-17: 'push the changes'): intervals ed10d54 (prepush green: docs only, nothing to run; CI ci green, fuzz skipped by paths-ignore), zanzibar fae13a2 (ten-phase gate covered; CI gate 10/10 and docs green). audio-workspace remains.
 - 2026-11-20d (claude-code/claude-opus-5-5): rerank: only audio-workspace is left, handed to its own session 2026-11-20d; nothing here to do until it reports (G-6)
 - 2026-12-10a (claude-code/claude-opus-5-5): rerank: HOLD (G-6). Released when audio-workspace's own session reports back on its reader_docs; nothing to do here until then.
+- 2026-12-24b (claude-code/sonnet-5.6): The agent report this item's Log cites (ce-235, agent.md) is in the scratch folder of the owner's PC only; it was not rescued and no tracked copy exists. What it did is summarised in that Log line.
