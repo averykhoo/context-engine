@@ -2087,3 +2087,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** nothing is backfilled and those ops write no hash
 - **control:** reduce: G-D10 on hashed amend lines and the close digest's quote of spoken entries
 - **from:** CE-304, session 2026-12-24b
+
+## INV-296: A reworded duplicate, or one filed in another worktree at the same time, is not refused
+
+- **affects:** every agent filing a task, every adopter
+- **why not eliminated:** the score is wording, and each tree sees only its own board
+- **control:** individual: task find at intake and the near matches in the reply
+- **from:** CE-326, session 2026-12-24b

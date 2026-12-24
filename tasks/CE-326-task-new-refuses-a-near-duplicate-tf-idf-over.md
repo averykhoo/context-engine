@@ -4,13 +4,15 @@ id: CE-326
 title: task new refuses a near-duplicate (TF-IDF over title, brief and body); task find ranks matches
 brief: stdlib TF-IDF, no new dependency; the threshold is set from real duplicate pairs
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-2]
 source: session 2026-12-15b
 created: 2026-12-15
-moved: 2026-12-15b
+moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Look for duplicates before a task is filed (US-37).
@@ -40,3 +42,5 @@ affects: every agent filing a task, every adopter.
 
 - 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-dupes-plan-2026-12-23.md
 - 2026-12-24b (claude-code/sonnet-5.6): task new costs about 0.5 to 0.9 s more per filing (447 task files). Titles that differ only by a number are refused as duplicates, so tests/test_mcp.py's cap test sets dup_threshold to 0. An item that does not parse is passed over and named. The step numbers the import page cites were corrected.
+- 2026-12-24b (claude-code/sonnet-5.6): closed: task new refuses a near-duplicate and task find ranks the board (ac467ed4, 41bd1eb6, aff21531, 2c02692f, DEC-493)
+  residual risk: INV-296

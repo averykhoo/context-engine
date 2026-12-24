@@ -1,5 +1,7 @@
 # CE-326 plan: `task new` refuses a near-duplicate; `task find` ranks the board
 
+FROZEN 2026-12-24 (session 2026-12-24b): CE-326 closed; below, the plan as it stood
+
 ACTIVE-PLAN. Planner, session 2026-12-22d, 2026-12-23, read at `51e51b1e`. Verdict: **build**. Nothing in the engine
 compares board items today: `src/context_engine/working.py::Engine.find` is a substring search over decisions, and
 G-I4 (`src/context_engine/guards.py`) compares decision titles only. No other lane builds it.
