@@ -3832,7 +3832,7 @@ class Engine:
         """Set or unset a decision's own frontmatter (`decision.set`, CE-32): `decision_status`
         (never to or from SUPERSEDED; never PROVISIONAL on the owner's own, CE-353), `reopen_if` (a REJECTED decision only), `tags`, `title`,
         `description` and keys no operation owns. Links, provenance and `answers` belong to other
-        operations."""
+        operations. An owner's own decision goes to REJECTED or DEFERRED only as ``_may_end`` allows (CE-367)."""
         self._check(session, actor)
         self._is_decision(rid)
         owned = [k for k in (*raw, *unset) if k in DECISION_OWNED]
@@ -3860,6 +3860,12 @@ class Engine:
             if was == "SUPERSEDED" and (D.STATUS_KEY in changes or D.STATUS_KEY in unset):
                 later = ", ".join(D.superseded_ids(rec.doc.get("superseded_by"))) or "<DEC>"
                 raise Refusal(f"{rid} is SUPERSEDED by {later}, so its status is kept as history and does not change", f"a superseded decision stays superseded; to bring it back, record a new decision and `decision supersede {later} <new>`")
+            now = str(changes.get(D.STATUS_KEY))
+            if now in ("REJECTED", "DEFERRED") and now != was and D.owners_own(rec.doc) and not self._may_end(rec, was, session, actor):
+                raise Refusal(f"{rid} is the owner's own decision, and nothing recorded this session says the owner ended it, so it is not marked {now}",
+                              f"if the owner said so, record their words first: `record amend {rid} \"<their words>\" --speaker owner`, then run this again; "
+                              f"if they decided something else instead, `record new decision \"<title>\" --file <words.md> --set actor=owner` (or `ask answer`), "
+                              f"then `decision supersede {rid} <new>`; if they said neither, {rid} stands: ask them (`ask new`)")
             if "reopen_if" in changes or D.STATUS_KEY in changes or D.STATUS_KEY in unset:
                 status = None if D.STATUS_KEY in unset else changes.get(D.STATUS_KEY, rec.doc.get(D.STATUS_KEY))
                 reopen = None if "reopen_if" in unset else changes.get("reopen_if", rec.doc.get("reopen_if"))
@@ -3870,6 +3876,17 @@ class Engine:
 
         self.store.set(rid, changes, session=session, actor=actor, unset=unset, check=check)
         return f"{rid}: set {_one([*raw, *unset])}"
+
+    def _may_end(self, rec: Record, was: str, session: str, actor: str) -> bool:
+        """Whether an owner's own decision may be marked REJECTED or DEFERRED (CE-367): an owner actor, owner
+        words recorded on it this session, or an import of this session still BUILT.
+
+        Not checked: that the words really end the decision."""
+        if D.owners_own({"actor": actor}):
+            return True
+        if any(rid == rec.id for rid, _, _ in self._spoken_this_session(session)):
+            return True
+        return bool(rec.doc.get("imported_from")) and str(rec.doc.get("session")) == session and was == D.BUILT
 
     def decision_accept(self, ids: list[str], *, owners: bool = False, covered_by: str = "", gap: bool = False, built: bool = False, session: str, actor: str) -> str:
         """Mark PROVISIONAL decisions reviewed: each becomes ACCEPTED (`decision.accept`, CE-187,

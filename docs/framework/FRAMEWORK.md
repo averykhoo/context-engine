@@ -1632,7 +1632,9 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is
   owner words), so it never writes half a link or re-attributes a decision; it never marks the owner's own
-  decision PROVISIONAL; it never sets
+  decision PROVISIONAL; it marks the owner's own decision REJECTED or DEFERRED only after their
+  words are recorded on it in the same session (`record.amend` with a speaker), or to correct an
+  import in its own session; it never sets
   SUPERSEDED (`decision.supersede`) or ACCEPTED (`decision.accept`);
 - `decision.accept(ids, owners, covered_by, gap)` marks PROVISIONAL decisions reviewed, ACCEPTED, all in
   one write logged as ONE op line (`ids` and `paths` list every record): ids, aliases and ranges

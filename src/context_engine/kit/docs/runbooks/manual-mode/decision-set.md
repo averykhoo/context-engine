@@ -31,6 +31,11 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   PROVISIONAL means an agent's call awaiting review;
 - the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
   `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
+- the new `decision_status` is `REJECTED` or `DEFERRED`, it is not that already, the decision is the
+  owner's own, and none of these holds: you are the owner; the owner's words are under its
+  `## Amendments` from this session (an entry that opens `- **<your key> (` and carries the
+  owner's-words lead, `record amend --speaker`); or it was imported in this session (`imported_from`,
+  and `session` is your key) and is still `BUILT`;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
   passed, as in § context-engine task set (G-D4; off with it): unsetting it is taken;
 - the decision is already SUPERSEDED and the change touches `decision_status`: a superseded
@@ -40,7 +45,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 Re-read the file, then change only the named keys in place (a new key goes last). The body and
 `body_sha` do not change. Log one `set` line with the changed keys. **Move an owner's decision's status (to BUILT, REJECTED or
 DEFERRED) only on the owner's words, recorded first** (`record amend <id>
-"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control. A yes to a DEFERRED
+"<words>" --speaker owner`): for REJECTED and DEFERRED the engine checks that words were recorded, not
+that they say so; for BUILT this rule is the only control. A yes to a DEFERRED
 decision is not a status change: it is a new decision that supersedes it.
 
 **Why:** a decision's status, tags and `reopen_if` are not covered by `body_sha`, so they can be

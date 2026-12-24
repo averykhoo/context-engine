@@ -494,7 +494,7 @@ def decision_supersede(e: Engine, c: Caller, old: str, new: str) -> tuple[int, s
 
 @op(write=True)
 def decision_set(e: Engine, c: Caller, id: str, fields: dict[str, str] | None = None, unset: list[str] | None = None) -> tuple[int, str]:
-    """Set or unset a decision's own frontmatter: decision_status (not SUPERSEDED: decision_supersede), reopen_if (REJECTED only), tags, title, description. Links, provenance (actor, decided, session, attribution, imported_from, generated, ruled_by, verified), accepted_by, covered_by and answers are refused."""
+    """Set or unset a decision's own frontmatter: decision_status (not SUPERSEDED: decision_supersede), reopen_if (REJECTED only), tags, title, description. REJECTED or DEFERRED on the owner's own decision needs their words recorded this session (record_amend with speaker). Links, provenance (actor, decided, session, attribution, imported_from, generated, ruled_by, verified), accepted_by, covered_by and answers are refused."""
     return 0, e.decision_set(id, fields or {}, unset=tuple(unset or ()), **c.kw)
 
 
