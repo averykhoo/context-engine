@@ -7,13 +7,49 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-22d · kind: open
+## 2026-12-22d · kind: close
 
-- **opened:** 2026-12-22T16:17:57+08:00 by claude-code/opus-5.6
 - **continues:** 2026-12-22c
-- **start head:** c3e28d85d2bea0b30054352af00e8a1df341103c
 - **tasks:** CE-339, CE-330, CE-349, CE-242, CE-340, CE-344, CE-352
-- **asked:** ASK-77
+- **rows:** CE-339 (closed); CE-344, CE-352, CE-340, CE-242, CE-330 and the ten tasks it carried
+  (closed); CE-349 (closed); CE-359 (closed); CE-353 to CE-358, CE-360, CE-361, CE-362 (filed);
+  DEC-470, DEC-472, DEC-473, DEC-474, DEC-476, DEC-477 (owner); DEC-471, DEC-475 (PROVISIONAL);
+  ASK-77 (new); US-26, US-33 (retired); AC-277, AC-278, AC-279 (tested)
+- **receipts:**
+  - guards: targeted: 1202 passed (tests/test_plugin.py, tests/test_words.py,
+    tests/test_migrate_story_words.py and the readers, 2026-12-24); lint: clean; CI's whole gate
+    green on acfe7206, run 51495868739; whole gate last green at g1/code:870149530a828689 (commit
+    8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, the split plan, FRAMEWORK 3.2, 6.5 and 6.6, the kit README, Claude Code's cloud
+    and plugin docs
+  - asked: ASK-77
+  - spoken: 2: DEC-464, DEC-470
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: set
+  - ci: 34d7368d: green, runs/51263923679
+- **summary** (the owner digest):
+  - Framework 0.7 is on main, not frozen: it freezes when the first other repo upgrades. Before
+    that: CE-355 (commits that damage binaries), CE-354 (a beta label), CE-356 (cloud set-up)
+  - The owner's words are now their own records (docs/words, SAID-n); 37 stories are agents'
+    statements citing them, every word unchanged (CE-349, DEC-477)
+  - init writes the six agent types, CI watchers start as the watcher type, orient names a plugin
+    enabled but not installed (CE-359, DEC-474)
+  - DEC-464 owner's words (by owner): "yup not all repos can use runners as some are on private free
+    projects and have limited minutes (next message) okay wait they can use ci but not for the full
+    gate, we just need to budget the ci minutes for those"; DEC-470 owner's words (by owner): "Not
+    needing my okay for branches should be part of the framework too"
+  - Next work: CE-355 first, then CE-361 (ask-files, provisional, DEC-476); plans for 14 later tasks
+    are in docs/evidence/next-batch-*-plan-2026-12-23.md
+  - To continue in the cloud: add the plugin at claude.ai/customize/plugins, start a session, run
+    bash tools/cloud_setup.sh, then orient (not yet tried in a real cloud session, CE-356)
+  - Silent accepts: 0. PROVISIONAL and put to the owner in ASK-77: DEC-463, DEC-471, DEC-475 and
+    CE-340's call not to build the readers selector
+- **Still owed:**
+  - Owner: ASK-77
+  - CI verdict on this close's push (ci/<sha>, then main)
+  - Upgrade the owner's other repos to 0.7 when the owner says they are free; notes in
+    docs/evidence/engine-feedback-2026-12-23.md
+- **start head:** c3e28d85d2bea0b30054352af00e8a1df341103c
 
 ---
 
