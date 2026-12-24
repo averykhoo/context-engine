@@ -266,6 +266,11 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   quote stops matching. The contract is
   not a skill: it must hold in every session, so it stays in the `CLAUDE.md` import and the hook;
 - **the `SessionStart` hook**, running `orient`;
+- **three end-of-turn hooks** (`Stop`, `StopFailure` and `Interrupt`), which commit the owner words and
+  decisions that wait (FRAMEWORK §5.5 rule 4), each session's under its own key. They say nothing when none
+  waits, never block the end of a turn, and wait about 2 seconds at most for the engine lock. When some could not
+  be committed, `Stop` tells you; Claude Code drops what the other two say, and orient names the words. An older client that
+  does not know `Interrupt` ignores that one: the next turn's end commits the words;
 - **the MCP server**, as `plugin:context-engine:engine`: its tools are
   `mcp__plugin_context-engine_engine__<group>_<verb>`;
 - **the default subagent type**, `context-engine:worker`: every tool the session has but a Remote
@@ -328,7 +333,8 @@ keep `git` on the PATH.
 the plugin's `agents/housekeeper.md`: copy it into `.claude/agents/`, and the two names in its `tools` line
 become `mcp__context-engine__hk_run` and `mcp__context-engine__hk_comment`. `init`
 writes `agents/*.md` into `.claude/agents/` (a file that exists is kept); they are `worker`, `reader` and
-so on, without `context-engine:`, and the lead falls back to those names itself. There is no hook then, so
+so on, without `context-engine:`, and the lead falls back to those names itself. No end-of-turn hook commits
+the owner words that wait, so end a turn that recorded some with `context-engine commit -m "<what>"`. There is no hook then, so
 start every subagent as one by its bare name: an Agent call's `subagent_type`, a workflow `agent()`'s
 `agentType`. A file just written may take a few minutes, or a restart, to be found; a repo that ignores
 `.claude/` gets them per clone by running `init`.
@@ -660,6 +666,11 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `CLAUDE.md` does not change.
 - From `c9a1f0e1` (2026-12-24), only a run started by a push or by hand counts as a commit's CI run: a `[gate.ci]` workflow
   that runs only on pull requests gets a push trigger for the branch the commit is pushed to.
+- From `cda4d290` (2026-12-24), owner words and decisions wait for the next commit: copy the new contract and runbooks (step 2).
+  Without the plugin, end a turn that recorded some with `context-engine commit -m "<what>"`.
+- From `a137e4cc` (2026-12-24), the plugin commits them when a turn ends: update it and restart Claude Code, before or after the engine.
+- From `adfe3892` (2026-12-24), an engine commit's subject says what changed: a script that looks for `engine:` in it reads the
+  `Session:` trailer instead.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),

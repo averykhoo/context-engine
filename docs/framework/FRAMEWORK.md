@@ -1160,9 +1160,6 @@ These records are not ephemeral: they are tracked and committed, and they *expir
    - **a task's close** (`task.close`): its commit is titled `<id>: close; <message>` and
      carries `Closes: <id>` (§6.10) and the close's optional message body, which holds the
      `Sabotage:` and receipt lines a finished task's commit carries;
-   - **owner words:** a story or decision recorded (`record.new`), amended, retired or
-     superseded, a story confirmed (`record.confirm`), a question answered (`ask.answer`), and the owner's partial answer on one (`ask.comment`):
-     until committed they exist in one working tree and one transcript (§6.2);
    - **a hand-off:** a baton (`baton.add`) or a pause (`pause.open`), which the next session
      must find whatever happens to this one;
    - **the session's end:** `session.close` or `session.pause`, and `banner.set`, which a
@@ -1171,13 +1168,36 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      batch, so the whole close is one commit and nothing of it is left uncommitted; and another
      session's end, `session.abandon` (§7.1).
 
+   **Owner words and decisions wait** for a commit rather than each making one: a story or decision
+   recorded (`record.new`), amended, retired or superseded, a story confirmed (`record.confirm`), a
+   question answered (`ask.answer`, or filed already answered) or decided by an agent (`ask.decide`),
+   and the owner's partial answer on one (`ask.comment`). Until committed they exist in one working
+   tree and one transcript (§6.2), so the write's op line is marked `waits`, its reply says that it
+   waits and what ends it, and whichever comes first commits it:
+   - the session's own next commit, of any kind: one of paths takes them too;
+   - the end of a turn in that checkout, or in a linked worktree of the project, where the plugin's hook
+     runs (§6.9); it waits about 2 seconds for the engine lock, then leaves them. Without the plugin, the session ends a
+     turn that recorded some with `context-engine commit -m "<what>"`;
+   - any session's next engine write or commit once the oldest has waited 30 minutes;
+   - the next `session.start` in that checkout, which says whose words it committed. A process killed
+     in mid-turn leaves them until one of these, with no other limit.
+
+   What commits another session's waiting words makes one commit for each session and lane, under that
+   session's own key and co-author, of its waiting lines and any line on the same files, never its
+   board edits. Where it cannot commit (a detached HEAD, a merge, a record's file deleted by hand), it says so
+   and the words go on waiting; so does the write's own reply. `orient` counts and names what waits.
+
    Every other write (a task's new, set, comment, touch, section, dep, promote and reopen; a
    question's new, raised and later; baton done, pause resume; decision set, link, unlink, relink and
    import; record stamp and correct; session start; housekeeping) **stays uncommitted and goes
    into the next commit**, whoever makes it: it costs little to lose, and a commit per write
    would grow history by a commit per board edit.
-   - **What a commit carries:** the committing session's op log lines that HEAD lacks, every
-     file those lines name, and the op log itself. Lint reads the op log and the records together
+   - **What a commit carries:** op log lines that HEAD lacks, every file those lines name, and the
+     op log itself. A task's close, a baton, an abandon and the banner take the lines of their own
+     call, the session's that wait, and any line on the same files, so one task's close never
+     carries another's half-done records; the session's close and pause, and a `commit` with no
+     paths, take all the session's lines. A commit of only some lines also takes each new record
+     its records cite, and what those cite, so that a clean checkout passes G-D3. Lint reads the op log and the records together
      (G-W7), so a record committed without the line that wrote it fails on a clean checkout of
      that commit, and a line committed without its record claims a write the commit does not
      hold; the engine makes neither. Another session's lines stay in the tree, and the reply
@@ -1194,7 +1214,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      whatever the policy, and a pause that cannot be committed refuses, keeping its record: a
      pause left uncommitted in a shared tree can be lost to another session's close.
    - **The session's own commits** go through `context-engine commit <paths> -m <message>`: the
-     paths by path, with the op lines naming those paths (with no paths, the session's own) and the records they name, under
+     paths by path, with the op lines naming those paths and the session's own that wait (with no paths, all the session's own) and the records they name, under
      the same lock, whatever the policy, and with the `Session:` and `Co-Authored-By:` trailers
      (the second, as on every engine commit, names the actor's model unless the session names
      another or none; an actor that is a person gets none). A plain `git commit -o`
@@ -1209,12 +1229,16 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      write to its commit, so no other write lands between them. Hooks run; a hook's refusal is
      reported, never bypassed.
    - **One operation, one commit:** an operation that writes several files (an answer writes a
-     decision and closes its question) commits them together, titled `engine: <op> <id>, ...`,
-     this operation's first (a pause and a task close keep their own titles, with an `Ops:` line
-     naming what the commit carries), and ending in the `Session: <key>` trailer. **No gate runs
+     decision and closes its question) commits them together, ending in the `Session: <key>` trailer. **No gate runs
      before the engine's own commits of its writes,** a gate that is never owed there (§11.1): the
      operation has already refused any write its schema forbids, and the gate still runs before
      the session's own commits and before every push.
+   - **A subject says what changed,** in at most 72 characters: `Record <id>: <title>`, `Record
+     <id>, answering <question>: <title>`, `Amend <id>: <title>`, `Record <first>..<last> (<n>):
+     <first title>`, `Close <key>: <the digest's first line>`; a task close and a pause record keep
+     their own titles. None opens with a bare `<id>:`, which marks a task's own commit (§6.10). An
+     `Ops:` line in the body names each op when the subject does not, and always a session's close
+     or pause.
    - **It never undoes the write.** Where it cannot commit (a merge, rebase or similar in
      progress, a detached HEAD, a git hook's environment, an untracked `context.toml`, a record
      mid-edit, a refusing hook; `manual-mode.md` § What every write does lists them), the write
@@ -1315,7 +1339,7 @@ letter suffix); none is renumbered.
 
 **With the engine, items 2–5 are one call.** `session.start` mints the key (§5.5), then
 `orient()` returns, in one size-capped response: the banner; this session's open batons and
-pause records, then other sessions'; the other sessions still open; the last close's rows,
+pause records, then other sessions'; owner words no commit holds yet; the other sessions still open; the last close's rows,
 digest and still-owed lines (for a session that follows or continues one, that one's, with the
 conversation's thread); the NEXT tier's work; owner questions to raise, with every other open
 question named on one line; HEAD against its upstream and
@@ -1439,7 +1463,7 @@ refuses rows that do not name each one, done or not, and keeps the line in the e
 the newest close at rest). Not checked: that the line names everything the owner asked for.
 
 Write the records first, then run the gate, then commit what the engine has not (it commits at
-milestones, and a task's close or the session's is one, §5.5 rule 4). What a clean close does,
+milestones, and a task's close or the session's is one, §5.5 rule 4; owner words still waiting go with them). What a clean close does,
 numbered for citation (the order is below):
 
 0. **Every owner word given this session is recorded** (story, decision, or question answer).
@@ -1471,7 +1495,7 @@ numbered for citation (the order is below):
      - `spoken:` the records amended this session with the owner's words (`record amend --speaker`), which the
        summary must quote;
      - `housekeeping:` what item 6a's `hk run close` did, which `session.close` runs itself
-       first (its count of writes and op log lines);
+       first (its count of writes and op log lines); left out when it wrote nothing;
      - `banner:` `set`, or `kept <key>` when the close left the banner as it was (G-W1);
      - `pushed:` a push orient flagged as made while no session was open (§6.1): the pushed
        commit's hash, then what was pushed and whether the gate ran first; orient stops flagging it
@@ -2112,7 +2136,8 @@ Working instructions may come from any of these three sources; a grant may not.
    inside the repo's folder, so everything the repo runs is there, and a clone rebuilds it at the
    ref the ledger names. A kit change made in the engine repo reaches the repo only when its pin
    moves (the upgrade procedure, §8.0). The plugin is strongly recommended where the harness is
-   Claude Code: it brings the `SessionStart` hook, the default subagent type and the MCP server
+   Claude Code: it brings the `SessionStart` hook, the hooks that commit waiting owner words when a turn
+   ends (§5.5 rule 4), the default subagent type and the MCP server
    (§8.0.2, §11.2). The owner installs it once per clone, or at user scope, and restarts Claude Code once after (enabled in a committed settings file is not installed), and orient names the
    step until a tool call reaches the engine; the CLI is the fallback and carries every operation,
    and the server stays out of the minimum set until the §8.0.3 trial reports (§11.1). A
@@ -2158,9 +2183,10 @@ procedures. The agent sessions absorb the cost:
    carries it instead, and housekeeping closes the item (§6.11). Small tasks may share a session: the gate goes green over all of
    them, then each is committed by path (`context-engine commit`, §5.5 rule 4). The engine's
    own commits carry the trailer too; a task's close leads its title with the id, and every
-   other engine commit has no task id: it records working state, not a task's work. An engine
-   commit also carries whatever was still uncommitted before it, other tasks' board writes included, and
-   its `Ops:` line names them: the one exception to one task per commit.
+   other engine commit has no task id: it records working state, not a task's work. The
+   session's close also carries whatever was still uncommitted before it, other tasks' board writes included,
+   and any commit of the session its owner words that wait; the `Ops:` line names them: the one exception
+   to one task per commit.
 2. **At session start, reconcile foreign commits:** those made after the `start head` (§5.5
    rule 1) of the newest session keyed before this one, up to and including this session's own
    start head, leaving out those a `kind: foreign` entry already names. These ranges partition
@@ -2322,7 +2348,7 @@ owner's word (P8); the session may propose one, and shows the owner the plan (it
 first undo.
 
 0. **Owner words stay** (§6.3 item 0): every story, owner decision and question answer recorded
-   this session, already committed at its milestone (§5.5 rule 4), and every review the owner
+   this session, committed at the latest with its turn's end or the session's next commit (§5.5 rule 4), and every review the owner
    made (`decision accept`). The owner's word to roll back is quoted in the close's summary, or
    recorded as a decision when it rules on the work.
 1. **Find what the session changed:** its commits in HEAD's history whose `Session:` trailer, as

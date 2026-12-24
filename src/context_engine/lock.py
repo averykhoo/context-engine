@@ -70,10 +70,16 @@ def _new_token(fd: int) -> None:
     os.write(fd, os.urandom(TOKEN_LEN // 2).hex().encode("ascii"))  # ASCII: a text-mode fd keeps it as is
 
 
+class LockHeld(Refusal):
+    """The lock was not free in time (CE-363: a turn's end then leaves its work to whoever comes next)."""
+
+
 class FileLock:
-    def __init__(self, path: Path, timeout: float = 30.0, poll: float = 0.01):
+    def __init__(self, path: Path, timeout: float = 30.0, poll: float = 0.01, patient: bool = True):
+        """``patient`` False waits ``timeout`` in all, even while the lock changes hands."""
         self.path = Path(path)
         self.timeout = timeout
+        self.patient = patient
         self.poll = poll
         self._fd: int | None = None
 
@@ -84,11 +90,11 @@ class FileLock:
         seen = _token(fd)
         while not _try_lock(fd):
             token = _token(fd)
-            if token != seen:  # the lock changed hands since the last try: its holders are not stuck
+            if self.patient and token != seen:  # the lock changed hands since the last try: its holders are not stuck
                 seen, deadline = token, time.monotonic() + self.timeout
             elif time.monotonic() > deadline:
                 os.close(fd)
-                raise Refusal(
+                raise LockHeld(
                     f"the engine lock {self.path} was held for over {self.timeout:.0f}s",
                     "another engine process is writing; retry, and if it persists find the "
                     "process holding the lock file",

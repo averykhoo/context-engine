@@ -23,6 +23,42 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git",
+            "args": ["-c", "alias.ce-run=!sh", "ce-run", "${CLAUDE_PLUGIN_ROOT}/scripts/ce-engine", "${CLAUDE_PROJECT_DIR}", "stop"],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git",
+            "args": ["-c", "alias.ce-run=!sh", "ce-run", "${CLAUDE_PLUGIN_ROOT}/scripts/ce-engine", "${CLAUDE_PROJECT_DIR}", "stop"],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git",
+            "args": ["-c", "alias.ce-run=!sh", "ce-run", "${CLAUDE_PLUGIN_ROOT}/scripts/ce-engine", "${CLAUDE_PROJECT_DIR}", "stop"],
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }

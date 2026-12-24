@@ -224,8 +224,8 @@ def _typed(table: str, got: dict, spec: dict[str, type | tuple[type, ...]]) -> N
 TOP_KEYS = ("engine", "kinds", "working", "routes", "guards", "gate", "housekeeping")
 ENGINE_KEYS = ("oplog", "lockfile", "bundles", "lock_timeout", "contract", "commit")
 ENGINE_TYPES = {"oplog": str, "lockfile": str, "bundles": list, "lock_timeout": (int, float), "contract": str, "commit": (str, bool)}
-# FRAMEWORK §5.5 rule 4 (DEC-36): commit at milestones (task close, owner words, batons and pauses,
-# session close or pause, the banner), after every write, or never but a pause. A bool (CE-45) is still read:
+# FRAMEWORK §5.5 rule 4 (DEC-36): commit at milestones (task close, batons and pauses, session
+# close or pause, the banner; owner words wait for the next commit or the turn's end, CE-363), after every write, or never but a pause. A bool (CE-45) is still read:
 # true is milestones, false is off.
 COMMIT_POLICIES = ("milestones", "every-write", "off")
 COMMIT_BOOLS = {True: "milestones", False: "off"}

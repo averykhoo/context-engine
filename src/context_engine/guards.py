@@ -1617,6 +1617,24 @@ def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], alia
     return bad
 
 
+def cited_ids(text: str) -> tuple[set[str], set[str]]:
+    """The ids a record's ``text`` cites where G-D3 reads (``record_refs``): all of them, and those cited
+    by a section (`<id> § <heading>`). None for a record no longer current."""
+    ids: set[str] = set()
+    headed: set[str] = set()
+    if _deprecated(text):
+        return ids, headed
+    log = False
+    for _, line in prose(text, history=True):
+        if line.startswith("## "):
+            log = bool(LOG_HEAD_RE.match(line))
+        if not log:
+            bare = SPAN_RE.sub("", line)
+            ids.update(re.findall(r"(?<![\w-])[A-Za-z]+-[0-9]+(?![\w-])", bare))
+            headed.update(m["id"] for m in SECTION_REF_RE.finditer(bare))
+    return ids, headed
+
+
 CITE_STUB = "---\nid: x\n---\n"  # stands in for the frontmatter a text is written below
 
 

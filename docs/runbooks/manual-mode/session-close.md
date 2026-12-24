@@ -109,7 +109,7 @@ one pass to fix them, not one for each.
      - granted: ASK-9
      - decided: ASK-10
      - accepted: 3 by claude-code/fable; 1 flagged in the summary, 2 silent
-     - housekeeping: hk run close: 0 writes, 0 op log lines
+     - housekeeping: hk run close: 2 writes, 4 op log lines
      - banner: kept 2026-10-08d
      - pushed: 5c61449: main to origin, gate green first
      - ci: 5c61449: green, run 123
@@ -120,8 +120,7 @@ one pass to fix them, not one for each.
    - **start head:** <the stub's start head, unchanged>
    ```
    Leave out the `asked:` line if it is empty, the `granted:` and `decided:` lines unless the stub has one, the `accepted:` line when no non-owner accepted an agent's call this session, the `pushed:` line unless a push is recorded, the `ci:` line unless one is given, the
-   `housekeeping:` line if step 4 was skipped
-   on request, and the `start head` line if the stub has none.
+   `housekeeping:` line if step 4 was skipped on request or wrote nothing, and the `start head` line if the stub has none.
    A follow-up session's stub carries `- **follows:** <key>` (a continuation's, `- **continues:**
    <key>`): keep it as the entry's first bullet, above `rows` (a pause keeps it the same way).
    A stub's `- **tasks:**` line goes next, after `follows` and above `rows` (a pause keeps it

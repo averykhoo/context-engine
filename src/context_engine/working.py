@@ -44,7 +44,8 @@ from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config, Kind
 from .errors import Refusal
-from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line
+from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIT_MAX, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line, waited, waiting_ids
+from .subject import RECORDS, cut, ids_text
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 LEADING_IDS_RE = re.compile(r"\s*([A-Z]+-\d+\b(?:(?:[\s,&]|and\b)+[A-Z]+-\d+\b)*)\s*(?::|$)")  # the ids a `record retire --why` opens with, before its colon (CE-349)
@@ -199,6 +200,7 @@ BANNER_RANK, LAST_CLOSE_RANK = 3, 4
 # The `housekeeping:` receipt a one-call close checks its entry's prose with before `hk run close`
 # writes (CE-195): as wide as a real one at up to 99 writes (`hk run close: 2 writes, 3 op log lines`)
 HK_RECEIPT_STANDIN = "hk run close: 00 writes, 00 op log lines"
+HK_NOTHING = "hk run close: 0 writes, 0 op log lines"  # a run that did nothing leaves no receipt
 # CE-309 (DEC-435, DEC-443): a baton titled with WHOLE_GATE is a red or partial close's debt, marked done by a `whole` close;
 # the engine's own nag (never a baton, DEC-443's ruling) opens its Still owed line with WHOLE_GATE_OWED
 WHOLE_GATE = "whole gate"
@@ -279,16 +281,27 @@ def _decided_line(rid: str, dec: str) -> str:
 def _milestone(fn):
     """The operation is a milestone (FRAMEWORK §5.5 rule 4, DEC-36): under the `milestones`
     policy its end commits its writes, with every op log line HEAD lacks and the files they
-    name. Milestones are what must reach HEAD at once: a task's close, owner words (a story or
-    decision recorded, amended, retired or superseded; a story confirmed; a question answered, or decided by an agent), a hand-off to the
+    name. Milestones are what must reach HEAD at once: a task's close, a hand-off to the
     next session (a baton, a pause), the session's own close or pause, another session's stub
-    abandoned, and the banner, which a
-    clean close writes after the session's close. Every other write stays uncommitted and goes
-    into the next commit."""
+    abandoned, and the banner. Owner words and decisions wait (``_waits``); every other write
+    stays uncommitted and goes into the next commit."""
 
     @functools.wraps(fn)
     def run(self, *args, **kw):
         with self.store.milestone():
+            return fn(self, *args, **kw)
+
+    return run
+
+
+def _waits(fn):
+    """The operation records owner words or a decision, and its writes wait for a commit (CE-363, FRAMEWORK
+    §5.5 rule 4): the session's next one, the turn's end, the 30-minute cap or the next `session start`
+    takes them, whichever comes first (``store.Store.waiting``)."""
+
+    @functools.wraps(fn)
+    def run(self, *args, **kw):
+        with self.store.waiting():
             return fn(self, *args, **kw)
 
     return run
@@ -559,6 +572,7 @@ class Engine:
             raise Refusal(f"both --follows {follows} and --continues {continues}", "a session links back to one closed session: --continues for the next turn of the same conversation, --follows for work found wanting after a close")
         path = self._path("ledger")
         with self.store.lock():
+            self.store.flush_waiting()  # first, so the start head holds what a dead session left waiting (CE-363)
             led = self.read_ledger()
             if follows or continues:
                 self._followable(led, follows or continues, "continue" if continues else "follow")
@@ -769,7 +783,7 @@ class Engine:
         """Write the session's ledger entry over its stub, refusing a malformed receipt (AC-11, G-W6, G-W8).
 
         The clean close in one call (CE-195, DEC-163): with ``housekeeping``, `hk run close` runs
-        first and its count is the entry's `housekeeping:` receipt; with ``banner`` (and the
+        first and its count, when it wrote anything, is the entry's `housekeeping:` receipt; with ``banner`` (and the
         ``seen`` hash, as `banner set` takes it), the banner is replaced after the entry, and the
         entry's `banner:` receipt says `set`; without it the banner is left as it is, and the
         receipt says `kept <its key>`, which G-W1 reads. Everything is one milestone, so one
@@ -985,7 +999,12 @@ class Engine:
         elif housekeeping:
             done = self.hk_run("close", session=key, actor=actor)
             receipts["housekeeping"] = done.splitlines()[-1].split("; no model", 1)[0]
+            if receipts["housekeeping"] == HK_NOTHING:  # the op log already shows it (CE-363)
+                del receipts["housekeeping"]
         self._finalise(key, actor, render, "session.close", check)
+        st = self.store  # titled after every refusal, so a refused close titles nothing; a title housekeeping's own close set is kept in the body
+        st.commit_body = "\n\n".join(x for x in (st.commit_title, st.commit_body) if x and x.strip())
+        st.commit_title = cut(f"Close {key}: {summary[0]}", C.TITLE_MAX)
         out = f"session {key} closed: ledger entry written ({len(summary)}-line summary)"
         if gc:
             out += self._close_batons(gc, key, actor)
@@ -1392,6 +1411,7 @@ class Engine:
                 entry.kind = "abandoned"
                 self.store.write_text(path, led.render())
                 self.store.log("session.abandon", key, path, session, actor, ["kind"])
+                self._entitle(f"Abandon {key}")
             head = L._git(self.root, "show", f"HEAD:./{oplog}") or ""
             log = self.root / oplog
             fresh = C.new_lines(log.read_bytes().decode("utf-8", errors="replace"), head) if log.is_file() else []
@@ -1436,6 +1456,7 @@ class Engine:
             raise Refusal(f"{key} has no open pause record of its own, so a pause could not be resumed (CE-293)",
                           "run `pause open --in-flight ... --resume ...` first (procedures § Pause: the pause record, then the ledger entry); nothing was written")
         self._finalise(key, actor, lambda e: L.render_pause(key, rows, deferred, e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES)), "session.pause")
+        self.store.commit_title = cut(f"Pause {key}: {deferred}", C.TITLE_MAX)
         return f"session {key} paused: ledger entry written"
 
     # -- the board (FRAMEWORK §5.2) -----------------------------------------------------
@@ -2452,6 +2473,22 @@ class Engine:
             raise Refusal(f"{session} has no ledger entry, so its range of commits is unknown", "pass `--since <rev>`: the scan then reads <rev>..HEAD")
         return L.foreign_range(self.root, led, session, self.w.ledger)
 
+    def _records_only(self, full: str, subject: str) -> bool:
+        """Whether a commit is the engine's own of records: it is titled as one, and changed only the op log
+        and files its op lines name."""
+        if not RECORDS.match(subject):
+            return False
+        log = self.store.config.oplog
+        named = {log}
+        for ln in (L._git(self.root, "show", "--format=", "--unified=0", full, "--", log) or "").splitlines():
+            if ln.startswith("+{"):
+                try:
+                    named.update(C.op_paths(json.loads(ln[1:])))
+                except ValueError:
+                    return False
+        files = L._git(self.root, "show", "--format=", "--name-only", "--relative", "-z", full) or ""
+        return {f for f in files.strip("\n").split("\0") if f} <= named
+
     def hk_comment_plan(self, *, session: str, actor: str, since: str = "") -> tuple[list[tuple[str, str, str]], list[str]]:
         """What `hk comment --scan` would write, and what it skips: ``([(id, short sha, text)],
         [skip lines])``, oldest commit first. Writes nothing. Each commit in the range
@@ -2478,6 +2515,8 @@ class Engine:
             full, subject, closes_raw, msg = parts[0], parts[1].strip(), parts[2], parts[3]
             lead = [i for i in self.leading_ids(subject) if i in heads]
             named = [i for i in dict.fromkeys(ID_RE.findall(subject)) if i in heads and i not in lead]
+            if not lead and named and self._records_only(full, subject):
+                continue  # it records words about the task; it did nothing for it (CE-363)
             if not lead and not named:
                 continue
             if not re.search(r"^Session:", msg, re.MULTILINE):
@@ -2842,7 +2881,7 @@ class Engine:
                           G.ASK_REMEDY + "; write the body to a file and pass it with `--body-file`")
         return self.new(self._role("question"), title, session=session, actor=actor, pri=pri, brief=brief, body=text, extra=extra, rid=rid)
 
-    @_milestone
+    @_waits
     def ask_answered(self, question: str, words: str, *, title: str, session: str, actor: str, pri: str = "NEXT", brief: str = "", body: str = "", blocks: list[str] | None = None, rid: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False) -> str:
         """CE-111: file a question the owner already answered in chat (one put through a chat
         question tool, with no ask record behind it) and record the answer, in one milestone:
@@ -2983,7 +3022,7 @@ class Engine:
         self._board_set(rid, {"last_asked": session}, session=session, actor=actor, body=self._log_line(session, actor, "owner said later; still open"), op="ask.later")
         return f"{rid}: deferred by the owner, last_asked {session}, still open"
 
-    @_milestone
+    @_waits
     def ask_comment(self, rid: str, words: str, *, session: str, actor: str) -> str:
         """The owner spoke on a question without answering it (CE-208): their ``words`` go verbatim,
         as a blockquoted, dated entry, under `## Owner words` (level 2, above the Log, so the
@@ -3023,7 +3062,7 @@ class Engine:
         self._board_set(rid, {"last_asked": session}, session=session, actor=actor, body=body, check=check, op="ask.comment")
         return f"{rid}: the owner's words recorded under ## {OWNER_WORDS}, last_asked {session}, still open"
 
-    @_milestone
+    @_waits
     def ask_answer(self, rid: str, words: str, *, title: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False, session: str, actor: str) -> str:
         """Record the owner's words verbatim as a decision (`actor: owner`), close the question,
         and report what it unblocked. When the owner delegated the ruling (CE-113), ``words`` are
@@ -3217,7 +3256,7 @@ class Engine:
                 continue
         return out
 
-    @_milestone
+    @_waits
     def ask_decide(self, rid: str, why: str, *, title: str, sources: list[str], opinion: str, opinion_by: str, session: str, actor: str) -> str:
         """Close the open owner question ``rid`` with the agent's own PROVISIONAL decision, derived
         from owner-authored ``sources`` and checked by one second opinion (CE-218, US-24,
@@ -3370,7 +3409,13 @@ class Engine:
         title = _short(step, 100)
         fields = {"title": title, "session": session, "state": "open", "created": self.today(), "why": why.strip()}
         rec = self.store.new(self._role("baton"), fields, f"{step.strip()}\n\n**Why skipped:** {why.strip() or 'not given'}\n", session=session, actor=actor)
+        self._entitle(f"Baton {rec.id}: {title}")
         return f"{rec.id}: baton added for the next session"
+
+    def _entitle(self, title: str) -> None:
+        """Title the batch's commit, unless the operation this one runs inside has titled it (CE-351)."""
+        if self.store.commit_title is None:
+            self.store.commit_title = cut(title, C.TITLE_MAX)
 
     def _end(self, rid: str, role: str, state: str, fields: dict[str, Any], *, session: str, actor: str, op: str, mechanical: bool = False) -> None:
         if self.store.config.kind_for_id(rid).name != self._role(role):
@@ -3441,13 +3486,13 @@ class Engine:
         still reports it. Read without the lock: a write landing meanwhile is checked by the next
         commit, or the gate."""
         oplog = self.store.config.oplog
-        carried = C.carried_paths(self.root, oplog, session, tuple(rels), sweep, lane)
+        carried = C.carried_paths(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False)  # owner words that wait never refuse a commit of paths (CE-363)
         dirs = tuple(r.rstrip("/") + "/" for r in rels)
         bad = [f for f in self.lint() if f.path in carried or f.path.startswith(dirs)]
         if any(_unparseable_oplog(f, oplog) for f in bad):
             # G-W7's parse failure is for the working op log; the commit leaves out another
             # session's broken line, so refuse only for one it would take, and name it (CE-128)
-            taken = C.unparseable(C.taken_lines(self.root, oplog, session, tuple(rels), sweep, lane))
+            taken = C.unparseable(C.taken_lines(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False))
             named = []
             if taken:
                 lines = (self.root / oplog).read_bytes().decode("utf-8", errors="replace").splitlines()
@@ -3574,7 +3619,7 @@ class Engine:
 
     # -- append-only records (G-D10) ----------------------------------------------------
 
-    @_milestone
+    @_waits
     def record_new(self, kind: str, title: str, body: str, raw: dict[str, str], *, session: str, actor: str, rid: str = "") -> Record:
         """A new decision or story, stamped when it is created, with the next free id or ``rid``
         (one this session reserved, or a never-used id of the series). A required key the caller left out
@@ -3799,7 +3844,7 @@ class Engine:
             self.store.stamp(rid, session=session, actor=actor)
         return f"stamped {len(ids)}: {_one(ids)}"
 
-    @_milestone
+    @_waits
     def amend(self, rid: str, text: str | None, *, session: str, actor: str, speaker: str = "", see: str = "") -> str:
         """Append a dated entry under ``## Amendments``; the text above it never changes.
 
@@ -3892,7 +3937,7 @@ class Engine:
         rec, count = self.store.waive(rid, guard, text, reason, session=session, actor=actor, check=check)
         return f"{rid}: waived {guard} on {text!r} ({count} in the body above it); `waived:` logged under ## Amendments; {guard} left in {rid}: {len(left)}"
 
-    @_milestone
+    @_waits
     def retire(self, rid: str, why: str, *, by: str, superseded_by: str = "", session: str, actor: str) -> str:
         """Retire a story (FRAMEWORK §3.2): `story_status: retired` with the derived OKF
         `status: deprecated`, `superseded_by` on it and `supersedes` on its successor when one
@@ -3982,7 +4027,7 @@ class Engine:
         tail += f"; superseded by {new}, which now supersedes {rid}" if new else ""
         return f"{rid}: retired by {by} (status: deprecated){tail}; the reason is under {'## Log' if apart else '## Amendments'}"
 
-    @_milestone
+    @_waits
     def confirm(self, rid: str, words: str, *, by: str = "owner", status: str = "live", session: str, actor: str) -> str:
         """Confirm a story an agent reconstructed (FRAMEWORK §3.2, §11.4): `story_status:
         unconfirmed` becomes ``status`` (`live`, or `unspecified` while no criterion comes from it),
@@ -4063,7 +4108,7 @@ class Engine:
         if self.store.config.kind_for_id(rid).name != self._decision_kind():
             raise Refusal(f"{rid} is not a decision", f"name a {self.store.config.kind(self._decision_kind()).prefix}-n record")
 
-    @_milestone
+    @_waits
     def supersede(self, old: str, new: str, *, session: str, actor: str) -> str:
         """``new`` replaces ``old``: both directions are written under one lock, and ``old``
         becomes SUPERSEDED with the derived OKF ``status: deprecated``. An owner's own decision is
@@ -5559,6 +5604,7 @@ class Engine:
             path.parent.mkdir(parents=True, exist_ok=True)
             self.store.write_text(path, new_note)
             self.store.log("banner.set", session, path, session, actor, ["banner"])
+            self._entitle(f"Banner: {text.strip().splitlines()[0].lstrip('-* ')}")
         new = self.banner()
         was, has = (len(now.text.splitlines()) if now else 0), len(new.text.splitlines())
         out = f"banner {'replaced' if now else 'written (the first)'} (lines {was} -> {has}), key {session}, new hash {new.sha}"
@@ -5583,6 +5629,22 @@ class Engine:
 
     # -- orient (FRAMEWORK §6.1) --------------------------------------------------------
 
+    def waiting_lines(self) -> list[str]:
+        """The owner words and decisions no commit holds yet: how many, which, whose, for how long, what
+        takes them and what stops it now (CE-363)."""
+        lines = C.waiting(self.root, self.store.config.oplog)
+        ids = waiting_ids(lines)
+        if not ids:
+            return []
+        ages = [waited(o) for o in lines]
+        age = "of an unknown age" if None in ages else f"the oldest for {int(max(ages) // 60)} min"
+        whose = ", ".join(dict.fromkeys(C.label(o["session"], C._lane(o)) for o in lines))
+        out = [f"- {len(ids)} not committed: {ids_text(ids)} ({whose}), {age}; taken by the next commit of that session (`context-engine commit -m`), the next `session start`, "
+               f"the plugin's hook when a turn ends in this checkout, or an engine write once the oldest has waited {WAIT_MAX // 60} min"]
+        if why := C.blocked(self.root):
+            out.append(f"- none of these can commit now: {why}")
+        return out
+
     def orient(self, session: str | None = None) -> str:
         """The session-start read in one response, never over ``orient_max_bytes`` (AC-17)."""
         led = self.read_ledger()
@@ -5594,6 +5656,10 @@ class Engine:
         sections: list[Part] = []
         sections.append(Part(f"Banner ({b.key})" if b else "Banner", b.text if b else "no banner", BANNER_REST, rank=BANNER_RANK))
         sections.append(Part("Batons and pauses: do these first", "\n".join(self.carried_lines(session)) or "none", "`context-engine baton list`", rank=0))
+
+        waiting = self.waiting_lines()
+        if waiting:  # CE-363
+            sections.append(Part("Owner words not committed yet", "\n".join(waiting), "`git diff HEAD -- " + self.store.config.oplog + "`", rank=0))
 
         others = [e for e in led.entries if e.kind == "open" and e.key != session]
         seen = self.last_active([e.key for e in others])

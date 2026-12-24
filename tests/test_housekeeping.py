@@ -515,6 +515,20 @@ def test_hk_comment_scan_without_a_ledger_entry_needs_since_and_the_cli_signs_as
     assert [o["actor"] for o in _comments(eng, a.id)] == ["process:housekeep"]
 
 
+def test_hk_comment_scan_passes_over_the_engines_own_commits_of_records(eng):
+    """CE-363: a decision or a close whose title names a task did nothing for it; work titled alike is still listed."""
+    me, a, b = _board(eng)
+    eng.record_new("decision", f"{b.id} goes first", "Owner words.", {"actor": "owner", "decision_status": "BUILT"}, **kw(me))
+    eng.store.flush_waiting()
+    eng.session_close(me, actor=ACTOR, rows="none", summary=[f"{b.id} half done"], receipts=receipts())
+    subjects = _git(eng.root, "log", "-2", "--format=%s").splitlines()
+    assert all(b.id in s for s in subjects) and subjects[0].startswith(f"Close {me}: ") and subjects[1].startswith("Record "), subjects
+    work = _agent_commit(eng.root, f"Record DEC-9: {b.id} step", me, "1.txt")  # titled as the engine's, but it changed a file no op line names
+    nxt = started(eng)
+    out = [ln for ln in eng.hk_comment(scan=True, since=f"{work}~3", **kw(nxt)).splitlines() if "tier 1" in ln]
+    assert len(out) == 1 and out[0].startswith(work[:7]), out
+
+
 @pytest.mark.criterion("AC-202")
 def test_hk_comment_scan_lists_a_title_naming_a_task_other_than_by_leading_as_tier_1(eng):
     """Tier 1's work, shown through the `hk_` tools alone (CE-12, DEC-303, DEC-304): the scan lists a
@@ -619,7 +633,7 @@ def test_hk_run_through_the_cli_signs_as_housekeeping_and_commits_once(eng, caps
     assert capsys.readouterr().out.startswith("hk run start:\n- session abandon --stale: 1 operation")
     assert {o["actor"] for o in _ops(eng) if o["session"] == now and o["op"] != "session.start"} == {"process:housekeep"}
     assert _git(eng.root, "rev-list", "--count", f"{head}..HEAD").strip() == "1"  # the abandon is a milestone: one commit for the run
-    assert _git(eng.root, "log", "-1", "--format=%s").startswith("engine: ")
+    assert _git(eng.root, "log", "-1", "--format=%s").startswith("Abandon ")
 
 
 @pytest.mark.criterion("AC-176")
@@ -722,6 +736,16 @@ def test_session_close_does_the_clean_close_in_one_call_and_one_commit(eng, caps
     assert f"; banner kept {now}" in capsys.readouterr().out
     entry = eng.read_ledger().get(nxt)
     assert entry.receipt("banner") == f"kept {now}" and entry.receipt("housekeeping") is None and _g(eng, "G-W1") == []
+
+
+def test_a_close_whose_housekeeping_wrote_nothing_leaves_no_receipt_for_it(eng, capsys):
+    """CE-363: only a run that wrote, or could not run, is worth a ledger line."""
+    now = _board(eng)[0]
+    base = ["--root", str(eng.root), "--actor", ACTOR, "--session", now]
+    assert main([*base, "session", "close", "--rows", "none", "--summary", "s", "--guards", "gate 3 passed", "--read", "r"]) == 0, capsys.readouterr().err
+    entry = eng.read_ledger().get(now)
+    assert entry.kind == "close" and entry.receipt("housekeeping") is None and "housekeeping" not in entry.text, entry.text
+    assert _g(eng, "G-W1") == [] and _g(eng, "G-W6") == []
 
 
 @pytest.mark.criterion("AC-186")

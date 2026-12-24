@@ -16,6 +16,18 @@ own and the session's (`context-engine commit`).
 per board edit and cost every write a git process under the engine lock, for writes that cost
 little to lose. What a milestone commits is what is costly to lose or must be at HEAD now.
 
+**Why owner words wait** (CE-363, narrowing DEC-36): one commit for each made about a third of all
+commits. Their op lines carry `waits` (`store.py::Store.waiting`), and four things take them: the
+session's next commit (`commit.py::select`), the plugin's hook at the end of a turn
+(`hook.py::turn_end`), any engine write once the oldest is `store.py::WAIT_MAX` old, and `session
+start`. The last three are `store.py::Store.flush_waiting`: one commit for each session and lane, under
+its own key, so words are never committed under another's name. Lint and the gate check only what a
+commit's paths bring, so a waiting record they would fail does not refuse the session's commit of paths; one whose
+frontmatter does not parse does, since the commit carries it. A commit of only some lines also takes the
+new records its records cite (`commit.py::_needs`), or a clean checkout of it fails G-D3. The hook commits
+in the project and in the linked worktree of it the turn ended in (`hook.py::checkouts`), never in another
+repository, which may pin another engine.
+
 **Why the session's own lines, not every uncommitted line** (CE-125, which replaced CE-45's
 sweep as the default): the commit is derived from the op log against HEAD, not from what this
 process remembers, so every write of this session still uncommitted goes in. Taking every other
@@ -30,6 +42,11 @@ trial's feedback). Which other lines still go in, and why:
 The message and reply name whose lines those were (`including op lines that <key> left
 uncommitted`); lines left out are named in the reply (`left uncommitted: <n> op lines of
 <key>`). `--sweep` takes every line, for a session the owner or housekeeping knows is dead.
+
+**Why a milestone takes only its own call's lines** (CE-343, DEC-460): it used to take every line of
+its lane, so one task's close committed another agent's criterion flip or half-made task. It now takes
+its call's lines, the session's that wait, and any line on the same files (`commit.py::select`, `only`);
+the session's close, a pause and `commit` with no paths still take all of the session's.
 
 **The partial op log** (`commit.py::_commit_partial`): when lines stay out, the op log at HEAD
 is HEAD's own lines plus the lines taken, in working order. The commit builds it in a temporary

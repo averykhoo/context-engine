@@ -2,6 +2,10 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 ### context-engine session start
 
+0. Commit the owner words a session before you left waiting, before anything else, so your start
+   head holds them: every uncommitted op line with `"waits": true`, one commit per session and lane
+   under its own key (§ What every write does, **Commit the write**). In a merge or a rebase leave
+   them, and say so.
 1. Read the newest key in `docs/ledger/session-log.md`. Entries are `## <key> · kind: <kind>`,
    newest first. Also read the banner key in `HANDOFF.md`'s `## Banner (<key>)`.
 2. Take the larger of the two. If it is from an earlier day than today, the new key is today's

@@ -16,7 +16,8 @@ and `hk_comment`, from the context-engine plugin's MCP server. The caller gives 
    - If yes, call `hk_comment(id="<id>", commit="<short sha>", text="<one plain sentence of what
      the commit did for the item>")`. Do not start the sentence with the hash: the engine adds it.
    - If the title only mentions the item in passing, skip it, and say why in a few words.
-   - A commit titled `engine: ...` is the engine's own bookkeeping: skip it.
+   - A commit the engine titled itself (`Record ...`, `Amend ...`, `Close <key>: ...`, `Records: ...`:
+     no task id leads it) is its own bookkeeping: skip it.
    - If `hk_comment` refuses, report the refusal and its remedy. Retry only a `refused prose`
      refusal, once, with plainer words; never retry to get past any other refusal.
 3. Report, and never act on: every `foreign:` line, every row the reply lists as "not done by hk

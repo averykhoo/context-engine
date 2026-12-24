@@ -130,13 +130,13 @@ call that is the owner's becomes a question, not a ruling.
 | 7 | Flip the statuses | a criterion moves to `tested` once its claiming test exists (FRAMEWORK §3.3), and only after that test was sabotaged where the repo's contract requires it; the item closes, and closing files its residual risks in the register | a status says what is true only once it is |
 
 **The coordinator's bookkeeping during a run.**
-- **While a workflow runs, the coordinator commits no records.** Owner words arriving mid-run are
-  recorded at once ([procedures § Intake](procedures.md)); their commit waits for the run's last
-  commit step, or goes in its own commit before the task's. A workflow's agents write under the
+- **While a workflow runs, the coordinator commits no records by hand.** Owner words arriving
+  mid-run are recorded at once ([procedures § Intake](procedures.md)); the end of its turn commits
+  them, and board writes wait for a task's commit or the close. A workflow's agents write under the
   coordinator's session key. `context-engine commit <paths>` takes only the op lines naming a
   path it carries, so a record written during the run stays out of the task's commit unless the
   step names it; the commit step checks the lines it takes (the message's `Ops:` line): none
-  may belong to another task.
+  may belong to another task, but owner words that waited.
 - **The commit step writes the message and the path list from the final diff, after the
   verifier's PASS,** not the builder beforehand; the verifier checks the work, not a draft
   message. Never pass gitignored `.scratch` paths to it.

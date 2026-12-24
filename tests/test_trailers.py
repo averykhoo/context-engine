@@ -13,6 +13,7 @@ import pytest
 from context_engine import commit as C
 from context_engine import ops
 from context_engine.errors import Refusal
+from context_engine.store import Store
 
 from test_commit import git, mrepo, run, start  # noqa: F401 (mrepo is a fixture)
 
@@ -59,6 +60,7 @@ def test_every_engine_commit_carries_session_where_reconciling_reads_it(mrepo):
     run(mrepo, "task_new", c, title="Build the parser")
     run(mrepo, "task_close", c, id="CE-1", msg="done in abc1234", body="Sabotage: dropped the check -> test_parser red")
     run(mrepo, "record_new", c, kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
+    Store(mrepo).flush_waiting()  # the end of the turn, as the plugin's hook runs it (CE-363)
     run(mrepo, "baton_add", c, step="a step", why="no time")
     (mrepo / "a.py").write_text("a = 1\n", encoding="utf-8")
     run(mrepo, "commit", c, paths=["a.py"], message=f"CE-1: a\n\nSabotage: x -> test_y red\n\nCo-Authored-By: {AUTHOR}\n")
@@ -211,6 +213,7 @@ def test_every_engine_commit_names_the_actors_model_beside_session(mrepo):
     run(mrepo, "task_new", c, title="Build the parser")
     run(mrepo, "task_close", c, id="CE-1", msg="done in abc1234", body="Sabotage: dropped the check -> test_parser red")
     run(mrepo, "record_new", c, kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
+    Store(mrepo).flush_waiting()  # the end of the turn, as the plugin's hook runs it (CE-363)
     run(mrepo, "baton_add", c, step="a step", why="no time")
     (mrepo / "a.py").write_text("a = 1\n", encoding="utf-8")
     run(mrepo, "commit", c, paths=["a.py"], message="CE-1: a")

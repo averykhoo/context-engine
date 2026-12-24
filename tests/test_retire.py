@@ -8,6 +8,7 @@ import subprocess
 import pytest
 
 from context_engine import mcp, ops
+from context_engine import commit as C
 from context_engine.cli import main
 from context_engine.errors import Refusal
 from context_engine.store import Store
@@ -277,18 +278,18 @@ def test_the_cli_and_the_mcp_tool_retire_and_commit_by_path(chain, capsys):
     (chain / "words.md").write_bytes("﻿the owner's words\r\nover two lines\r\n".encode())  # as PowerShell 5.1 saves it: a BOM, CRLF
     argv = ["--root", str(chain), "--session", "2026-10-13a", "--actor", "claude-code/test"]
     assert main([*argv, "record", "retire", "US-2", "--by", "owner", "--file", str(chain / "words.md")]) == 0
-    out = capsys.readouterr().out.strip()
-    sha = git(chain, "rev-parse", "--short", "HEAD").strip()
-    assert out.endswith(f"; committed {sha}"), out
+    assert capsys.readouterr().out.strip().endswith(C.WAITS)
+    Store(chain).flush_waiting()  # the end of the turn (CE-363)
     assert sorted(git(chain, "show", "--name-only", "--format=", "HEAD").split()) == ["docs/stories/US-2-words.md", "ops.jsonl"]
     assert doc(chain, "US-2").endswith("**2026-10-13a (claude-code/test):** retired (by owner): the owner's words\n  over two lines\n")
-    assert git(chain, "log", "-1", "--format=%s").strip() == "engine: retire US-2"
+    assert git(chain, "log", "-1", "--format=%s").strip() == "Retire US-2: t"
     state = ops.Caller("2026-10-13a", "claude-code/test")
     line = mcp.make_tool(ops.OPS["record_new"], chain, state)(kind="story", title="Again", body="words", fields=OK)
     assert line.startswith("US-3: created and stamped"), line
+    Store(chain).flush_waiting()
     line = mcp.make_tool(ops.OPS["record_retire"], chain, state)(id="US-1", by="agent", superseded_by="US-3", why="recorded again")
-    sha = git(chain, "rev-parse", "--short", "HEAD").strip()
-    assert line.endswith(f"; committed {sha}") and "\n" not in line, line
+    assert line.endswith(C.WAITS) and "\n" not in line, line
+    Store(chain).flush_waiting()
     assert sorted(git(chain, "show", "--name-only", "--format=", "HEAD").split()) == ["docs/stories/US-1-words.md", "docs/stories/US-3-again.md", "ops.jsonl"]
     assert "?? wip.md" in git(chain, "status", "--porcelain")
     assert main([*argv, "record", "retire", "US-1", "--by", "owner", "--why", "again"]) == 2
