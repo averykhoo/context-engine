@@ -593,6 +593,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   https://github.com/averykhoo/context-engine/issues; entries from <first> on are issues <numbers>"`, which puts that
   line on top and keeps the file as history, and drop the line in `CLAUDE.md` that sends sessions to the file. With no
   GitHub access, the entries become one task on the repo's board instead, and the note names it.
+- From `c9a1f0e1` (2026-12-24), only a run started by a push or by hand counts as a commit's CI run: a `[gate.ci]` workflow
+  that runs only on pull requests gets a push trigger for the branch the commit is pushed to.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
