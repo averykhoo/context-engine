@@ -100,7 +100,7 @@ FILES = {
 # the by-hand fallback's one-file-per-operation source (CE-325, DEC-446): every file the kit ships in the
 # directory, so a new operation file needs no edit here; `docs/runbooks/manual-mode.md` is its stitch
 FILES |= {f"docs/runbooks/manual-mode/{p.name}": f"docs/runbooks/manual-mode/{p.name}" for p in sorted((KIT / "docs" / "runbooks" / "manual-mode").glob("*.md"))}
-# the plugin's six agent types (CE-359, DEC-475): written whatever the settings flags say, because a plugin
+# the plugin's worker and five role types (CE-359, DEC-475): written whatever the settings flags say, because a plugin
 # that is enabled may still not be installed; an existing file is kept
 AGENTS_DIR = ".claude/agents"
 AGENTS = {f"agents/{p.name}": f"{AGENTS_DIR}/{p.name}" for p in sorted((KIT / "agents").glob("*.md"))}
