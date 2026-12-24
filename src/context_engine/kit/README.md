@@ -143,9 +143,9 @@ can be re-run after the config is edited, with no `--prefix`. `--prefix` sets a 
 fine for lint and init, which compare the kit's text line endings aside, but not for the gate:
 its content ids (`docs/runbooks/gate.md` § The scoped gate) hash bytes, so a checkout, a merge
 or a second worktree that writes CRLF where the engine wrote LF stales a green run with no
-change (a false red, never a false green). init warns where the repo's git config has
-`core.autocrlf=true` and `.gitattributes` does not pin `context.toml` `eol=lf`. The fix is per
-clone: `git config core.autocrlf input`, then once, with `git status --porcelain` empty and no
+change (a false red, never a false green). init, and orient at each session start once the gate is
+set, warn where the repo's git config has `core.autocrlf=true` and `.gitattributes` does not pin
+`context.toml` `eol=lf`. The fix is per clone: `git config core.autocrlf input`, then once, with `git status --porcelain` empty and no
 other session working in the tree, rewrite the files as committed:
 `git rm -r --cached -q . && git reset -q --hard`.
 The config alone leaves the files CRLF, since git sees them as unchanged. A clone made with

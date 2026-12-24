@@ -17,6 +17,7 @@ from context_engine import gate as GATE
 from context_engine import guards as G
 from context_engine.errors import Refusal
 from context_engine.ledger import EMPTY_LEDGER
+from context_engine.working import Engine
 
 REPO = Path(__file__).resolve().parents[1]
 FRAMEWORK = REPO / "docs" / "framework" / "FRAMEWORK.md"
@@ -1755,6 +1756,29 @@ def test_init_warns_where_the_checkout_converts_line_endings(tmp_path, autocrlf,
     assert again.startswith("init: created 0 (none)") and again.count(B.EOL_WARNING) == int(warns), again
     assert (tmp_path / ".git" / "config").read_bytes() == config, "init writes no git config"
     assert "eol" not in (tmp_path / B.REPO_ATTRIBUTES).read_text("utf-8").replace(gitattributes or "", ""), "nor an eol attribute"
+
+
+def test_orient_warns_in_a_clone_that_converts_line_endings(tmp_path):
+    """The warning follows the clone, not only init (CE-318): orient shows it where a gate is
+    set, and writes neither a git config nor an attribute."""
+    _git(tmp_path, "init", "-q")
+    B.init(tmp_path, TASK)
+    config = tmp_path / "context.toml"
+    text = config.read_text(encoding="utf-8")
+    assert "command = []" in text and "orient_max_bytes = " in text
+    text = re.sub(r"(?m)^orient_max_bytes = \d+", "orient_max_bytes = 20000", text)  # nothing is cut
+    config.write_bytes(text.replace("command = []", 'command = ["x"]', 1).encode("utf-8"))
+    part = "Line endings: tell the owner"
+    _git(tmp_path, "config", "core.autocrlf", "true")
+    before = [(tmp_path / rel).read_bytes() for rel in (B.REPO_ATTRIBUTES, ".git/config")]
+    out = Engine(tmp_path).orient()
+    assert part in out and B.EOL_WARNING in out, out
+    assert [(tmp_path / rel).read_bytes() for rel in (B.REPO_ATTRIBUTES, ".git/config")] == before
+    _git(tmp_path, "config", "core.autocrlf", "input")
+    assert part not in Engine(tmp_path).orient()
+    _git(tmp_path, "config", "core.autocrlf", "true")
+    config.write_bytes(text.encode("utf-8"))  # no gate: no content ids to stale
+    assert part not in Engine(tmp_path).orient()
 
 
 def test_eol_warnings_reads_no_global_config_outside_a_repo_and_survives_no_git(tmp_path, monkeypatch):

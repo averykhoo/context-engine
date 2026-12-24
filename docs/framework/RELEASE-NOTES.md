@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **Orient warns about line endings in a clone that converts them.** Where a gate is set and git checks this repo's text
+  files out CRLF, `orient` says so and names the per-clone fix (kit README § 2a), not only `init`. Nothing is written. No
+  upgrade step. FRAMEWORK §8.5; CE-318.
 - **A gate command may name each clone's test interpreter.** `{test-python}` in any command under `[gate]` stands for the
   path on the one line of this clone's gitignored test-python file, beside engine-python; without one the run is refused.
   Every machine on the repo needs this engine before the word is used (an older one fails to start the command, never a

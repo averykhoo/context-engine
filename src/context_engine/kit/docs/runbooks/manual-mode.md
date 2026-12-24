@@ -634,6 +634,10 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      decision index: delete the key from `context.toml`, and `git rm` the index file when it
      exists; `decision index` prints the listing and `site build <dir>` publishes it; the rest is
      FRAMEWORK §6.5;
+   - a `Line endings: tell the owner` part (its bytes come with parts 6 and 7's), only where the
+     gate is set (`[gate] command` or parts): while `git config --get core.autocrlf` prints `true`
+     and `git check-attr text eol -- context.toml` shows neither `eol: lf` nor `text: unset`; the
+     rest is kit README § 2a;
    - a `Plugin enabled but not installed: tell the owner` part, shown whether or not the mark exists and then
      instead of the `MCP server not seen` part: when the settings enable the plugin (as above) and Claude
      Code's install list (`installed_plugins.json`, version 2, in `~/.claude/plugins`, or under

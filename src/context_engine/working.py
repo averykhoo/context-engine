@@ -5278,6 +5278,12 @@ class Engine:
             out +=f"; orient cuts this banner at its cap ({self.w.orient_max_bytes} bytes, after the must-act parts): trim it, or the rest is read only with `banner show`"
         return out
 
+    def eol_lines(self) -> list[str]:
+        """Orient's line-ending warning, only where a gate is set, since its content ids are what
+        CRLF stales; it writes nothing (CE-318, DEC-270)."""
+        gate = self.store.config.gate
+        return [f"- {w}" for w in K.eol_warnings(self.root)] if gate.command or gate.parts else []
+
     # -- orient (FRAMEWORK §6.1) --------------------------------------------------------
 
     def orient(self, session: str | None = None) -> str:
@@ -5349,6 +5355,9 @@ class Engine:
         deprecated = self.deprecated_config()
         if deprecated:  # CE-185: config that still loads but is no longer read
             sections.append(Part("Deprecated config: tell the owner", "\n".join(deprecated), "FRAMEWORK §6.5", rank=2))
+        eol = self.eol_lines()
+        if eol:
+            sections.append(Part("Line endings: tell the owner", "\n".join(eol), "kit README § 2a", rank=2))
         missing = self.plugin_missing()
         if missing:  # CE-359: enabled is not installed, and the mark of an earlier install does not clear it
             sections.append(Part("Plugin enabled but not installed: tell the owner", "\n".join(missing), "kit README § Claude Code plugin", rank=2))
