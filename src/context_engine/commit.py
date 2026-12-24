@@ -102,12 +102,15 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 from . import actors, okf
 from .errors import Refusal
+from .subject import subject
 
 TITLE_MAX = 72
 OPS_MAX = 400  # characters of the `Ops:` line naming the op log lines a commit carries, when its title does not
+CLOSED = ("session.close ", "session.pause ")  # what `Ops:` always names, first (`message`)
 TRAILER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*: \S")  # `Token: value`, as git reads a trailer
 CO_AUTHOR_ENV = "CE_CO_AUTHOR"  # `<name> <email>`, or `none`: the Co-Authored-By line, over the actor's (CE-197)
 ANTHROPIC = "noreply@anthropic.com"
@@ -561,25 +564,39 @@ def _carried_by(lines: list[dict], session: str, lane: str | None = None) -> str
 
 
 def message(lines: list[dict], session: str, title: str | None, *, lead: tuple[str, ...] = (), body: str = "", trailers: tuple[str, ...] = (),
-            co_author: str | None = None, lane: str | None = None) -> str:
-    """An engine commit's message. The title is ``engine: <op> <id>, ...``, naming the session's
-    own ops, this operation's first; an operation that names its own title (a pause, a task
-    close) gets an ``Ops:`` line naming them instead, when there is more than one. Then the
+            co_author: str | None = None, lane: str | None = None, title_of: Callable[[str], str] = lambda path: "") -> str:
+    """An engine commit's message. Its title is the operation's own (a pause, a task close), else
+    what its lines did in words (``subject.subject``, ``title_of`` giving a path's record title), else
+    ``Records: <op> <id>, ...``, naming the session's own ops, this operation's first. An ``Ops:``
+    line names them when the title does not name each: with two or more, and always, first, for a session's
+    close or pause, by which its commit is found (``working.Engine._ci_green_stop``). Then the
     operation's ``body``, a paragraph naming any other session (or lane, ``lane``) whose uncommitted
     lines go in, then ``trailers``, the ``Session:`` trailer and the ``Co-Authored-By:`` one
     (``co_author``, when there is one), in one block."""
     parts = _parts(lines, session, lead, lane)
     paras = []
     if not title:
-        title = _fit("engine: ", parts, TITLE_MAX)
-    elif len(parts) > 1:
-        paras.append(_fit("Ops: ", parts, OPS_MAX))
+        own = [o for o in lines if _own(o, session, lane)] or lines
+        title = subject([o for o in own if f"{o.get('op')} {o.get('id')}" in lead] or own, title_of, TITLE_MAX)
+    listed = not title
+    if listed:
+        title = _fit("Records: ", parts, TITLE_MAX)
+    if (len(parts) > 1 or parts and parts[0].startswith(CLOSED)) and not (listed and title.endswith(parts[-1])):
+        paras.append(_fit("Ops: ", sorted(parts, key=lambda p: not p.startswith(CLOSED)), OPS_MAX))
     if body.strip():
         paras.append(body.strip())
     if _carried_by(lines, session, lane):
         paras.append(_carried_by(lines, session, lane))
     paras.append("\n".join([*trailers, f"Session: {session}", *([f"Co-Authored-By: {co_author}"] if co_author else [])]))
     return "\n\n".join([title, *paras]) + "\n"
+
+
+def _title(path: Path) -> str:
+    """A record's title, or "" when there is none to read: a subject is never worth a commit."""
+    try:
+        return str(okf.read_head(path).get("title") or "")
+    except Exception:
+        return ""
 
 
 def _paragraphs(text: str) -> list[str]:
@@ -699,7 +716,7 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     started = time.time()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:  # a killed hook may still hold a file
         try:
-            how = dict(title=title, lead=tuple(lead), body=body, trailers=tuple(trailers), co_author=co_author, lane=lane)
+            how = dict(title=title, lead=tuple(lead), body=body, trailers=tuple(trailers), co_author=co_author, lane=lane, title_of=lambda p: _title(root / p))
             return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff)
         except subprocess.TimeoutExpired:
             lock = gitdir / "index.lock"

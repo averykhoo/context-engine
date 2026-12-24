@@ -318,7 +318,7 @@ def test_left_behind_names_a_lane_and_keeps_its_old_words():
     coord = {"session": S, "op": "comment", "id": "CE-79", "path": "tasks/CE-79.md"}
     theirs = {"session": S, "lane": "CE-2", "op": "set", "id": "CE-2", "path": "tasks/CE-79.md"}
     msg = C.message([theirs, coord], S, None)
-    assert msg.splitlines()[0] == "engine: comment CE-79", msg
+    assert msg.splitlines()[0] == "Records: comment CE-79", msg
     assert "Also carries 1 op log line left uncommitted by session 2026-11-07e lane CE-2, with the files they name." in msg, msg
     assert C._others([theirs, coord], S) == ("2026-11-07e lane CE-2",) and C._others([theirs, coord], S, "CE-2") == ("2026-11-07e",)
     assert C._others([theirs, coord], S, C.EVERY_LANE) == ()

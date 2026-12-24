@@ -619,7 +619,7 @@ def test_hk_run_through_the_cli_signs_as_housekeeping_and_commits_once(eng, caps
     assert capsys.readouterr().out.startswith("hk run start:\n- session abandon --stale: 1 operation")
     assert {o["actor"] for o in _ops(eng) if o["session"] == now and o["op"] != "session.start"} == {"process:housekeep"}
     assert _git(eng.root, "rev-list", "--count", f"{head}..HEAD").strip() == "1"  # the abandon is a milestone: one commit for the run
-    assert _git(eng.root, "log", "-1", "--format=%s").startswith("engine: ")
+    assert _git(eng.root, "log", "-1", "--format=%s").startswith("Abandon ")
 
 
 @pytest.mark.criterion("AC-176")

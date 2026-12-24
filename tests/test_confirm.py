@@ -201,7 +201,7 @@ def test_the_cli_and_the_mcp_tool_confirm_and_commit_by_path(chain, capsys):
     assert out.endswith(f"; committed {sha}"), out
     assert sorted(git(chain, "show", "--name-only", "--format=", "HEAD").split()) == ["docs/stories/US-3-words.md", "ops.jsonl"]
     assert doc(chain, "US-3").endswith("**2026-10-13a (claude-code/test):** confirmed (by owner): the owner's words\n  over two lines\n")
-    assert git(chain, "log", "-1", "--format=%s").strip() == "engine: confirm US-3"
+    assert git(chain, "log", "-1", "--format=%s").strip() == "Confirm US-3: t"
     state = ops.Caller("2026-10-13a", "claude-code/test")
     line = mcp.make_tool(ops.OPS["record_confirm"], chain, state)(id="US-4", words="yes", by="human:avery")
     sha = git(chain, "rev-parse", "--short", "HEAD").strip()

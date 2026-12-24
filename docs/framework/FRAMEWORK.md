@@ -1201,12 +1201,16 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      write to its commit, so no other write lands between them. Hooks run; a hook's refusal is
      reported, never bypassed.
    - **One operation, one commit:** an operation that writes several files (an answer writes a
-     decision and closes its question) commits them together, titled `engine: <op> <id>, ...`,
-     this operation's first (a pause and a task close keep their own titles, with an `Ops:` line
-     naming what the commit carries), and ending in the `Session: <key>` trailer. **No gate runs
+     decision and closes its question) commits them together, ending in the `Session: <key>` trailer. **No gate runs
      before the engine's own commits of its writes,** a gate that is never owed there (§11.1): the
      operation has already refused any write its schema forbids, and the gate still runs before
      the session's own commits and before every push.
+   - **A subject says what changed,** in at most 72 characters: `Record <id>: <title>`, `Record
+     <id>, answering <question>: <title>`, `Amend <id>: <title>`, `Record <first>..<last> (<n>):
+     <first title>`, `Close <key>: <the digest's first line>`; a task close and a pause record keep
+     their own titles. None opens with a bare `<id>:`, which marks a task's own commit (§6.10). An
+     `Ops:` line in the body names each op when the subject does not, and always a session's close
+     or pause.
    - **It never undoes the write.** Where it cannot commit (a merge, rebase or similar in
      progress, a detached HEAD, a git hook's environment, an untracked `context.toml`, a record
      mid-edit, a refusing hook; `manual-mode.md` § What every write does lists them), the write

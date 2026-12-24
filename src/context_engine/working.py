@@ -45,6 +45,7 @@ from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config, Kind
 from .errors import Refusal
 from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line
+from .subject import cut
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 LEADING_IDS_RE = re.compile(r"\s*([A-Z]+-\d+\b(?:(?:[\s,&]|and\b)+[A-Z]+-\d+\b)*)\s*(?::|$)")  # the ids a `record retire --why` opens with, before its colon (CE-349)
@@ -871,6 +872,9 @@ class Engine:
             done = self.hk_run("close", session=key, actor=actor)
             receipts["housekeeping"] = done.splitlines()[-1].split("; no model", 1)[0]
         self._finalise(key, actor, render, "session.close", check)
+        st = self.store  # titled after every refusal, so a refused close titles nothing; a title housekeeping's own close set is kept in the body
+        st.commit_body = "\n\n".join(x for x in (st.commit_title, st.commit_body) if x and x.strip())
+        st.commit_title = cut(f"Close {key}: {summary[0]}", C.TITLE_MAX)
         out = f"session {key} closed: ledger entry written ({len(summary)}-line summary)"
         if gc:
             out += self._close_batons(gc, key, actor)
@@ -1263,6 +1267,7 @@ class Engine:
                 entry.kind = "abandoned"
                 self.store.write_text(path, led.render())
                 self.store.log("session.abandon", key, path, session, actor, ["kind"])
+                self._entitle(f"Abandon {key}")
             head = L._git(self.root, "show", f"HEAD:./{oplog}") or ""
             log = self.root / oplog
             fresh = C.new_lines(log.read_bytes().decode("utf-8", errors="replace"), head) if log.is_file() else []
@@ -1307,6 +1312,7 @@ class Engine:
             raise Refusal(f"{key} has no open pause record of its own, so a pause could not be resumed (CE-293)",
                           "run `pause open --in-flight ... --resume ...` first (procedures § Pause: the pause record, then the ledger entry); nothing was written")
         self._finalise(key, actor, lambda e: L.render_pause(key, rows, deferred, e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES)), "session.pause")
+        self.store.commit_title = cut(f"Pause {key}: {deferred}", C.TITLE_MAX)
         return f"session {key} paused: ledger entry written"
 
     # -- the board (FRAMEWORK §5.2) -----------------------------------------------------
@@ -3096,7 +3102,13 @@ class Engine:
         title = _short(step, 100)
         fields = {"title": title, "session": session, "state": "open", "created": self.today(), "why": why.strip()}
         rec = self.store.new(self._role("baton"), fields, f"{step.strip()}\n\n**Why skipped:** {why.strip() or 'not given'}\n", session=session, actor=actor)
+        self._entitle(f"Baton {rec.id}: {title}")
         return f"{rec.id}: baton added for the next session"
+
+    def _entitle(self, title: str) -> None:
+        """Title the batch's commit, unless the operation this one runs inside has titled it (CE-351)."""
+        if self.store.commit_title is None:
+            self.store.commit_title = cut(title, C.TITLE_MAX)
 
     def _end(self, rid: str, role: str, state: str, fields: dict[str, Any], *, session: str, actor: str, op: str, mechanical: bool = False) -> None:
         if self.store.config.kind_for_id(rid).name != self._role(role):
@@ -5262,6 +5274,7 @@ class Engine:
             path.parent.mkdir(parents=True, exist_ok=True)
             self.store.write_text(path, new_note)
             self.store.log("banner.set", session, path, session, actor, ["banner"])
+            self._entitle(f"Banner: {text.strip().splitlines()[0].lstrip('-* ')}")
         new = self.banner()
         was, has = (len(now.text.splitlines()) if now else 0), len(new.text.splitlines())
         out = f"banner {'replaced' if now else 'written (the first)'} (lines {was} -> {has}), key {session}, new hash {new.sha}"

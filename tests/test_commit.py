@@ -142,7 +142,7 @@ def test_a_write_commits_its_record_with_its_op_line_and_nothing_else(repo):
     status = git(repo, "status", "--porcelain")
     assert "M  HANDOFF.md" in status and "?? wip.py" in status
     msg = git(repo, "log", "-1", "--format=%B")
-    assert msg.splitlines()[0] == "engine: new CE-1"
+    assert msg.splitlines()[0] == "Record CE-1: Build the parser"
     trailers = subprocess.run(["git", "interpret-trailers", "--parse"], cwd=repo, input=msg, capture_output=True, text=True, check=True).stdout
     assert trailers.splitlines() == [f"Session: {c.session}", f"Co-Authored-By: {CLAUDE}"]  # an agent actor's commit names it (CE-197)
 
@@ -166,7 +166,7 @@ def test_one_operation_that_writes_twice_makes_one_commit(repo):
     assert count(repo) == before + 1, line
     names = files_at(repo)
     assert "ops.jsonl" in names and any(n.startswith("decisions/DEC-1") for n in names) and any(n.startswith("tasks/ASK-1") for n in names)
-    assert git(repo, "log", "-1", "--format=%s").strip() == "engine: new DEC-1, ask.answer ASK-1"
+    assert git(repo, "log", "-1", "--format=%s").strip() == "Record DEC-1, answering ASK-1: Blue it is"
 
 
 @pytest.mark.criterion("AC-120")
@@ -179,7 +179,7 @@ def test_ask_new_answered_is_one_operation_and_one_commit(repo):
     assert count(repo) == before + 1, line
     names = files_at(repo)
     assert "ops.jsonl" in names and any(n.startswith("decisions/DEC-1") for n in names) and any(n.startswith("tasks/ASK-1") for n in names)
-    assert git(repo, "log", "-1", "--format=%s").strip() == "engine: new ASK-1, new DEC-1, ask.answer ASK-1"
+    assert git(repo, "log", "-1", "--format=%s").strip() == "Record DEC-1, answering ASK-1: Blue it is"
 
 
 def test_an_operation_that_writes_twice_and_is_no_milestone_makes_one_commit(repo):
@@ -206,7 +206,7 @@ def test_the_session_ledger_is_committed_at_start_and_close(repo):
     assert files_at(repo) == ["ledger.md", "ops.jsonl"]
     run(repo, "session_close", c, rows="none", summary=["nothing"], guards="gate 3 passed", read="board")
     assert files_at(repo) == ["ledger.md", "ops.jsonl"]
-    assert git(repo, "log", "-1", "--format=%s").strip() == f"engine: session.close {c.session}"
+    assert git(repo, "log", "-1", "--format=%s").strip() == f"Close {c.session}: nothing"
     assert git(repo, "status", "--porcelain").strip() == ""
 
 
@@ -549,7 +549,7 @@ def test_new_lines_is_a_multiset_difference_blind_to_line_endings():
 def test_the_title_stays_short_and_names_the_rest():
     lines = [{"session": "2026-10-08a", "op": "touch", "id": f"CE-{n}"} for n in range(30)]
     title = C.message(lines, "2026-10-08a", None).splitlines()[0]
-    assert len(title) <= C.TITLE_MAX and title.startswith("engine: touch CE-0, touch CE-1") and title.endswith("more)")
+    assert len(title) <= C.TITLE_MAX and title.startswith("Records: touch CE-0, touch CE-1") and title.endswith("more)")
 
 
 # -- the policy: commit at milestones (DEC-36, CE-55) ---------------------------------------------
@@ -772,7 +772,7 @@ def test_a_close_refused_after_its_write_commits_the_write_without_closes(mrepo,
         run(mrepo, "task_close", c, id="CE-1", msg="done")
     assert count(mrepo) == before + 1
     assert not [t for t in trailers(mrepo) if t.startswith("Closes:")], trailers(mrepo)
-    assert git(mrepo, "log", "-1", "--format=%s").startswith("engine: close CE-1")
+    assert git(mrepo, "log", "-1", "--format=%s").startswith("Records: close CE-1")
 
 
 @pytest.mark.criterion("AC-77")
@@ -791,7 +791,7 @@ def test_a_milestones_settings_are_spent_by_its_own_commit_or_refusal(mrepo):
     assert count(mrepo) == before
     e.baton_add("a step", "no time", session=key, actor=ACTOR)
     msg = git(mrepo, "log", "-1", "--format=%B")
-    assert msg.startswith("engine: new BTN-1") and "Closes:" not in msg and "Sabotage:" not in msg, msg
+    assert msg.startswith("Baton BTN-1: a step\n") and "Closes:" not in msg and "Sabotage:" not in msg, msg
 
 
 @pytest.mark.criterion("AC-76")
