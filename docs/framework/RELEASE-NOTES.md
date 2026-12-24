@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **`hk run start` lists records added with no op line (no contract change, no upgrade step).** A record file or
+  criterion row added in the session's commit range that no `new`, `import` or `criterion.new` line creates is listed
+  as not done, once, by the session that reconciles that range. It writes nothing. FRAMEWORK §6.11; CE-234.
 - **`task new` refuses a near-duplicate, on by default (no upgrade step).** A new task that reads like one of its kind,
   open or closed, at `[working] dup_threshold` (0.4 where unset; `0` turns it off) is refused until `--not-dup` names
   every match, and `task find` ranks the board by the same shared wording. A score is not meaning: a reworded duplicate

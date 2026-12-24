@@ -2395,6 +2395,43 @@ class Engine:
         self.comment(rid, text, session=session, actor=actor, mechanical=True)
         return f"{rid}: comment {_short(text, 100)}"
 
+    def _hk_unlogged(self, *, session: str, actor: str, dry: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
+        """The records and criterion rows added in this session's commit range (``_hk_comment_range``)
+        that no `new`, `import` or `criterion.new` op line creates, as notes; writes nothing, and with
+        no baseline commit lists nothing. Ranges partition HEAD, so history is never listed (CE-234)."""
+        base, end = self._hk_comment_range(session, "")
+        if not base:
+            return [], []
+        logged = {str(op["id"]) for _, op in G._ops(self) if isinstance(op, dict) and op.get("op") in ("new", "import", "criterion.new") and op.get("id")}
+
+        def records(rev: str) -> dict[str, str]:
+            """id -> path of each record file at ``rev``."""
+            found: dict[str, str] = {}
+            for kind in self.store.config.kinds.values():
+                dirs = [kind.dir, *kind.extra_dirs]
+                for path in (L._git(self.root, "ls-tree", "-r", "-z", "--name-only", rev, "--", *dirs) or "").split("\0"):
+                    rid = self.store._id_of(kind, Path(path)) if path.endswith(".md") else None
+                    if rid:
+                        found[rid] = path
+            return found
+
+        def rows(rev: str) -> set[str]:
+            text = L._git(self.root, "show", f"{rev}:./{self.w.criteria}") if self.w.criteria else None
+            return {r.id for r in G.criteria_rows((text or "").replace("\r\n", "\n"))[0]}
+
+        try:
+            before = records(base)
+            added = [(rid, path) for rid, path in records(end).items() if rid not in before]
+            added += [(cid, self.w.criteria) for cid in rows(end) - rows(base)]
+        except UnicodeError:
+            return [], []
+        unlogged = sorted(((rid, path) for rid, path in added if rid not in logged), key=lambda x: G.key_order_id(x[0]))
+        notes = [f"{rid} ({path}) was added with no op line that creates it: append the line by hand as "
+                 "docs/runbooks/manual-mode/write-oplog.md says, with the session that wrote it" for rid, path in unlogged[:20]]
+        if len(unlogged) > 20:
+            notes.append(f"and {len(unlogged) - 20} more added with no op line")
+        return [], notes
+
     # -- hk run: tier-0 housekeeping in one entry point (FRAMEWORK §6.11, CE-6, DEC-136) ----------
 
     def _hk_steps(self, phase: str) -> list[tuple[str, Callable[..., tuple[list[tuple[str, str]], list[str]]]]]:
@@ -2403,14 +2440,16 @@ class Engine:
         if phase == "start":
             return [("session abandon --stale", self._hk_abandon_stale),
                     *([("hk stamp", self._hk_stamp)] if self.w.question else []),
-                    ("hk comment --scan", self._hk_comment_scan)]
+                    ("hk comment --scan", self._hk_comment_scan),
+                    ("unlogged records", self._hk_unlogged)]
         if phase == "close":
             return [("baton expire", self._hk_expire), ("hk close --scan", self._hk_close_scan)]
         raise Refusal(f"no housekeeping phase {phase!r}", "`hk run start` (after `session start`) or `hk run close` (before `session close`)")
 
     def hk_run(self, phase: str, *, check: bool = False, anyway: bool = False, session: str, actor: str) -> str:
         """Tier-0 housekeeping in one call (FRAMEWORK §6.11, CE-6, DEC-136): `start`, after `session
-        start`, runs `session abandon --stale`, `hk stamp` and `hk comment --scan`; `close`, before
+        start`, runs `session abandon --stale`, `hk stamp` and `hk comment --scan`, then lists the records
+        and criterion rows of the session's commit range that no op line creates; `close`, before
         `session close`, runs `baton expire` and `hk close --scan` (no decision index since
         CE-185: none is stored). Each sub-operation is the one its own command runs,
         with its actor (the caller's, else `process:housekeep`) and its marks (an abandon is not

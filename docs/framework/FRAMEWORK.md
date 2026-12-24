@@ -2219,7 +2219,8 @@ the session approves the batch.
 - **Just before close: carry out** what this session recorded but did not finish (§6.3 step
   6a): `hk run close`.
 - `hk run <phase>` runs that phase's tier-0 operations in order (start: `session abandon
-  --stale`, `hk.stamp_asked`, `hk.comment` with `scan`; close: `hk.expire_batons`, `hk.close`
+  --stale`, `hk.stamp_asked`, `hk.comment` with `scan`, then a list, writing nothing, of the
+  records and criterion rows added in the session's commit range that no op line creates; close: `hk.expire_batons`, `hk.close`
   with `scan`), each with the `hk_` actor rule (the caller's actor, else
   `process:housekeep`), lists every operation, and ends with the rows it does not do; `--check`
   lists the plan and writes nothing. The gate only checks, through lint (G-W3, G-W9, G-W11),

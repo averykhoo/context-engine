@@ -590,7 +590,7 @@ def test_hk_run_start_then_close_runs_each_sub_operation_in_order_with_the_hk_ac
     before = len(_ops(eng))
     out = eng.hk_run("start", **kw(now))
     heads = [ln.split(":")[0] for ln in out.splitlines() if ln.startswith("- ")]
-    assert heads == ["- session abandon --stale", "- hk stamp", "- hk comment --scan"], out
+    assert heads == ["- session abandon --stale", "- hk stamp", "- hk comment --scan", "- unlogged records"], out
     assert _ops_listed(out) == [f"session abandon {x['dead']}", f"hk stamp {x['q']}", f"hk comment {x['b']} {x['step'][:7]}"], out
     assert f"  - not done: {x['fin'][:7]} {x['a']}: skipped ({x['fin'][:7]} carries `Closes: {x['a']}`: left for hk close" in out, out
     assert out.splitlines()[-2].startswith("not done by hk run (do these rows of procedures § Housekeeping yourself): foreign commits"), out
@@ -804,3 +804,87 @@ def test_hk_run_holds_the_engine_lock_across_every_step(eng, monkeypatch):
     monkeypatch.setattr(eng, "_hk_steps", lambda phase: [("one", probe("one")), ("two", probe("two"))])
     eng.hk_run("start", **kw(me))
     assert seen == [("one", "held"), ("two", "held")]
+
+
+# -- records added with no op line (CE-234) ---------------------------------------------------
+
+ROWS = "# Criteria\n\n| id | criterion | from | status |\n|---|---|---|---|\n| AC-1 | a | DEC-1 | planned |\n"
+
+
+def _unlogged(eng, now) -> list[str]:
+    """The ids `hk run start`'s fourth step names, from its notes."""
+    out = eng._hk_unlogged(session=now, actor=ACTOR)
+    assert out[0] == []
+    return [n.split(" (")[0] for n in out[1]]
+
+
+def _hand_made(eng, rid: str) -> str:
+    kind = eng.store.config.kind_for_id(rid)
+    path = eng.root / kind.dir / f"{rid}-by-hand.md"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(f"---\ntype: {kind.type}\nid: {rid}\ntitle: by hand\n---\n\nwritten without the engine\n", encoding="utf-8")
+    return path.relative_to(eng.root).as_posix()
+
+
+@pytest.fixture
+def ranged(eng):
+    """Two sessions apart: between their starts, one hand-made task, decision and criterion row,
+    committed with a `Session:` trailer. Returns (the engine, the session that reconciles them)."""
+    cfg = {**CONFIG, "working": {**CONFIG["working"], "criteria": "docs/criteria.md"}}
+    (eng.root / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    (eng.root / "docs").mkdir(exist_ok=True)
+    (eng.root / "docs/criteria.md").write_text(ROWS, encoding="utf-8")
+    eng = Engine(eng.root)
+    _hand_made(eng, "CE-800")  # older than every session: history
+    me, a, b = _board(eng)
+    eng.session_close(me, actor=ACTOR, rows="none", summary=["filed"], receipts=receipts())
+    worker = started(eng)
+    task(eng, worker, "Made by the engine")
+    paths = [_hand_made(eng, "CE-950"), _hand_made(eng, "DEC-950"), "docs/criteria.md"]
+    (eng.root / "docs/criteria.md").write_text(ROWS + "| AC-2 | b | DEC-1 | planned |\n", encoding="utf-8")
+    _git(eng.root, "add", "--", *paths)
+    subprocess.run(["git", "commit", "-q", "-m", f"by hand\n\nSession: {worker}", "--", *paths], cwd=eng.root, check=True)
+    eng.commit([], "the worker's records", **kw(worker))
+    eng.session_close(worker, actor=ACTOR, rows="none", summary=["worked"], receipts=receipts())
+    return eng, started(eng)
+
+
+@pytest.mark.criterion("AC-175")
+def test_hk_run_start_names_each_record_and_criterion_added_with_no_op_line(ranged):
+    eng, now = ranged
+    before = _ops(eng)
+    plan = eng.hk_run("start", check=True, **kw(now))
+    out = eng.hk_run("start", **kw(now))
+    for reply in (plan, out):
+        assert "- unlogged records: 0 operations (nothing owed)\n  - not done: AC-2 (docs/criteria.md) was added with no op line" in reply, reply
+        assert "  - not done: CE-950 (tasks/CE-950-by-hand.md)" in reply and "  - not done: DEC-950 (decisions/DEC-950-by-hand.md)" in reply, reply
+    assert _unlogged(eng, now) == ["AC-2", "CE-950", "DEC-950"]  # not the engine's task, nor the row or record older than the range
+    assert not [o for o in _ops(eng)[len(before):] if o.get("id") in ("AC-2", "CE-950", "DEC-950")]
+
+
+@pytest.mark.criterion("AC-175")
+def test_a_hand_made_record_with_its_op_line_appended_is_not_named(ranged):
+    eng, now = ranged
+    with (eng.root / "ops.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"op": "new", "id": "CE-950", "session": now}) + "\n")
+        f.write(json.dumps({"op": "criterion.new", "id": "AC-2", "session": now}) + "\n")
+    assert _unlogged(eng, now) == ["DEC-950"]
+
+
+@pytest.mark.criterion("AC-175")
+def test_an_unlogged_record_is_named_by_one_session_and_a_first_session_names_none(ranged):
+    eng, now = ranged
+    eng.session_close(now, actor=ACTOR, rows="none", summary=["read them"], receipts=receipts())
+    assert _unlogged(eng, started(eng)) == []
+
+
+@pytest.mark.criterion("AC-175")
+def test_with_no_baseline_commit_nothing_is_named(eng):
+    path = _hand_made(eng, "CE-800")
+    _git(eng.root, "init", "-q", "-b", "main")
+    _git(eng.root, "config", "user.email", "t@example.com")
+    _git(eng.root, "config", "user.name", "t")
+    _git(eng.root, "add", "--", path)
+    _git(eng.root, "commit", "-q", "-m", "history")  # the ledger is in no commit, so a first session has no baseline
+    now = started(eng)
+    assert "not done: CE-800" not in eng.hk_run("start", **kw(now)) and _unlogged(eng, now) == []
