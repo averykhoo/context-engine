@@ -4,13 +4,15 @@ id: CE-364
 title: A partial engine commit can silently undo a commit another session lands at the same moment
 brief: Lost work, silent; in the engine today. After CE-355, before CE-343
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-24
 moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 `commit.py::_commit_partial`, the path that commits only some of the op log's lines, builds a temporary index from HEAD and then commits on whatever HEAD is by then. A commit another process lands in between is silently reverted, and the reply says "committed". Found by CE-355's verifier and confirmed at d7f78d28 by its builder, with git alone and through the engine (session 2026-12-24b).
@@ -44,3 +46,5 @@ Done when a commit that lands during a partial commit is never undone: the engin
 ## Log
 
 - 2026-12-24b (claude-code/opus-5.6): escalated: the builder's second fix round was cut back by the coordinator after a second FAIL: restoring a merge begun meanwhile could itself lose work, so the commit stays and the reply warns
+- 2026-12-24b (claude-code/opus-5.6): closed: a partial engine commit never silently undoes a commit that lands meanwhile
+  residual risk: none
