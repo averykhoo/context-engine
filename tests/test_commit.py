@@ -1994,67 +1994,70 @@ def test_a_commit_taken_back_that_a_ref_still_holds_is_refused_and_the_ref_named
     assert "could not be taken back" not in str(e.value) and git(repo, "log", "-1", "--format=%s").strip() == "theirs"
 
 
-def _side(root, name="side", path="feat.txt"):
-    """A branch with one commit of ``path``."""
+def _side(root, name):
+    """A branch with one commit: a binary of its own, and for ``side`` a change of ``other.txt``'s only line."""
     git(root, "checkout", "-q", "-b", name)
-    (root / path).write_text(f"{name}\n", encoding="utf-8")
-    git(root, "add", path)
-    git(root, "commit", "-q", "-m", name, "-o", path)
+    (root / f"{name}.bin").write_bytes(PNG + name.encode())
+    if name == "side":
+        (root / "other.txt").write_text("side\n", encoding="utf-8")
+    git(root, "add", f"{name}.bin", "other.txt")
+    git(root, "commit", "-q", "-m", name, "-o", f"{name}.bin", "other.txt")
     git(root, "checkout", "-q", "main")
 
 
-@pytest.mark.parametrize("how", ["clean", "conflict", "two branches"])
-def test_a_merge_begun_meanwhile_is_not_ended_by_our_commit(repo, monkeypatch, how):
+@pytest.mark.parametrize("gone", [False, True])
+@pytest.mark.parametrize("how", ["clean", "conflict", "fast-forwardable", "octopus", "octopus over HEAD"])
+def test_a_merge_our_commit_ended_is_named_and_the_warning_recovers_it(repo, monkeypatch, how, gone):
+    """git may leave HEAD out of the parents (octopus over HEAD), so the first parent is no commit to go back to."""
     a = _shared(repo)
     git(repo, "commit", "-q", "-m", "staged", "-o", "staged.txt")
-    _side(repo, path="other.txt" if how == "conflict" else "feat.txt")
-    sides = ["side"]
-    if how == "two branches":
-        _side(repo, "side2", "feat2.txt")
-        sides.append("side2")
-    if how == "conflict":
-        _land(repo, title="ours to conflict")
-    base, seen = git(repo, "rev-parse", "HEAD"), []
-
-    def merge():
-        git(repo, "merge", "-q", "--no-ff", "--no-commit", *sides, check=False)
-        seen.append((git(repo, "ls-files", "-s"), _undisturbed(repo)))
-
+    sides = ["side", "side2"] if "octopus" in how else ["side"]
+    for name in sides:
+        _side(repo, name)
+    if how in ("clean", "conflict", "octopus"):  # else HEAD is an ancestor of every side
+        _land(repo, "other.txt" if how == "conflict" else "staged.txt", "main\n", title="diverged")
+    base = git(repo, "rev-parse", "HEAD").strip()
     with monkeypatch.context() as m:
-        _around(m, "commit", before=merge)
-        with pytest.raises(Refusal, match="began a merge while.*nothing was committed and the merge stands as it was: finish it first, then run it again"):
-            _commit(repo, a, "a.py")
-    assert git(repo, "rev-parse", "HEAD") == base and (git(repo, "ls-files", "-s"), _undisturbed(repo)) == seen[0]
+        _around(m, "commit", before=lambda: git(repo, "merge", "-q", "--no-commit", *(["--no-ff"] if how == "fast-forwardable" else []), *sides, check=False))
+        line = _commit(repo, a, "a.py")
+    merged = [git(repo, "rev-parse", s).strip() for s in sides]
+    assert git(repo, "log", "-1", "--format=%P").split() == ([] if how == "octopus over HEAD" else [base]) + merged
+    assert line.startswith(f"committed {head(repo)}:") and line.count("WARNING") == 1, line
+    assert f"a merge begun at the same moment was ended by this commit without its content, and git now counts {', '.join(m[:12] for m in merged)} as merged" in line, line
+    assert not (repo / ".git" / "MERGE_HEAD").exists() and git(repo, "cat-file", "-t", f"HEAD:{sides[0]}.bin", check=False) == ""
+    if gone:  # the tree was cleaned: the commands bring the content back
+        git(repo, "checkout", "-q", "-f", "HEAD", "--", "other.txt")
+        git(repo, "rm", "-q", "-f", *(f"{s}.bin" for s in sides))
+        commands = re.findall(r"`(git diff --binary \S+) \| (git apply --3way)`", line)
+        assert len(commands) == len(sides)
+        for diff, apply in commands:
+            patch = subprocess.run(diff.split(), cwd=repo, check=True, capture_output=True).stdout
+            assert subprocess.run(apply.split(), cwd=repo, input=patch, capture_output=True).returncode == (how == "conflict")
     if how == "conflict":
+        assert "UU other.txt" in git(repo, "status", "--porcelain")
         (repo / "other.txt").write_text("resolved\n", encoding="utf-8")
         git(repo, "add", "other.txt")
-    git(repo, "commit", "-q", "--no-edit")  # the user finishes the merge as if nothing had happened
-    assert git(repo, "log", "-1", "--format=%P").split() == [base.strip(), *(git(repo, "rev-parse", s).strip() for s in sides)]
-    assert git(repo, "show", "HEAD:other.txt" if how == "conflict" else "HEAD:feat.txt") == ("resolved\n" if how == "conflict" else "side\n")
-    assert _commit(repo, a, "a.py").startswith(f"committed {head(repo)}:")
-
-
-@pytest.mark.parametrize("blocked", ["a commit on top", "merge state that cannot be put back"])
-def test_a_merge_our_commit_ended_for_good_is_named_with_commands_that_recover_it(repo, monkeypatch, blocked):
-    a = _shared(repo)
-    git(repo, "commit", "-q", "-m", "staged", "-o", "staged.txt")
-    _side(repo)
-    on_top = blocked == "a commit on top"
-    _around(monkeypatch, "commit", before=lambda: git(repo, "merge", "-q", "--no-ff", "--no-commit", "side"),
-            after=lambda: _land(repo) if on_top else (repo / ".git" / "MERGE_HEAD").mkdir())
-    line = _commit(repo, a, "a.py")
-    ours = "HEAD~1" if on_top else "HEAD"
-    assert line.startswith(f"committed {git(repo, 'rev-parse', '--short', ours).strip()}:"), line
-    assert "WARNING: it ended a merge another process had begun, without the merge's changes, and could not be taken back" in line, line
-    assert "HEAD was switched" not in line and not (repo / ".git" / "MERGE_MODE").exists()
-    assert "A  feat.txt" in git(repo, "status", "--porcelain")  # still staged, as the warning says to look for
-    if not on_top:
-        (repo / ".git" / "MERGE_HEAD").rmdir()
-    git(repo, "rm", "-q", "-f", "feat.txt")  # or gone, and then the named command brings it back
-    diff, apply = re.search(r"run `(git diff \S+) \| (git apply --3way)`", line).groups()
-    subprocess.run(apply.split(), cwd=repo, input=git(repo, *diff.split()[1:]).encode(), check=True, capture_output=True)
     git(repo, "commit", "-q", "-m", "the merge's changes")
-    assert git(repo, "show", "HEAD:feat.txt") == "side\n"
+    for name in sides:
+        assert _entry(repo, f"{name}.bin", "HEAD")[1] == PNG + name.encode()
+    assert git(repo, "show", "HEAD:other.txt") == {"conflict": "resolved\n"}.get(how, "side\n") and git(repo, "show", "HEAD:a.py") == "2\n"
+
+
+@pytest.mark.parametrize("state", ["prepared", "committed"])
+def test_a_take_back_that_times_out_says_what_head_says(repo, monkeypatch, state):
+    """A reference-transaction hook outlasts git's time before the branch moves back, or after."""
+    a = _shared(repo)
+    _hook(repo, f'[ "$1" = {state} ] && [ -e .git/landed ] && sleep {_HOOK_SLEEP}\nexit 0', "reference-transaction")
+    monkeypatch.setattr(C, "GIT_TIMEOUT", 2)
+    with monkeypatch.context() as m:
+        _around(m, "commit", before=lambda: _land(repo), after=(repo / ".git" / "landed").touch)
+        if state == "committed":
+            with pytest.raises(Refusal, match="so nothing was committed: run it again"):
+                _commit(repo, a, "a.py")
+        else:
+            line = _commit(repo, a, "a.py")
+            assert line.startswith(f"committed {head(repo)}:") and "could not be taken back, so it undid that commit's work in: other.txt;" in line, line
+    assert git(repo, "log", "-1", "--format=%s").strip() == ("theirs" if state == "committed" else "work")
 
 
 def test_a_short_hash_and_a_hook_that_rewrites_the_message_do_not_hide_our_commit(repo):

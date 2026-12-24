@@ -139,7 +139,6 @@ IN_PROGRESS = (
 )
 SHA_RE = re.compile(r"^\[.*?\b([0-9a-f]{4,64})\](?: |$)", re.MULTILINE)  # `[main (root-commit) abc1234] title`, as short as `core.abbrev` allows; a branch name may hold `]`, never a space
 MOVED = "another commit landed while this one was being made, and this one would have undone it, so nothing was committed"
-MERGING = "another process began a merge while this commit was being made; this one was taken back, so nothing was committed and the merge stands as it was: finish it first"
 EVERY_LANE = "*"  # select's lane for a commit that takes every lane of its session (a close, a pause); `store.LANE_RE` never matches it
 LANE_LABEL = " lane "  # in a label (`label`): `<key> lane <lane>`
 
@@ -1043,9 +1042,10 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
 
     A commit another process lands meanwhile is not undone (CE-364): no attempt starts on another HEAD
     than ``base``, git refuses when HEAD moves after that, and a commit that still landed on another
-    parent, or ended a merge begun meanwhile, is taken back by compare-and-swap, which cannot drop
-    anyone else's, and refused (``_take_back``). Not guaranteed: once another commit is on top ours
-    stays, and the reply's WARNING names what it undid; a hook's tag or push of ours stays, and is named.
+    parent is taken back by compare-and-swap, which cannot drop anyone else's, and refused. Not
+    guaranteed: once another commit is on top ours stays, and the reply's WARNING names what it undid; a
+    hook's tag or push of ours stays, and is named. A merge begun as git starts is ended by ours without
+    its content: ours stays, with a WARNING; a cherry-pick or revert is ended unnamed.
     The real index is stale for our paths until ``_reset``: a plain ``git commit`` that reads it before
     then undoes ours, named only when it lands before our last look at HEAD, so others in the tree
     commit with ``git commit -o <paths>`` or the engine. ``_reset`` unstages what others staged on
@@ -1094,26 +1094,29 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         if not found:
             raise
         warn.append(_late())
-    ours, parent, *merged = [*git.run("rev-list", "--parents", "-n1", found).stdout.split(), "", ""] if found else ["", ""]
-    merged = [m for m in merged if m]
-    if ours and (parent != base or merged):
+    ours, *parents = git.run("rev-list", "--parents", "-n1", found).stdout.split() if found else [""]
+    if not ours:
+        warn.append("git did not say which commit it made, so a commit it may have undone is not checked for: see `git log -3 --stat`")
+    elif len(parents) > 1:  # git made ours the end of a merge begun meanwhile; its state is used up, so nothing is taken back
+        merged = [p[:12] for p in parents if p != base]
+        again = ", then ".join(f"`git diff --binary {base[:12]}...{m} | git apply --3way`" for m in merged)
+        warn.append(f"a merge begun at the same moment was ended by this commit without its content, and git now counts {', '.join(merged)} as merged. If `git status` "
+                    f"still shows the merge's changes, resolve any conflict and commit them; if not, run {again} at the top of the work tree, and commit the result")
+    elif parents != [base]:
+        parent = "".join(parents)
         lost = ", ".join(_changed_again(git, base, parent, ours)) if parent else ""
-        if _take_back(git, ours, parent, merged):
+        try:
+            git.write("update-ref", "-m", "context-engine: take back a commit made on a stale index", "HEAD", parent, ours)
+        except subprocess.TimeoutExpired:
+            pass  # a hook's; HEAD itself says whether it moved
+        if git.run("merge-base", "--is-ancestor", ours, "HEAD").returncode == 1:
             held = ", ".join(git.run("for-each-ref", "--count=5", "--format=%(refname)", "--contains", ours).stdout.split())
             still = f"; {ours[:12]} is off this branch, but {held} still holds it (a hook's tag or push?)" if held else ""
             still += f", and it undoes {parent[:12]}'s work in {lost}" if held and lost else ""
-            return Outcome(note=f"{MERGING if merged else MOVED}{still}{', then' if merged else ':'} run it again")
-        if lost:
-            warn.append(f"it landed on {parent[:12]}, a commit made meanwhile, and could not be taken back, so it undid that commit's work in: "
-                        f"{lost}; compare each with `git diff {parent[:12]} -- <path>` and commit it again")
-        elif not merged:
-            warn.append("it did not land on the commit it was built on (HEAD was switched, or an empty commit was made, meanwhile), but undid nothing: check `git log -3 --all`")
-        if merged:
-            again = " and ".join(f"`git diff {parent[:12]}...{m[:12]} | git apply --3way`" for m in merged)
-            warn.append(f"it ended a merge another process had begun, without the merge's changes, and could not be taken back; git now counts {', '.join(m[:12] for m in merged)} "
-                        f"as merged. If `git status` shows the merge's changes, commit them; else run {again} at the top of the work tree and commit the result")
-    elif not ours:
-        warn.append("git did not say which commit it made, so a commit it may have undone is not checked for: see `git log -3 --stat`")
+            return Outcome(note=f"{MOVED}{still}: run it again")
+        warn.append(f"it landed on {parent[:12]}, a commit made meanwhile, and could not be taken back, so it undid that commit's work in: "
+                    f"{lost}; compare each with `git diff {parent[:12]} -- <path>` and commit it again" if lost else
+                    "it did not land on the commit it was built on (HEAD was switched, or an empty commit was made, meanwhile), but undid nothing: check `git log -3 --all`")
     r = _reset(git, tmp, prefix, [oplog, *rest, *grafts])
     if r:
         warn.append(r)
@@ -1123,26 +1126,6 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         warn.append(f"HEAD has moved on to {now[:12]}, which holds these otherwise than this commit: {', '.join(gone)}; "
                     "compare each with `git diff HEAD -- <path>`, and commit it again if its work is missing")
     return subprocess.CompletedProcess("landed", 0, f"[{found}]", "; ".join(warn))
-
-
-def _take_back(git: _Git, ours: str, parent: str, merged: list[str]) -> bool:
-    """Move HEAD's branch from ``ours`` to ``parent``, only while it is at ``ours``. When git made ours
-    a merge of ``merged``, another process's, its state goes back first, so the merge can be finished
-    (a ``git merge`` still running cannot land before HEAD moves back, and then clears it itself)."""
-    put: list[Path] = []
-    try:
-        for name, text in (("MERGE_MSG", f"Merge commit '{' '.join(merged)}'\n"), ("MERGE_MODE", "no-ff"), ("MERGE_HEAD", "\n".join(merged) + "\n")) if merged else ():
-            path = git.root / git.run("rev-parse", "--git-path", name).stdout.rstrip("\n")
-            with open(path, "x", encoding="utf-8", newline="") as f:
-                put.append(path)
-                f.write(text)
-        done = git.write("update-ref", "-m", "context-engine: take back a commit made on a stale index", "HEAD", parent, ours).returncode == 0
-    except OSError:  # another merge's state is there, or it cannot be written: ours stays
-        done = False
-    if not done:
-        for path in put:
-            path.unlink(missing_ok=True)
-    return done
 
 
 def _late() -> str:

@@ -45,8 +45,9 @@ land while a partial commit is being made, its hooks included. Ours was built on
 and would undo it, so the engine refuses (`not committed: another commit landed while ...`; run it
 again), taking ours back by compare-and-swap if it had already landed. When yet another commit is on
 top by then, ours stays and the reply's WARNING names the paths it undid. A `git merge` begun in the
-same moment would be ended by ours without its content: ours is taken back and the merge's state put
-back, or, when that cannot be done, a WARNING gives the commands that recover it.
+same moment is ended by ours without its content: ours stays, and a WARNING names the commits git now
+counts as merged and the commands that bring the content back. A cherry-pick or revert begun then is
+ended too, and nothing says so: its changes stay in the tree.
 
 **The limit:** the other way round is not closed. Until the real index is reset, just after our commit
 lands, it holds our paths as they were; a plain `git commit` (after `git add`) that reads it by then
