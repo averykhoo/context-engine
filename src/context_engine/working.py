@@ -28,6 +28,7 @@ from typing import Any, Callable, Iterable, NamedTuple
 from . import __version__
 from . import archive as A
 from . import decisions as D
+from . import dupes as DU
 from . import guards as G
 from . import ledger as L
 from . import criteria as CR
@@ -1329,7 +1330,7 @@ class Engine:
         if len(holders) >= cap:
             raise Refusal(f"{pri} already holds {len(holders)} of {cap} ({_one(holders)})", f"demote one with `task promote <id> LATER` first")
 
-    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True) -> Record:
+    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True, compare: Callable[[], str] | None = None) -> Record:
         """File a board item with the next free id, or with ``rid`` when an import keeps a number
         (`Q8` becomes ASK-8, FRAMEWORK §11.4): an id of the kind's series that was never used.
         An item of the `[guards] task_goals` kind names the charter goals it serves (``goals``,
@@ -1340,7 +1341,8 @@ class Engine:
 
         Refused, before the write, a body citing a record id or `<id> § <heading>` that lint G-D3 would
         fail (``guards.new_text_refs``, CE-213); off with G-D3. Not checked: `file::symbol` spans
-        (CE-307), and the `## Log`, which lint skips."""
+        (CE-307), and the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
+        the write: it may refuse, and the line it returns opens the item's `## Log` (CE-326)."""
         self._check(session, actor)
         if kind not in self._board():
             raise Refusal(f"{kind!r} is not a board kind", f"use one of {', '.join(self._board())}")
@@ -1367,12 +1369,45 @@ class Engine:
             k = self.store.config.kind(kind)
             own = rid.strip() or f"{k.prefix}-{max(self.store.ids_in_use(k) | self.store._numbers(k, self.store.reserved_ids(k)), default=0) + 1}"  # the id `store.new` will take
             self._board_cites_refuse(f"{kind} body", G.new_text_refs(self, text, self._cite_allow(session, own)))
+        if compare and (log := compare()):
+            text = self._log_line(session, actor, log)(text)
         if rid:
             k = self.store.config.kind(kind)
             if not k.id_re.match(rid.strip()):
                 raise Refusal(f"{rid} is not an id of the {k.name} series", f"give an id of the form {k.prefix}-n, or none for the next free one")
             return self.store.create_many(kind, [(rid.strip(), fields, text)], session=session, actor=actor, op="new")[0]
         return self.store.new(kind, fields, text, session=session, actor=actor)
+
+    def alike(self, kinds: tuple[str, ...], title: str, brief: str = "", body: str = "") -> tuple[list[tuple[DU.Match, Record]], str]:
+        """The items of the board ``kinds`` that share a word with the text, most alike first, and
+        what a reply says of those that do not parse: one never blocks a filing (CE-326)."""
+        skipped: list[str] = []
+        recs = {r.id: r for k in kinds for r in self.store.records(k, skipped)}
+        texts = {i: DU.terms(str(r.doc.get("title") or ""), str(r.doc.get("brief") or ""), r.doc.body) for i, r in recs.items()}
+        said = f"not compared (does not parse): {', '.join(skipped)}" if skipped else ""
+        return [(m, recs[m.id]) for m in DU.rank(DU.terms(title, brief, body), texts)], said
+
+    def dup_check(self, kind: str, title: str, brief: str, body: str, not_dup: list[str]) -> tuple[str, str]:
+        """Refuse a new board item that reads like one of its kind (US-37, CE-326), before any write.
+        Returns the Log line for the matches ``not_dup`` names, and what the reply says of near and
+        of unreadable ones.
+
+        Not checked: meaning (a reworded duplicate can score low), and other kinds."""
+        for rid in not_dup:
+            self.store.find(rid)
+        log = f"compared with {', '.join(not_dup)} (--not-dup): not a duplicate" if not_dup else ""
+        limit = self.w.dup_threshold
+        if not limit:
+            return log, ""
+        ranked, unread = self.alike((kind,), title, brief, body)
+        found = [(m, r) for m, r in ranked if m.id not in not_dup]
+        if dups := [(m, r) for m, r in found if DU.is_dup(m, limit)]:
+            ids = ",".join([*not_dup, *(m.id for m, _ in dups)])
+            raise Refusal("the new item reads like " + "; ".join(f"{m.id} ({m.score:.2f}, {r.doc.get('state')}: {r.doc.get('title')})" for m, r in dups),
+                          f"read each: if one is the same task, file nothing and `task comment` it (`task reopen` a closed one); if none is, rerun with `--not-dup {ids}`, which the item's Log records (the score is shared wording, not meaning: [working] dup_threshold)")
+        near = [f"{m.id} {m.score:.2f}" for m, _ in found[:3] if m.score >= DU.NEAR]
+        said = f"; reads like {', '.join(near)}: if it is one of them, comment there and close this" if near else ""
+        return log, said + (f"; {unread}" if unread else "")
 
     def import_board(self, path: str, *, kind: str = "task", session: str, actor: str) -> str:
         """Import a legacy board from a JSON Lines file (FRAMEWORK §11.4, CE-178): one object per

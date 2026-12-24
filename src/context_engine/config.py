@@ -90,6 +90,7 @@ class Working:
     question_index: str = ""  # the cross-repo owner-question index, an absolute path or one starting `~` (FRAMEWORK §5.6, CE-28); '' is off: nothing is written or read outside the repo
     gate_receipt: str = GATE_RECEIPT  # a regex the close's `guards:` receipt must match: a gate pass count, or a statement that the gate was not run (CE-123); on by default (DEC-162), '' is off (DEC-223, supersedes DEC-107)
     whole_gate_every: int = 5  # CE-309 (DEC-435, DEC-443): past this many code closes (`targeted`, `red`, `partial`) since the last `whole` one, every close and orient nag that the whole gate is owed; nothing is refused; 0 is off
+    dup_threshold: float = 0.4  # CE-326: `task new` refuses a board item at least this like one of its kind; 0 is off
 
 
 # [working] keys that still load but nothing reads (CE-185, DEC-160): the kit's template leaves
@@ -229,7 +230,7 @@ COMMIT_POLICIES = ("milestones", "every-write", "off")
 COMMIT_BOOLS = {True: "milestones", False: "off"}
 KIND_KEYS = tuple(f for f in Kind.__dataclass_fields__ if f != "name")
 KIND_TYPES = {"type": str, "prefix": str, "dir": str, "mode": str, "required": list, "enums": dict, "extra_dirs": list, "types": dict}
-_PY = {str: str, int: int, tuple: list, dict: dict}
+_PY = {str: str, int: int, float: (int, float), tuple: list, dict: dict}
 WORKING_TYPES = {f: _PY[type(getattr(Working(), f))] for f in Working.__dataclass_fields__}
 ROUTE_TYPES = {f: (bool if f == "optional" else int if f.startswith("max_") else str) for f in Route.__dataclass_fields__}
 GUARDS_TYPES = {f: _PY[type(getattr(Guards(), f))] for f in Guards.__dataclass_fields__}
@@ -292,6 +293,8 @@ def from_dict(raw: dict) -> Config:
             raise Refusal(f"[working] `gate_receipt` is not a regular expression ({err})", "fix the pattern: a close's `guards:` receipt must match it (the kit's names a pass count or `not run`)") from None
     if w.get("whole_gate_every", 0) < 0:
         raise Refusal(f"[working] `whole_gate_every` is {w['whole_gate_every']}", "give a count of code closes (5), or 0 to turn the nag off")
+    if not 0 <= w.get("dup_threshold", 0) <= 1:
+        raise Refusal(f"[working] `dup_threshold` is {w['dup_threshold']}", "give a similarity from 0 to 1 (0.4), or 0 to turn the check off")
     qi = w.get("question_index", "")
     if qi and not (os.path.isabs(os.path.expanduser(qi)) and (os.path.isabs(qi) or qi.startswith("~"))):
         raise Refusal(f"[working] `question_index` is {qi!r}, a path inside the repo, where it would be committed", "give an absolute path or one starting `~`, e.g. `~/.claude/owner-questions.md`, or '' to turn the index off (FRAMEWORK §5.6)")

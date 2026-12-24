@@ -1196,17 +1196,23 @@ is one no other write hands out, so the citation is right before the record exis
    (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
-3. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
+3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board
+   directory, open and closed, for the two or three rarest words of the title and body, and read
+   what matches. If one is the same task, file nothing and comment on it (reopen a closed one). For
+   near matches that are other tasks, open the new item's `## Log` with `compared with <ids>
+   (--not-dup): not a duplicate`, as a dated log line. Nobody computes the score by hand. An item
+   that does not parse never blocks filing: the engine's reply names it as not compared.
+4. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a
    repo's own board keeps its number when it has one (`--id ASK-8` for an imported `Q8`), if no
    file and no `new` or `import` line of the op log ever had that id and no other session
    reserved it; it is written as the engine writes ids (no leading zeros).
-4. File: `tasks/<id>-<slug>.md`. Slug: lowercase the title; replace each run of characters other
+5. File: `tasks/<id>-<slug>.md`. Slug: lowercase the title; replace each run of characters other
    than ASCII `a-z` and `0-9` (accented letters included) with `-`; strip `-` from both ends. If
    it is over 48 characters, take the first 48 and drop everything from the last `-` on, even a
    whole word. An empty slug gives `tasks/<id>.md`. The slug never changes afterwards.
-5. Frontmatter, in order: `type`, `id`, `title`, `brief` (if any), `pri` (default LATER),
+6. Frontmatter, in order: `type`, `id`, `title`, `brief` (if any), `pri` (default LATER),
    `state: open`, `deps: [...]`, `goals: [GOAL-n, ...]` (for a task where `[guards] task_goals` names
    the kind: at least one goal of the charter, spelled as the charter spells it), `source: session <key>`,
    `created: <today>`, `moved: <key>`, `updated: <key>`. Body, unless you write your own:
@@ -1226,7 +1232,8 @@ is one no other write hands out, so the citation is right before the record exis
    ```
 
 **Why:** one file per item, with no renames, so every reference keeps working. The caps keep the
-board a ranking, not a pile (G-W5). The brief is a constraint, not a summary (FRAMEWORK §5.2).
+board a ranking, not a pile (G-W5). The brief is a constraint, not a summary (FRAMEWORK §5.2). One
+task filed twice splits its comments and is built twice.
 
 ### context-engine task import
 
@@ -1235,13 +1242,13 @@ kind>]`. Nothing is written if any check fails.
 1. The file is JSON Lines, UTF-8 (a byte-order mark is read past): each non-blank line is one
    object, `{"id": "<id>", "fields": {...}, "body": "<text>"}`, `body` optional, no other key.
    Name every line that is not one at once, and stop.
-2. The kind is a board kind. Each id is new, as § context-engine task new step 3 says for a kept
+2. The kind is a board kind. Each id is new, as § context-engine task new step 4 says for a kept
    number, and no two lines share one. Write each value as given, with nothing defaulted (no
    `moved`, `updated`, `source` or body the line lacks); a string under a key the kind types
    `date` or `int` becomes one. A value under a key the kind types `key` must be a session key
    (a date and letters): a plain date (`moved: 2026-07-29`) stops the import, naming its line and
    id; keep such a value in a key of the repo's own (`legacy_moved`), never converted.
-3. Write each file as § context-engine task new steps 4 and 5 say (its path from its title), with
+3. Write each file as § context-engine task new steps 5 and 6 say (its path from its title), with
    `type`, `id`, then the fields as given, and `status: deprecated` on one whose `state` is
    `closed` (a `status` the `state` contradicts stops the import). Each record must pass the
    kind's schema.
@@ -1532,6 +1539,20 @@ before T), then number. One line each: pri and id each padded to 7 characters, t
 
 **Why:** the board view comes from the records, never the other way round (FRAMEWORK's board size 2: one file per item). Reading
 frontmatter only keeps it cheap.
+
+### context-engine task find
+
+`task find "<words>" [--head N]` lists the board items of every board kind, open and closed, most
+like the words, best first: 10 by default, `--head 0` for all. One line each: the score, the id, the
+tier, the title, then `  (closed <key>)` on a closed one. The score is shared wording over title,
+brief and body (TF-IDF cosine, the `## Log` and record ids left out). No word in common prints
+`no matching items`. A last line names any item that does not parse, which is not compared.
+
+By hand: search the board directory, open and closed, for the two or three rarest words, and read
+the titles of the files that match.
+
+**Why:** look before filing, since one task filed twice splits its comments. The ranking finds more
+than `task new`'s refusal does. A low score never means there is no duplicate.
 
 ### context-engine task show
 

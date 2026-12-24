@@ -89,6 +89,7 @@ archive = "docs/archive"                    # `doc archive` with no --to (FRAMEW
 review_triggers = ["record-kind", "guard", "write-op", "git-loss", "long-lived", "shipped"]  # FRAMEWORK §5.2's threshold, one value per clause
 gate_receipt = '(?i)\d+ passed|passed \d+|^\s*not run\b|\bgate\b[^;,.]*?\bnot run\b|gate status'   # a close's `guards:` receipt names the gate's pass count, says the gate was not run (opening it, or of the gate: CE-165), or quotes `gate status` (CE-123; the baseline is read from it, gate.md)
 whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since the last `whole` one before every close and orient nag that the whole gate is owed; nothing is refused (CE-309, DEC-443); 0 is off; a green CI verdict (`session close --ci`, checked against CI) stops the count at the pushing close where [gate.ci] is set (CE-339); provenance: JUDGEMENT, CE-309 design §3 and DEC-443 (nag, never refuse); wrong if it nags on routine small-task days, or a red first seen at a push traces past five closes
+dup_threshold = 0.4          # `task new` refuses a board item at least this like one of its kind, until --not-dup names it; 0 is off; provenance: MEASURED 2026-12-23, the engine repo's 426 filings replayed: 6.8% refused, 5 of 14 paraphrases caught; wrong if agents pass --not-dup without reading, or a real duplicate scores below it
 
 # The scoped gate (FRAMEWORK §8.5 G-V1, CE-78): `context-engine gate run` runs the gate and records
 # its result against each scope's content id; `context-engine commit` refuses a path in `require`'s

@@ -113,6 +113,8 @@ to a file here that file's text without its first two lines; point links one dir
 
 - [context-engine task list](task-list.md)
 
+- [context-engine task find](task-find.md)
+
 - [context-engine task show](task-show.md)
 
 ## Owner questions

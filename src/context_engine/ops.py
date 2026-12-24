@@ -244,10 +244,17 @@ def plan_check(e: Engine, c: Caller, path: str) -> tuple[int, str]:
 
 
 @op(write=True)
-def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None) -> tuple[int, str]:
-    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind."""
-    rec = e.new(kind, title, pri=pri, brief=brief, deps=deps or [], body=body, rid=id, goals=goals or [], **c.kw)
-    return 0, f"{rec.id}: created at {pri} ({_rel(e, rec.path)})"
+def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None, not_dup: list[str] | None = None) -> tuple[int, str]:
+    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind. An item that reads like one of its kind, open or closed, is refused (`[working] dup_threshold`): `not_dup` names every match read and found to be a different task."""
+    near = []
+
+    def compare() -> str:
+        log, said = e.dup_check(kind, title, brief, body, not_dup or [])
+        near.append(said)
+        return log
+
+    rec = e.new(kind, title, pri=pri, brief=brief, deps=deps or [], body=body, rid=id, goals=goals or [], compare=compare, **c.kw)
+    return 0, f"{rec.id}: created at {pri} ({_rel(e, rec.path)}){''.join(near)}"
 
 
 @op(write=True)
@@ -309,6 +316,17 @@ def task_list(e: Engine, c: Caller, state: str = "open", pri: str | None = None,
     """The board, one line per item, by tier then id. `state` is open, closed or all."""
     rows = e.list(state=None if state == "all" else state, pri=pri, label=label)
     return 0, "\n".join(rows) or "no matching items"
+
+
+@op(write=False, rest="give a smaller head, or more specific words")
+def task_find(e: Engine, c: Caller, text: str, head: int = 10) -> tuple[int, str]:
+    """Board items most like `text`, best first, by shared wording: look before `task_new`. A low score never means there is no duplicate."""
+    if not text.strip():
+        raise Refusal("`task find` got no text", "give the words to look for, e.g. the title you mean to file")
+    found, unread = e.alike(e._board(), text)
+    rows = [f"{m.score:.2f}  {r.id:<7} {r.doc.get('pri')!s:<7} {r.doc.get('title')}" + (f"  (closed {r.doc.get('closed')})" if r.doc.get("state") == "closed" else "")
+            for m, r in found[: head if head > 0 else None]]
+    return 0, "\n".join([*(rows or ["no matching items"]), *([unread] if unread else [])])
 
 
 @op(write=False, rest="ask for one `section`, or a smaller `head`")
