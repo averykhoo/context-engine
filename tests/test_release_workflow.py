@@ -1,6 +1,7 @@
 """The release and ci-cleanup workflows (CE-365, DEC-481): their triggers and permissions are pinned, and their steps run
 for real against a temporary origin."""
 
+import contextlib
 import importlib.util
 import io
 import json
@@ -313,15 +314,15 @@ def test_the_cleanup_is_red_when_a_merged_branch_cannot_be_deleted(world, capsys
     "a\u2028b".encode(), "a\u0085b".encode(),
     pytest.param(b"a\xffb", marks=pytest.mark.skipif(os.name == "nt", reason="an argument is UTF-16 there")),
 ], ids=["line-separator", "next-line", "not-utf-8"])
-def test_the_cleanup_handles_a_strange_branch_name_and_the_others(world, monkeypatch, odd):
+def test_the_cleanup_handles_a_strange_branch_name_and_the_others(world, odd):
     """The strange branches are packed refs, as a file system may refuse the name. Output is strict UTF-8, as in most locales."""
     origin, work, shas = world
     old = shas["old"].encode()
     _git(origin, "update-ref", "refs/heads/ci/z", shas["old"])
     (origin / "packed-refs").write_bytes(old + b" refs/heads/ci/" + odd + b"\n" + old + b" refs/heads/" + odd + b"\n")
     out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", errors="strict")
-    monkeypatch.setattr("sys.stdout", out)
-    assert _tool("ci_cleanup").main(work) == 0
+    with contextlib.redirect_stdout(out):
+        assert _tool("ci_cleanup").main(work) == 0
     left = subprocess.run(["git", "for-each-ref", "--format=%(refname)"], cwd=origin, capture_output=True, check=True).stdout
     assert set(left.split(b"\n")) == {b"", b"refs/heads/main", b"refs/heads/side", b"refs/heads/" + odd}
 
