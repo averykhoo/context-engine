@@ -477,6 +477,9 @@ def test_an_import_is_still_corrected_in_its_own_session(eng):
     eng.decision_set(here, {"decision_status": "DEFERRED"}, **W)
     with pytest.raises(Refusal, match="nothing recorded this session"):
         eng.decision_set(later, {"decision_status": "DEFERRED"}, session="2026-10-12e", actor=ACTOR)
+    given = dec(eng, "Imported with the log's own status", imported_from="log.md", status="PROVISIONAL")
+    with pytest.raises(Refusal, match="nothing recorded this session"):  # only the import's default BUILT is corrected
+        eng.decision_set(given, {"decision_status": "DEFERRED"}, **W)
 
 
 @pytest.mark.criterion("AC-53")
