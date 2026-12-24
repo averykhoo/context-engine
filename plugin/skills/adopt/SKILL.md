@@ -33,5 +33,8 @@ the engine repo), word for word from the runbook (the engine's gate checks each 
   Retire the old log (a line pointing at the records) and rewrite the repo's own instructions that
   say to append to it
 - Board items and open questions: `task new` or `ask new`, with `--id` to keep a number
+- every task the repo has recorded or remembered goes on the board, and its source stops
+  listing it ... commit the board before
+  clearing anything.
 - Move the durable facts out of the repo's old handoff note before the first `banner set` replaces
   it, and keep the banner short, so `orient` still shows the batons and the board.

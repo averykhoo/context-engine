@@ -35,7 +35,7 @@ LINT_IDS = (
     "schema", "G-D0", "G-D1", "G-D2", "G-D3", "G-D4", "G-D5", "G-D6", "G-D7", "G-D8", "G-D9", "G-D10", "G-D11", "G-D12", "G-D13", "G-D14", "G-D15", "G-R1",
     "G-I1", "G-I2", "G-I3", "G-I4", "G-T1", "G-T2", "G-T3", "G-T6",
     "G-V5",
-    "G-W1", "G-W2", "G-W3", "G-W4", "G-W5", "G-W6", "G-W7", "G-W9", "G-W11", "G-W12", "G-W13", "G-W14",
+    "G-W1", "G-W2", "G-W3", "G-W4", "G-W5", "G-W6", "G-W7", "G-W9", "G-W11", "G-W12", "G-W13", "G-W14", "G-W15",
 )
 
 
@@ -155,6 +155,7 @@ class Guards:
     liveness_lines: int = 10  # G-D4: how many lines from the top the declaration may sit (the window)
     numbers: tuple[str, ...] = ()  # G-D5: files and directories where a count of things in the tree may not be typed in prose; empty is off
     count_nouns: tuple[str, ...] = COUNT_NOUNS  # G-D5: the nouns a number counts when it stands directly before one
+    todos: tuple[str, ...] = ()  # G-W15: files and directories where a task-shaped line must name an open board item; empty is off
 
 
 @dataclass(frozen=True)
