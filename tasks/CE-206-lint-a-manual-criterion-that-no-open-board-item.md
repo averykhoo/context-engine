@@ -10,7 +10,7 @@ goals: [G-3, G-7]
 source: session 2026-11-07e
 created: 2026-11-08
 moved: 2026-11-07e
-updated: 2026-11-07e
+updated: 2026-12-24b
 ---
 
 Lint: a `manual` criterion that no open board item names is red, and `criterion set --status manual` refuses it (FRAMEWORK P19).
@@ -29,3 +29,5 @@ The residual half of P19 (a hand-run check is never accepted as a residual, §7.
 - tests/test_principles.py
 
 ## Log
+
+- 2026-12-24b (claude-code/opus-5.6): The guard this item builds is G-T8.
