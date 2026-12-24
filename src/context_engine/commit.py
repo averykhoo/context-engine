@@ -801,14 +801,18 @@ def pending(root: Path, oplog: str, session: str | None = None, lane: str | None
     return out
 
 
+ID_RE = re.compile(r"(?<![\w-])[A-Za-z]+-[0-9]+(?![\w-])")
 RECORD_FILE = re.compile(r"([A-Za-z]+-\d+)(?:-|\.md$)")  # as ``store.Store._id_of`` reads a record's file name
 
 
 def _needs(git: _Git, root: Path, head: str, lines: list[str]) -> Callable[[str], set[str]]:
     """A path -> the record files among the uncommitted ``lines`` that the record there (or each record
     below it, a directory) cites and HEAD cannot answer for: a record HEAD lacks, or one cited by a
-    section. Without them a clean checkout of the commit fails G-D3 (CE-363)."""
+    section. Without them a clean checkout of the commit fails G-D3 (CE-363). For a criteria file an
+    uncommitted `criterion.` line names: the new records its rows cite, and the records that name a
+    criterion such a line left `manual` (G-T8, CE-206)."""
     files: dict[str, str] = {}
+    criteria: dict[str, set[str]] = {}  # the criteria file -> the ids the uncommitted lines wrote in it
     for ln in lines:
         try:
             o = json.loads(ln)
@@ -817,9 +821,14 @@ def _needs(git: _Git, root: Path, head: str, lines: list[str]) -> Callable[[str]
         for rel in op_paths(o) if isinstance(o, dict) else []:
             if m := RECORD_FILE.match(rel.rpartition("/")[2]):
                 files[m[1]] = rel
+            elif str(o.get("op")).startswith("criterion."):
+                criteria.setdefault(rel, set()).add(str(o.get("id")))
     if not files:
         return lambda rel: set()
-    from .guards import cited_ids  # it imports this module
+    from .guards import cited_ids, criteria_rows  # it imports this module
+
+    def read(path: Path) -> str:
+        return path.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n") if path.is_file() else ""
 
     names, there = list(files.values()), set()
     for i in range(0, len(names), STATUS_CHUNK):
@@ -827,9 +836,14 @@ def _needs(git: _Git, root: Path, head: str, lines: list[str]) -> Callable[[str]
 
     def of(rel: str) -> set[str]:
         path, out = root / rel, set()
+        if rel in criteria:
+            text = read(path)
+            out |= {files[i] for i in ID_RE.findall(text) if i in files and files[i] not in there}
+            manual = {r.id for r in criteria_rows(text)[0] if r.status == "manual"} & criteria[rel]
+            return out | {f for f in names if manual.intersection(ID_RE.findall(read(root / f)))}
         for p in path.glob("**/*.md") if path.is_dir() else [path]:
             if RECORD_FILE.match(p.name) and p.is_file():
-                ids, headed = cited_ids(p.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n"))
+                ids, headed = cited_ids(read(p))
                 out |= {files[i] for i in ids & files.keys() if files[i] not in there or i in headed}
         return out
 

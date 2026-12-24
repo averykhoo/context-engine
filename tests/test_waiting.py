@@ -3,6 +3,7 @@ rule 4): the session's next commit takes them, and so do the plugin's hook at th
 any engine write once the oldest has waited `store.WAIT_MAX`, and the next `session start`. Until
 then they are never silent, and never go in under another session's name."""
 
+import copy
 import datetime as dt
 import json
 import os
@@ -319,6 +320,93 @@ def test_a_commit_takes_the_section_its_words_cite(mrepo, tmp_path):
     run(mrepo, "record_new", c, kind="decision", title="By the plan", body="As CE-1 § Plan says.", fields=OWNER)
     flush(mrepo)
     assert any("CE-1-" in f for f in files_at(mrepo)) and lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+@pytest.mark.parametrize("path", ["criteria.md", "a.py"])
+def test_a_commit_of_a_criterion_takes_the_item_that_names_it_and_the_source_it_cites(tmp_path, path):
+    """A `manual` row needs an open item naming it (G-T8, CE-206) and a source that exists: a clean checkout has both."""
+    root = tmp_path / "repo"
+    config = copy.deepcopy(MILESTONE_CONFIG)
+    config["working"]["criteria"] = "criteria.md"
+    _write_target(root, config)
+    (root / "criteria.md").write_text("# Criteria\n\n| id | criterion | from | status |\n|---|---|---|---|\n| AC-1 | It runs | DEC-1 | manual |\n", encoding="utf-8")  # manual at HEAD already
+    (root / "decisions").mkdir()
+    (root / "a.py").write_text("a = 1\n", encoding="utf-8")
+    _init(root)
+    c, other = start(root), start(root)
+    words(root, other, "Another session's source")
+    for title, body in (("First this", "text"), ("Automate it", "Automates AC-2, after CE-1."), ("Of AC-1", "It names AC-1."), ("Parser", "Later work mentions AC-3 here.")):
+        run(root, "task_new", c, title=title, body=body)
+    run(root, "criterion_new", c, text="It holds", source="DEC-1", status="manual")
+    run(root, "criterion_new", c, text="It will", source="DEC-1")
+    (root / "a.py").write_text("a = 2\n", encoding="utf-8")
+    run(root, "commit", c, paths=[path], message="CE-1: the criterion")
+    if path == "a.py":  # it does not carry the row, so none of what the row needs
+        assert not [f for f in files_at(root) if "/" in f or f == "criteria.md"]
+        return
+    assert [f.split("-")[1][0] for f in files_at(root) if "/" in f] == ["1", "1", "2"], files_at(root)
+    clone = tmp_path / "clone"
+    git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(root), str(clone))
+    red = [str(f) for f in Engine(clone, today=lambda: TODAY).lint() if f.guard != "G-W5"]  # no NOW item in this board
+    assert len(red) == 1 and "AC-1 is manual" in red[0], "only what HEAD already failed"
+
+
+# -- the session's end and housekeeping around waiting words ---------------------------------
+
+
+def test_a_foreign_entry_rides_a_later_commit_and_never_a_narrowed_close(mrepo):
+    """`hk reconcile` is no milestone (CE-322): a task's close leaves its ledger line, and the next commit of the ledger takes it."""
+    start(mrepo)
+    git(mrepo, "commit", "-q", "--allow-empty", "-m", "by hand")
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    words(mrepo, c, "One")
+    assert "foreign entry for 1 commit" in run(mrepo, "hk_reconcile", c)[1]
+    run(mrepo, "task_close", c, id="CE-1", msg="done")
+    assert "ledger.md" not in files_at(mrepo) and "hk.reconcile" not in [o["op"] for o in added(mrepo)]
+    assert run(mrepo, "hk_reconcile", c)[1] == "no foreign commits to reconcile"
+    d = start(mrepo)
+    run(mrepo, "session_abandon", d, key=c.session, force=True)
+    assert "ledger.md" in files_at(mrepo) and "hk.reconcile" in [o["op"] for o in added(mrepo)]
+    assert "Foreign commits" not in Engine(mrepo).orient(d.session)
+
+
+def test_a_close_refused_for_many_reasons_leaves_the_words_waiting_and_then_takes_them_with_its_sweep(mrepo, tmp_path):
+    """CE-358's combined refusal comes before any write; the close that follows carries the words and the
+    `.gitkeep` it removed (CE-357), under its own title, and keeps the receipt of that write."""
+    d = mrepo / "docs" / "evidence"
+    d.mkdir(parents=True)
+    (d / ".gitkeep").write_bytes(b"")
+    (d / "kept.txt").write_text("x\n", encoding="utf-8")
+    git(mrepo, "add", "docs")
+    git(mrepo, "commit", "-q", "-m", "evidence")
+    c = start(mrepo)
+    words(mrepo, c, "One")
+    before = (count(mrepo), (mrepo / "ops.jsonl").read_bytes())
+    with pytest.raises(Refusal, match="3 things are missing or wrong"):
+        run(mrepo, "session_close", c, rows="", summary=["ok"], guards="", read="")
+    assert (count(mrepo), (mrepo / "ops.jsonl").read_bytes()) == before and waiting(mrepo) == ["DEC-1"] and (d / ".gitkeep").exists()
+    run(mrepo, "session_close", c, rows="none", summary=["all of it"], guards="gate 3 passed", read="board")
+    assert count(mrepo) == before[0] + 1 and git(mrepo, "log", "-1", "--format=%s").strip() == f"Close {c.session}: all of it"
+    assert {"hk.gitkeep", "new", "session.close"} <= {o["op"] for o in added(mrepo)}
+    assert git(mrepo, "status", "--porcelain").strip() == "" and "docs/evidence/.gitkeep" not in git(mrepo, "ls-files")
+    assert "housekeeping: hk run close: 1 write, 1 op log line" in (mrepo / "ledger.md").read_text(encoding="utf-8")
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+def test_words_that_wait_are_never_listed_as_added_with_no_op_line(mrepo):
+    """CE-234's list reads the working op log: a record a person committed ahead of its waiting line has one, and so has one `session start` flushed."""
+    a = start(mrepo)
+    words(mrepo, a, "Left by a dead session")
+    b = start(mrepo)
+    assert waiting(mrepo) == []
+    words(mrepo, b, "Committed by hand")
+    git(mrepo, "add", "decisions")
+    git(mrepo, "commit", "-q", "-m", "by hand", "--", "decisions")
+    assert waiting(mrepo) == ["DEC-2"]
+    c = start(mrepo)
+    out = run(mrepo, "hk_run", c, phase="start")[1]
+    assert "- unlogged records: 0 operations" in out and "DEC-" not in out, out
 
 
 # -- what waits is in sight ------------------------------------------------------------------

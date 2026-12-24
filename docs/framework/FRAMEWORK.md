@@ -1197,7 +1197,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      call, the session's that wait, and any line on the same files, so one task's close never
      carries another's half-done records; the session's close and pause, and a `commit` with no
      paths, take all the session's lines. A commit of only some lines also takes each new record
-     its records cite, and what those cite, so that a clean checkout passes G-D3. Lint reads the op log and the records together
+     its records cite, and what those cite, so that a clean checkout passes G-D3; one of a criteria file takes the new source its rows cite,
+     and the records naming a criterion that is newly `manual` (G-T8). Lint reads the op log and the records together
      (G-W7), so a record committed without the line that wrote it fails on a clean checkout of
      that commit, and a line committed without its record claims a write the commit does not
      hold; the engine makes neither. Another session's lines stay in the tree, and the reply
