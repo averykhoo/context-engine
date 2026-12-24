@@ -1,4 +1,7 @@
-"""The Claude Code plugin's PreToolUse hook (CE-261, DEC-358, FRAMEWORK §6.6): every subagent, at every
+"""The Claude Code plugin's hooks that run on an event of the session: `pre-tool-use`, below, and `stop`
+(``turn_end``), which commits the owner words that wait when a turn ends (CE-363, FRAMEWORK §5.5 rule 4).
+
+The PreToolUse hook (CE-261, DEC-358, FRAMEWORK §6.6): every subagent, at every
 depth, starts as the plugin's default type, `context-engine:worker`, which leaves out the tools only the
 top-level session uses.
 
@@ -20,7 +23,8 @@ engine for every `Agent` (also named `Task`) and `Workflow` call, the session's 
 
 It always exits 0 and writes one JSON object or nothing: Claude Code blocks a tool call on exit 2, and
 the hook must never block on its own failure. It imports only the standard library, since it starts on
-every such call. It is not an operation: it writes nothing and logs nothing.
+every such call (`stop` loads the engine only when words wait). It is not an operation: it writes nothing
+and logs nothing.
 
 The Workflow check reads JavaScript with a mask, not a parser: comments and the contents of string
 and template literals turn to spaces (so `agent(` in a prompt string does not count, and `agentType`
@@ -36,6 +40,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -172,13 +177,48 @@ def respond(event: dict, cwd: Path | None = None) -> dict | None:
     return None
 
 
+def _may_wait(root: Path) -> bool:
+    """Whether an op line that waits may be uncommitted: a cheap look, in the standard library and one git
+    process, that spares a turn with none the engine's start (``turn_end`` then asks the engine)."""
+    import tomllib
+
+    log = tomllib.loads((root / "context.toml").read_text(encoding="utf-8")).get("engine", {}).get("oplog", "docs/ledger/ops.jsonl")
+    path = root / log
+    lines = [ln for ln in path.read_text(encoding="utf-8", errors="replace").splitlines() if '"waits": true' in ln] if path.is_file() else []
+    if not lines:
+        return False
+    head = subprocess.run(["git", "show", f"HEAD:./{log}"], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    return head.returncode != 0 or not set(lines) <= set(head.stdout.decode("utf-8", "replace").splitlines())
+
+
+def turn_end(root: Path) -> dict | None:
+    """The end of a turn: commit the owner words that wait, each session's under its own key
+    (``store.Store.flush_waiting``, CE-363). None, or a message for the user when some could not be
+    committed; never a decision, so it neither blocks the turn's end nor starts another. Words left
+    waiting are tried again at the next turn's end, commit, or `session start`."""
+    if not _may_wait(root):
+        return None
+    try:
+        from .store import Store
+
+        why = [o.note or "git made no commit" for o in Store(root).flush_waiting() if not o.sha]
+    except Exception as exc:
+        why = [f"{type(exc).__name__}: {exc}"]
+    if not why:
+        return None
+    return {"systemMessage": f"context-engine: owner words are not committed, and wait in the working tree: {'; '.join(dict.fromkeys(why))}"}
+
+
 def main(argv: list[str] | None = None) -> int:
     """Always 0: the answer, if any, is the one JSON object on stdout."""
     try:
-        if (sys.argv[1:] if argv is None else argv) != ["pre-tool-use"]:
+        mode = sys.argv[1:] if argv is None else argv
+        if mode == ["stop"]:
+            out = turn_end(Path.cwd())  # the launcher starts it at the project's root
+        elif mode == ["pre-tool-use"]:
+            out = respond(json.loads(sys.stdin.buffer.read().decode("utf-8")))
+        else:
             return 0
-        event = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-        out = respond(event)
         if out is not None:
             sys.stdout.buffer.write(json.dumps(out).encode("ascii"))
             sys.stdout.buffer.flush()

@@ -21,8 +21,8 @@ rule's bold lead keys its reasons in the engine repo's `contract-why.md`, beside
   and `CE_SESSION=<key>` set in every command (shell state does not persist between tool calls).
   A record commits the actor by its normalized name (§6.5); `CLAUDE.md` may narrow it further.
 - **The plugin is strongly recommended** in Claude Code (§6.9; kit README § Claude Code plugin): it
-  brings the `SessionStart` hook below (it stays quiet beside `init`'s), the default subagent type
-  and the MCP server (`mcp__plugin_context-engine_engine__<group>_<verb>`; call
+  brings the `SessionStart` hook below (it stays quiet beside `init`'s), the end-of-turn hook that
+  commits waiting owner words (§5.5 rule 4), the default subagent type and the MCP server (`mcp__plugin_context-engine_engine__<group>_<verb>`; call
   `session_start(actor=...)` first). Where it is loaded there is nothing to register or restart.
   Where it is missing, ask the owner once to run
   `claude plugin install context-engine@context-engine --scope local` and restart Claude Code;

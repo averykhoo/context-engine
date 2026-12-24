@@ -263,6 +263,10 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   quote stops matching. The contract is
   not a skill: it must hold in every session, so it stays in the `CLAUDE.md` import and the hook;
 - **the `SessionStart` hook**, running `orient`;
+- **three end-of-turn hooks** (`Stop`, `StopFailure` and `Interrupt`), which commit the owner words and
+  decisions that wait (FRAMEWORK §5.5 rule 4), each session's under its own key. They say nothing when none
+  waits, never block the end of a turn, and tell you when some could not be committed. An older client that
+  does not know `Interrupt` ignores that one: the next turn's end commits the words;
 - **the MCP server**, as `plugin:context-engine:engine`: its tools are
   `mcp__plugin_context-engine_engine__<group>_<verb>`;
 - **the default subagent type**, `context-engine:worker`: every tool the session has but a Remote
@@ -325,7 +329,8 @@ keep `git` on the PATH.
 the plugin's `agents/housekeeper.md`: copy it into `.claude/agents/`, and the two names in its `tools` line
 become `mcp__context-engine__hk_run` and `mcp__context-engine__hk_comment`. `init`
 writes `agents/*.md` into `.claude/agents/` (a file that exists is kept); they are `worker`, `reader` and
-so on, without `context-engine:`, and the lead falls back to those names itself. There is no hook then, so
+so on, without `context-engine:`, and the lead falls back to those names itself. No end-of-turn hook commits
+the owner words that wait, so end a turn that recorded some with `context-engine commit -m "<what>"`. There is no hook then, so
 start every subagent as one by its bare name: an Agent call's `subagent_type`, a workflow `agent()`'s
 `agentType`. A file just written may take a few minutes, or a restart, to be found; a repo that ignores
 `.claude/` gets them per clone by running `init`.

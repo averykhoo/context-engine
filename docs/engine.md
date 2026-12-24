@@ -18,7 +18,8 @@ little to lose. What a milestone commits is what is costly to lose or must be at
 
 **Why owner words wait** (CE-363, narrowing DEC-36): one commit for each made about a third of all
 commits. Their op lines carry `waits` (`store.py::Store.waiting`), and four things take them: the
-session's next commit (`commit.py::select`), the plugin's hook at the end of a turn, any engine write once the oldest is `store.py::WAIT_MAX` old, and `session
+session's next commit (`commit.py::select`), the plugin's hook at the end of a turn
+(`hook.py::turn_end`), any engine write once the oldest is `store.py::WAIT_MAX` old, and `session
 start`. The last three are `store.py::Store.flush_waiting`: one commit for each session and lane, under
 its own key, so words are never committed under another's name. A waiting line never refuses the
 session's own commit of paths: lint and the gate check only what the paths bring.

@@ -65,6 +65,17 @@ def _pre_hook() -> dict:
     return hook
 
 
+def _turn_hook(event: str) -> dict:
+    """The one hook on an event that ends a turn (CE-363): no matcher, since none of the three takes one."""
+    (entry,) = _json("plugin/hooks/hooks.json")["hooks"][event]
+    assert set(entry) == {"hooks"}, entry
+    (hook,) = entry["hooks"]
+    return hook
+
+
+TURN_ENDS = ("Stop", "StopFailure", "Interrupt")
+
+
 def _server() -> dict:
     return _json("plugin/.mcp.json")["mcpServers"]["engine"]
 
@@ -122,7 +133,8 @@ def test_the_marketplace_and_the_plugin_manifest_name_one_plugin_that_exists():
     assert not (PLUGIN / ".claude-plugin" / "hooks").exists(), "only plugin.json goes in .claude-plugin/"
 
 
-@pytest.mark.parametrize("entry, mode", [(_hook, "orient"), (_server, "mcp"), (_pre_hook, "pre-tool-use")], ids=["hook", "mcp", "pre-tool-use"])
+@pytest.mark.parametrize("entry, mode", [(_hook, "orient"), (_server, "mcp"), (_pre_hook, "pre-tool-use"),
+                                         *((lambda e=e: _turn_hook(e), "stop") for e in TURN_ENDS)], ids=["hook", "mcp", "pre-tool-use", *TURN_ENDS])
 def test_the_hook_and_the_server_run_the_launcher_through_git_in_exec_form(entry, mode, tmp_path):
     """Exec form (`args` present): on Windows only a real executable can be spawned, and `git` is
     one on every machine the framework runs on; it runs the launcher with its own sh."""
@@ -568,6 +580,93 @@ def test_the_hook_module_imports_only_the_standard_library(tmp_path):
     code = "import sys, context_engine.hook; print(sorted(m for m in sys.modules if m.split('.')[0] in ('context_engine', 'ruamel', 'mcp')))"
     p = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=_env(), capture_output=True, text=True, timeout=300)
     assert p.returncode == 0 and p.stdout.strip() == "['context_engine', 'context_engine.hook']", (p.stdout, p.stderr)
+
+
+# -- the end-of-turn hooks (CE-363) -----------------------------------------------------------
+
+
+def _git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=root, env=_env(), check=True, capture_output=True, text=True, encoding="utf-8").stdout
+
+
+def _waiting_repo(path: Path) -> tuple[Path, str]:
+    """A framework repo under git where a session recorded a decision that waits; and its key."""
+    root = _framework_repo(path)
+    _git(root, "init", "-q", "-b", "main")
+    for k, v in (("user.email", "t@example.com"), ("user.name", "t"), ("core.autocrlf", "false")):
+        _git(root, "config", k, v)
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "base")
+    c = ops.Caller(actor="claude-code/claude-opus-5-5")
+    for name, kw in (("session_start", {}), ("record_new", dict(kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"}))):
+        o = ops.OPS[name]
+        o.call(o.target(root), c, **kw)
+    return root, c.session
+
+
+def _end_turn(root: Path, cwd: Path, event: str = "Stop", data: bytes | None = None, **env: str) -> subprocess.CompletedProcess:
+    """The manifest's own command line for ``event``, the event on stdin."""
+    data = json.dumps({"hook_event_name": event, "cwd": root.as_posix(), "stop_hook_active": False}).encode() if data is None else data
+    return subprocess.run(_argv(_turn_hook(event), root), cwd=cwd, input=data, env=_env(**env), capture_output=True, timeout=300)
+
+
+@pytest.mark.parametrize("event", TURN_ENDS)
+def test_the_end_of_a_turn_commits_the_words_that_wait_under_their_sessions_key(tmp_path, event):
+    root, key = _waiting_repo(tmp_path / "repo")
+    p = _end_turn(root, tmp_path, event)
+    assert p.returncode == 0 and p.stdout == b"", p
+    assert _git(root, "log", "-1", "--format=%s%n%(trailers:key=Session,valueonly)").split("\n")[:2] == ["Record DEC-1: Kept", key]
+    assert "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" in _git(root, "log", "-1", "--format=%b")
+
+
+def test_the_end_of_a_turn_with_nothing_waiting_does_nothing_and_loads_no_engine(tmp_path, monkeypatch):
+    root, _ = _waiting_repo(tmp_path / "repo")
+    _end_turn(root, tmp_path)
+    o = ops.OPS["task_new"]
+    o.call(o.target(root), ops.Caller("2026-10-08a", "claude-code/test"), title="A board edit waits for the session's own commit")
+    lock = root / ops.OPS["orient"].target(root).store.config.lockfile
+    lock.unlink(missing_ok=True)
+    before = _git(root, "rev-parse", "HEAD")
+    p = _end_turn(root, tmp_path)
+    assert (p.returncode, p.stdout, p.stderr) == (0, b"", b"") and _git(root, "rev-parse", "HEAD") == before and not lock.exists(), p
+    code = "import sys; from pathlib import Path; from context_engine import hook; hook.turn_end(Path('.')); print([m for m in sys.modules if m.split('.')[0] in ('ruamel', 'context_engine')])"
+    p = subprocess.run([sys.executable, "-c", code], cwd=root, env=_env(), capture_output=True, text=True, timeout=300)
+    assert p.stdout.strip() == "['context_engine', 'context_engine.hook']", p
+
+
+def test_words_the_end_of_a_turn_cannot_commit_are_named_to_the_user_and_never_block(tmp_path):
+    root, _ = _waiting_repo(tmp_path / "repo")
+    (root / ".git" / "MERGE_HEAD").write_text(_git(root, "rev-parse", "HEAD"), encoding="utf-8")
+    p = _end_turn(root, tmp_path)
+    said = json.loads(p.stdout)
+    assert p.returncode == 0 and set(said) == {"systemMessage"}, p  # no `decision`, no `continue`: it never blocks, nor starts a turn
+    assert "owner words are not committed" in said["systemMessage"] and "a merge is in progress" in said["systemMessage"], said
+    (root / ".git" / "MERGE_HEAD").unlink()
+    assert _end_turn(root, tmp_path).stdout == b"" and _git(root, "log", "-1", "--format=%s").strip() == "Record DEC-1: Kept"
+
+
+def test_the_end_of_turn_hook_never_blocks_whatever_fails(tmp_path, capsysbinary, monkeypatch):
+    root, _ = _waiting_repo(tmp_path / "repo")
+    before = _git(root, "rev-parse", "HEAD")
+    two = tmp_path / "shim-two" / "context_engine"
+    two.mkdir(parents=True)
+    (two / "__init__.py").write_text("", encoding="utf-8")
+    (two / "hook.py").write_text("import sys; sys.exit(2)\n", encoding="utf-8")
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    broken = _framework_repo(tmp_path / "broken")
+    (broken / "context.toml").write_text("[engine\n", encoding="utf-8")
+    for name, project, env in (("no context.toml", bare, {}), ("no project", tmp_path / "nope", {}), ("no engine", _framework_repo(tmp_path / "none", python=None), {}),
+                               ("engine exits 2", root, {"PYTHONPATH": str(two.parent)}), ("a config that does not parse", broken, {})):
+        p = _end_turn(project, tmp_path, **env)
+        assert p.returncode == 0 and p.stdout == b"", (name, p)
+    assert _git(root, "rev-parse", "HEAD") == before
+    monkeypatch.chdir(root)
+    monkeypatch.setattr("context_engine.store.Store.flush_waiting", lambda self: 1 / 0)
+    assert hook.main(["stop"]) == 0
+    assert "ZeroDivisionError" in json.loads(capsysbinary.readouterr().out)["systemMessage"]
+    monkeypatch.undo()
+    assert _end_turn(root, tmp_path, data=b"not json").returncode == 0 and _git(root, "rev-parse", "HEAD") != before  # stdin tells it nothing it needs
 
 
 # -- the MCP server ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 #!/bin/sh
 # ce-engine: run THIS repo's pinned context-engine for the Claude Code plugin (CE-77, DEC-41).
 #
-#   sh ce-engine <project dir> orient|mcp|pre-tool-use
+#   sh ce-engine <project dir> orient|mcp|pre-tool-use|stop
 #
 # The plugin starts it in exec form as
 #   git -c alias.ce-run=!sh ce-run <this file> <project dir> <mode>
@@ -19,8 +19,8 @@ mode=${2:-}
 say() { printf '%s\n' "context-engine plugin: $*"; }
 
 case $mode in
-  orient|mcp|pre-tool-use) ;;
-  *) say "usage: ce-engine <project dir> orient|mcp|pre-tool-use (got '$mode')" >&2; exit 2 ;;
+  orient|mcp|pre-tool-use|stop) ;;
+  *) say "usage: ce-engine <project dir> orient|mcp|pre-tool-use|stop (got '$mode')" >&2; exit 2 ;;
 esac
 
 # The interpreter: the pointer file if the repo has one, else the pinned env's (DEC-41), in its
@@ -42,15 +42,16 @@ engine_python() {
   [ -n "$py" ]
 }
 
-# The PreToolUse hook (FRAMEWORK §6.6) never blocks a tool call: Claude Code blocks on exit 2, so every
-# way out is exit 0, and stdout is the engine's one JSON object or nothing. The event on stdin passes
-# through to the engine untouched (nothing before it reads stdin). An engine pinned before the hook
-# existed has no context_engine.hook: it fails, and the call goes on as it was.
-if [ "$mode" = pre-tool-use ]; then
+# The PreToolUse hook (FRAMEWORK §6.6) never blocks a tool call, nor the end-of-turn one (`stop`, §5.5
+# rule 4) the end of a turn: Claude Code blocks on exit 2, so every way out is exit 0, and stdout is the
+# engine's one JSON object or nothing. The event on stdin passes through to the engine untouched (nothing
+# before it reads stdin). An engine pinned before a hook existed fails, or ignores the mode, and all goes
+# on as it was.
+if [ "$mode" = pre-tool-use ] || [ "$mode" = stop ]; then
   [ -n "$root" ] && [ -f "$root/context.toml" ] || exit 0
   engine_python || exit 0
   cd "$root" || exit 0
-  "$py" -m context_engine.hook pre-tool-use || :
+  "$py" -m context_engine.hook "$mode" || :
   exit 0
 fi
 if [ -z "$root" ] || [ ! -d "$root" ]; then

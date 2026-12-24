@@ -2119,7 +2119,8 @@ Working instructions may come from any of these three sources; a grant may not.
    inside the repo's folder, so everything the repo runs is there, and a clone rebuilds it at the
    ref the ledger names. A kit change made in the engine repo reaches the repo only when its pin
    moves (the upgrade procedure, §8.0). The plugin is strongly recommended where the harness is
-   Claude Code: it brings the `SessionStart` hook, the default subagent type and the MCP server
+   Claude Code: it brings the `SessionStart` hook, the hooks that commit waiting owner words when a turn
+   ends (§5.5 rule 4), the default subagent type and the MCP server
    (§8.0.2, §11.2). The owner installs it once per clone, or at user scope, and restarts Claude Code once after (enabled in a committed settings file is not installed), and orient names the
    step until a tool call reaches the engine; the CLI is the fallback and carries every operation,
    and the server stays out of the minimum set until the §8.0.3 trial reports (§11.1). A
