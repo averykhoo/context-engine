@@ -4,13 +4,15 @@ id: CE-369
 title: gate status counts a pull request's CI run as the commit's own
 brief: Medium; adopters whose gate workflow also runs on pull requests
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-24
 moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 `gate status` reads CI's verdict for a commit through `src/context_engine/ci.py` (`_pick`, `verdict`) without looking at the run's `event`. A probe got green for a red `push` run followed by a newer green `pull_request` run on the same hash. A pull request's run tests the merge commit, not that hash, so the answer can be a wrong green, or a wrong red, before a push.
@@ -29,3 +31,6 @@ Done when only runs of the exact commit count (`push`, `workflow_dispatch`, and 
 - `src/context_engine/ci.py`, `tools/release_check.py`
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): closed: only a pushed or hand-started CI run counts (c9a1f0e1, DEC-498)
+  residual risk: none
