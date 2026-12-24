@@ -550,6 +550,9 @@ def test_an_appended_gitignore_stays_hard_linked(tmp_path):
     (".claude/\n", "", True), ("/.claude\n", "", True), (".claude/*\n!.claude/settings.json\n", "", True),
     (".claude/worktrees/\n", "", True), ("/.claude/worktrees\n", "", True), ("worktrees/\n", "", True), ("**/worktrees/\n", "", True),
     (".claude/worktrees/*\n", "", False),
+    ("/worktrees/\n", "", False), ("/worktrees\n", "", False), ("/*\n!/.claude\n", "", False), ("/*\n", "", True),
+    ("*\n!.claude\n", "", True), (".claude/**\n", "", True), (".claude/\n!.claude/\n", "", False),
+    ("/worktrees/\n", "/worktrees/\n", True), ("", "**/worktrees/\n", True), ("", "a/worktrees/\n", False),
     ("", "worktrees/\n", True), ("", "/worktrees\n", True), ("", "*\n!.gitignore\n", True),
     ("", "settings.local.json\n", False), ("", "# worktrees/\n", False), ("", "worktrees/\n!worktrees/\n", False),
 ])
@@ -579,6 +582,10 @@ def test_the_worktrees_line_keeps_line_endings_and_every_byte(tmp_path):
     (plain / ".claude").write_bytes(b"not a directory")
     B.init(plain, TASK, skip_settings=True)
     assert (plain / ".claude").read_bytes() == b"not a directory"
+    (tmp_path / "dir" / B.SETTINGS_IGNORE).mkdir(parents=True)
+    for flags in ({"skip_settings": True}, {}):
+        B.init(tmp_path / "dir", TASK, **flags)
+    assert not any((tmp_path / "dir" / B.SETTINGS_IGNORE).iterdir()), "a directory there is left alone"
 
 
 @pytest.mark.criterion("AC-57")

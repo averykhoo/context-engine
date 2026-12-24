@@ -569,8 +569,8 @@ def _plan_worktrees_ignore(root: Path, writes: dict[str, str], skipped: list[str
         writes[SETTINGS_IGNORE] += WORKTREES_IGNORE
         return
     path = root / SETTINGS_IGNORE
-    if path.parent.exists() and not path.parent.is_dir():
-        return
+    if any(p.exists() and not ok for p, ok in ((path.parent, path.parent.is_dir()), (path, path.is_file()))):
+        return  # a file at `.claude`, or a directory at the ignore file's path: nothing init can write
     if not path.exists():
         if not any(w.startswith(f"{SETTINGS_IGNORE} is absent") for w in warnings):  # that warning asks for the file
             writes[SETTINGS_IGNORE] = WORKTREES_IGNORE
@@ -745,32 +745,43 @@ def _ignore_lines(path: Path) -> list[str]:
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
 
 
-def _ignored(root: Path, name: str = "settings.local.json", directory: bool = False) -> bool:
-    """Whether the repo's own ``.gitignore`` and then ``.claude/.gitignore`` ignore ``.claude/<name>``
-    (the settings file by default; ``directory`` lets a pattern ending in ``/`` match it), read the way git reads them: the last matching line wins, a negation (`!`) re-includes,
-    a deeper file overrides the root one, and an excluded ``.claude`` directory cannot be
-    re-included. An approximation of ``git check-ignore`` (init does not use git): it does not read
-    ``.git/info/exclude``, ``core.excludesFile`` or other nested files, so it errs toward writing
-    the ignore file, or a warning (CE-70)."""
+def _git_matches(pat: str, path: str, directory: bool) -> bool:
+    """Whether one ``.gitignore`` pattern (no `!`) matches ``path``, relative to the file holding it, as git does: a `/`
+    before the pattern's end anchors it there, else it is tried on the name; `*` stops at a `/` and `**` does not."""
     import fnmatch
 
-    state = False
+    def walk(parts: list[str], pats: list[str]) -> bool:
+        if not pats:
+            return not parts
+        if pats[0] == "**":
+            return bool(parts) if len(pats) == 1 else any(walk(parts[i:], pats[1:]) for i in range(len(parts) + 1))
+        return bool(parts) and fnmatch.fnmatchcase(parts[0], pats[0]) and walk(parts[1:], pats[1:])
+
+    if pat.endswith("/") and not directory:
+        return False
+    pat, parts = pat.rstrip("/"), path.split("/")
+    return walk(parts, pat.lstrip("/").split("/")) if "/" in pat else fnmatch.fnmatchcase(parts[-1], pat)
+
+
+def _ignored(root: Path, name: str = "settings.local.json", directory: bool = False) -> bool:
+    """Whether the repo's own ``.gitignore`` and then ``.claude/.gitignore`` ignore ``.claude/<name>``
+    (the settings file by default; ``directory``: it is one), read the way git reads them: the last matching line
+    wins, a negation (`!`) re-includes, a deeper file overrides the root one, and nothing under an excluded
+    ``.claude`` can be re-included. An approximation of ``git check-ignore`` (init does not use git): it does not read
+    ``.git/info/exclude``, ``core.excludesFile`` or other nested files, so it errs toward writing
+    the ignore file, or a warning (CE-70, CE-246)."""
+    parent = state = False
     for ln in _ignore_lines(root / ".gitignore"):
-        neg = ln.startswith("!")
-        pat = (ln[1:] if neg else ln).lstrip("/")
-        if directory:
-            pat = pat.rstrip("/")
-        if pat.rstrip("/") == ".claude":  # the directory itself: nothing under it can be re-included
-            if not neg:
-                return True
-            continue
-        if fnmatch.fnmatchcase(f".claude/{name}", pat) or ("/" not in pat and fnmatch.fnmatchcase(name, pat)):
+        neg, pat = ln.startswith("!"), ln.removeprefix("!")
+        if _git_matches(pat, ".claude", True):
+            parent = not neg
+        if _git_matches(pat, f".claude/{name}", directory):
             state = not neg
+    if parent:
+        return True
     for ln in _ignore_lines(root / SETTINGS_IGNORE):
-        neg = ln.startswith("!")
-        pat = (ln[1:] if neg else ln).lstrip("/")
-        if fnmatch.fnmatchcase(name, pat.rstrip("/") if directory else pat):
-            state = not neg
+        if _git_matches(ln.removeprefix("!"), name, directory):
+            state = not ln.startswith("!")
     return state
 
 
