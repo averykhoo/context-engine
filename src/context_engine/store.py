@@ -683,6 +683,20 @@ class Store:
                 finally:
                     self._held = False
 
+    def run_deferred(self, work: list[Callable[[], str]]) -> str:
+        """The text of work run after its operation wrote: a raise becomes a warning, never a failed operation,
+        and Ctrl-C skips what is left. Whitespace is collapsed: the text ends the reply's first line (CE-345)."""
+        said = ""
+        for f in work:
+            try:
+                said += f()
+            except (Exception, KeyboardInterrupt) as exc:
+                why = " ".join(f"{type(exc).__name__}: {exc}".split()).rstrip(": ")
+                said += f"; WARNING: work left to the end of this operation did not finish ({why}): what the operation wrote stands"
+                if isinstance(exc, KeyboardInterrupt):
+                    break
+        return said
+
     @contextmanager
     def batch(self) -> Iterator[None]:
         """One commit for every write inside, made when the outermost batch ends. The lock is
@@ -694,7 +708,8 @@ class Store:
 
         Work an operation defers to the batch's end (``after_batch``: a close's gate readers, CE-298) runs
         once the outermost batch has ended without an exception, after its commit, with the lock let go;
-        what it says is ``after_text``, for the batch's owner to put in its reply (``ops.py::Op.call``)."""
+        what it says is ``after_text``, for the batch's owner to put in its reply (``ops.py::Op.call``). Deferred work
+        that raises is a warning in that text (``run_deferred``)."""
         if self._batch:
             self._batch += 1
             try:
@@ -710,7 +725,7 @@ class Store:
             finally:
                 self._batch = 0
         after, self.after_batch = self.after_batch, []
-        self.after_text = "".join(f() for f in after)
+        self.after_text = self.run_deferred(after)
         missed, self._missed = self._missed, None
         if missed is not None:
             r = Refusal(
@@ -1000,7 +1015,8 @@ class Store:
         takes. ``check(id, body now, body as written)`` may refuse it before anything is written.
         ``speaker`` (``owner`` or ``human:<id>``, validated by the caller, CE-278): the entry opens with
         ``okf.spoken_lead`` and the `amend` op line carries `speaker`; the header actor stays ``actor``.
-        ``see`` (a decision id, CE-286): ``text`` is ``okf.see_text(see)`` and the op line carries `see`."""
+        ``see`` (a decision id, CE-286): ``text`` is ``okf.see_text(see)`` and the op line carries `see`.
+        The op line also carries `sha`, the hash of the entry's text (``decisions.amendment_shas``, CE-304)."""
         self._check_caller(session, actor)
         if not text.strip():
             raise Refusal("empty amendment", "say what changed and why")
@@ -1016,7 +1032,7 @@ class Store:
             if check:
                 check(record_id, before, rec.doc.body)
             self._write(rec.path, rec.doc)
-            self._log("amend", record_id, rec.path, session, actor, [], False, extra={k: v for k, v in (("speaker", speaker), ("see", see)) if v} or None)
+            self._log("amend", record_id, rec.path, session, actor, [], False, extra={k: v for k, v in (("speaker", speaker), ("see", see), ("sha", decisions.amendment_shas(rec.doc.body)[-1][2])) if v})
         return rec
 
     def correct(self, record_id: str, after: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None) -> tuple[Record, str]:

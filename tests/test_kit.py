@@ -6,6 +6,7 @@ import dataclasses
 import re
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -304,7 +305,7 @@ def test_init_writes_the_bootloader_the_contract_and_the_hook(tmp_path):
     hook = _hook(tmp_path)
     want = {"type": "command", "command": Path(sys.executable).as_posix(), "args": ["-m", "context_engine", "--root", tmp_path.resolve().as_posix(), "orient"]}
     assert hook == want, "exec form: the program in command, its arguments in args, no shell key"
-    assert (tmp_path / B.SETTINGS_IGNORE).read_text(encoding="utf-8") == "settings.local.json\n"
+    assert (tmp_path / B.SETTINGS_IGNORE).read_text(encoding="utf-8") == "settings.local.json\nworktrees/\n"
     for rel in (B.CONTRACT_DEST, B.SETTINGS, B.SETTINGS_IGNORE):
         assert rel in out.split("; skipped")[0], (rel, out)
 
@@ -364,7 +365,7 @@ def test_a_rerun_finds_its_own_hook_and_a_gitignore_that_misses_the_settings_fil
     (other / ".claude").mkdir(parents=True)
     (other / B.SETTINGS_IGNORE).write_bytes(b"agents.local/\n")
     out = B.init(other, TASK)
-    assert (other / B.SETTINGS).exists() and (other / B.SETTINGS_IGNORE).read_bytes() == b"agents.local/\n"
+    assert (other / B.SETTINGS).exists() and (other / B.SETTINGS_IGNORE).read_bytes() == b"agents.local/\nworktrees/\n"
     assert f"{B.SETTINGS_IGNORE} (it does not ignore settings.local.json" in out, out
     (other / B.SETTINGS_IGNORE).write_bytes(b"/agents.local/\r\nsettings.local.json\r\n")
     (other / B.SETTINGS).unlink()
@@ -403,7 +404,7 @@ def test_an_existing_settings_file_without_the_hook_refuses_showing_the_change_a
     assert p.read_bytes() == GRANTS.encode() and sorted(x.name for x in tmp_path.iterdir()) == [".claude"], "a dry run writes nothing"
     out = B.init(tmp_path, TASK, skip_settings=True)
     assert p.read_bytes() == GRANTS.encode() and f"{B.SETTINGS} (--skip-settings: add the SessionStart hook by hand, kit README § Hook)" in out, out
-    assert not (tmp_path / B.SETTINGS_IGNORE).exists(), "no ignore file for a settings file init did not write"
+    assert (tmp_path / B.SETTINGS_IGNORE).read_bytes() == b"worktrees/\n", "no settings line for a settings file init did not write"
     assert "## Hook" in (B.KIT / "README.md").read_text(encoding="utf-8"), "the remedy names a section that exists"
     with pytest.raises(Refusal, match="contradict"):
         B.init(tmp_path, TASK, merge_settings=True, skip_settings=True)
@@ -498,9 +499,9 @@ def test_merge_settings_refuses_a_hard_linked_or_read_only_file_before_writing_a
     (tmp_path / "twin.json").unlink()
     os.chmod(p, stat.S_IREAD)
     if getattr(os, "geteuid", lambda: 1)() == 0:  # root may write any file: answer from the mode bits, as for a user
-        real = os.access
-        monkeypatch.setattr(os, "access", lambda f, m, **k: real(f, m, **k)
-                            and not (m & os.W_OK and not os.stat(f).st_mode & stat.S_IWUSR))
+        stand_in = SimpleNamespace(**vars(os))
+        stand_in.access = lambda f, m, **k: os.access(f, m, **k) and not (m & os.W_OK and not os.stat(f).st_mode & stat.S_IWUSR)
+        monkeypatch.setattr(B, "os", stand_in)
     try:
         with pytest.raises(Refusal, match="is not writable"):
             B.init(tmp_path, TASK, merge_settings=True)
@@ -544,6 +545,56 @@ def test_an_appended_gitignore_stays_hard_linked(tmp_path):
 
 
 @pytest.mark.criterion("AC-57")
+@pytest.mark.parametrize("top,under,ignored", [
+    ("", "", False),
+    (".claude/\n", "", True), ("/.claude\n", "", True), (".claude/*\n!.claude/settings.json\n", "", True),
+    (".claude/worktrees/\n", "", True), ("/.claude/worktrees\n", "", True), ("worktrees/\n", "", True), ("**/worktrees/\n", "", True),
+    (".claude/worktrees/*\n", "", False),
+    ("/worktrees/\n", "", False), ("/worktrees\n", "", False), ("/*\n!/.claude\n", "", False), ("/*\n", "", True),
+    ("*\n!.claude\n", "", True), (".claude/**\n", "", True), (".claude/\n!.claude/\n", "", False),
+    ("/worktrees/\n", "/worktrees/\n", True), ("", "**/worktrees/\n", True), ("", "a/worktrees/\n", False),
+    ("", "worktrees/\n", True), ("", "/worktrees\n", True), ("", "*\n!.gitignore\n", True),
+    ("", "settings.local.json\n", False), ("", "# worktrees/\n", False), ("", "worktrees/\n!worktrees/\n", False),
+])
+def test_init_ignores_claude_codes_worktrees_and_leaves_a_repo_that_does(tmp_path, top, under, ignored):
+    (tmp_path / ".claude").mkdir()
+    for rel, text in ((B.REPO_IGNORE, top), (B.SETTINGS_IGNORE, under)):
+        if text:
+            (tmp_path / rel).write_bytes(text.encode())
+    B.init(tmp_path, TASK, skip_settings=True)
+    if ignored:
+        have = (tmp_path / B.SETTINGS_IGNORE).read_bytes() if (tmp_path / B.SETTINGS_IGNORE).exists() else b""
+        assert have == under.encode(), "a repo that ignores them already is left alone"
+    assert _check_ignore(tmp_path, ".claude/worktrees/a/f"), "git ignores a worktree"
+    assert B.init(tmp_path, TASK, skip_settings=True).startswith("init: created 0"), "a second run writes nothing"
+
+
+@pytest.mark.criterion("AC-57")
+def test_the_worktrees_line_keeps_line_endings_and_every_byte(tmp_path):
+    for name, old, new in (("crlf", b"a/\r\nb/", b"a/\r\nb/\r\nworktrees/\r\n"), ("empty", b"", b"worktrees/\n"), ("latin", b"\xff\n", b"\xff\n")):
+        ignore = tmp_path / name / B.SETTINGS_IGNORE
+        ignore.parent.mkdir(parents=True)
+        ignore.write_bytes(old)
+        B.init(tmp_path / name, TASK, skip_settings=True)
+        assert ignore.read_bytes() == new, name
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    (plain / ".claude").write_bytes(b"not a directory")
+    B.init(plain, TASK, skip_settings=True)
+    assert (plain / ".claude").read_bytes() == b"not a directory"
+    (tmp_path / "dir" / B.SETTINGS_IGNORE).mkdir(parents=True)
+    for flags in ({"skip_settings": True}, {}):
+        B.init(tmp_path / "dir", TASK, **flags)
+    assert not any((tmp_path / "dir" / B.SETTINGS_IGNORE).iterdir()), "a directory there is left alone"
+
+
+@pytest.mark.criterion("AC-57")
+def test_an_appended_claude_gitignore_stays_hard_linked(tmp_path):
+    (tmp_path / ".claude").mkdir()
+    _appended_in_place(tmp_path, B.SETTINGS_IGNORE, b"agents.local/\n", "worktrees/\n")
+
+
+@pytest.mark.criterion("AC-57")
 def test_a_merge_names_a_gitignore_that_misses_the_settings_file_and_the_cli_refusal_is_utf8(tmp_path):
     import os
     import subprocess
@@ -565,12 +616,12 @@ def test_a_merge_writes_the_missing_gitignore_and_every_rerun_repeats_a_gitignor
     run that finds the hook, not only the merging one."""
     _settings(tmp_path)
     out = B.init(tmp_path, TASK, merge_settings=True)
-    assert (tmp_path / B.SETTINGS_IGNORE).read_bytes() == b"settings.local.json\n" and B.SETTINGS_IGNORE in out.split("; skipped")[0], out
+    assert (tmp_path / B.SETTINGS_IGNORE).read_bytes() == b"settings.local.json\nworktrees/\n" and B.SETTINGS_IGNORE in out.split("; skipped")[0], out
     (tmp_path / B.SETTINGS_IGNORE).write_bytes(b"agents.local/\n")
     for flags in ({}, {"merge_settings": True}, {"skip_settings": True}):
         again = B.init(tmp_path, TASK, **flags)
         assert f"{B.SETTINGS} (holds the orient hook)" in again and f"{B.SETTINGS_IGNORE} (it does not ignore settings.local.json" in again, (flags, again)
-    assert (tmp_path / B.SETTINGS_IGNORE).read_bytes() == b"agents.local/\n", "an existing ignore file is never edited"
+    assert (tmp_path / B.SETTINGS_IGNORE).read_bytes() == b"agents.local/\nworktrees/\n", "an existing ignore file gets worktrees/ once and keeps every byte"
     (tmp_path / B.SETTINGS_IGNORE).unlink()
     again = B.init(tmp_path, TASK)
     assert again.startswith("init: created 0") and f"; warning: {B.SETTINGS_IGNORE} is absent and nothing init reads ignores settings.local.json" in again, again

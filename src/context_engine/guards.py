@@ -111,7 +111,7 @@ def tests_in_scope(e: Engine) -> list[Failure]:
 
 
 def lint(e: Engine) -> list[Failure]:
-    return tests_in_scope(e) + caps(e) + control_bytes(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return tests_in_scope(e) + caps(e) + control_bytes(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + amendment_words(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------
@@ -1182,7 +1182,7 @@ def _cites_heading(rest: str, heads: list[str]) -> bool:
 def record_refs(e: Engine) -> list[Failure]:
     """G-D3 on what a current record's body cites of other records (CE-105): every id in a
     configured series names a record (or an alias of one), so an id cited before it was allocated, or
-    mistyped, is red; and a `<id> § <heading>` citation names a section that record has (a `#`
+    mistyped, is red, and so are ids run together (CE-312); and a `<id> § <heading>` citation names a section that record has (a `#`
     heading, a numbered bold paragraph lead or a top-level ordered item, ``_headings``; a quoted
     name exactly; an unquoted one by the section it starts with, or by its number). A text a valid
     `waived:` entry of that same append-only record signs off (``record_waivers``, DEC-347) is dropped from each
@@ -1317,7 +1317,8 @@ def spoken_entries(e: Engine) -> list[Failure]:
     """G-D10: each `owner's words (by <who>): ` entry under `## Amendments` of an append-only record (CE-278, DEC-420)
     has its `amend` op line carrying the same id, session key, actor and speaker, each op line backing one entry, so a
     lead written by hand or copied has none and is red. The lead exempts an amendment from `decision accept --owners`'s
-    hold-back (``decisions.hand_amendments``), which is why a hand-written one must fail."""
+    hold-back (``decisions.hand_amendments``), which is why a hand-written one must fail. The words under the lead are
+    ``amendment_words``' to check."""
     st = e.store
     ops = spoken_ops(e)
     used: collections.Counter = collections.Counter()
@@ -1379,6 +1380,7 @@ def see_entries(e: Engine) -> list[Failure]:
     return out
 
 
+OWNER_HEADER_REMEDY = "remove the entry; owner words are recorded with `context-engine record amend <id> --speaker owner`, whose op line logs them"
 AGENT_AMEND_REMEDY = ("an agent's call is its own decision, never an amendment to the owner's (DEC-377): record it as a new decision with `refs` naming this one and "
                       "point to it with `context-engine record amend <id> --see <new id>`; owner words are `record amend --speaker owner`. An amendment is written only by "
                       "`record amend`, whose op line dates it; one logged before `decisions.AGENT_AMEND_REFUSED_FROM` is not failed")
@@ -1414,7 +1416,8 @@ def agent_amendments(e: Engine) -> list[Failure]:
     have a plain `amend` op line (same id, session key, actor; each op line backs one entry, as ``spoken_entries`` does) and
     is dated by that op line's `at`, never by its own header, which a hand-writer controls: an entry with no op line is red
     whatever its header says (back-dated key, no date, owner-shaped actor), and an agent's one whose op line is on or after
-    the cutoff is red. Entries logged before the cutoff stay visible under `decision show` and the `--owners` hold-back."""
+    the cutoff is red. Entries logged before the cutoff stay visible under `decision show` and the `--owners` hold-back.
+    On an agent's decision only an entry under an owner-shaped header needs its `amend` op line (CE-304)."""
     st = e.store
     out: list[Failure] = []
     try:
@@ -1434,20 +1437,53 @@ def agent_amendments(e: Engine) -> list[Failure]:
             doc = st.read(path)
         except Refusal:
             continue  # a broken record is the schema guards' to report
-        if not D.owners_own(doc):
-            continue
+        own = D.owners_own(doc)
         rid = st._id_of(kind, path)
         for key, actor in D.hand_amendment_entries(doc.body, include_owner=True, backing=backing.get(rid, collections.Counter()), checked=("correct", "import")):
+            if not own and not D.OWNERS_OWN_RE.fullmatch(actor.strip()):
+                continue
             label = f"{key} ({actor})" if key else actor
             k = (rid, key, actor)
             ats = plain.get(k, [])
             if not key or used[k] >= len(ats):
-                out.append(Failure("G-D10", st._rel(path), f"an amendment ({label}) on an owner's own decision has no `amend` op line (written or edited by hand)", AGENT_AMEND_REMEDY))
+                where = "on an owner's own decision" if own else "on an agent's decision, under an owner's header,"
+                out.append(Failure("G-D10", st._rel(path), f"an amendment ({label}) {where} has no `amend` op line (written or edited by hand)", AGENT_AMEND_REMEDY if own else OWNER_HEADER_REMEDY))
                 continue
             at = ats[used[k]]
             used[k] += 1
             if not D.OWNERS_OWN_RE.fullmatch(actor.strip()) and at[:10] >= D.AGENT_AMEND_REFUSED_FROM:
                 out.append(Failure("G-D10", st._rel(path), f"an amendment by an agent ({label}) on an owner's own decision, logged {at[:10]} (on or after {D.AGENT_AMEND_REFUSED_FROM})", AGENT_AMEND_REMEDY))
+    return out
+
+
+def amendment_words(e: Engine) -> list[Failure]:
+    """G-D10: every `amend` op line that carries a `sha` finds, in the append-only record it names, an entry of the same
+    session, actor and text hash (``decisions.amendment_shas``, CE-304), so an edited or removed amendment is red. A line
+    with no `sha` is not checked."""
+    logged: dict[str, list[tuple[str, str, str, str]]] = {}
+    for _, o in _ops(e):
+        if isinstance(o, dict) and o.get("op") == "amend" and o.get("sha"):
+            logged.setdefault(str(o.get("id")), []).append((str(o.get("session")), str(o.get("actor")), str(o.get("sha")), str(o.get("at") or "")))
+    st = e.store
+    out: list[Failure] = []
+    for kind in st.config.kinds.values():
+        if kind.mode != "append-only":
+            continue
+        for path in st._files(kind):
+            lines = logged.get(st._id_of(kind, path) or "")
+            if not lines:
+                continue
+            try:
+                body = st.read(path).body
+            except Refusal:
+                continue  # a broken record is the schema guards' to report
+            have = collections.Counter(D.amendment_shas(body))
+            for session, actor, sha, at in lines:
+                if have[(session, actor, sha)]:
+                    have[(session, actor, sha)] -= 1
+                    continue
+                out.append(Failure("G-D10", st._rel(path), f"the amendment of session {session} by {actor}, logged {at}, no longer reads as it was logged: its text was edited or it was removed",
+                                   "restore the entry from git (`git log -p` on the file); a change is a new `record amend`, never an edit"))
     return out
 
 
@@ -1469,11 +1505,28 @@ def id_series(e: Engine) -> re.Pattern[str]:
     return re.compile(rf"(?<![\w-])(?:{prefixes})-[0-9]+(?![\w-])")
 
 
+RUN_TOGETHER_RE = re.compile(r"(?<![\w-])[A-Z]+-[0-9]+(?:[A-Z]+-[0-9]+)+")  # `CE-1CE-2`
+ANY_ID_RE = re.compile(r"[A-Z]+-[0-9]+")
+
+
+def id_problems(line: str, known, aliases, series: re.Pattern[str], allow: frozenset[str] = frozenset()) -> list[str]:
+    """The ids of ``series`` in one prose line that name no record, and ids run together (at least one
+    of ``series``); inline code is not read. Not checked: an id glued to a word or by a hyphen (CE-312)."""
+    bad = [f"names {c}, which is no record (cited before it was allocated, or mistyped)"
+           for c in dict.fromkeys(series.findall(SPAN_RE.sub("", line)))
+           if c not in known and c not in aliases and c not in allow]
+    # a space for each span: the text either side of inline code is not run together
+    for tok in dict.fromkeys(RUN_TOGETHER_RE.findall(SPAN_RE.sub(" ", line))):
+        if any(series.fullmatch(p) for p in ANY_ID_RE.findall(tok)):
+            bad.append(f"runs ids together: {tok} (put a space or a comma between them)")
+    return bad
+
+
 def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], aliases, series: re.Pattern[str],
                   heads: dict[str, list[str]], allow: frozenset[str] = frozenset(), waived: Sequence[tuple[str, int]] = ()) -> list[str]:
     """G-D3's record citations in ``lines`` (``prose(text, history=True)``'s (number, line)
     pairs): each id of ``series`` that is neither in ``known``, nor an alias, nor in ``allow``,
-    and each `<id> § <heading>` whose target in ``known`` has no such heading (``heads`` caches
+    ids run together (``id_problems``, CE-312), and each `<id> § <heading>` whose target in ``known`` has no such heading (``heads`` caches
     the targets' sections). A task's `## Log` is skipped, and so is inline code. ``waived``: (text, line) of the
     waivers of this record (DEC-347): a text one signs off is dropped from each line up to the waiver's own
     (which echoes it), and from no line below it."""
@@ -1487,10 +1540,8 @@ def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], alia
         for t, upto in waived:
             if n <= upto:
                 line = line.replace(t, " ")  # a space, not "": the text either side cannot join into a new id
+        bad += [f"line {n}: {p}" for p in id_problems(line, known, aliases, series, allow)]
         bare = SPAN_RE.sub("", line)
-        for cited in dict.fromkeys(series.findall(bare)):
-            if cited not in known and cited not in aliases and cited not in allow:
-                bad.append(f"line {n}: names {cited}, which is no record (cited before it was allocated, or mistyped)")
         for m in SECTION_REF_RE.finditer(bare):
             target = known.get(m["id"])
             if target is None:
@@ -1536,6 +1587,19 @@ def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = froze
     known, aliases, series = record_ids(e), e.store.alias_map(), id_series(e)
     old = set(_body_refs(before, known, aliases, series, allow, first))
     return [p for p in _body_refs(after, known, aliases, series, allow, first) if p not in old]
+
+
+def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -> list[str]:
+    """``id_problems`` over a text about to become a log or ledger entry, which lint does not read
+    at rest (CE-312). The text is read as its author wrote it, so a fence or a quote opening its first line
+    hides what it holds and no more. Section citations are not checked."""
+    lines = [line for _, line in prose("\n" + "\n".join(text.strip().splitlines()), history=True)]  # led by a blank line: never frontmatter
+    known, series = record_ids(e), id_series(e)
+
+    def run(aliases):
+        return list(dict.fromkeys(p for ln in lines for p in id_problems(ln, known, aliases, series, allow)))
+
+    return run(e.store.alias_map()) if run(()) else []  # alias_map opens every record: only when an id failed
 
 
 # -- G-T3 existence in normative text ----------------------------------------------------
@@ -3623,14 +3687,20 @@ def specified(e: Engine) -> list[Failure]:
 
 
 def claim_sites(e: Engine) -> tuple[dict[str, tuple[str, int]], list[Failure]]:
+    """``claim_lines`` cut to each id's first claim, which is what `claims` reads at rest."""
+    found, out = claim_lines(e)
+    return {cid: sites[0] for cid, sites in found.items()}, out
+
+
+def claim_lines(e: Engine) -> tuple[dict[str, list[tuple[str, int]]], list[Failure]]:
     """G-T2's claim scan: each criterion id the `[guards] claim` pattern finds in the files under
-    `[guards] tests` -> (repo-relative path, line) of its first claim; and a G-T2 failure for each
-    listed path that does not exist. `claims` reads it at rest, and `criterion new` and `criterion
-    set` at the write, before a row is made `tested` or `manual` (CE-42). Empty while `tests` is
-    unset."""
+    `[guards] tests` -> every (repo-relative path, line) claiming it, in file-name order; and a
+    G-T2 failure for each listed path that does not exist. `criterion new` and `criterion set` read
+    it at the write, before a row is made `tested` or `manual` (CE-42, CE-314). Empty while `tests`
+    is unset."""
     g = e.store.config.guards
     pattern = re.compile(g.claim)
-    found: dict[str, tuple[str, int]] = {}
+    found: dict[str, list[tuple[str, int]]] = {}
     out: list[Failure] = []
     for rel in g.tests:
         p = e.root / rel
@@ -3641,7 +3711,7 @@ def claim_sites(e: Engine) -> tuple[dict[str, tuple[str, int]], list[Failure]]:
         for f in files:
             for n, line in enumerate(_text(f).split("\n"), 1):
                 for m in pattern.finditer(line):
-                    found.setdefault(m.group(1), (f.relative_to(e.root).as_posix(), n))
+                    found.setdefault(m.group(1), []).append((f.relative_to(e.root).as_posix(), n))
     return found, out
 
 

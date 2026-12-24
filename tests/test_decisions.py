@@ -13,6 +13,7 @@ from context_engine import decisions as D
 from context_engine import guards as G
 from context_engine import okf
 from context_engine import ops as engine_ops
+from context_engine.actors import committed_actor
 from context_engine.cli import main
 from context_engine.errors import Refusal
 from context_engine.working import Engine
@@ -201,6 +202,48 @@ def test_supersede_refuses_itself_a_repeat_and_a_dead_replacement(eng):
     tid = eng.new("task", "T", **W).id
     with pytest.raises(Refusal, match="not a decision"):
         eng.supersede(a, tid, **W)
+
+
+def _agents(e, title="An agent's call", **fields):
+    return e.record_new("decision", title, "Use layout B.\n", {"actor": ACTOR, "decision_status": "PROVISIONAL", **fields}, **W).id
+
+
+def _refused_unwritten(e, old, new):
+    state = lambda: (ops(e), e.store.get(old).path.read_bytes(), e.store.get(new).path.read_bytes())  # noqa: E731
+    before = state()
+    with pytest.raises(Refusal, match="owner's own decision") as r:
+        e.supersede(old, new, **W)
+    assert state() == before
+    return r.value.remedy
+
+
+@pytest.mark.criterion("AC-39")
+def test_an_agents_decision_never_supersedes_the_owners(eng):
+    old = dec(eng)
+    for new in (_agents(eng), _agents(eng, "One that cites them", refs=f"[{old}]")):
+        assert "actor=owner" in _refused_unwritten(eng, old, new)
+
+
+@pytest.mark.criterion("AC-39")
+@pytest.mark.parametrize("replacement", ["owner", "delegated"])
+def test_the_owners_newer_words_or_a_delegated_ruling_still_supersede_the_owners(eng, replacement):
+    old = dec(eng)
+    new = dec(eng, "Newer words") if replacement == "owner" else delegated(eng)
+    assert eng.supersede(old, new, **W).startswith(f"{old}: SUPERSEDED by {new}")
+
+
+@pytest.mark.criterion("AC-39")
+def test_an_agents_call_is_still_superseded_by_an_agents(eng):
+    old, new = _agents(eng), _agents(eng, "A later call")
+    assert eng.supersede(old, new, **W).startswith(f"{old}: SUPERSEDED by {new}")
+
+
+@pytest.mark.criterion("AC-39")
+def test_a_malformed_ruling_does_not_supersede_the_owners(eng):
+    old, new = dec(eng), delegated(eng)
+    path = eng.store.get(new).path
+    path.write_bytes(path.read_bytes().replace(b"actor: owner asked", b"actor: owner"))  # a hand edit: a ruling under the owner's own actor
+    _refused_unwritten(eng, old, new)
 
 
 @pytest.mark.criterion("AC-39")
@@ -1045,7 +1088,7 @@ def test_a_reimport_refuses_an_old_id_already_imported_or_a_number_already_taken
 
 @pytest.mark.criterion("AC-40")
 def test_show_why_link_and_supersede_resolve_an_alias_and_say_which_record_it_named(deng):
-    deng.import_log(write_log(deng), **W)
+    deng.import_log(write_log(deng, LOG.replace("(owner asked + agent, 2026-10-06)", "(owner, 2026-10-06)")), **W)  # D-4 replaces the owner's D-1 below
     task = deng.new("task", "Estimate the activity", **W).id
     assert deng.set(task, {"aliases": "[1h, est-activity]"}, **W) == f"{task}: set aliases"
     assert deng.show("1h").startswith(f"1h is an alias of {task}\n{task} · LATER · open · Estimate the activity\naliases: 1h, est-activity\n")
@@ -1589,6 +1632,14 @@ def test_record_new_refuses_a_text_citing_an_id_no_record_has_before_anything_is
             dec(eng, body=body)
         assert len(list(eng.store.records("decision"))) == n
     assert g_d3(eng) == []
+    n = len(list(eng.store.records("decision")))
+    with pytest.raises(Refusal, match=re.escape(f"at line 1: runs ids together: {why}{why}")):  # CE-312
+        dec(eng, body=f"per {why}{why}\n")
+    q = eng.ask_new("Which layout?", body=ASK_BODY, **W)
+    before = files(eng.root)
+    with pytest.raises(Refusal, match=re.escape(f"runs ids together: {why}{why}")):
+        eng.ask_answer(q.id, f"as in {why}{why}", title="Layout B", **W)
+    assert files(eng.root) == before and len(list(eng.store.records("decision"))) == n
 
 
 @pytest.mark.criterion("AC-211")
@@ -2009,3 +2060,123 @@ def test_an_import_line_backs_a_heading_note_only_where_it_wrote_one(eng):
     log.write_text("".join(json.dumps({k: v for k, v in o.items() if not (o.get("op") == "import" and k == "note")}, ensure_ascii=False) + "\n" for o in raw), encoding="utf-8")
     assert [f for f in eng.lint() if f.guard == "G-D10"] == []
     assert D.hand_amendments(body, G.amendment_backing(eng).get("D-1", collections.Counter())) == []
+
+
+def test_a_decision_with_no_actor_is_refused_with_both_flags(eng):
+    who = "claude-code/claude-test-9-9-20260101"
+    before = ops(eng) if (eng.root / "ops.jsonl").exists() else []
+    for fields in ({}, {"actor": ""}, {"actor": "null"}):
+        with pytest.raises(Refusal, match="no `actor`") as r:
+            eng.record_new("decision", "A call", WORDS, fields, session=S, actor=who)
+        assert "--set actor=owner" in r.value.remedy and f'--set "actor={committed_actor(who)}"' in r.value.remedy, r.value.remedy
+    assert not list((eng.root / "decisions").glob("*.md")) and (ops(eng) if (eng.root / "ops.jsonl").exists() else []) == before
+    mine = eng.record_new("decision", "Mine", WORDS, {"actor": committed_actor(who)}, session=S, actor=who)
+    assert mine.doc.get("decision_status") == D.PROVISIONAL
+    assert eng.record_new("decision", "Theirs", WORDS, {"actor": "owner"}, **W).doc.get("actor") == "owner"
+
+
+def test_a_decision_kind_that_does_not_require_actor_takes_none(tmp_path):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["kinds"]["decision"]["required"] = ["title"]
+    (tmp_path / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    rec = Engine(tmp_path, today=lambda: dt.date(2026, 10, 12)).record_new("decision", "A call", WORDS, {}, **W)
+    assert rec.doc.get("actor") is None
+
+
+def test_tasks_links_only_board_items(eng):
+    rid, other = dec(eng), dec(eng, "Another")
+    tid = eng.new("task", "T", **W).id
+    qid = eng.new("question", "Q", body=ASK_BODY, **W).id
+    sid = eng.record_new("story", "A story", "words", {"actor": "owner"}, **W).id
+    for target in (other, sid, "AC-7", "ZZ-4"):
+        with pytest.raises(Refusal, match="not a board item"):
+            eng.link(rid, target, "tasks", **W)
+    with pytest.raises(Refusal, match="no record CE-99"):
+        eng.link(rid, "CE-99", "tasks", **W)
+    assert eng.store.get(rid).doc.get("tasks") is None
+    eng.link(rid, tid, "tasks", **W)
+    eng.link(rid, qid, "tasks", **W)
+    assert eng.store.get(rid).doc.get("tasks") == [tid, qid]
+
+
+def test_record_new_checks_the_tasks_it_is_given(eng):
+    tid = eng.new("task", "T", **W).id
+    other, story = dec(eng, "Another"), eng.record_new("story", "A story", WORDS, {"actor": "owner"}, **W).id
+    files, before = _files(eng.root), ops(eng)
+    for rid in (other, story):  # each exists, so only the board check refuses it
+        with pytest.raises(Refusal, match=f"{rid} is not a board item"):
+            dec(eng, tasks=f"[{rid}]")
+    for bad in ("[CE-99]", "[AC-7]", "[foo]", f"[{tid}, foo]"):
+        with pytest.raises(Refusal):
+            dec(eng, tasks=bad)
+    assert _files(eng.root) == files and ops(eng) == before
+    assert eng.store.get(dec(eng, tasks=f"[{tid}, {tid}]")).doc.get("tasks") == [tid]
+    aliased = eng.new("task", "Old", extra={"aliases": ["T-9"]}, **W).id
+    assert eng.store.get(dec(eng, tasks="[T-9]")).doc.get("tasks") == [aliased]
+    assert not eng.store.get(dec(eng, tasks="")).doc.get("tasks")
+    mine = eng.store.reserve("task", 1, session=S, actor=ACTOR)[0]
+    theirs = eng.store.reserve("task", 1, session="2026-10-12e", actor=ACTOR)[0]
+    assert eng.store.get(dec(eng, tasks=f"[{mine}]")).doc.get("tasks") == [mine]
+    with pytest.raises(Refusal, match=theirs):
+        dec(eng, tasks=f"[{theirs}]")
+
+
+def test_no_board_means_tasks_is_not_checked(tmp_path):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["working"]["board"] = []
+    (tmp_path / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    e = Engine(tmp_path, today=lambda: dt.date(2026, 10, 12))
+    rec = e.record_new("decision", "A call", WORDS, {"actor": "owner", "tasks": "[foo]"}, **W)
+    assert rec.doc.get("tasks") == ["foo"]
+    other = e.record_new("decision", "Another", WORDS, {"actor": "owner"}, **W).id
+    e.link(rec.id, other, "tasks", **W)
+    assert e.store.get(rec.id).doc.get("tasks") == ["foo", other]
+
+
+def test_unlink_removes_one_tasks_entry(eng):
+    tid = eng.new("task", "T", **W).id
+    rid = dec(eng, tasks=f"[{tid}]")
+    path = eng.store.find(rid)
+    path.write_text(path.read_text(encoding="utf-8").replace(tid, f"{tid}, foo", 1), encoding="utf-8")
+    assert eng.store.get(rid).doc.get("tasks") == [tid, "foo"]
+    sha = eng.store.get(rid).doc.get("body_sha")
+    eng.unlink(rid, "foo", **W)
+    d = eng.store.get(rid).doc
+    assert d.get("tasks") == [tid] and d.get("body_sha") == sha
+    assert [(o["op"], o["id"], o["fields"]) for o in ops(eng)[-1:]] == [("unlink", rid, ["tasks"])]
+    assert eng.store.lint() == []
+    eng.unlink(rid, tid, **W)
+    assert "\ntasks:" not in eng.store.find(rid).read_text(encoding="utf-8")
+    eng.link(rid, tid, **W)
+    assert eng.store.get(rid).doc.get("tasks") == [tid]
+
+
+def test_unlink_refuses_writing_nothing(eng):
+    tid = eng.new("task", "T", **W).id
+    rid = dec(eng, tasks=f"[{tid}]", actor=ACTOR, imported_from="an old log")
+    other = dec(eng, "Another")
+    eng.link(rid, "src/mod.py", **W)
+    eng.link(rid, other, "refs", **W)
+    files, before = _files(eng.root), ops(eng)
+    for i, target, match in [
+        (rid, "CE-99", "no `tasks` link"),
+        (rid, "  ", "no `tasks` link"),
+        (rid, "src/mod.py", "in `code`"),
+        (rid, other, "in `refs`"),
+        (tid, tid, "not a decision"),
+        (rid, tid, "only task"),
+    ]:
+        with pytest.raises(Refusal, match=match):
+            eng.unlink(i, target, **W)
+    assert _files(eng.root) == files and ops(eng) == before
+    own = dec(eng, "Owners", tasks=f"[{tid}]")
+    eng.unlink(own, tid, **W)
+    assert eng.store.get(own).doc.get("tasks") is None
+
+
+def test_unlink_runs_from_the_cli(eng):
+    tid = eng.new("task", "T", **W).id
+    rid = dec(eng, tasks=f"[{tid}]")
+    argv = ["--root", str(eng.root), "--session", S, "--actor", ACTOR, "decision", "unlink", rid, tid]
+    assert main(argv) == 0
+    assert main(argv) == 2

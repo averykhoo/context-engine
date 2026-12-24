@@ -13,6 +13,14 @@ stand, cites an id no record has: its first line follows the `- **<key> (<actor>
 a `>` or a fence opened there hides nothing, and its other lines are indented, so a `## ` line
 there is no heading.
 
+**The line's hash:** every `amend` op line ends with `"sha"`, the hash of the entry's text: everything after the
+header `- **<key> (<actor>):** ` (the `--speaker` lead or `see` pointer included), its indented and blank lines as
+they stand, trailing blank lines dropped, one final newline, hashed as § The two hashes does (no other trimming).
+Lint (G-D10) fails a record with no entry of that session, actor and hash, so an edited or removed amendment is red;
+a change is a new amendment. A line with no `sha` is not checked. On an agent's decision, an entry whose header actor
+is `owner` or `human:<id>` also needs its `amend` op line, or lint fails it. Not bound: entries `record retire`,
+`record confirm` and `decision import` write, lines logged without a `sha`, and a forged op line.
+
 **Why:** owner intent changes by addition, so the original words and every change stay readable
 in order, and the hash above the heading still holds.
 

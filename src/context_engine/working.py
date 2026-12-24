@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, NamedTuple
+from typing import Any, Callable, Iterable, NamedTuple
 
 from . import __version__
 from . import archive as A
@@ -106,7 +106,8 @@ DECISION_OWNED = {
     "verified": "an owner's endorsement must be the owner's own words, which no operation can supply: record them with `record amend <id> \"<the owner's words>\" --speaker owner`",
     **{k: "use `decision supersede <old> <new>`: it writes both directions" for k in ("supersedes", "superseded_by")},
     "narrowed_by": "it is the backlink `relaxes` writes: run `decision link <other> <id> --rel relaxes` on the decision that narrows this one",
-    **{k: "use `decision link <id> <target> --rel <field>`; no operation removes an id link (ids are never reused, so it never goes stale)" for k in D.LINK_FIELDS if k not in ("supersedes", "superseded_by", "narrowed_by", "code")},
+    **{k: "use `decision link <id> <target> --rel <field>`; no operation removes an id link (ids are never reused, so it never goes stale)" for k in D.LINK_FIELDS if k not in ("supersedes", "superseded_by", "narrowed_by", "tasks", "code")},
+    "tasks": "add one with `decision link <id> <task>`; remove one linked by mistake with `decision unlink <id> <target>`",
     "code": "add one with `decision link <id> <file::symbol>`; move one when the code moves with `decision relink <id> <old> <new>`",
     ALIASES: "a decision's earlier ids are provenance, fixed when it is created (`decision import`, or `record new decision ... --set aliases=[<old id>]`)",
 }
@@ -162,7 +163,11 @@ RERANK_HOW = "The full rerank is procedures.md § Rerank: run it now that NEXT i
 RERANK_REST = "procedures.md § Rerank"
 DEFERRED_HOW = ("A deferred decision settles no question at triage (`ask decide`, `decision accept --covered-by`). "
                 "Ask the owner to resolve it, one way or the other: they deferred it, so something may still be open for them. "
-                "It stays listed until their words are recorded (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`); `decision accept` takes only a PROVISIONAL one.")
+                "On a yes, record their words as a new decision (`record new decision`, `actor: owner`, or `ask answer`), then `decision supersede <id> <new>`. "
+                "On a no, `record amend <id> --speaker owner`, then `decision set` REJECTED (BUILT only if it is already built).")
+# The route a yes to a DEFERRED decision takes, `{id}` filled with its id (CE-353)
+DEFERRED_YES = ("on the owner's yes, record their words as a new decision (`record new decision \"<title>\" --file <words.md> --set actor=owner`, "
+                "or `ask answer` where a question is open on it), then `decision supersede {id} <new>`: no amendment first, and never BUILT for a yes not built yet")
 # The held tier (CE-188, DEC-162): an open item at it is never ready, so G-W5's NOW rule, the empty-NOW
 # warnings and `rerank_due` leave it out, and `parked_deps` flags a dep on it. Read by its literal name,
 # like NOW, NEXT and SOMEDAY: a repo whose `pri` enum lacks it gets none of this.
@@ -188,6 +193,10 @@ CITES_REMEDY = ("the text is stamped and never edited, so lint G-D3 would fail i
                 "`- **<key> (<actor>):**` prefix, so a `>` or a fence opened there hides nothing); cite an id of this repo only once it exists "
                 "(`task show` / `decision show` it) or this session reserved it (`id reserve`, then write it with `--id`); never a guessed "
                 "next number. Nothing was written")
+# The same for a text that becomes a `## Log` or ledger entry (CE-312)
+LOG_CITES_REMEDY = ("a log or ledger entry is never edited: separate ids run together; put an id of another repo in backticks, saying which "
+                    "repo (a whole quote of the owner may go in backticks too); cite an id of this repo only once it exists or this session "
+                    "reserved it (`id reserve`). Nothing was written")
 
 
 # A one-off permission (CE-190, DEC-162, DEC-247): `ask answer --grant` writes the owner's words, as
@@ -276,7 +285,7 @@ def _close_readers_after(fn):
             self.store.after_batch.append(readers)
             return out
         line, nl, rest = out.partition("\n")
-        return line + readers() + nl + rest
+        return line + self.store.run_deferred([readers]) + nl + rest
 
     return run
 
@@ -718,6 +727,9 @@ class Engine:
         line that went false is the closer's to rewrite); the grants' quotes once the entry is
         written (the questions hold the hashed words).
 
+        An id with no record, or ids run together, in the rows, a summary line or a Still owed line
+        refuses the close, naming the field (CE-312, AC-255).
+
         Its one commit takes every lane of the session (CE-126): what a subagent working under
         this key left uncommitted, a dead one's included, goes in with the close."""
         self.store.commit_every_lane = True
@@ -819,6 +831,9 @@ class Engine:
         count_accepts()
         count_spoken()
         check(self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
+        self._log_ids_known([("close's rows", rows),
+                             *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
+                             *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
         banner = banner.strip()
         if banner:
             if not self.w.handoff:
@@ -1571,12 +1586,14 @@ class Engine:
         return f"{rid}: deps [{', '.join(map(str, rec.doc.get('deps')))}]"
 
     def comment(self, rid: str, text: str, *, session: str, actor: str, mechanical: bool = False) -> str:
-        """Append a dated entry to ``## Log``. Not checked: record ids (G-D3 skips the Log, so the
-        comment cannot make HEAD lint-red through them, CE-213) and `file::symbol` spans, which
-        `[guards] links` reads in the Log too (CE-307)."""
+        """Append a dated entry to ``## Log``, refusing an id with no record or ids run together unless
+        ``mechanical`` (CE-312). Not checked: `file::symbol` spans, which `[guards] links` reads in the
+        Log too (CE-307)."""
         self._check(session, actor)
         if not text.strip():
             raise Refusal("empty comment", "say what happened")
+        if not mechanical:
+            self._log_ids_known([(f"comment on {rid}", text)], session)
         self._board_set(rid, {}, session=session, actor=actor, body=self._log_line(session, actor, text), mechanical=mechanical, op="comment")
         return f"{rid}: comment added to ## Log"
 
@@ -2860,10 +2877,16 @@ class Engine:
         return sid if srec.kind.name == self.w.decision and D.owners_own(d) and str(d.get(D.STATUS_KEY)) == "DEFERRED" else None
 
     @staticmethod
+    def _deferred_routes(named: Iterable[tuple[str, Any]]) -> str:
+        """``DEFERRED_YES`` for each (id, frontmatter) that is an owner's DEFERRED decision, to end a remedy (CE-353)."""
+        return "".join(f"; {i}: " + DEFERRED_YES.replace("{id}", i) for i, d in named if str(d.get(D.STATUS_KEY)) == "DEFERRED" and D.owners_own(d))
+
+    @staticmethod
     def _deferred_remedy(did: str) -> str:
         """What to do about a deferred decision named as a source: poke the owner to resolve it (DEC-460 call 4)."""
         return (f"treat {did} as no decision and ask the owner to resolve it (`decision show {did}`, then `ask new` it as a question, or put it to the owner in chat); "
-                "an agent may still weigh its stated opinion, but only another owner record is a source; it is cleared by the owner's recorded words, then `decision set` REJECTED or BUILT, or `decision supersede`")
+                "an agent may still weigh its stated opinion, but only another owner record is a source; " + DEFERRED_YES.replace("{id}", did)
+                + f"; on a no, `record amend {did} --speaker owner`, then `decision set` REJECTED")
 
     def _open_questions(self, refs: list[Any]) -> list[str]:
         """The ids in ``refs`` that name an open owner question (`[working] question`, `state: open`); none when no question kind is set (CE-237)."""
@@ -3256,6 +3279,9 @@ class Engine:
                 fields[key] = self.today()
             elif key not in fields and k.types.get(key) == "key":
                 fields[key] = session
+        if kind == self.w.decision and "actor" in k.required and fields.get("actor") in (None, ""):  # never a default: `actor` is fixed at creation (CE-321)
+            raise Refusal("the decision has no `actor`: who decided is never guessed",
+                          f"the owner's own words or choice: `--set actor=owner`; your own call: `--set \"actor={committed_actor(actor)}\"`, born {D.PROVISIONAL} (over MCP, the `actor` key of `fields`)")
         self._stale_after_check(fields, can_unset=False)
         if kind == self.store.config.guards.stories:
             self._story_checks(fields)  # after the defaults: a story recorded today needs no `--set date`
@@ -3263,6 +3289,8 @@ class Engine:
             raise Refusal(f"the words record {bad[0]}", "pass `--set actor=owner` (or `human:<id>`): a words record holds a human's message, verbatim, whole; an agent's note is a decision or a story's statement")
         if kind == self.w.decision:
             self._born_checks(fields)
+        if kind == self.w.decision and self.w.board and D.as_list(fields.get("tasks")):
+            fields["tasks"] = self._task_links(fields["tasks"], session)
         if amends := G.amendments_in_new_text(body):  # every append-only kind, whatever `[guards] off` says (CE-147, DEC-125)
             raise Refusal(f"the {kind} {amends}", f"record the {kind}'s text without that line; once it exists, a later note goes in with `record amend <id> \"<text>\"`")
         self._cites_known(body, kind, session, own=rid.strip())  # G-D3's twin (CE-183)
@@ -3342,6 +3370,16 @@ class Engine:
     def _cites_refuse(what: str, bad: list[str]) -> None:
         if bad:
             raise Refusal(f"the text of the {what}, at {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), CITES_REMEDY)
+
+    def _log_ids_known(self, texts: list[tuple[str, str]], session: str) -> None:
+        """Refuse, before anything is written, a (what, text) pair bound for a log or ledger entry
+        that holds an id with no record, or ids run together (CE-312). Off with G-D3."""
+        if "G-D3" in self.store.config.guards.off:
+            return
+        allow = self._cite_allow(session)
+        for what, text in texts:
+            if bad := G.log_id_problems(self, text, allow):
+                raise Refusal(f"the {what} {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), LOG_CITES_REMEDY)
 
     def _entry_cites_known(self, what: str, session: str, actor: str, *, entry: bool = True) -> BodyCheck | None:
         """G-D3's write-time twin for a write to a stored record's body (CE-183): the check
@@ -3690,7 +3728,8 @@ class Engine:
     @_milestone
     def supersede(self, old: str, new: str, *, session: str, actor: str) -> str:
         """``new`` replaces ``old``: both directions are written under one lock, and ``old``
-        becomes SUPERSEDED with the derived OKF ``status: deprecated``."""
+        becomes SUPERSEDED with the derived OKF ``status: deprecated``. An owner's own decision is
+        replaced only by the owner's own words or a ruling on their delegation (CE-360)."""
         self._check(session, actor)
         (old, was_old), (new, was_new) = self._decision(old), self._decision(new)
         if old == new:
@@ -3706,9 +3745,16 @@ class Engine:
                               f"supersede that one instead (`decision supersede {have[0]} {new}`), or link {new} with `decision link {new} {old} --rel relaxes`")
             if str(n.get(D.STATUS_KEY)) in ("SUPERSEDED", "REJECTED"):
                 raise Refusal(f"{new} is {n.get(D.STATUS_KEY)}, so it cannot replace anything", "supersede with a decision that stands, or record a new one first")
+            if str(n.get(D.STATUS_KEY)) == "DEFERRED" and str(o.get(D.STATUS_KEY)) not in ("DEFERRED", "REJECTED"):
+                raise Refusal(f"{new} is DEFERRED, so it settles nothing and cannot replace {old}",
+                              f"{old} stands until a decision that stands replaces it; if the owner withdrew it, record those words as a decision of their own and supersede with that")
             if G.key_order_id(old) > G.key_order_id(new):  # CE-315: ids are issued in order, so a higher number is the newer decision
                 raise Refusal(f"{old} is newer than {new}: the arguments look swapped (`decision supersede OLD NEW`, NEW replaces OLD)",
                               f"`decision supersede {new} {old}` if {old} replaces {new}; to undo a supersede already made, use the rollback (CE-215)")
+            if D.owners_own(o) and not D.owners_own(n) and (n.get(G.RULED_BY) is None or G.delegation_problems(n.data, n.body)):
+                raise Refusal(f"{old} is the owner's own decision and {new} is not, so {new} cannot make it stop counting",
+                              f"if the owner changed their mind, record their words (`record new decision \"<title>\" --file <words.md> --set actor=owner`, or `ask answer`) "
+                              f"and supersede {old} with that; if not, {old} stands: leave {new} as an agent's call with `refs=[{old}]`, or ask the owner (`ask new`)")
             o.set(D.STATUS_KEY, "SUPERSEDED")
             o.set("status", "deprecated")
             o.set("superseded_by", D.superseded_path(recs[new].path, recs[old].path))
@@ -3780,7 +3826,7 @@ class Engine:
 
     def decision_set(self, rid: str, raw: dict[str, str], *, session: str, actor: str, unset: tuple[str, ...] = ()) -> str:
         """Set or unset a decision's own frontmatter (`decision.set`, CE-32): `decision_status`
-        (never to or from SUPERSEDED), `reopen_if` (a REJECTED decision only), `tags`, `title`,
+        (never to or from SUPERSEDED; never PROVISIONAL on the owner's own, CE-353), `reopen_if` (a REJECTED decision only), `tags`, `title`,
         `description` and keys no operation owns. Links, provenance and `answers` belong to other
         operations."""
         self._check(session, actor)
@@ -3794,10 +3840,16 @@ class Engine:
         if str(changes.get(D.STATUS_KEY)) == "SUPERSEDED":
             raise Refusal(f"`decision set` does not mark {rid} SUPERSEDED", f"use `decision supersede {rid} <new>`: it writes `superseded_by`, `supersedes` and `status: deprecated` with it")
         if str(changes.get(D.STATUS_KEY)) == D.ACCEPTED:
+            if did := self._deferred_owner_decision(rid):
+                raise Refusal(f"{rid} is the owner's decision but DEFERRED, so there is nothing to review", DEFERRED_YES.replace("{id}", did))
             raise Refusal(f"`decision set` does not mark {rid} {D.ACCEPTED}", f"use `decision accept {rid}`: it checks the decision is PROVISIONAL and logs the review (CE-187), and takes many ids and ranges in one call")
 
         if str(changes.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(self.store.get(rid).doc):
             raise Refusal(f"`decision set` does not mark {rid}, an agent's call, {D.BUILT}", f"use `decision accept {rid} --built` once its task is closed and verified: it records the reviewer and checks the task (DEC-388)")
+
+        if str(changes.get(D.STATUS_KEY)) == D.PROVISIONAL and self._accepts() and D.owners_own(self.store.get(rid).doc):
+            raise Refusal(f"`decision set` does not mark {rid}, the owner's own decision, {D.PROVISIONAL}: that means an agent's call awaiting review",
+                          f"leave its status; if the owner changed their mind, record their words as a new decision and `decision supersede {rid} <new>`")
 
         def check(rec: Record) -> None:
             was = str(rec.doc.get(D.STATUS_KEY))
@@ -3914,7 +3966,7 @@ class Engine:
             owned = [i for i in todo if D.owners_own(docs[i])]
             if owned:
                 raise Refusal(f"`--built` does not take the owner's own decision{'s' if len(owned) > 1 else ''} {D.compact_ids(owned)}",
-                              "an owner's decision moves to BUILT on the owner's words: `record amend` them, then `decision set <id> --set decision_status=BUILT`")
+                              "an owner's decision moves to BUILT on the owner's words: `record amend` them, then `decision set <id> --set decision_status=BUILT`" + self._deferred_routes((i, docs[i]) for i in owned))
             self._built_tasks_closed(todo, docs)
             reviewers = self._built_reviewers(todo, docs, actor)
             for i in todo:
@@ -3938,7 +3990,7 @@ class Engine:
             if wrong:
                 said = "; ".join(f"{i} is {st}" + (f" (by {', '.join(D.superseded_ids(recs[i].doc.get('superseded_by')))})" if st == "SUPERSEDED" else "") for i, st in wrong)
                 raise Refusal(f"only a {'PROVISIONAL or ACCEPTED' if built else 'PROVISIONAL'} decision is {'marked BUILT' if built else 'accepted'}: {said}",
-                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, " + ("a DEFERRED or REJECTED one was not carried out" if built else "an ACCEPTED one already reviewed (`--built` marks it BUILT once its task is closed)"))
+                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, " + ("a DEFERRED or REJECTED one was not carried out" if built else "an ACCEPTED one already reviewed (`--built` marks it BUILT once its task is closed)") + self._deferred_routes((i, recs[i].doc) for i, _ in wrong))
             out: dict[str, list[str]] = {}
             for i in todo:
                 doc = recs[i].doc
@@ -4133,6 +4185,32 @@ class Engine:
                 raise Refusal(f"{target} is a decision", "use `decision supersede` for a decision this one replaces, `--rel relaxes` for one it narrows (it also writes the other's `narrowed_by`), or `--rel refs` for one it only relates to")
         raise Refusal(f"cannot tell how {target!r} is linked", f"pass --rel, one of {', '.join(LINK_RELS)}")
 
+    def _not_board(self, ref: str) -> bool:
+        """``ref`` is no id of a `[working] board` kind; False where no board is set (CE-329)."""
+        if not self.w.board:
+            return False
+        try:
+            return self.store.config.kind_for_id(ref).name not in self.w.board
+        except Refusal:
+            return True
+
+    @staticmethod
+    def _not_board_refusal(ref: str) -> Refusal:
+        return Refusal(f"{ref} is not a board item, and `tasks` links the work that carried a decision out",
+                       "link a task or question id; for another record pass --rel refs (or creates, amends, retires), for code --rel code")
+
+    def _task_links(self, value: Any, session: str) -> list[str]:
+        """A new decision's `tasks` as stored: each a board item that exists, or an id this session reserved (CE-329)."""
+        out: list[str] = []
+        for ref in D.as_list(value):
+            rid, _ = self.store.resolve(str(ref), strict=False)
+            if self._not_board(rid):
+                raise self._not_board_refusal(rid)
+            if rid not in self._cite_allow(session):
+                self.store.find(rid)
+            out.append(rid)
+        return list(dict.fromkeys(out))
+
     def _code_exists(self, target: str) -> None:
         """A `file` or `file::symbol` link names code: a repo file inside the root, case-exact, that
         names each part of the symbol (guards.py::code_link_problem, the rule G-T3 applies)."""
@@ -4175,16 +4253,16 @@ class Engine:
             raise Refusal(problem, "write it on one line; a `|` is written `\\|`")
         return value
 
-    def _criterion_checks(self, cid: str, *, status: str | None, source: str | None) -> tuple[str, tuple[str, int] | None]:
+    def _criterion_checks(self, cid: str, *, status: str | None, source: str | None) -> tuple[str, list[str]]:
         """The write-time twins of the rest-time guards, calling the same checks (CE-25's design
         review, M): a status from G-T2's vocabulary, and `tested` or `manual` only for an id G-T2's
-        claim scan finds claimed (``guards.claim_sites``); a source naming a story or decision
+        claim scan finds claimed (``guards.claim_lines``); a source naming a story or decision
         (G-T6, ``guards.source_problems``). A twin whose guard is off is skipped as the guard is:
         with `[guards] tests` unset no claim is looked for, and with `[guards] stories` unset the
         source need only name an id (DEC-119). Returns (a note for the reply on what went unchecked, or '';
-        the claim found, as (path, line), or None)."""
+        the files claiming the id, each once, or [])."""
         g = self.store.config.guards
-        note, claim = "", None
+        note, files = "", []
         if status is not None:
             if status not in G.CRITERION_STATUSES:
                 raise Refusal(f"`{status}` is not a criterion status", f"use one of {', '.join(G.CRITERION_STATUSES)} (FRAMEWORK §3.3)")
@@ -4192,11 +4270,11 @@ class Engine:
                 if not g.tests:
                     note = "; claim not checked: [guards] tests is unset, so G-T2 is off"
                 else:
-                    found, _ = G.claim_sites(self)
+                    found, _ = G.claim_lines(self)
                     if cid not in found:
                         raise Refusal(f"{cid} cannot be `{status}`: no test or driver under {', '.join(g.tests)} claims it (G-T2)",
                                       f"claim it in the test that checks it (the [guards] claim pattern; in pytest `@pytest.mark.criterion(\"{cid}\")`) once that test has been seen red with the behaviour broken (P7), then run this again; until then leave it `planned`")
-                    claim = found[cid]
+                    files = list(dict.fromkeys(path for path, _ in found[cid]))
         if source is not None:
             if not g.stories:
                 if not G.ID_RE.search(source):
@@ -4206,7 +4284,7 @@ class Engine:
                 problems = G.source_problems(cid, source, known, names)
                 if problems:
                     raise Refusal(problems[0][0] + " (G-T6)", problems[0][1])
-        return note, claim
+        return note, files
 
     def _criterion_ids(self, raw: str) -> tuple[set[str], set[str]]:
         """(every id leading a body row of any table of the criteria file outside fenced code, indented or
@@ -4303,22 +4381,23 @@ class Engine:
                 self._free_criterion(cid, raw)
             else:
                 cid = self._next_criterion(raw)
-            note, claim = self._criterion_checks(cid, status=status, source=source)
+            note, files = self._criterion_checks(cid, status=status, source=source)
             cells = [""] * len(place.table.header)
             cells[0], cells[txt], cells[src], cells[st] = cid, text, source, status
-            if claim and CR.CLAIMED_BY in place.table.header:
-                cells[place.table.header.index(CR.CLAIMED_BY)] = claim[0]
+            if files and CR.CLAIMED_BY in place.table.header:
+                cells[place.table.header.index(CR.CLAIMED_BY)] = files[0]
             new = CR.append(raw, place, cells)
             self._criterion_write(p, rel, raw, new, cid, {"source": source, "status": status})
             self.store.log("criterion.new", cid, p, session, actor, ["row"])
         where = f" under `{place.heading}`" if place.heading else ""
         return f"{cid}: {status} row added to {rel}{where} (from {source}){note}"
 
-    def criterion_set(self, cid: str, *, status: str = "", text: str = "", source: str = "", session: str, actor: str) -> str:
+    def criterion_set(self, cid: str, *, status: str = "", text: str = "", source: str = "", claimed_by: str = "", session: str, actor: str) -> str:
         """Rewrite the given cells (status, text, source) of the one row ``cid`` leads in a criteria
         table of `[working] criteria`, under the lock, with one `criterion.set` op line naming the
-        columns changed: only those cells change (and a `claimed by` cell, filled with the claim
-        found when the row becomes `tested` or `manual`), the row keeps its other bytes and its
+        columns changed: only those cells change, and a `claimed by` cell. That cell takes
+        ``claimed_by``, a file claiming the id, on a `tested` or `manual` row; without it, a row
+        becoming one keeps a cell naming a claiming file, else gets the first (CE-314). The row keeps its other bytes and its
         line ending, and every other line is unchanged. The checks are `criterion new`'s, on the
         values that change; refused too for an id that leads no row or two, and when nothing would
         change (a status is compared as lint reads it, so `**Planned**` is already `planned`). Not
@@ -4337,8 +4416,9 @@ class Engine:
             given["text"] = self._cell(text, "criterion")
         if source.strip():
             given["source"] = self._cell(source, "source")
-        if not given:
-            raise Refusal("nothing to set", "pass --status, --text or --from")
+        claimed_by = self._cell(claimed_by.replace("\\", "/"), "claiming file") if claimed_by.strip() else ""
+        if not given and not claimed_by:
+            raise Refusal("nothing to set", "pass --status, --text, --from or --claimed-by")
         with self.store.lock():
             raw = self._utf8(p, rel)
             found = CR.rows_of(raw, cid)
@@ -4356,11 +4436,30 @@ class Engine:
                 same = have is not None and (have.strip("`*").strip().lower() == v if k == "status" else have == v)
                 if not same:
                     changes[c] = v
-            if not changes:
+            if not changes and not claimed_by:
                 raise Refusal(f"{cid} already says that (line {n})", "nothing to do")
-            note, claim = self._criterion_checks(cid, status=changes.get(st), source=changes.get(src))
-            if claim and CR.CLAIMED_BY in place.table.header:
-                changes[place.table.header.index(CR.CLAIMED_BY)] = claim[0]
+            by = place.table.header.index(CR.CLAIMED_BY) if CR.CLAIMED_BY in place.table.header else None
+            have = cells[by].strip("`") if by is not None and by < len(cells) else None
+            now = changes.get(st)
+            if claimed_by:
+                now = given.get("status") or (cells[st].strip("`*").strip().lower() if st < len(cells) else "")
+                if by is None:
+                    raise Refusal(f"the table of {cid} in {rel} has no `{CR.CLAIMED_BY}` column", "add the column by hand, then run it again")
+                if now not in G.CLAIMED:
+                    raise Refusal(f"{cid} is `{now}`, and only a {' or '.join(f'`{s}`' for s in G.CLAIMED)} row names a claiming file", "pass --status tested or manual too")
+            note, files = self._criterion_checks(cid, status=now, source=changes.get(src))
+            if claimed_by:
+                if self.store.config.guards.tests and claimed_by not in files:
+                    raise Refusal(f"{claimed_by} does not claim {cid}", f"name a file that does: {', '.join(files)}")
+                if have != claimed_by:
+                    changes[by] = claimed_by
+                if not changes:
+                    raise Refusal(f"{cid} already says that (line {n})", "nothing to do")
+            elif files and by is not None:
+                if have not in files:
+                    changes[by] = have = files[0]
+                if others := [f for f in files if f != have]:
+                    note += f"; also claimed in {', '.join(others)} (--claimed-by <file> chooses)"
             new = CR.rewrite(raw, n, changes)
             want = {k: v for k, v in (("status", changes.get(st)), ("source", changes.get(src))) if v is not None}
             self._criterion_write(p, rel, raw, new, cid, want)
@@ -4378,6 +4477,8 @@ class Engine:
         rel = rel or self._link_rel(target)
         if rel not in LINK_RELS:
             raise Refusal(f"--rel {rel!r} is not a link this operation writes", f"use one of {', '.join(LINK_RELS)}; `supersedes` is `decision supersede`")
+        if rel == "tasks" and self._not_board(target):
+            raise self._not_board_refusal(target)
         if rel == "code":
             self._code_exists(target)
         elif not ID_RE.fullmatch(target):
@@ -4417,6 +4518,36 @@ class Engine:
         self.store.update(ids, mutate, session=session, actor=actor, op="link")
         via = "".join(f" ({a} is an alias of {i})" for a, i in ((was, rid), (was_t, target)) if a)
         return f"{rid}: {rel} + {target}" + (f"; {target}: narrowed_by + {rid}" if rel == "relaxes" else "") + via
+
+    def unlink(self, rid: str, target: str, *, session: str, actor: str) -> str:
+        """Remove one entry of a decision's `tasks` (`decision.unlink`), whether or not it names a record.
+        No other link field moves, and the body is untouched (CE-329)."""
+        self._check(session, actor)
+        rid, was = self._decision(rid)
+        target = target.strip()
+        gone = target
+
+        def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
+            nonlocal gone
+            d = recs[rid].doc
+            have = D.as_list(d.get("tasks"))
+            gone = target if target in have else self._resolve_target(target)[0]
+            if gone not in have:
+                field = next((f for f in D.LINK_FIELDS if gone in D.link_ids(d, f)), None)
+                if field:
+                    raise Refusal(f"{rid} links {gone} in `{field}`, not `tasks`", "only a `tasks` link is removed; a `code:` link moves with `decision relink`, and any other link stays as history")
+                raise Refusal(f"{rid} has no `tasks` link {target!r}", f"name one of its `tasks` ({', '.join(have) or 'it has none'})")
+            left = [v for v in have if v != gone]
+            if not left and str(d.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(d):
+                raise Refusal(f"{gone} is the only task of {rid}, an agent's call marked {D.BUILT}, which rests on a closed task (DEC-388)", f"link the task that built it first: `decision link {rid} <task>`")
+            if left:
+                d.set("tasks", left)
+            else:
+                d.delete("tasks")
+            return {rid: ["tasks"]}
+
+        self.store.update([rid], mutate, session=session, actor=actor, op="unlink")
+        return f"{rid}: tasks - {gone}" + (f" ({was} is an alias of {rid})" if was else "")
 
     def _resolve_target(self, target: str) -> tuple[str, str | None]:
         """A link or `why` target with an alias resolved to its record. A `file::symbol`, a path

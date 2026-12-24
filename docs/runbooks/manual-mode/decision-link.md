@@ -3,7 +3,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 ### context-engine decision link
 
 Add `<target>` to one link field of a decision. `--rel` names the field; without it, a board
-item's id goes to `tasks` and anything with `::` or `/` to `code`; a decision needs
+item's id goes to `tasks` (which takes a board item only:
+refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
 `--rel relaxes` for one this decision narrows (which also adds this decision to the other's
 `narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is § context-engine
 decision supersede. Check the target

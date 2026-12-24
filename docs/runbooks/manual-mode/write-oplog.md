@@ -30,7 +30,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
-| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`, `--see` adds `see`) |
+| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
@@ -38,6 +38,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |
 | decision relink | `relink` | the decision | `["code"]` |
+| decision unlink | `unlink` | the decision | `["tasks"]` |
 | decision set | `set` | the decision | the changed keys (no `updated`: decisions do not carry it) |
 | decision accept | `accept`: ONE line for every decision accepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by"]`, then `"covered_by"` when it was written |
 | decision unaccept | `unaccept`: ONE line for every decision unaccepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by", "covered_by"]` |

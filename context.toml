@@ -125,7 +125,7 @@ workflow = ".github/workflows/gate.yml"
 # git process), an orient of this repo 170 s (no longer a reader), the rest 67 s. Re-running only the readers whose
 # files changed would skip about 36 s of it (5%), so every reader runs every time.
 [gate.scopes.code]
-exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/words/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "CLAUDE.md", "src/context_engine/REGISTER.md"]
+exclude = ["tasks/**", "docs/decisions/**", "docs/stories/**", "docs/words/**", "docs/ledger/**", "docs/working/**", "docs/evidence/**", "spike/**", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/**", "docs/runbooks/**", "docs/engine.md", "docs/feedback-issues.md", "CLAUDE.md", "src/context_engine/REGISTER.md"]
 readers = [
     "tests/test_repo_records.py::test_this_repos_records_pass_lint",
     "tests/test_okf.py::test_every_record_in_this_repo_round_trips_byte_identical",
@@ -155,6 +155,9 @@ readers = [
     "tests/test_method_runbooks.py::test_fan_out_build_rounds_keep_the_coordinators_bookkeeping_out_of_a_run",  # reads the runbooks (CE-257)
     "tests/test_method_runbooks.py::test_a_release_is_its_own_session_that_tags_an_older_pushed_green_commit",  # reads the runbooks and FRAMEWORK §6.8 (CE-301)
     "tests/test_plan_check.py::test_the_build_ladder_runs_plan_check_between_the_planner_and_the_builder",
+    "tests/test_feedback.py::test_this_repo_reads_new_issues_at_session_start_and_no_adopter_does",  # reads CLAUDE.md and docs/feedback-issues.md (CE-274)
+    "tests/test_feedback.py::test_an_issue_already_shown_is_found_where_the_ledger_wrapped_it",  # reads docs/feedback-issues.md (CE-274)
+    "tests/test_feedback.py::test_the_release_note_and_the_upgrade_step_both_skip_a_fixed_entry",  # reads the release notes (CE-274)
     "tests/test_contract_why.py::test_every_contract_rule_has_exactly_one_why_section_in_order",  # reads the contract and its why-file (CE-331)
     "tests/test_contract_why.py::test_every_why_section_says_how_its_reason_is_known_and_where_the_record_is",  # reads the why-file (CE-331)
     "tests/test_contract_why.py::test_every_record_the_contract_why_file_cites_exists",  # lists the record directories, reads the why-file (CE-331)
@@ -236,6 +239,11 @@ mode = "a version's notes are added on top, by decision or task id; earlier note
 component = "Engine internals"
 path = "docs/engine.md"
 mode = "replaced in place: how the engine carries out FRAMEWORK's rules, moved out of the spec (CE-93, DEC-49)"
+
+[[routes]]
+component = "New GitHub issues"
+path = "docs/feedback-issues.md"
+mode = "replaced in place, LIVING, this repo only (not in the kit): reading, filing and closing the issues adopting repos post (CE-274, DEC-479)"
 
 [[routes]]
 component = "Contract"
@@ -436,8 +444,8 @@ max_writes = 0   # no cap; provenance: JUDGEMENT, the engine default (DEC-136: o
 # what its guard reads; `off` names guards lint does not report (none here).
 [guards]
 off = []
-links = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/framework/FRAMEWORK.md", "docs/framework/principles-why.md", "docs/framework/RELEASE-NOTES.md", "docs/engine.md", "docs/runbooks", "docs/charter.md", "docs/criteria.md", "src/context_engine/REGISTER.md", "src/context_engine/kit", "tasks"]  # G-D3; closed tasks are skipped (status: deprecated)
-paths = ["CLAUDE.md", "README.md", "docs/charter.md", "docs/engine.md", "docs/framework/RELEASE-NOTES.md"]  # G-D3 (CE-142): docs whose every backticked file name or path points into this repo; FRAMEWORK, the runbooks, the kit and tasks cite example and other repos' paths, so they are not listed
+links = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/framework/FRAMEWORK.md", "docs/framework/principles-why.md", "docs/framework/RELEASE-NOTES.md", "docs/engine.md", "docs/feedback-issues.md", "docs/runbooks", "docs/charter.md", "docs/criteria.md", "src/context_engine/REGISTER.md", "src/context_engine/kit", "tasks"]  # G-D3; closed tasks are skipped (status: deprecated)
+paths = ["CLAUDE.md", "README.md", "docs/charter.md", "docs/engine.md", "docs/feedback-issues.md", "docs/framework/RELEASE-NOTES.md"]  # G-D3 (CE-142): docs whose every backticked file name or path points into this repo; FRAMEWORK, the runbooks, the kit and tasks cite example and other repos' paths, so they are not listed
 reader_docs = ["README.md"]  # G-D13 (CE-233, DEC-338): the page a code host shows a stranger orients them in its own words and cites no record id; what is built and next is the board's
 existence = ["docs/criteria.md", "src/context_engine/REGISTER.md"]  # G-T3: the normative docs (§11.2 "traps accumulate"); stories are owner words that cite other repos' files, so they are not listed
 signals = ["CLAUDE.md", "HANDOFF.md", "docs/framework/FRAMEWORK.md", "docs/runbooks", "docs/charter.md", "docs/criteria.md"]  # G-D7
@@ -451,7 +459,7 @@ words = "words"               # G-I2 (CE-349): the kind holding the owner's word
 stories = "story"             # G-I1, G-I2, G-T1, G-T6: the kind holding the stories
 task_goals = "task"           # G-I1 (CE-99, DEC-64): every open task names, in `goals`, the charter goals it serves
 tests = ["tests"]             # G-T2: where tests claim criteria, as `@pytest.mark.criterion("AC-n")` (the default `claim` pattern)
-liveness = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/charter.md", "docs/engine.md", "docs/criteria.md", "docs/framework", "docs/ledger/session-log.md", "docs/runbooks", "src/context_engine/REGISTER.md", "src/context_engine/kit"]  # G-D4 (CE-33): every tracked doc that is not a record
+liveness = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/charter.md", "docs/engine.md", "docs/feedback-issues.md", "docs/criteria.md", "docs/framework", "docs/ledger/session-log.md", "docs/runbooks", "src/context_engine/REGISTER.md", "src/context_engine/kit"]  # G-D4 (CE-33): every tracked doc that is not a record
 history = ["docs/evidence", "spike"]  # G-D4: provenance directories, FROZEN (or ACTIVE-PLAN while the item is open)
 liveness_lines = 10  # G-D4: the window; provenance: MEASURED 2026-10-13c, every declaration in this repo sits on line 3 or line 7 (docs/evidence/ce33-false-reds-2026-10-13.md), and the window the prior art measured is 10; wrong if the title block of a doc legitimately pushes its declaration further down
 numbers = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/charter.md", "docs/criteria.md", "docs/framework/FRAMEWORK.md", "docs/framework/principles-why.md", "docs/runbooks", "src/context_engine/REGISTER.md", "src/context_engine/kit"]  # G-D5 (CE-33, §11.2 "the repo measures things"): the LIVING docs

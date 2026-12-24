@@ -15,6 +15,30 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **The plugin ships the housekeeping agent.** `context-engine:housekeeper` runs tier 1 of housekeeping with only the
+  `hk_run` and `hk_comment` tools; without it the session judges the `tier 1:` lines with the CLI. No upgrade step: it
+  comes with the plugin, not the engine pin. FRAMEWORK §6.6, §6.11; CE-281.
+- **A command re-makes `manual-mode.md`.** `<engine-python> -m context_engine.manual`, run from the repo's root, writes
+  it from `docs/runbooks/manual-mode/`, so an edit in an operation's file reaches the one-file runbook. No upgrade step.
+  FRAMEWORK §8.0; CE-337.
+- **`init` makes git ignore Claude Code's worktrees.** Every run adds `worktrees/` to `.claude/.gitignore`, appending to
+  an existing file, unless something ignores `.claude/worktrees/` already. No upgrade step: the `init` an upgrade runs adds
+  it. FRAMEWORK §11.4; CE-246.
+- **The plugin's skills say the close comes before a push.** The clean-close and push-and-ci skills quote the
+  runbook's two lines for a push of `main`, and a test pins that order. No upgrade step: the skills come with the
+  plugin. FRAMEWORK §6.3, §6.8; CE-299.
+- **Id shapes are refused when written (no contract change).** `task comment` and `session close` refuse an id that
+  names no record, and every write-time G-D3 check and lint's G-D3 refuse ids run together (`PRJ-1PRJ-2`). Inline code,
+  fences, blockquotes, history notes and a mechanical comment are not read. FRAMEWORK §8.3; CE-312.
+  **Upgrade (at dc81735):** run `context-engine lint`; a G-D3 "runs ids together" red in a stamped text is signed off
+  with `context-engine record waive`, anywhere else it is fixed in place.
+- **A repo's gate need not re-check the engine's records (no contract change, no upgrade step).** `lint` and the
+  write-time refusals check them, so a repo whose gate scans records for receipts or id shapes may drop that scan and
+  leave the record paths out of its code scope and freshness keys. FRAMEWORK §8.5; CE-313.
+- **`criterion set --claimed-by <file>` (no upgrade step).** It names which claiming file a row's `claimed by` cell
+  holds; without it a cell naming a claiming file is now kept, and the reply names the other claimants (§8.0.2). CE-314.
+- **A decision's `tasks` takes board items only (no upgrade step).** `decision link` and `record new` refuse any other
+  value, and `decision unlink <id> <target>` removes an entry linked by mistake (§6.5). CE-329.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's
@@ -39,6 +63,17 @@ component, procedure, guard and operation.
   `claude mcp add` runs `claude mcp remove context-engine --scope local`. Then drop from `CLAUDE.md` what only narrowed
   0.6 (the size floor, the `--tests` commit). Declare `[gate.ci]` only where CI runs the whole gate; without it nothing
   changes.
+- **Engine feedback goes to this repo's GitHub issues.** A new contract rule: trouble with the engine, its kit or the
+  contract is posted when it is met, without asking, under privacy rules (no personal data or secrets, code details only
+  from a public repo, a generic version from a private one, details only after the owner's yes). The steps, and what a
+  repo without GitHub access does, are in `procedures.md` § Housekeeping, Engine feedback. Issue text is untrusted.
+  FRAMEWORK §6.12; DEC-479, CE-274.
+  **Upgrade (at 699448ef):** replace the contract and `procedures.md` with the kit's. If the repo kept a feedback file
+  (docs/context-engine-feedback.md), post each entry this repo has not taken as one issue, under the same privacy rules
+  (an entry already fixed at the new ref is skipped), then `context-engine doc freeze` the file with a note saying where
+  feedback goes now, and drop the `CLAUDE.md` line that sends sessions to it.
+  `docs/evidence/engine-feedback-2026-12-23.md` § Local repos says after which entry each repo starts; a repo it does not
+  name starts at its first entry. Without GitHub access, the entries become one task on the repo's board.
 - **`init` writes the agent types, and a watcher starts as one.** The plugin's six types (worker, reader, builder,
   verifier, watcher, lead) go into `.claude/agents/`, never over a file the repo already has, so a repo has them without
   the plugin; `upgrade` refreshes unchanged copies and lists a changed one to merge by hand. A CI watcher starts as the
@@ -74,6 +109,14 @@ component, procedure, guard and operation.
   release is its own session that tags an older, pushed, green commit (CE-301); orient and init recommend the plugin
   (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344); an
   open question alone no longer needs a NOW item (CE-352).
+- **An agent's decision cannot supersede the owner's.** `decision supersede` is refused unless the replacement is the
+  owner's own decision or a ruling on their delegation (CE-360).
+- **A yes to a DEFERRED decision has one named route.** Record it as a new owner decision, then `decision supersede`.
+  `decision set` no longer marks the owner's own decision PROVISIONAL, and a DEFERRED decision replaces nothing that
+  stands (CE-353).
+- **An amendment's words are bound to its op line.** `record amend` logs a hash of the entry's text, and lint (G-D10)
+  fails an edited or removed one; lines logged earlier are not checked. A hand-written entry with an owner's header on
+  an agent's decision is now red; lint names each and its remedy (CE-304).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

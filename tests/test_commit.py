@@ -641,6 +641,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     w("record_amend", id="DEC-2", text="widened", speaker="owner")  # DEC-2 is the owner's own: an agent amends it only with the owner's words (CE-286), which the close digest quotes
     w("record_correct", id="DEC-2", after="Owner", text="sic")
     w("decision_link", id="DEC-2", target="CE-1")
+    w("decision_unlink", id="DEC-2", target="CE-1")  # not a milestone (CE-329)
     for f in ("a.py", "b.py"):
         (mrepo / f).write_text("def f():\n    pass\n", encoding="utf-8")
     w("decision_link", id="DEC-2", target="a.py::f")

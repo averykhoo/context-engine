@@ -23,9 +23,10 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
    A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
    it is passed over (the question closes on the other). When it is all that was owner-authored,
-   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
-   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
-   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. On a yes, record their
+   words as a new decision (`record new decision ... --set actor=owner`, or `ask answer` where a question is open),
+   then `decision supersede <deferred> <new>`: no amendment first, and never BUILT for a yes not built yet. On a no,
+   `record amend <id> --speaker owner`, then `decision set` to REJECTED.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of

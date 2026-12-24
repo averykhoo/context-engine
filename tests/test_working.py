@@ -149,10 +149,10 @@ def test_two_concurrent_starts_get_different_keys(eng, workers):
 @pytest.mark.criterion("AC-11")
 def test_close_finalises_the_stub_with_its_receipts(eng):
     key = started(eng)
-    eng.session_close(key, actor=ACTOR, rows="CE-1 (closed)", summary=["built it"], receipts=receipts(), owed=["a push"])
+    eng.session_close(key, actor=ACTOR, rows="`CE-1` (closed)", summary=["built it"], receipts=receipts(), owed=["a push"])
     entry = eng.read_ledger().get(key)
     assert entry.kind == "close"
-    assert entry.field("rows") == "CE-1 (closed)"
+    assert entry.field("rows") == "`CE-1` (closed)"
     assert entry.receipt("guards") == "gate 3 passed" and entry.receipt("read") == "board only"
     assert "  - a push" in entry.text
     assert len([e for e in eng.read_ledger().entries if e.key == key]) == 1
@@ -208,9 +208,9 @@ def test_a_follow_up_session_names_the_closed_one_and_never_reopens_it(eng, caps
     other = eng.session_start(actor=ACTOR)  # another session sees the follow-up for what it is
     assert f"- {key}, opened " in eng.orient(other) and "; follows 2026-10-07b" in eng.orient(other)
     assert "## Follows" not in eng.orient(other)
-    eng.session_close(key, actor=ACTOR, rows="CE-1 (fixed)", summary=["fixed what 2026-10-07b left"], receipts=receipts())
+    eng.session_close(key, actor=ACTOR, rows="`CE-1` (fixed)", summary=["fixed what 2026-10-07b left"], receipts=receipts())
     entry = eng.read_ledger().get(key)
-    assert entry.kind == "close" and entry.field("follows") == "2026-10-07b" and entry.field("rows") == "CE-1 (fixed)"
+    assert entry.kind == "close" and entry.field("follows") == "2026-10-07b" and entry.field("rows") == "`CE-1` (fixed)"
     assert eng.read_ledger().get("2026-10-07b").text == closed
     _pause_record(eng, other)
     eng.session_pause(other, actor=ACTOR, rows="x", deferred="y")
@@ -389,8 +389,8 @@ def test_orient_shows_the_last_close_so_the_banner_need_not_repeat_it(eng):
     assert part in eng.orient(None)
     key = started(eng)
     assert part in eng.orient(key)
-    eng.session_close(key, actor=ACTOR, rows="CE-1 (moved)", summary=["one", "two"], receipts=receipts(), owed=["an answer"])
-    assert f"## Last close {key}: what it closed with\n- rows: CE-1 (moved)\n- digest: one\n- digest: two\n- still owed: an answer\n" in eng.orient(None)
+    eng.session_close(key, actor=ACTOR, rows="`CE-1` (moved)", summary=["one", "two"], receipts=receipts(), owed=["an answer"])
+    assert f"## Last close {key}: what it closed with\n- rows: `CE-1` (moved)\n- digest: one\n- digest: two\n- still owed: an answer\n" in eng.orient(None)
 
 
 @pytest.mark.criterion("AC-185")
@@ -1698,12 +1698,124 @@ def test_task_section_refuses_only_the_citation_it_adds(eng):
     assert "needs CE-99" not in on.store.get(old.id).doc.body
 
 
-def test_task_comment_with_a_bare_foreign_id_is_taken_and_lint_stays_green(eng):
-    """CE-213: record ids only: G-D3 skips the Log, so a comment cannot make it red (file::symbol spans are CE-307's)."""
+def _bytes(root):
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and p.suffix != ".lock" and ".git" not in p.parts}
+
+
+@pytest.mark.criterion("AC-255")
+def test_task_comment_refuses_an_id_that_is_no_record(eng):
+    """CE-312: a Log entry is never edited, so the id is checked before it is written."""
     key = started(eng)
     rec = task(eng, key)
-    eng.comment(rec.id, "the other repo's ASK-99 is untouched", **kw(key))
-    assert [f for f in eng.lint() if f.guard == "G-D3"] == []
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match=r"comment on CE-1 names ASK-99, which is no record"):
+        eng.comment(rec.id, "the other repo's ASK-99 is untouched", **kw(key))
+    assert _bytes(eng.root) == before
+    eng.comment(rec.id, "the other repo's `ASK-99` is untouched\n> ASK-99 said the other", **kw(key))
+    [mine] = eng.store.reserve("question", 1, session=key, actor=ACTOR)
+    eng.comment(rec.id, f"will file {mine}", **kw(key))
+    [theirs] = eng.store.reserve("question", 1, session=started(eng), actor=ACTOR)
+    with pytest.raises(Refusal, match=rf"names {theirs},"):
+        eng.comment(rec.id, f"will file {theirs}", **kw(key))
+
+
+@pytest.mark.criterion("AC-255")
+@pytest.mark.parametrize("text,token", [
+    ("see CE-1CE-2 now", "CE-1CE-2"),
+    ("see AC-9CE-1", "AC-9CE-1"),
+    ("CE-1/CE-2, CE-1,CE-2 and CE-1..2", ""),
+    ("CE-1-CE-2 and CE-1-slug", ""),
+    ("UTF-8UTF-16 text", ""),
+    ("CE-1`x`CE-2", ""),
+])
+def test_ids_run_together_are_refused_and_lint_red_at_rest(eng, text, token):
+    key = started(eng)
+    rec, _ = task(eng, key), task(eng, key, "Another")
+
+    def g_d3():
+        return [f.message for f in eng.lint() if f.guard == "G-D3"]
+
+    if not token:
+        eng.comment(rec.id, text, **kw(key))
+        eng.new("task", "Third", body=text, **kw(key))
+        assert g_d3() == []
+        return
+    said = f"runs ids together: {token}"
+    with pytest.raises(Refusal, match=said):
+        eng.comment(rec.id, text, **kw(key))
+    with pytest.raises(Refusal, match=said):
+        eng.new("task", "Third", body=text, **kw(key))
+    path = eng.store.get(rec.id).path
+    path.write_text(path.read_text(encoding="utf-8").replace("## Log", f"{text}\n\n## Log", 1), encoding="utf-8")
+    assert any(m.startswith("line ") and said in m for m in g_d3()), g_d3()
+
+
+@pytest.mark.criterion("AC-255")
+@pytest.mark.parametrize("field,named", [("rows", "close's rows"), ("summary", "close's summary line 2"), ("owed", "close's Still owed line 1")])
+@pytest.mark.parametrize("bad,said", [("ASK-99", "names ASK-99"), ("CE-1CE-2", "runs ids together: CE-1CE-2")])
+def test_session_close_refuses_an_unknown_or_run_together_id_before_any_write(eng, field, named, bad, said):
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "init"]):
+        subprocess.run(["git", "-C", str(eng.root), "-c", "user.email=a@b", "-c", "user.name=a", *args], check=True, capture_output=True)
+    key = started(eng)
+    task(eng, key)
+    eng.store.new("baton", {"title": "old", "session": "2026-10-06a", "state": "open"}, "body\n", **kw(key))  # housekeeping owes its expiry
+    given = {"rows": "CE-1 (open)", "summary": ["built it", "and more"], "owed": []}
+    given[field] = {"rows": f"CE-1 (open), {bad}", "summary": ["built it", f"see {bad}"], "owed": [f"check {bad}"]}[field]
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match=f"{named} {said}"):
+        eng.session_close(key, actor=ACTOR, receipts=receipts(), housekeeping=True, **given)
+    assert _bytes(eng.root) == before
+    given[field] = {"rows": f"CE-1 (open), `{bad}`", "summary": ["built it", f"see `{bad}`"], "owed": [f"check `{bad}`"]}[field]
+    out = eng.session_close(key, actor=ACTOR, receipts=receipts(), housekeeping=True, **given)
+    assert "baton expire: 1 operation" in out, out
+
+
+@pytest.mark.criterion("AC-255")
+@pytest.mark.parametrize("text,ok", [
+    ("```\nASK-99\n```\nand then", True), ("~~~\nASK-99\n~~~", True), ("> ASK-99 said so\n\nand then", True),
+    ("```\nout\n```\nsee ASK-99", False), ("> quoted\n\nsee ASK-99", False), ("---\nsee: ASK-99\n---", False),
+])
+def test_a_text_opening_with_a_fence_or_a_quote_is_read_past_it(eng, text, ok):
+    key = started(eng)
+    rec = task(eng, key)
+    given = {"rows": "CE-1 (open)", "summary": ["built it"], "owed": []}
+    if not ok:
+        with pytest.raises(Refusal, match="comment on CE-1 names ASK-99"):
+            eng.comment(rec.id, text, **kw(key))
+        for field, value in (("rows", text), ("summary", [text])):
+            with pytest.raises(Refusal, match="close's .* names ASK-99"):
+                eng.session_close(key, actor=ACTOR, receipts=receipts(), **{**given, field: value})
+        return
+    eng.comment(rec.id, text, **kw(key))
+    eng.session_close(key, actor=ACTOR, receipts=receipts(), **{**given, "summary": [text]})
+
+
+@pytest.mark.criterion("AC-255")
+def test_a_comment_citing_an_alias_is_written(eng):
+    """An alias of a configured series is refused by the engine, so this one is planted, as from before the series was."""
+    key = started(eng)
+    rec = task(eng, key)
+    path = eng.new("task", "Old", extra={"aliases": ["T-7"]}, **kw(key)).path
+    path.write_text(path.read_text(encoding="utf-8").replace("T-7", "ASK-7"), encoding="utf-8")
+    eng.comment(rec.id, "see ASK-7", **kw(key))
+    assert "see ASK-7" in eng.store.get(rec.id).doc.body
+
+
+def test_a_mechanical_comment_is_not_checked(eng):
+    key = started(eng)
+    rec = task(eng, key)
+    eng.comment(rec.id, "a commit subject naming ASK-99 and CE-1CE-2", mechanical=True, **kw(key))
+    assert "CE-1CE-2" in eng.store.get(rec.id).doc.body
+
+
+def test_with_g_d3_off_no_id_is_refused(tmp_path):
+    e = _g_d3_engine(tmp_path, off=("G-D3",))
+    key = started(e)
+    rec = task(e, key)
+    bad = "ASK-99 and CE-1CE-2"
+    e.comment(rec.id, bad, **kw(key))
+    e.new("task", "Another", body=bad, **kw(key))
+    e.session_close(key, actor=ACTOR, rows=f"CE-1 (open), {bad}", summary=[bad], owed=[bad], receipts=receipts(), banner="Durable.", seen="none")
 
 
 def _ask_body(level):
@@ -3132,17 +3244,17 @@ def test_a_guards_receipt_without_a_gate_result_is_refused_and_fails_lint_at_res
                 "lint not run", "lint: clean; tests not run", "gate green; lint not run",
                 "sabotage: drop the check -> red; lint not run", "not running yet"):
         with pytest.raises(Refusal, match="has no gate result") as err:
-            e.session_close(key, actor=ACTOR, rows="CE-1", summary=["did it"], receipts=receipts(guards=bad))
+            e.session_close(key, actor=ACTOR, rows="`CE-1`", summary=["did it"], receipts=receipts(guards=bad))
         assert "pass count" in err.value.remedy and "gate_receipt" in err.value.remedy
         assert (e.root / "ledger.md").read_bytes() == before
-    e.session_close(key, actor=ACTOR, rows="CE-1", summary=["did it"], receipts=receipts(guards="gate PASSED 1112\n  passed; lint clean"))
+    e.session_close(key, actor=ACTOR, rows="`CE-1`", summary=["did it"], receipts=receipts(guards="gate PASSED 1112\n  passed; lint clean"))
     assert guards(e, "G-W6") == []
     key = started(e)
-    e.session_close(key, actor=ACTOR, rows="CE-1", summary=["docs only"], receipts=receipts(guards="gate not run: docs only; lint clean"))
+    e.session_close(key, actor=ACTOR, rows="`CE-1`", summary=["docs only"], receipts=receipts(guards="gate not run: docs only; lint clean"))
     assert guards(e, "G-W6") == []
     for good in ("not run: docs only", "Not run", "gate: not run (no code change); lint: clean",
                  "lint: clean; gate not run here (records only)", "the gate was not run (docs only)", "1112 passed; lint not run"):
-        e.session_close(started(e), actor=ACTOR, rows="CE-1", summary=["docs only"], receipts=receipts(guards=good))
+        e.session_close(started(e), actor=ACTOR, rows="`CE-1`", summary=["docs only"], receipts=receipts(guards=good))
         assert guards(e, "G-W6") == [], good
     rest = _engine(tmp_path / "rest", CONFIG)  # at rest too: lint reads the newest close with the same pattern
     (rest.root / "ledger.md").write_text(LEDGER.replace("guards: gate 3 passed", "guards: lint not run", 1), encoding="utf-8")
@@ -3154,7 +3266,7 @@ def test_a_guards_receipt_without_a_gate_result_is_refused_and_fails_lint_at_res
     off = _engine(tmp_path / "off", cfg)
     (off.root / "ledger.md").write_text(LEDGER.replace("guards: gate 3 passed", "guards: gate green", 1), encoding="utf-8")
     assert guards(off, "G-W6") == []
-    off.session_close(started(off), actor=ACTOR, rows="CE-1", summary=["did it"], receipts=receipts(guards="green"))
+    off.session_close(started(off), actor=ACTOR, rows="`CE-1`", summary=["did it"], receipts=receipts(guards="green"))
     assert guards(off, "G-W6") == []
 
     cfg = copy.deepcopy(CONFIG)
@@ -3162,8 +3274,8 @@ def test_a_guards_receipt_without_a_gate_result_is_refused_and_fails_lint_at_res
     own = _engine(tmp_path / "own", cfg)
     key = started(own)
     with pytest.raises(Refusal, match="has no gate result"):
-        own.session_close(key, actor=ACTOR, rows="CE-1", summary=["did it"], receipts=receipts(guards="3 passed"))
-    own.session_close(key, actor=ACTOR, rows="CE-1", summary=["did it"], receipts=receipts(guards="ok  example.com/x 0.1s"))
+        own.session_close(key, actor=ACTOR, rows="`CE-1`", summary=["did it"], receipts=receipts(guards="3 passed"))
+    own.session_close(key, actor=ACTOR, rows="`CE-1`", summary=["did it"], receipts=receipts(guards="ok  example.com/x 0.1s"))
     assert guards(own, "G-W6") == []
 
 
@@ -4085,7 +4197,7 @@ def test_a_deferred_owner_decision_settles_no_question_and_covers_no_accept_and_
     with pytest.raises(Refusal, match=rf"{deferred} is the owner's decision but DEFERRED") as ex:
         _decide(e, key, q1.id, [deferred])
     assert "ask the owner to resolve it" in str(ex.value) and deferred in str(ex.value)
-    assert "`decision supersede`" in str(ex.value)  # how a deferral is cleared
+    assert f"decision supersede {deferred} <new>" in str(ex.value) and "cleared only" not in str(ex.value)  # the route for a yes
     assert _snap(e, q1) == before
     call = _call(e, key, "Agent call")
     with pytest.raises(Refusal, match=rf"--covered-by {deferred}` is the owner's decision but DEFERRED") as ex:
@@ -4095,7 +4207,8 @@ def test_a_deferred_owner_decision_settles_no_question_and_covers_no_accept_and_
     _accept(e, key, [call], covered_by=standing.id)
     out = e.orient(key)
     assert f"## Deferred decisions: ask the owner to resolve them\n- {deferred}: Maybe blue" in out
-    assert "`decision set`" in out.split("## Deferred decisions")[1]  # how a deferral is cleared
+    section = out.split("## Deferred decisions")[1]
+    assert "`decision set`" in section and "decision supersede <id> <new>" in section  # the routes for a no and a yes
 
 
 @pytest.mark.criterion("AC-206")

@@ -47,9 +47,10 @@ refuse, and write nothing, when:
   which; it waits for the owner's answer;
 - a decision named is not PROVISIONAL: say which, with its status (a SUPERSEDED one is history,
   with the decision that replaced it; a BUILT one a task carried out; an ACCEPTED one already
-  reviewed). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
+  reviewed; for an owner's own DEFERRED one, also give the route: a yes is a new decision that supersedes it,
+  § context-engine ask decide step 4). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
 - `--built` and `--owners` are both given, or a decision named is the owner's own (it moves to BUILT on
-  the owner's words: `record amend`, then `decision set`);
+  the owner's words: `record amend`, then `decision set`; for a DEFERRED one, also give the route above);
 - `--built`, and a decision lists no task in `tasks`, lists one that is no task or is not `state: closed`, or
   lists one whose latest `close` op line is `mechanical` (housekeeping's close checked a commit's trailer, not
   the work): say which;

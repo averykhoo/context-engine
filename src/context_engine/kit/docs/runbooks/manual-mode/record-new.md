@@ -7,7 +7,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 2. Frontmatter: `type`, `id`, `title`, then the keys you were given. Any **required** key you
    were not given is filled only if its only possible value is the present: a date-typed key (`decided`,
    `date`) with today, a key-typed one (`session`) with your session key. Everything else
-   required, `actor` above all, must be given; if it is missing, stop. If you were given
+   required, `actor` above all, must be given; if it is missing, stop (the engine names both spellings:
+   `actor=owner` for the owner's words, your own actor for your own call). If you were given
    `stale_after`, stop unless it is a timestamp with its offset that has not yet passed (G-D4 of
    § context-engine lint; off with it). For a story (the kind
    `[guards] stories` names), stop too unless it passes G-I2 and G-I1 of § context-engine lint:
@@ -26,7 +27,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    G-I3). Stop too, whatever `[guards] off` names, if a decision was given a `status` key,
    `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`: only § context-engine
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
-   stop is not behind their off switches). A
+   stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
+   but a board item that exists or an id this session reserved (where `[working] board` is set). A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a
@@ -42,7 +44,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    § context-engine record amend, once the record exists). Stop too, unless `[guards] off` names
    G-D3, if the text, outside inline code, fenced code, blockquotes and `*HISTORY —*` lines,
    cites an id of a configured series that no record or alias has (other than the id being
-   written, or one this session reserved: § context-engine id reserve), or a `<id> § <section>`
+   written, or one this session reserved: § context-engine id reserve), runs ids together
+   (`PRJ-1PRJ-2`), or cites a `<id> § <section>`
    whose target has no such section (as § lint's G-D3 reads one): lint G-D3 would fail the stamped text for good. An id of
    another repo goes in backticks, with the repo named in the words around it; in an owner's
    quote that is markup, not a change of their words (or quote the words as a blockquote).

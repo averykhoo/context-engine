@@ -167,7 +167,7 @@ def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") 
 @op(write=True)
 def session_close(e: Engine, c: Caller, rows: str, summary: list[str], guards: str, read: str, asked: str = "", pushed: str = "", ci: str = "", owed: list[str] | None = None,
                   banner: str = "", seen: str = "", housekeeping: bool = True) -> tuple[int, str]:
-    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines. Without `banner` the banner is kept, and the entry says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while items stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it."""
+    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines. Without `banner` the banner is kept, and the entry says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while tasks not at HOLD stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it."""
     receipts = {"guards": guards, "read": read, "asked": asked, "pushed": pushed, "ci": ci}
     return 0, e.session_close(c.session, actor=c.actor, rows=rows, summary=summary, receipts=receipts, owed=owed or [], banner=banner or "", seen=seen or "", housekeeping=housekeeping)
 
@@ -264,7 +264,7 @@ def task_set(e: Engine, c: Caller, id: str, fields: dict[str, str] | None = None
 
 @op(write=True)
 def task_promote(e: Engine, c: Caller, id: str, pri: str) -> tuple[int, str]:
-    """Move an item to another tier; NOW holds exactly one, NEXT at most five. Moving the NOW item down while others stay open: the reply warns that G-W5 is red until the owner picks one to promote."""
+    """Move an item to another tier; NOW holds exactly one, NEXT at most five. Moving the NOW item down while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote."""
     return 0, e.promote(id, pri, **c.kw)
 
 
@@ -288,7 +288,7 @@ def task_touch(e: Engine, c: Caller, id: str, mechanical: bool = False) -> tuple
 
 @op(write=True)
 def task_close(e: Engine, c: Caller, id: str, msg: str = "", body: str = "", residual: list[str] | None = None, verdict: str = "") -> tuple[int, str]:
-    """Close an item; `msg` says what finished it and is required. A milestone: the engine commits it with `Closes: <id>`, and `body` goes in that commit's message (the `Sabotage:` and receipt lines). `residual` answers "did this work leave a residual risk?": ["none"], or one `<risk> | rung: <rung> | why: <why> | control: <control> | affects: <who>` per risk, each filed in the register as its next id (the register is created on first use, its ids `RISK-n`); required on an item labelled `hazard`. `verdict` is `<KILL|PASS|VOID>: <evidence>` against the item's pre-registered `## Kill bar` (written with task_section before the run): required when the bar exists, refused without one. Closing the NOW item while others stay open: the reply warns that G-W5 is red until the owner picks one to promote."""
+    """Close an item; `msg` says what finished it and is required. A milestone: the engine commits it with `Closes: <id>`, and `body` goes in that commit's message (the `Sabotage:` and receipt lines). `residual` answers "did this work leave a residual risk?": ["none"], or one `<risk> | rung: <rung> | why: <why> | control: <control> | affects: <who>` per risk, each filed in the register as its next id (the register is created on first use, its ids `RISK-n`); required on an item labelled `hazard`. `verdict` is `<KILL|PASS|VOID>: <evidence>` against the item's pre-registered `## Kill bar` (written with task_section before the run): required when the bar exists, refused without one. Closing the NOW item while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote."""
     return 0, e.close(id, msg, body=body, residuals=residual, verdict=verdict, **c.kw)
 
 
@@ -358,7 +358,7 @@ def ask_later(e: Engine, c: Caller, id: str) -> tuple[int, str]:
 
 @op(write=True)
 def ask_answer(e: Engine, c: Caller, id: str, words: str, title: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False) -> tuple[int, str]:
-    """Record the owner's answer, verbatim, as a decision titled `title`, and close the question. If the owner delegated the ruling, `words` are their delegating words, `ruling` the ruling and `ruled_by` who made it (both or neither): the decision is `actor: owner asked` with `ruled_by`, and the ruling sits under `## Ruling`, apart from the owner's words. Answering a question at NOW while others stay open: the reply warns that G-W5 is red until the owner picks one to promote. `title` is required unless `grant`. With `grant`, the words are a one-off permission (the owner said yes to one thing, making no choice to keep): no decision is minted and no `title`, `ruling` or `ruled_by` is taken; the words go verbatim under the question's `## Grant`, hashed into its `answered:`, the session stub gets a `granted:` line, and `session_close` refuses a summary that does not quote the words."""
+    """Record the owner's answer, verbatim, as a decision titled `title`, and close the question. If the owner delegated the ruling, `words` are their delegating words, `ruling` the ruling and `ruled_by` who made it (both or neither): the decision is `actor: owner asked` with `ruled_by`, and the ruling sits under `## Ruling`, apart from the owner's words. Answering a question at NOW while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote. `title` is required unless `grant`. With `grant`, the words are a one-off permission (the owner said yes to one thing, making no choice to keep): no decision is minted and no `title`, `ruling` or `ruled_by` is taken; the words go verbatim under the question's `## Grant`, hashed into its `answered:`, the session stub gets a `granted:` line, and `session_close` refuses a summary that does not quote the words."""
     return 0, e.ask_answer(id, words, title=title, ruling=ruling, ruled_by=ruled_by, grant=grant, **c.kw)
 
 
@@ -449,7 +449,7 @@ def record_stamp(e: Engine, c: Caller, ids: list[str]) -> tuple[int, str]:
 
 @op(write=True)
 def record_amend(e: Engine, c: Caller, id: str, text: str = "", speaker: str = "", see: str = "") -> tuple[int, str]:
-    """Append a dated entry under ## Amendments: the only change an append-only body takes. With `speaker` (`owner` or `human:<id>`, CE-278, DEC-420), `text` is that person's words, verbatim: the entry keeps the recording agent in its header and opens with the engine-written lead `owner's words (by owner): `, the op line records `speaker`, `decision accept --owners` does not hold the decision back for it, lint fails the lead with no op line, and the session close digest must quote it. Without it the entry is the agent's own call, which an owner's own decision refuses (CE-286, DEC-377): record the call as a new decision with `refs` naming this one, then `see` (a decision id whose `refs` include `id`) writes the engine's fixed pointer entry `see <id> (a call recorded as its own decision)`: no text, no `speaker`."""
+    """Append a dated entry under ## Amendments: the only change an append-only body takes. With `speaker` (`owner` or `human:<id>`, CE-278, DEC-420), `text` is that person's words, verbatim: the entry keeps the recording agent in its header and opens with the engine-written lead `owner's words (by owner): `, the op line records `speaker`, `decision accept --owners` does not hold the decision back for it, lint fails the lead with no op line, and the session close digest must quote it. Without it the entry is the agent's own call, which an owner's own decision refuses (CE-286, DEC-377): record the call as a new decision with `refs` naming this one, then `see` (a decision id whose `refs` include `id`) writes the engine's fixed pointer entry `see <id> (a call recorded as its own decision)`: no text, no `speaker`. The op line carries a hash of the entry's text, which lint checks."""
     return 0, e.amend(id, text, speaker=speaker, see=see, **c.kw)
 
 
@@ -488,7 +488,7 @@ def record_migrate(e: Engine, c: Caller, key: str, apply: bool = False) -> tuple
 
 @op(write=True)
 def decision_supersede(e: Engine, c: Caller, old: str, new: str) -> tuple[int, str]:
-    """`new` replaces `old`: writes supersedes/superseded_by both ways and marks `old` SUPERSEDED. Either may be an alias (an earlier id)."""
+    """`new` replaces `old`: writes supersedes/superseded_by both ways and marks `old` SUPERSEDED. Either may be an alias (an earlier id). Refused when `old` is the owner's own decision and `new` is neither the owner's nor a ruling on their delegation."""
     return 0, e.supersede(old, new, **c.kw)
 
 
@@ -512,8 +512,14 @@ def decision_accept(e: Engine, c: Caller, ids: list[str] | None = None, owners: 
 
 @op(write=True)
 def decision_link(e: Engine, c: Caller, id: str, target: str, rel: str = "") -> tuple[int, str]:
-    """Link a decision to a task, story, criterion or `file::symbol`; `rel` is tasks, creates, amends, retires, relaxes, code or refs (inferred for tasks and code). An alias (an earlier id) is linked as the record it names."""
+    """Link a decision to a task, story, criterion or `file::symbol`; `rel` is tasks, creates, amends, retires, relaxes, code or refs (inferred for tasks and code). `tasks` takes a board item (a task or question) only. An alias (an earlier id) is linked as the record it names."""
     return 0, e.link(id, target, rel, **c.kw)
+
+
+@op(write=True)
+def decision_unlink(e: Engine, c: Caller, id: str, target: str) -> tuple[int, str]:
+    """Remove one entry from a decision's `tasks`, linked by mistake; the target need not name a record. Refused: a target that is not in `tasks` (a link in another field stays), and the last task of an agent's BUILT call."""
+    return 0, e.unlink(id, target, **c.kw)
 
 
 @op(write=True)
@@ -562,9 +568,9 @@ def criterion_new(e: Engine, c: Caller, text: str, source: str, status: str = "p
 
 
 @op(write=True)
-def criterion_set(e: Engine, c: Caller, id: str, status: str = "", text: str = "", source: str = "") -> tuple[int, str]:
-    """Rewrite cells of one criterion row in place: `status` (`tested` or `manual` only once a test or driver claims it, G-T2), `text`, `source`; only those cells change. A rewrite or retirement a criteria census finds (§6.2 step 6) is made here."""
-    return 0, e.criterion_set(id, status=status, text=text, source=source, **c.kw)
+def criterion_set(e: Engine, c: Caller, id: str, status: str = "", text: str = "", source: str = "", claimed_by: str = "") -> tuple[int, str]:
+    """Rewrite cells of one criterion row in place: `status` (`tested` or `manual` only once a test or driver claims it, G-T2), `text`, `source`; only those cells change. `claimed_by` names which claiming file the `claimed by` cell holds, with or without a status change. A rewrite or retirement a criteria census finds (§6.2 step 6) is made here."""
+    return 0, e.criterion_set(id, status=status, text=text, source=source, claimed_by=claimed_by, **c.kw)
 
 
 # -- the session's own commits (FRAMEWORK §5.5 rule 4) --------------------------------------

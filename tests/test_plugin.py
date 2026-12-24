@@ -408,7 +408,7 @@ def test_the_agent_hook_passes_every_other_type_through(tmp_path):
     for t in (
         "Explore", "Plan", "housekeeper", "worker", "context-engine:worker", "General-Purpose", 7, "reader",
         "context-engine:reader", "context-engine:builder", "context-engine:verifier", "context-engine:watcher",
-        "context-engine:lead",
+        "context-engine:lead", "context-engine:housekeeper",
     ):
         ti = {"description": "d", "prompt": "p", "subagent_type": t}
         assert hook.respond(_event("Agent", ti, tmp_path), tmp_path) is None, t
@@ -735,12 +735,27 @@ def test_every_line_a_skill_adds_is_quoted_word_for_word_from_its_sections():
             assert any(in_order(s) for s in sections), f"{name}: not word for word in its sections: {item!r}"
 
 
+def test_the_close_comes_before_the_push_in_procedures_and_in_both_skills():
+    """A push of `main` carries the close commit: § Push and CI says so before its first `git push`,
+    and the clean-close and push-and-ci skills each quote it (CE-299)."""
+    runbook = KIT / "docs" / "runbooks" / "procedures.md"
+    push = _section_text(runbook, "Push and CI")
+    at = push.index("run § Clean close first")
+    pushes = [m.start() for m in re.finditer("`git push", push)]
+    assert pushes and at < min(pushes), "a `git push` comes before the close that it must carry"
+    assert "the close comes first and the push carries it" in _flat(_section_text(runbook, "Clean close"))
+    for name, quoted in (("clean-close", "the close comes first and the push carries it"), ("push-and-ci", "run § Clean close first")):
+        items = _bullets(_skills()[name][4:].partition("\n---\n")[2])
+        assert any(quoted in _flat(item) for item in items), f"{name}: no item quotes {quoted!r}"
+
+
 # -- init beside the plugin -------------------------------------------------------------------
 
 
 def test_skip_settings_writes_no_hook_when_there_is_no_settings_file(tmp_path):
     """With the plugin carrying the hook, `init --skip-settings` must not write a second one."""
     out = B.init(tmp_path, {"task": "TK"}, skip_settings=True)
-    assert not (tmp_path / B.SETTINGS).exists() and not (tmp_path / B.SETTINGS_IGNORE).exists()
+    assert not (tmp_path / B.SETTINGS).exists()
+    assert (tmp_path / B.SETTINGS_IGNORE).read_bytes() == b"worktrees/\n"
     assert f"{B.SETTINGS} ({B.SKIP_ABSENT})" in out, out
     assert (tmp_path / "context.toml").is_file()

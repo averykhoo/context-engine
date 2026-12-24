@@ -5,5 +5,9 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 Append to `## Log` (create the heading at the end if missing) one line
 `- <key> (<actor>): <text>`, with further lines indented two spaces (a blank line becomes two
 spaces). The section is written as heading, blank line, entries. Never edit an earlier log line.
+Stop first, unless `[guards] off` names G-D3, if the text, outside inline code, fenced code,
+blockquotes and `*HISTORY —*` lines, cites an id of a configured series that no record or alias has
+(one this session reserved passes), or runs ids together (`PRJ-1PRJ-2`). A mechanical comment, such
+as one quoting commit subjects in housekeeping, is not checked.
 
 **Why:** the log is the item's history in place. Being only ever appended to keeps it trustworthy.

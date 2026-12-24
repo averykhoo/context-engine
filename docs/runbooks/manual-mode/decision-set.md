@@ -11,7 +11,7 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   both directions and the derived OKF status;
 - the key is a link field (`relaxes`, `creates`, `amends`, `retires`, `tasks`, `code`, `refs`):
   use `decision link`, or `decision relink` to move a `code` link; no operation removes an id
-  link (ids are never reused, so one never goes stale);
+  link (ids are never reused, so one never goes stale), except a `tasks` one (`decision unlink`);
 - the key is `narrowed_by`: it is the backlink `relaxes` writes, so run `decision link <other>
   <id> --rel relaxes` on the decision that narrows this one;
 - the key is `answers` (written once by `ask answer`), or provenance: `actor`, `decided`,
@@ -26,7 +26,9 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   moves a decision off REJECTED and keeps its `reopen_if` (unset it in the same call);
 - the new `decision_status` is `SUPERSEDED`: use `decision supersede <id> <new>`;
 - the new `decision_status` is `ACCEPTED`: use `decision accept <id>`, which checks the decision
-  is PROVISIONAL and logs the review;
+  is PROVISIONAL and logs the review (an owner's DEFERRED one: § context-engine ask decide, step 4);
+- the new `decision_status` is `PROVISIONAL` and the decision is the owner's own (where the enum has `ACCEPTED`):
+  PROVISIONAL means an agent's call awaiting review;
 - the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
   `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
@@ -38,7 +40,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 Re-read the file, then change only the named keys in place (a new key goes last). The body and
 `body_sha` do not change. Log one `set` line with the changed keys. **Move an owner's decision's status (to BUILT, REJECTED or
 DEFERRED) only on the owner's words, recorded first** (`record amend <id>
-"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control.
+"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control. A yes to a DEFERRED
+decision is not a status change: it is a new decision that supersedes it.
 
 **Why:** a decision's status, tags and `reopen_if` are not covered by `body_sha`, so they can be
 kept current without touching the words; but the keys other operations own carry a rule

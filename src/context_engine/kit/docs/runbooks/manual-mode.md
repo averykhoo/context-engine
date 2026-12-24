@@ -25,6 +25,9 @@ every write needs. To do one operation by hand, read common.md and that operatio
 one; the order a procedure runs them in is the companion runbook, [procedures.md](procedures.md).
 Edit those files, never this one: in the engine repo the gate fails if this file is not their
 stitch, if a `context-engine` subcommand has no file, or if a file has no **Why**.
+In a repo that adopted the kit, make it again with `<engine-python> -m context_engine.manual` from
+the root. By hand: copy this directory's README.md and put in place of each line that is only a link
+to a file here that file's text without its first two lines; point links one directory up.
 
 ## When the engine and this runbook disagree
 
@@ -109,7 +112,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
-| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`, `--see` adds `see`) |
+| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
@@ -117,6 +120,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |
 | decision relink | `relink` | the decision | `["code"]` |
+| decision unlink | `unlink` | the decision | `["tasks"]` |
 | decision set | `set` | the decision | the changed keys (no `updated`: decisions do not carry it) |
 | decision accept | `accept`: ONE line for every decision accepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by"]`, then `"covered_by"` when it was written |
 | decision unaccept | `unaccept`: ONE line for every decision unaccepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by", "covered_by"]` |
@@ -162,6 +166,9 @@ their own keys (`state`, `decision_status`, `story_status`) because OKF reserves
   hashed with its corrections undone first (§ context-engine record correct), so the hash always
   pins the words as typed. *Why: it makes "verbatim" checkable. Rewriting an owner's words
   changes the hash (G-D10), and amendments sit below the cut so they never break it.*
+- **Amendment hash** (`sha` on an `amend` op line): the text of one entry, from just after its header through its
+  indented and blank lines, with trailing blank lines dropped, CRLF as LF, plus one `\n`; `sha256:` + the full hex.
+  *Why: it binds the words an amendment records to the line that logged them (§ context-engine record amend).*
 - **Banner hash**: take the `## Banner (<key>)` heading line through to the next `## ` heading,
   or to the end of the file if there is none. Convert to LF and strip leading and trailing `\n` characters. Then `sha256:` + the **first 16** hex
   characters. *Why: `banner set` must refuse when another session rewrote the banner since you
@@ -293,7 +300,12 @@ The engine makes them one commit; by hand, commit them together at the end.
    `whole:`, `targeted:`, `red:`, `partial:` (each followed by text) or `not run`; the pattern is read
    on the text after `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first
    clause (up to the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
-3. Check the asked ids: the ids your `asked` text opens with (ids separated by commas, spaces, `and` or `..`, each
+3. Unless `[guards] off` names G-D3, stop if the rows, a summary line or a Still owed line, read
+   outside inline code, fenced code, blockquotes and `*HISTORY —*` lines, cites an id of a
+   configured series that no record or alias has (one this session reserved passes), or runs ids
+   together (`PRJ-1PRJ-2`). Put another repo's id in backticks, saying which repo. Write nothing,
+   housekeeping included, until it passes.
+   Then check the asked ids: the ids your `asked` text opens with (ids separated by commas, spaces, `and` or `..`, each
    optionally followed by one bracketed note, up to the first other word: `ASK-5, ASK-6 raised in chat` names both; a text that opens
    with any other word, `none raised: ASK-30 ...`, names none) **plus** those in the stub's
    `- **asked:**` line (written by `ask raised`). Together they must name every open owner question at NOW or
@@ -584,9 +596,9 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      `- <id>: <title>` line for each owner's own decision (`actor` `owner` or `human:<id>`, in any case, no
      `ruled_by`) whose `decision_status` is `DEFERRED`, whether or not a question waits on it, then one
      sentence: a deferred decision settles no question at triage (§ context-engine ask decide, § context-engine
-     decision accept `--covered-by`), ask the owner to resolve it; it stays listed until their words are recorded
-     (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`), since
-     `decision accept` takes only a PROVISIONAL one; the rest is `decision index`;
+     decision accept `--covered-by`), ask the owner to resolve it; on a yes, record their words as a new decision
+     (`record new decision`, `actor: owner`, or `ask answer`), then `decision supersede <id> <new>`; on a no,
+     `record amend <id> --speaker owner`, then `decision set` REJECTED (BUILT only if it is already built); the rest is `decision index`;
    - a `Next work waits on parked items: tell the owner` part (its bytes come with part 4's):
      for each open NOW or NEXT item, and each board id on a banner line holding the word
      `next`, whose `deps` names an open SOMEDAY or HOLD item, `- <id> (<pri>, named next in the
@@ -804,7 +816,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   line was dropped.* Each `waived:` line under `## Amendments` (§ context-engine record waive) is in
   that shape, waives G-D3, holds a count the body above it has (non-overlapping occurrences of the
   text), and is logged by a `waive` op line of its session with that guard and text, one line per
-  entry. Any entry failing one of these is red and waives nothing.
+  entry. Any entry failing one of these is red and waives nothing. Every `amend` op line with a `sha` also finds an entry of that session, actor and text hash in the record it names (§ The two hashes; a line with no `sha` is not checked), and an entry on an agent's decision under an `owner` or `human:<id>` header needs its `amend` op line.
 - **G-D11**: every `.md` in a bundle directory (`docs/decisions`, `docs/stories`, `tasks`, and
   each kind's directory), subdirectories included, parses and has frontmatter with a `type`. The exceptions are `log.md` and
   `index.md`, and an `index.md` may carry no frontmatter, except the one directly in a bundle directory, which may
@@ -858,7 +870,8 @@ records that were valid when written but stale now. A non-empty result is a fail
   unless it is in a `paths` doc whose own directory holds that name. A file deleted but not
   staged counts as gone. In each current record (not `status: deprecated`), outside inline code,
   fenced code, blockquotes, `*HISTORY —*` lines and a task's `## Log`: every id of a configured
-  series names a record or an alias of one, and every `<id> § <section>` names a section of that
+  series names a record or an alias of one, no ids are run together (two or more with nothing
+  between them, one of them of a configured series: `PRJ-1PRJ-2`), and every `<id> § <section>` names a section of that
   record: a `#` heading, a paragraph led at column 0 by a bold span opening with a number
   (a `§` before it allowed: `**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`: a list's first item, or one
   after a blank line, a heading, another item or an indented line); quoted, its text exactly
@@ -1177,7 +1190,7 @@ is one no other write hands out, so the citation is right before the record exis
 2. The brief is at most 120 characters. Every named dep must exist. The tier's cap must have room
    (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
-   would fail (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
+   would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
 3. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a
@@ -1339,6 +1352,10 @@ it), so a dangling or self dep would mislead.
 Append to `## Log` (create the heading at the end if missing) one line
 `- <key> (<actor>): <text>`, with further lines indented two spaces (a blank line becomes two
 spaces). The section is written as heading, blank line, entries. Never edit an earlier log line.
+Stop first, unless `[guards] off` names G-D3, if the text, outside inline code, fenced code,
+blockquotes and `*HISTORY —*` lines, cites an id of a configured series that no record or alias has
+(one this session reserved passes), or runs ids together (`PRJ-1PRJ-2`). A mechanical comment, such
+as one quoting commit subjects in housekeeping, is not checked.
 
 **Why:** the log is the item's history in place. Being only ever appended to keeps it trustworthy.
 
@@ -1494,7 +1511,8 @@ result's `## Design review` as in `task promote`, and do not write it while a ch
 closed item, never `## Kill bar`: its close judged it (comment the correction, or reopen the
 item and run again). On a question, never `## Grant`: it holds owner words that only § ask
 answer's one-off permission writes (comment instead). The text may add no citation that lint G-D3
-would fail (a record id or `<id> § <heading>` that names nothing; a closed item's section aside);
+would fail (a record id or `<id> § <heading>` that names nothing, or ids run together; a closed
+item's section aside);
 another repo's id goes in backticks.
 
 **Why:** the `## Traps` and `## Read first` sections are replaced as they get better. The Log is history, so it is only
@@ -1753,9 +1771,10 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
    A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
    it is passed over (the question closes on the other). When it is all that was owner-authored,
-   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
-   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
-   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. On a yes, record their
+   words as a new decision (`record new decision ... --set actor=owner`, or `ask answer` where a question is open),
+   then `decision supersede <deferred> <new>`: no amendment first, and never BUILT for a yes not built yet. On a no,
+   `record amend <id> --speaker owner`, then `decision set` to REJECTED.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of
@@ -2239,7 +2258,10 @@ Rows only, because where a new section goes and what it is called are choices fo
    closing pipe), and the row keeps its line ending. A status is compared as lint reads it
    (`**Planned**` is already `planned`), so nothing is rewritten just to drop formatting.
 3. Make the checks of § criterion new step 3 on the values that change. Moving a row to `tested`
-   or `manual` fills a `Claimed by` column with the claiming file.
+   or `manual` fills a `Claimed by` column: a cell already naming a claiming file is kept, else
+   it takes the first claiming file in name order. You may instead choose any file that claims the
+   id (`--claimed-by <file>`, also alone on a `tested` or `manual` row); refuse any other file. When
+   several files claim it, say which others do.
 4. Log one op line naming the columns changed.
 
 **Why:** a criteria census (FRAMEWORK §6.2 step 6) rewrites and retires criteria, and a criterion
@@ -2258,7 +2280,8 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
 2. Frontmatter: `type`, `id`, `title`, then the keys you were given. Any **required** key you
    were not given is filled only if its only possible value is the present: a date-typed key (`decided`,
    `date`) with today, a key-typed one (`session`) with your session key. Everything else
-   required, `actor` above all, must be given; if it is missing, stop. If you were given
+   required, `actor` above all, must be given; if it is missing, stop (the engine names both spellings:
+   `actor=owner` for the owner's words, your own actor for your own call). If you were given
    `stale_after`, stop unless it is a timestamp with its offset that has not yet passed (G-D4 of
    § context-engine lint; off with it). For a story (the kind
    `[guards] stories` names), stop too unless it passes G-I2 and G-I1 of § context-engine lint:
@@ -2277,7 +2300,8 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    G-I3). Stop too, whatever `[guards] off` names, if a decision was given a `status` key,
    `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`: only § context-engine
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
-   stop is not behind their off switches). A
+   stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
+   but a board item that exists or an id this session reserved (where `[working] board` is set). A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a
@@ -2293,7 +2317,8 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    § context-engine record amend, once the record exists). Stop too, unless `[guards] off` names
    G-D3, if the text, outside inline code, fenced code, blockquotes and `*HISTORY —*` lines,
    cites an id of a configured series that no record or alias has (other than the id being
-   written, or one this session reserved: § context-engine id reserve), or a `<id> § <section>`
+   written, or one this session reserved: § context-engine id reserve), runs ids together
+   (`PRJ-1PRJ-2`), or cites a `<id> § <section>`
    whose target has no such section (as § lint's G-D3 reads one): lint G-D3 would fail the stamped text for good. An id of
    another repo goes in backticks, with the repo named in the words around it; in an owner's
    quote that is markup, not a change of their words (or quote the words as a blockquote).
@@ -2343,6 +2368,14 @@ blank). Stop first, as § context-engine record new step 2 does, if the entry, r
 stand, cites an id no record has: its first line follows the `- **<key> (<actor>):**` prefix, so
 a `>` or a fence opened there hides nothing, and its other lines are indented, so a `## ` line
 there is no heading.
+
+**The line's hash:** every `amend` op line ends with `"sha"`, the hash of the entry's text: everything after the
+header `- **<key> (<actor>):** ` (the `--speaker` lead or `see` pointer included), its indented and blank lines as
+they stand, trailing blank lines dropped, one final newline, hashed as § The two hashes does (no other trimming).
+Lint (G-D10) fails a record with no entry of that session, actor and hash, so an edited or removed amendment is red;
+a change is a new amendment. A line with no `sha` is not checked. On an agent's decision, an entry whose header actor
+is `owner` or `human:<id>` also needs its `amend` op line, or lint fails it. Not bound: entries `record retire`,
+`record confirm` and `decision import` write, lines logged without a `sha`, and a forged op line.
 
 **Why:** owner intent changes by addition, so the original words and every change stay readable
 in order, and the hash above the heading still holds.
@@ -2577,13 +2610,17 @@ decision index) and published (§ context-engine site build).
 ### context-engine decision supersede
 
 `<new>` replaces `<old>`. Both must be decisions; `<new>` must not be SUPERSEDED or REJECTED
-itself, and must not already supersede `<old>`. Refuse when `<old>` is already superseded by another
+itself, and must not already supersede `<old>`. `<new>` must not be DEFERRED unless `<old>` is DEFERRED or REJECTED
+(this is how an owner's yes to a DEFERRED decision is recorded: a new decision that supersedes it). Refuse when `<old>` is already superseded by another
 decision (OKF v0.3 `superseded_by` names one replacement): the remedy is to supersede that one
-instead, or link with `decision link <new> <old> --rel relaxes`. Refuse when `<old>` is newer than `<new>` (a higher id number: the arguments look swapped); the remedy names the swapped order, and a supersede already made is undone by the general rollback, not a new operation. Re-read both files, then in one change:
+instead, or link with `decision link <new> <old> --rel relaxes`. Refuse when `<old>` is the owner's own
+decision (`actor: owner` or `human:<id>`, no `ruled_by`) and `<new>` is neither the owner's own nor a ruling on their
+delegation (`ruled_by`, with their delegating words above `## Ruling`): record the owner's newer words and supersede
+with that, or leave `<old>` standing. Refuse when `<old>` is newer than `<new>` (a higher id number: the arguments look swapped); the remedy names the swapped order, and a supersede already made is undone by the general rollback, not a new operation. Re-read both files, then in one change:
 on `<old>` set `decision_status: SUPERSEDED`, `status: deprecated` and `superseded_by` to `<new>`'s
 file name (its path relative to `<old>`'s directory); on `<new>` add `<old>` to `supersedes`. Log one `supersede` line per file.
 
-**Why:** a link written in one direction only is a half-truth, and the engine writes both under
+**Why:** an agent's call must not stop the owner's own words counting. A link written in one direction only is a half-truth, and the engine writes both under
 one lock. `status: deprecated` is OKF's word for "kept for history, no longer current" (§9.3).
 
 Lint (G-D3) reads `superseded_by` as that path: a bare file name (no `/`, `..` or scheme) of a file
@@ -2602,7 +2639,7 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   both directions and the derived OKF status;
 - the key is a link field (`relaxes`, `creates`, `amends`, `retires`, `tasks`, `code`, `refs`):
   use `decision link`, or `decision relink` to move a `code` link; no operation removes an id
-  link (ids are never reused, so one never goes stale);
+  link (ids are never reused, so one never goes stale), except a `tasks` one (`decision unlink`);
 - the key is `narrowed_by`: it is the backlink `relaxes` writes, so run `decision link <other>
   <id> --rel relaxes` on the decision that narrows this one;
 - the key is `answers` (written once by `ask answer`), or provenance: `actor`, `decided`,
@@ -2617,7 +2654,9 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   moves a decision off REJECTED and keeps its `reopen_if` (unset it in the same call);
 - the new `decision_status` is `SUPERSEDED`: use `decision supersede <id> <new>`;
 - the new `decision_status` is `ACCEPTED`: use `decision accept <id>`, which checks the decision
-  is PROVISIONAL and logs the review;
+  is PROVISIONAL and logs the review (an owner's DEFERRED one: § context-engine ask decide, step 4);
+- the new `decision_status` is `PROVISIONAL` and the decision is the owner's own (where the enum has `ACCEPTED`):
+  PROVISIONAL means an agent's call awaiting review;
 - the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
   `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
@@ -2629,7 +2668,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 Re-read the file, then change only the named keys in place (a new key goes last). The body and
 `body_sha` do not change. Log one `set` line with the changed keys. **Move an owner's decision's status (to BUILT, REJECTED or
 DEFERRED) only on the owner's words, recorded first** (`record amend <id>
-"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control.
+"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control. A yes to a DEFERRED
+decision is not a status change: it is a new decision that supersedes it.
 
 **Why:** a decision's status, tags and `reopen_if` are not covered by `body_sha`, so they can be
 kept current without touching the words; but the keys other operations own carry a rule
@@ -2682,9 +2722,10 @@ refuse, and write nothing, when:
   which; it waits for the owner's answer;
 - a decision named is not PROVISIONAL: say which, with its status (a SUPERSEDED one is history,
   with the decision that replaced it; a BUILT one a task carried out; an ACCEPTED one already
-  reviewed). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
+  reviewed; for an owner's own DEFERRED one, also give the route: a yes is a new decision that supersedes it,
+  § context-engine ask decide step 4). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
 - `--built` and `--owners` are both given, or a decision named is the owner's own (it moves to BUILT on
-  the owner's words: `record amend`, then `decision set`);
+  the owner's words: `record amend`, then `decision set`; for a DEFERRED one, also give the route above);
 - `--built`, and a decision lists no task in `tasks`, lists one that is no task or is not `state: closed`, or
   lists one whose latest `close` op line is `mechanical` (housekeeping's close checked a commit's trailer, not
   the work): say which;
@@ -2745,7 +2786,8 @@ state and the record in one logged write; lint (G-W4) fails a `PROVISIONAL` deci
 ### context-engine decision link
 
 Add `<target>` to one link field of a decision. `--rel` names the field; without it, a board
-item's id goes to `tasks` and anything with `::` or `/` to `code`; a decision needs
+item's id goes to `tasks` (which takes a board item only:
+refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
 `--rel relaxes` for one this decision narrows (which also adds this decision to the other's
 `narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is § context-engine
 decision supersede. Check the target
@@ -2760,6 +2802,22 @@ field is a no-op: stop.
 wrongly. Existence is checked when the link is written; G-T3 fails a current decision's link
 that later stops resolving: move it with § context-engine decision relink, and do not
 hand-edit `code:`.
+
+### context-engine decision unlink
+
+`decision unlink <id> <target>` removes one entry from a decision's `tasks`, the link added by
+mistake. `<target>` need not name a record. Refuse, and write nothing, when:
+- the id names no decision;
+- `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
+  field is not removed by this operation;
+- it is the only entry of `tasks` and the decision is an agent's call marked BUILT, which rests
+  on a closed task: link the task that built it first.
+
+Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.
+The body and `body_sha` do not change. Log one `unlink` line with fields `["tasks"]`.
+
+**Why:** `tasks` names the work that carried a decision out, and a wrong entry also blocks
+`decision accept --built`; a hand edit would leave no op-log line.
 
 ### context-engine decision relink
 
@@ -3199,7 +3257,7 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
 3. Copy `HANDOFF.md`, `docs/charter.md`, `docs/criteria.md`, `docs/ledger/session-log.md` and
    every runbook under the kit's `docs/runbooks/` (`manual-mode.md`, `procedures.md`, `gate.md`,
    `sabotage.md`, `fan-out.md` and `release.md`) from the kit to the same paths, skipping any that
-   exist. Also copy the kit's `agents/*.md` (the plugin's six agent types) to `.claude/agents/`,
+   exist. Also copy the kit's `agents/*.md` (the plugin's worker and five role types) to `.claude/agents/`,
    skipping any that exist, whatever the settings flags and whether or not the plugin is enabled: an
    enabled plugin may not be installed. Report one that differs from the kit's as not this
    engine's copy.
@@ -3222,7 +3280,9 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    since the hook holds this machine's paths: when you write the hook and neither
    `.claude/.gitignore` nor the repo's `.gitignore` ignores it, write `.claude/.gitignore` holding
    `settings.local.json` if that is absent; on every later run that finds the hook and nothing
-   ignoring it, say so.
+   ignoring it, say so. On every run, if nothing ignores `.claude/worktrees/` (Claude Code's
+   worktrees), add the line `worktrees/` to `.claude/.gitignore`, creating it if absent (leave it
+   absent on a run that just said it is missing).
 5. For each of `docs/decisions`, `docs/stories`, `docs/working`, `docs/evidence` and `tasks`
    that does not exist, create it with an empty `.gitkeep`. Create
    `.context/.gitignore` and `.scratch/.gitignore`, each holding the line `*`, if absent. If no
