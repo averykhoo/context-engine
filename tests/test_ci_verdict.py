@@ -17,9 +17,9 @@ CFG = ci.CI(WF, repo="o/r")
 REAL_TOKEN = ci._token  # taken at import, before the conftest fixture stubs it
 
 
-def run(rid=1, sha=SHA, path=WF, status="completed", conclusion="success", created="2026-12-22T10:00:00Z", attempt=1, repo="o/r"):
+def run(rid=1, sha=SHA, path=WF, status="completed", conclusion="success", created="2026-12-22T10:00:00Z", attempt=1, repo="o/r", event="push"):
     return {"id": rid, "head_sha": sha, "path": path, "status": status, "conclusion": conclusion, "created_at": created,
-            "run_attempt": attempt, "html_url": f"https://github.com/{repo}/actions/runs/{rid}", "head_repository": {"full_name": repo}}
+            "run_attempt": attempt, "event": event, "html_url": f"https://github.com/{repo}/actions/runs/{rid}", "head_repository": {"full_name": repo}}
 
 
 def serve(monkeypatch, runs, status=200, headers=None, body=None):
@@ -55,6 +55,12 @@ CASES = [
     ("a re-run attempt after a failure", [run(1, conclusion="failure", attempt=1), run(1, attempt=2)], ci.GREEN),
     ("a ref-qualified path", [run(path=WF + "@refs/heads/ci/x")], ci.GREEN),
     ("success beside a green pages run and a red other sha", [run(1), run(2, path=".github/workflows/pages.yml"), run(3, sha=OTHER, conclusion="failure")], ci.GREEN),
+    ("a red push, a newer green pull request", [run(1, conclusion="failure"), run(2, event="pull_request", created="2026-12-22T10:05:00Z")], ci.RED),
+    ("a green push, a newer red pull request", [run(1), run(2, event="pull_request", conclusion="failure", created="2026-12-22T10:05:00Z")], ci.GREEN),
+    ("only a green pull request", [run(event="pull_request")], ci.ABSENT),
+    ("only a red pull request", [run(event="pull_request", conclusion="failure")], ci.ABSENT),
+    ("started by hand", [run(event="workflow_dispatch")], ci.GREEN),
+    ("no event", [run(event=None)], ci.ABSENT),
 ]
 
 
@@ -67,6 +73,16 @@ def test_ci_verdict_is_green_only_for_the_newest_completed_success_of_the_workfl
     assert f"head_sha={SHA}" in calls[0][0] and "/repos/o/r/actions/runs" in calls[0][0]
     if want == ci.GREEN:
         assert v.run_id and v.url.startswith("https://github.com/o/r/actions/runs/")
+
+
+@pytest.mark.criterion("AC-272")
+def test_a_pull_requests_run_alone_is_no_run_and_says_why(monkeypatch, tmp_path):
+    serve(monkeypatch, [run(event="pull_request")])
+    detail = ci.verdict(tmp_path, CFG, SHA).detail
+    assert "pull_request" in detail and "does not count" in detail, detail
+    serve(monkeypatch, [])
+    detail = ci.verdict(tmp_path, CFG, SHA).detail
+    assert "pull_request" not in detail and "does not count" not in detail, detail
 
 
 @pytest.mark.criterion("AC-272")

@@ -3445,6 +3445,57 @@ def test_orient_compares_head_with_upstream_and_flags_a_push_made_outside_a_sess
     assert "came while no session was open" in _section(eng.orient(None), "Upstream")
 
 
+def _pushed_repo(eng, tmp_path_factory):
+    """A repo whose ``main`` is on a bare ``origin``, with a session open and HEAD pushed."""
+    root = eng.root
+    _repo(root)
+    remote = tmp_path_factory.mktemp("remote") / "origin.git"
+    _git(remote.parent, "init", "-q", "--bare", "-b", "main", str(remote))
+    _git(root, "remote", "add", "origin", str(remote))
+    key = started(eng)
+    _git(root, "push", "-q", "-u", "origin", "main")
+    return root, key
+
+
+def _close_line(eng, key):
+    out = eng.session_close(key, actor=ACTOR, rows="none", summary=["done"], receipts=receipts())
+    assert eng.read_ledger().get(key).kind == "close"
+    assert "no remote" not in eng.read_ledger().get(key).text, "a warning, never part of the entry"
+    return out.splitlines()[0]
+
+
+def test_a_close_names_commits_on_no_remote(eng, tmp_path_factory):
+    root, key = _pushed_repo(eng, tmp_path_factory)
+    _commit_as(root, key, "2026-10-08T00:00:00+08:00")
+    assert "; WARNING: 1 commit of HEAD is on no remote (as this clone last saw it)" in _close_line(eng, key)
+
+
+@pytest.mark.parametrize("how", ["no git", "no remote", "pushed to a branch that is not main"])
+def test_a_close_is_quiet_where_nothing_is_owed(eng, tmp_path_factory, how):
+    if how == "no git":
+        key = started(eng)
+    elif how == "no remote":
+        _repo(eng.root)
+        key = started(eng)
+    else:
+        root, key = _pushed_repo(eng, tmp_path_factory)
+        _commit_as(root, key, "2026-10-08T00:00:00+08:00")
+        _git(root, "push", "-q", "origin", "HEAD:ci/x")
+    assert "on no remote" not in _close_line(eng, key)
+
+
+def test_the_unpushed_check_makes_no_network_call(eng, tmp_path_factory, monkeypatch):
+    root, key = _pushed_repo(eng, tmp_path_factory)
+    _git(root, "remote", "set-url", "origin", str(root / "no-such-remote.git"))
+    _commit_as(root, key, "2026-10-08T00:00:00+08:00")
+    real, asked = L._git, []
+    monkeypatch.setattr(L, "_git", lambda where, *args: asked.append(args[0]) or real(where, *args))
+    assert eng._unpushed().startswith("1 commit of HEAD is on no remote")
+    assert asked == ["remote", "rev-list"], asked
+    monkeypatch.setattr(L, "_git", real)
+    assert "1 commit of HEAD is on no remote" in _close_line(eng, key)
+
+
 def _push_line(eng):
     return next(x for x in _section(eng.orient(None), "Upstream").splitlines() if x.startswith("- the last push"))
 

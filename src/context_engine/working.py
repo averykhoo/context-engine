@@ -693,6 +693,8 @@ class Engine:
         digest. It is a warning, never a refusal (DEC-162: a close once everything asked for is
         done is legitimate), and nothing of it is written to the entry.
 
+        Commits of HEAD on no remote are warned of the same way (``_unpushed``, CE-366): never refused.
+
         A one-off grant made this session (CE-190, DEC-248: the stub's `granted:` line) is carried
         as a `granted:` receipt, and the close is refused unless the summary, joined and
         whitespace-collapsed, holds each grant's words (whitespace-collapsed) as its `## Grant`
@@ -882,6 +884,8 @@ class Engine:
         named = ID_RE.findall(self.read_ledger().get(key).field(L.TASKS) or "")
         still = [rid for rid, state in self._task_states(named) if state != "closed"]
         out += f"; the owner's named tasks still open: {_one(still)} (the rows say how each ended; the digest should too)" if still else ""
+        if gone := self._unpushed():  # before the close's own commit, so that one is not counted (CE-366)
+            out += f"; WARNING: {gone}"
         if left := self._now_refill():  # the board as the close leaves it, after housekeeping (CE-191, DEC-162)
             out += f"; WARNING: {left}; say so in the owner digest"
         if warn := xrepo.publish(self, key):  # CE-28, FRAMEWORK §5.6: a question raised this session stops reading overdue to other repos
@@ -3325,6 +3329,10 @@ class Engine:
             self._born_checks(fields)
         if kind == self.w.decision and self.w.board and D.as_list(fields.get("tasks")):
             fields["tasks"] = self._task_links(fields["tasks"], session)
+        if kind == self.w.decision:
+            for field in ("refs", "creates", "amends", "retires"):
+                if D.as_list(fields.get(field)):
+                    fields[field] = self._id_links(field, fields[field], session)
         if amends := G.amendments_in_new_text(body):  # every append-only kind, whatever `[guards] off` says (CE-147, DEC-125)
             raise Refusal(f"the {kind} {amends}", f"record the {kind}'s text without that line; once it exists, a later note goes in with `record amend <id> \"<text>\"`")
         self._cites_known(body, kind, session, own=rid.strip())  # G-D3's twin (CE-183)
@@ -3862,7 +3870,7 @@ class Engine:
         """Set or unset a decision's own frontmatter (`decision.set`, CE-32): `decision_status`
         (never to or from SUPERSEDED; never PROVISIONAL on the owner's own, CE-353), `reopen_if` (a REJECTED decision only), `tags`, `title`,
         `description` and keys no operation owns. Links, provenance and `answers` belong to other
-        operations."""
+        operations. An owner's own decision goes to REJECTED or DEFERRED only as ``_may_end`` allows (CE-367)."""
         self._check(session, actor)
         self._is_decision(rid)
         owned = [k for k in (*raw, *unset) if k in DECISION_OWNED]
@@ -3890,6 +3898,12 @@ class Engine:
             if was == "SUPERSEDED" and (D.STATUS_KEY in changes or D.STATUS_KEY in unset):
                 later = ", ".join(D.superseded_ids(rec.doc.get("superseded_by"))) or "<DEC>"
                 raise Refusal(f"{rid} is SUPERSEDED by {later}, so its status is kept as history and does not change", f"a superseded decision stays superseded; to bring it back, record a new decision and `decision supersede {later} <new>`")
+            now = str(changes.get(D.STATUS_KEY))
+            if now in ("REJECTED", "DEFERRED") and now != was and D.owners_own(rec.doc) and not self._may_end(rec, was, session, actor):
+                raise Refusal(f"{rid} is the owner's own decision, and nothing recorded this session says the owner ended it, so it is not marked {now}",
+                              f"if the owner said so, record their words first: `record amend {rid} \"<their words>\" --speaker owner`, then run this again; "
+                              f"if they decided something else instead, `record new decision \"<title>\" --file <words.md> --set actor=owner` (or `ask answer`), "
+                              f"then `decision supersede {rid} <new>`; if they said neither, {rid} stands: ask them (`ask new`)")
             if "reopen_if" in changes or D.STATUS_KEY in changes or D.STATUS_KEY in unset:
                 status = None if D.STATUS_KEY in unset else changes.get(D.STATUS_KEY, rec.doc.get(D.STATUS_KEY))
                 reopen = None if "reopen_if" in unset else changes.get("reopen_if", rec.doc.get("reopen_if"))
@@ -3900,6 +3914,17 @@ class Engine:
 
         self.store.set(rid, changes, session=session, actor=actor, unset=unset, check=check)
         return f"{rid}: set {_one([*raw, *unset])}"
+
+    def _may_end(self, rec: Record, was: str, session: str, actor: str) -> bool:
+        """Whether an owner's own decision may be marked REJECTED or DEFERRED (CE-367): an owner actor, owner
+        words recorded on it this session, or an import of this session still BUILT.
+
+        Not checked: that the words really end the decision."""
+        if D.owners_own({"actor": actor}):
+            return True
+        if any(rid == rec.id for rid, _, _ in self._spoken_this_session(session)):
+            return True
+        return bool(rec.doc.get("imported_from")) and str(rec.doc.get("session")) == session and was == D.BUILT
 
     def decision_accept(self, ids: list[str], *, owners: bool = False, covered_by: str = "", gap: bool = False, built: bool = False, session: str, actor: str) -> str:
         """Mark PROVISIONAL decisions reviewed: each becomes ACCEPTED (`decision.accept`, CE-187,
@@ -4245,6 +4270,18 @@ class Engine:
             out.append(rid)
         return list(dict.fromkeys(out))
 
+    def _id_links(self, field: str, value: Any, session: str) -> list[str]:
+        """A new decision's ``field`` as stored: each what `decision link` takes, or an id this session reserved (CE-368)."""
+        out: list[str] = []
+        for ref in D.as_list(value):
+            rid, _ = self._resolve_target(str(ref))
+            if rid not in self._cite_allow(session):
+                if not ID_RE.fullmatch(rid):
+                    raise Refusal(f"{rid!r} is not an id", f"--rel {field} links an id like CE-3, US-2 or AC-7")
+                self._link_known(rid)
+            out.append(rid)
+        return list(dict.fromkeys(out))
+
     def _code_exists(self, target: str) -> None:
         """A `file` or `file::symbol` link names code: a repo file inside the root, case-exact, that
         names each part of the symbol (guards.py::code_link_problem, the rule G-T3 applies)."""
@@ -4518,22 +4555,11 @@ class Engine:
         elif not ID_RE.fullmatch(target):
             raise Refusal(f"{target!r} is not an id", f"--rel {rel} links an id like CE-3, US-2 or AC-7")
         else:
-            try:
-                kind = self.store.config.kind_for_id(target)
-            except Refusal:
-                kind = None
             if rel == "relaxes":
                 self._is_decision(target)
                 if target == rid:
                     raise Refusal(f"{rid} cannot relax itself", "name the decision it narrows")
-            if kind is not None:
-                self.store.find(target)  # refuses an id that is not a record
-            elif target not in self._criteria():
-                crit = f" or a criterion in {self.w.criteria}" if self.w.criteria else " (no `[working] criteria` file is set, so no criterion id can be checked)"
-                unread = self._criteria_read()[1]
-                hint = f"; lint cannot read part of {self.w.criteria} ({unread[0][0]})" if unread else ""
-                series = ", ".join(k.prefix + "-n" for k in self.store.config.kinds.values())
-                raise Refusal(f"{target} is not a record{crit}{hint}", f"link an id that exists: a record ({series}) or a criterion row of the criteria file")
+            self._link_known(target)
         ids = [rid, target] if rel == "relaxes" else [rid]
 
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
@@ -4552,6 +4578,21 @@ class Engine:
         self.store.update(ids, mutate, session=session, actor=actor, op="link")
         via = "".join(f" ({a} is an alias of {i})" for a, i in ((was, rid), (was_t, target)) if a)
         return f"{rid}: {rel} + {target}" + (f"; {target}: narrowed_by + {rid}" if rel == "relaxes" else "") + via
+
+    def _link_known(self, target: str) -> None:
+        """Refuse an id that is neither a record nor a criterion row, as `decision link` and `record new` take it."""
+        try:
+            kind = self.store.config.kind_for_id(target)
+        except Refusal:
+            kind = None
+        if kind is not None:
+            self.store.find(target)  # refuses an id that is not a record
+        elif target not in self._criteria():
+            crit = f" or a criterion in {self.w.criteria}" if self.w.criteria else " (no `[working] criteria` file is set, so no criterion id can be checked)"
+            unread = self._criteria_read()[1]
+            hint = f"; lint cannot read part of {self.w.criteria} ({unread[0][0]})" if unread else ""
+            series = ", ".join(k.prefix + "-n" for k in self.store.config.kinds.values())
+            raise Refusal(f"{target} is not a record{crit}{hint}", f"link an id that exists: a record ({series}) or a criterion row of the criteria file")
 
     def unlink(self, rid: str, target: str, *, session: str, actor: str) -> str:
         """Remove one entry of a decision's `tasks` (`decision.unlink`), whether or not it names a record.
@@ -4572,8 +4613,10 @@ class Engine:
                     raise Refusal(f"{rid} links {gone} in `{field}`, not `tasks`", "only a `tasks` link is removed; a `code:` link moves with `decision relink`, and any other link stays as history")
                 raise Refusal(f"{rid} has no `tasks` link {target!r}", f"name one of its `tasks` ({', '.join(have) or 'it has none'})")
             left = [v for v in have if v != gone]
-            if not left and str(d.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(d):
-                raise Refusal(f"{gone} is the only task of {rid}, an agent's call marked {D.BUILT}, which rests on a closed task (DEC-388)", f"link the task that built it first: `decision link {rid} <task>`")
+            if str(d.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(d):
+                which = "only task" if not left else "only closed task" if self._closed_task(gone) and not any(map(self._closed_task, left)) else ""
+                if which:
+                    raise Refusal(f"{gone} is the {which} of {rid}, an agent's call marked {D.BUILT}, which rests on a closed task (DEC-388)", f"link the task that built it first: `decision link {rid} <task>`")
             if left:
                 d.set("tasks", left)
             else:
@@ -4582,6 +4625,13 @@ class Engine:
 
         self.store.update([rid], mutate, session=session, actor=actor, op="unlink")
         return f"{rid}: tasks - {gone}" + (f" ({was} is an alias of {rid})" if was else "")
+
+    def _closed_task(self, ref: str) -> bool:
+        """``ref`` names a board item that is closed (CE-368)."""
+        try:
+            return str(self.store.get(self.store.resolve(ref, strict=False)[0]).doc.get("state")) == "closed"
+        except Refusal:
+            return False
 
     def _resolve_target(self, target: str) -> tuple[str, str | None]:
         """A link or `why` target with an alias resolved to its record. A `file::symbol`, a path
@@ -5584,6 +5634,20 @@ class Engine:
             elif op == "session.abandon":
                 end[str(o.get("id"))] = at
         return [(s, end.get(k)) for k, s in start.items()]
+
+    def _unpushed(self) -> str:
+        """The close's warning that commits of HEAD are on no remote-tracking ref, or "" (CE-366). Local
+        git only, never the network; quiet with no git, no commit or no remote.
+
+        Not checked: other branches; a push this clone keeps no remote-tracking ref for (by URL, or in a
+        single-branch clone), which still counts; the close's own commit when everything else is pushed."""
+        if not (L._git(self.root, "remote") or "").strip():
+            return ""
+        n = (L._git(self.root, "rev-list", "--count", "HEAD", "--not", "--remotes") or "").strip()
+        if n in ("", "0"):
+            return ""
+        are = "1 commit of HEAD is" if n == "1" else f"{n} commits of HEAD are"
+        return f"{are} on no remote (as this clone last saw it), and neither is this close's own: push the branch, or say so in the owner digest"
 
     def upstream_lines(self) -> list[str]:
         """HEAD against its upstream branch, and the upstream's last push: its commit and time

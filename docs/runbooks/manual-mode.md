@@ -426,6 +426,8 @@ The engine makes them one commit; by hand, commit them together at the end.
    the same at the end of its reply's first line, after `WARNING:`, whoever emptied NOW; it says
    nothing when NOW is at or over its cap, when nothing but held (HOLD) items or owner questions is open, or when
    `[guards] off` names G-W5.
+   Then, where `git remote` lists one, `git rev-list --count HEAD --not --remotes`: above 0, say in the
+   digest that those commits, and the close's own, are on no remote. A warning, never a refusal; no fetch.
 8. Only when `[working] question_index` is set: publish the index again, as § context-engine
    session start step 5 does, so a question raised this session stops reading as overdue to the
    other repos. A failure here never undoes or refuses the close; the reply adds the same warning.
@@ -2334,7 +2336,9 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`: only § context-engine
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
    stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
-   but a board item that exists or an id this session reserved (where `[working] board` is set). A
+   but a board item that exists or an id this session reserved (where `[working] board` is set). Stop,
+  too, if its `refs`, `creates`, `amends` or `retires` names anything but a record or criterion row
+  that exists or an id this session reserved. A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a
@@ -2692,6 +2696,11 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   PROVISIONAL means an agent's call awaiting review;
 - the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
   `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
+- the new `decision_status` is `REJECTED` or `DEFERRED`, it is not that already, the decision is the
+  owner's own, and none of these holds: you are the owner; the owner's words are under its
+  `## Amendments` from this session (an entry that opens `- **<your key> (` and carries the
+  owner's-words lead, `record amend --speaker`); or it was imported in this session (`imported_from`,
+  and `session` is your key) and is still `BUILT`;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
   passed, as in § context-engine task set (G-D4; off with it): unsetting it is taken;
 - the decision is already SUPERSEDED and the change touches `decision_status`: a superseded
@@ -2701,7 +2710,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 Re-read the file, then change only the named keys in place (a new key goes last). The body and
 `body_sha` do not change. Log one `set` line with the changed keys. **Move an owner's decision's status (to BUILT, REJECTED or
 DEFERRED) only on the owner's words, recorded first** (`record amend <id>
-"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control. A yes to a DEFERRED
+"<words>" --speaker owner`): for REJECTED and DEFERRED the engine checks that words were recorded, not
+that they say so; for BUILT this rule is the only control. A yes to a DEFERRED
 decision is not a status change: it is a new decision that supersedes it.
 
 **Why:** a decision's status, tags and `reopen_if` are not covered by `body_sha`, so they can be
@@ -2819,8 +2829,8 @@ state and the record in one logged write; lint (G-W4) fails a `PROVISIONAL` deci
 ### context-engine decision link
 
 Add `<target>` to one link field of a decision. `--rel` names the field; without it, a board
-item's id goes to `tasks` (which takes a board item only:
-refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
+item's id goes to `tasks`
+(which takes a board item only: refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
 `--rel relaxes` for one this decision narrows (which also adds this decision to the other's
 `narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is § context-engine
 decision supersede. Check the target
@@ -2843,7 +2853,7 @@ mistake. `<target>` need not name a record. Refuse, and write nothing, when:
 - the id names no decision;
 - `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
   field is not removed by this operation;
-- it is the only entry of `tasks` and the decision is an agent's call marked BUILT, which rests
+- it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is an agent's call marked BUILT, which rests
   on a closed task: link the task that built it first.
 
 Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.
@@ -2992,7 +3002,8 @@ on a branch; nothing is written if any check fails.
    as an evidence doc, with a `## Not imported`, a `## Headings kept inside entries` and a
    `## Sub-headings kept inside entries` list (step 2); `--dry-run` prints it, ready to save, after its summary, and writes nothing to the
    repo, not even the lock file. Every entry the import set BUILT because the log gave no status is
-   reviewed, and `decision set <id> --set decision_status=<status>` corrects any that was parked,
+   reviewed, and `decision set <id> --set decision_status=<status>` corrects any that was parked, in this same session (later, an owner's decision needs the
+   owner's words first, § context-engine decision set),
    deferred or not built.
 
 **Why:** the import gives a homogeneous series and keeps each number, and each old id stays a
@@ -3256,9 +3267,9 @@ passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the
 the local gate, it names `gate run --push`, which runs just what is missing (the readers alone when only they moved).
 With `[gate.ci]` (`workflow`, and `repo` or the `remote`'s GitHub URL), `--require <scope>+push` reads CI instead of the local gate: ask
 `GET https://api.github.com/repos/<owner>/<name>/actions/runs?head_sha=<full sha>` (or the repository's Actions page filtered by that
-commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is the workflow file and that are not from a fork, only the
+commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is the workflow file, that are not from a fork and whose `event` is `push` or `workflow_dispatch` (a pull request's run tests the merge commit, not this one), only the
 newest (by `created_at`) counts: green when it is `completed` with conclusion `success`; running when it is not completed; red for any other
-conclusion. No such run, or an answer you cannot read (offline, a rate limit), is not green. Every `[gate.push]` check must also have
+conclusion. No such run (a pull request's alone is none), or an answer you cannot read (offline, a rate limit), is not green. Every `[gate.push]` check must also have
 passed on the commit, and, when checking HEAD, the scope has no uncommitted change; no local whole run, readers or parts are asked.
 `--rev <sha>` checks that commit instead of HEAD (the tree is then not looked at). Only `[gate.ci]` makes CI the whole gate: a workflow file alone does not, so without the table CI is never read here, `--rev` is refused, and a green CI run (a private repo with limited minutes runs CI for a few checks) is a partial check that never satisfies `+push`. A token, if one is needed, goes only in the request header.
 Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it. A `--tests` line (`kind` `tests`) whose `tested` holds the `require` scope's id is read apart from the scope's coverage: it passed (the newest such line, with the command now) and covers a *commit*, never `--require`.

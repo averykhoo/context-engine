@@ -828,7 +828,7 @@ def plan_import(
         each = ", ".join(f"{e.old} (by {', '.join(by_new[i].old for i in e.links['superseded_by'])})" for e in gone)
         notes.append(
             f"{len(gone)} set SUPERSEDED from heading notes: {each}; no operation undoes that after the import "
-            "(`decision set` never sets or clears SUPERSEDED, and no operation removes a link), so if a note means "
+            "(`decision set` never sets or clears SUPERSEDED, and `decision unlink` removes only a `tasks` link), so if a note means "
             "narrowed or relaxed rather than replaced, reword that note in the copy (`narrowed by <id>`) before the import"
         )
     built = [e for e in entries if e.fields["decision_status"] == "BUILT"]

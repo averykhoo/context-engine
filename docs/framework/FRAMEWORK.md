@@ -1164,7 +1164,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      session's end, `session.abandon` (§7.1).
 
    Every other write (a task's new, set, comment, touch, section, dep, promote and reopen; a
-   question's new, raised and later; baton done, pause resume; decision set, link, relink and
+   question's new, raised and later; baton done, pause resume; decision set, link, unlink, relink and
    import; record stamp and correct; session start; housekeeping) **stays uncommitted and goes
    into the next commit**, whoever makes it: it costs little to lose, and a commit per write
    would grow history by a commit per board edit.
@@ -1519,7 +1519,8 @@ operations; `baton.add`). The ledger entry (2) comes after the gate because the 
 carries the gate result, and after the board operations (4) because `rows:` names what they
 touched. `session.close` checks everything it would refuse (the receipts, the named tasks, the
 banner's hash and lint) before its first write, so a refused close writes nothing. The steps in order, each with its
-command and by-hand step: `procedures.md` § Clean close.
+command and by-hand step: `procedures.md` § Clean close. A close also warns, never refuses, when
+commits of HEAD are on no remote (local git only, no fetch; quiet where the repo has no remote).
 
 ### 6.4 Pause (an awkward stopping point; the work continues next session)
 
@@ -1638,7 +1639,9 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is
   owner words), so it never writes half a link or re-attributes a decision; it never marks the owner's own
-  decision PROVISIONAL; it never sets
+  decision PROVISIONAL; it marks the owner's own decision REJECTED or DEFERRED only after their
+  words are recorded on it in the same session (`record.amend` with a speaker), or to correct an
+  import in its own session; it never sets
   SUPERSEDED (`decision.supersede`) or ACCEPTED (`decision.accept`);
 - `decision.accept(ids, owners, covered_by, gap)` marks PROVISIONAL decisions reviewed, ACCEPTED, all in
   one write logged as ONE op line (`ids` and `paths` list every record): ids, aliases and ranges
@@ -1661,8 +1664,8 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   checked to exist when linked (`relaxes` writes its backlink too); `decision.relink(id, old,
   new)` moves one `code:` link of a current decision when the code moves, checked the same way;
   a superseded decision's links are history. `tasks` takes a board item only, at `link` and at
-  `record.new`, and `decision.unlink(id, target)` removes one entry of it, never the last task of an
-  agent's BUILT call;
+  `record.new`; `record.new` checks its other id links as `link` does, and `decision.unlink(id, target)` removes one entry of
+  `tasks`, never the last, or the last closed, task of an agent's BUILT call;
 - `decision.find(text, tag, status, links_to)` gives one-line rows, `decision.show(id, section)`
   one decision, `decision.import(path)` migrates a log (below), and **`why(target)`** gives, for a
   task, criterion, decision or `file::symbol`, the decisions that link it, each with the field
@@ -3115,7 +3118,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   run in a container on a fresh clone), is a **push check** (`[gate.push]`): it runs on `gate run --push`,
   after the local gate where no green run covers it, and is recorded against the commit it tested and that commit's content id of the `require` scope, held apart from
   the scope ids so it covers no scope; a later commit with the same `require` content is covered by it. `[gate.ci]` names the
-  workflow that is the whole gate: its newest completed run on exactly the commit, succeeded, is the whole gate
+  workflow that is the whole gate: its newest completed run on exactly the commit (started by a push or by hand, never a pull request's, which tests the
+  merge commit), succeeded, is the whole gate
   (`gate status --require <scope>+push`, `--rev <sha>` for a commit that is not HEAD), and anything else is not green;
   an unreachable CI is unknown, never green; CI is read only where `[gate.ci]` is declared, never inferred from a workflow file, so a
   repo without it keeps the local whole run as its push gate; with it the local whole run is not asked, and `gate run --push` never runs it.

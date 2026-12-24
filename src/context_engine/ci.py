@@ -6,10 +6,10 @@ GitHub Actions API for the runs of one commit and answers ``green``, ``red``, ``
 
 **What counts as green.** Only a completed run with conclusion ``success``, of exactly the declared
 workflow (its ``path``), on exactly the commit asked for (``head_sha`` equal, never a prefix), from this repo
-(``head_repository``, not a fork), and only when it is the **newest** such run (``created_at``, then
+(``head_repository``, not a fork), started by a push or by hand (``EVENTS``), and only when it is the **newest** such run (``created_at``, then
 ``run_attempt``, then ``id``): a failed re-run after a success is red, a green re-run after a failure is
 green. A run still going is ``running``; any other conclusion (failure, cancelled, timed_out, skipped,
-neutral, ...) is ``red``; no run is ``absent``. Another workflow's green run (pages) never counts.
+neutral, ...) is ``red``; no run is ``absent``, and only another event's run is ``absent``, never red. Another workflow's green run (pages) never counts.
 
 **Offline is unknown, never green.** A network error, a timeout (10 s), an HTTP error, a rate limit or a
 body that is not JSON is ``unknown`` with a one-line reason.
@@ -19,7 +19,7 @@ once with a token: ``GH_TOKEN``, then ``GITHUB_TOKEN``, then ``git credential fi
 15 s). The token goes only in the ``Authorization`` header; it is in no reply, detail, exception text or log.
 
 **Not checked:** a workflow edited on that very commit is judged by the edited workflow (CI runs the commit's
-own file); that the workflow runs the whole suite.
+own file); that the workflow runs the whole suite, or that a ``workflow_dispatch`` run checks out the commit.
 
 Seams for tests (module attributes, never stdlib ones): ``API``, ``_get``, ``_token``.
 """
@@ -44,6 +44,8 @@ CI_KEYS = ("workflow", "repo", "remote", "provider")
 WORKFLOWS = ".github/workflows/"
 GREEN, RED, RUNNING, ABSENT, UNKNOWN = "green", "red", "running", "absent", "unknown"
 AUTH_FAILED = (401, 403, 404, 429)
+# a pull request's run tests the merge commit, not the hash asked for (CE-369)
+EVENTS = ("push", "workflow_dispatch")
 
 
 @dataclass(frozen=True)
@@ -148,12 +150,17 @@ def _newest(runs: list[dict]) -> dict:
 
 def _pick(runs: list[dict], sha: str, ci: CI, repo: str) -> Verdict:
     """The verdict of ``runs`` (an API answer's ``workflow_runs``) for ``sha``: the newest run of the declared
-    workflow on exactly that commit, from this repo, decides."""
+    workflow on exactly that commit, from this repo, started by one of ``EVENTS``, decides."""
     mine = [r for r in runs if isinstance(r, dict) and r.get("head_sha") == sha and str(r.get("path") or "").split("@")[0] == ci.workflow
             and ((r.get("head_repository") or {}).get("full_name") or "").lower() == repo.lower()]
-    if not mine:
-        return Verdict(ABSENT, detail=f"no run of {ci.workflow} on that commit")
-    r = _newest(mine)
+    counted = [r for r in mine if r.get("event") in EVENTS]
+    if not counted:
+        detail = f"no run of {ci.workflow} on that commit"
+        if mine:
+            seen = ", ".join(sorted({f"`{r.get('event')}`" for r in mine}))
+            detail += f" but by {seen}, which does not count (only {', '.join(EVENTS)} do)"
+        return Verdict(ABSENT, detail=detail)
+    r = _newest(counted)
     rid, url = str(r.get("id") or ""), str(r.get("html_url") or "")
     if r.get("status") != "completed":
         return Verdict(RUNNING, rid, url, f"status {r.get('status')}")

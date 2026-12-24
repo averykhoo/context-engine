@@ -310,7 +310,7 @@ def test_a_multi_record_write_whose_second_write_fails_changes_nothing_and_a_ret
 
 @pytest.mark.criterion("AC-53")
 def test_decision_set_writes_a_decisions_own_keys_logs_set_and_the_listing_shows_it(eng):
-    rid = dec(eng, "Provisional call", status="PROVISIONAL")
+    rid = dec(eng, "Provisional call", status="PROVISIONAL", actor=ACTOR)
     before = eng.store.get(rid).doc
     sha, body = before.get("body_sha"), before.body
     out = eng.decision_set(rid, {"decision_status": "REJECTED", "tags": "storage, index", "reopen_if": "plain files get slow"}, **W)
@@ -409,7 +409,7 @@ def test_decision_set_allows_reopen_if_only_on_a_rejected_decision(eng):
     with pytest.raises(Refusal, match=rf"`reopen_if` is for a REJECTED decision, and {built} would be BUILT"):
         eng.decision_set(built, {"reopen_if": "never"}, **W)
     assert path.read_bytes() == before
-    rid = dec(eng, "Tried and dropped", status="PROVISIONAL")
+    rid = dec(eng, "Tried and dropped", status="PROVISIONAL", actor=ACTOR)
     eng.decision_set(rid, {"decision_status": "REJECTED", "reopen_if": "it gets slow"}, **W)  # together: allowed
     eng.decision_set(rid, {"tags": "storage"}, **W)  # a call that touches neither still writes
     before = path.read_bytes(), eng.store.get(rid).path.read_bytes()
@@ -420,6 +420,63 @@ def test_decision_set_allows_reopen_if_only_on_a_rejected_decision(eng):
     d = eng.store.get(rid).doc
     assert (d.get("decision_status"), d.get("reopen_if")) == ("PROVISIONAL", None)
     assert eng.store.lint() == []
+
+
+ENDINGS = ["REJECTED", "DEFERRED"]
+
+
+@pytest.mark.criterion("AC-53")
+@pytest.mark.parametrize("actor", ["owner", "human:ann"])
+@pytest.mark.parametrize("to", ENDINGS)
+def test_decision_set_never_ends_the_owners_decision_without_their_words(eng, to, actor):
+    rid = dec(eng, actor=actor)
+    before = files(eng.root)
+    with pytest.raises(Refusal, match=f"nothing recorded this session says the owner ended it, so it is not marked {to}") as e:
+        eng.decision_set(rid, {"decision_status": to}, **W)
+    assert "--speaker owner" in e.value.remedy and f"decision supersede {rid}" in e.value.remedy, e.value.remedy
+    assert files(eng.root) == before
+
+
+@pytest.mark.criterion("AC-53")
+@pytest.mark.parametrize("to", ENDINGS)
+def test_the_owners_words_recorded_first_let_decision_set_end_it(eng, to):
+    rid = dec(eng)
+    assert main(["--root", str(eng.root), "--session", S, "--actor", ACTOR, "record", "amend", rid, "drop that", "--speaker", "owner"]) == 0
+    eng.decision_set(rid, {"decision_status": to}, **W)
+    assert eng.store.get(rid).doc.get("decision_status") == to
+
+
+@pytest.mark.criterion("AC-53")
+def test_words_from_an_earlier_session_or_on_another_decision_do_not_end_it(eng):
+    old, other = dec(eng, "Amended earlier"), dec(eng, "Amended now")
+    eng.amend(old, "said before", speaker="owner", session="2026-10-12c", actor=ACTOR)
+    eng.amend(other, "said about the other", speaker="owner", **W)
+    with pytest.raises(Refusal, match="nothing recorded this session"):
+        eng.decision_set(old, {"decision_status": "REJECTED"}, **W)
+
+
+@pytest.mark.criterion("AC-53")
+def test_what_is_not_the_agents_ending_of_the_owners_decision_still_works(eng):
+    mine = dec(eng, "Owner's, ended by the owner")
+    eng.decision_set(mine, {"decision_status": "REJECTED"}, session=S, actor="human:ann")
+    call = dec(eng, "An agent's call", status="PROVISIONAL", actor=ACTOR)
+    eng.decision_set(call, {"decision_status": "REJECTED"}, **W)
+    eng.decision_set(mine, {"decision_status": "REJECTED", "reopen_if": "it gets slow"}, **W)  # already there
+    assert eng.store.get(mine).doc.get("reopen_if") == "it gets slow"
+    born = dec(eng, "Born deferred", status="DEFERRED")
+    assert eng.store.get(born).doc.get("decision_status") == "DEFERRED"
+    q = eng.new("question", "A question", pri="LATER", body=ASK_BODY, **W)
+    eng.ask_answer(q.id, "Use plain files.\n", title="Plain files", **W)
+    assert eng.store.get(q.id).doc.get("state") == "closed"
+
+
+@pytest.mark.criterion("AC-53")
+def test_an_import_is_still_corrected_in_its_own_session(eng):
+    here = dec(eng, "Imported here", imported_from="log.md")
+    later = dec(eng, "Imported, looked at later", imported_from="log.md")
+    eng.decision_set(here, {"decision_status": "DEFERRED"}, **W)
+    with pytest.raises(Refusal, match="nothing recorded this session"):
+        eng.decision_set(later, {"decision_status": "DEFERRED"}, session="2026-10-12e", actor=ACTOR)
 
 
 @pytest.mark.criterion("AC-53")
@@ -1633,6 +1690,11 @@ def test_record_new_refuses_a_text_citing_an_id_no_record_has_before_anything_is
             dec(eng, body=body)
         assert len(list(eng.store.records("decision"))) == n
     assert g_d3(eng) == []
+
+
+@pytest.mark.criterion("AC-255")
+def test_record_new_and_ask_answer_refuse_run_together_ids(eng):
+    why = dec(eng)
     n = len(list(eng.store.records("decision")))
     with pytest.raises(Refusal, match=re.escape(f"at line 1: runs ids together: {why}{why}")):  # CE-312
         dec(eng, body=f"per {why}{why}\n")
@@ -2178,6 +2240,53 @@ def test_unlink_refuses_writing_nothing(eng):
     own = dec(eng, "Owners", tasks=f"[{tid}]")
     eng.unlink(own, tid, **W)
     assert eng.store.get(own).doc.get("tasks") is None
+
+
+def _closed(e, **extra):
+    tid = e.new("task", "T", extra=extra or None, **W).id
+    e.close(tid, "done", residuals=["none"], **W)
+    return tid
+
+
+@pytest.mark.criterion("AC-290")
+def test_unlink_takes_an_alias_for_the_decision_or_the_task(eng):
+    tid = eng.new("task", "T", extra={"aliases": ["T-9"]}, **W).id
+    rid = dec(eng, tasks=f"[{tid}]", aliases="[OLD-1]")
+    assert "is an alias of" in eng.unlink("OLD-1", "T-9", **W)
+    assert eng.store.get(rid).doc.get("tasks") is None
+
+
+@pytest.mark.criterion("AC-290")
+def test_unlink_keeps_the_last_closed_task_of_an_agents_built_call(eng):
+    done, open_ = _closed(eng), eng.new("task", "Open", **W).id
+    rid = dec(eng, tasks=f"[{done}, {open_}]", actor=ACTOR, imported_from="an old log")
+    before = _files(eng.root), ops(eng)
+    with pytest.raises(Refusal, match="only closed task"):
+        eng.unlink(rid, done, **W)
+    assert (_files(eng.root), ops(eng)) == before
+    eng.unlink(rid, open_, **W)
+    assert eng.store.get(rid).doc.get("tasks") == [done]
+    one, two = _closed(eng), _closed(eng)
+    both = dec(eng, "Two closed", tasks=f"[{one}, {two}]", actor=ACTOR, imported_from="an old log")
+    eng.unlink(both, one, **W)
+    assert eng.store.get(both).doc.get("tasks") == [two]
+
+
+ID_LINKS = ["refs", "creates", "amends", "retires"]
+
+
+@pytest.mark.parametrize("field", ID_LINKS)
+def test_record_new_checks_the_other_id_links_it_is_given(eng, field):
+    other = dec(eng, "Another", aliases="[OLD-1]")
+    mine = eng.store.reserve("decision", 1, **W)[0]
+    theirs = eng.store.reserve("decision", 1, session="2026-10-12e", actor=ACTOR)[0]
+    before = files(eng.root)
+    for bad, match in [("US-9", "no record US-9"), ("AC-999", "not a record or a criterion"), ("foo", "is not an id"), (theirs, f"no record {theirs}")]:
+        with pytest.raises(Refusal, match=match):
+            dec(eng, **{field: f"[{bad}]"})
+        assert files(eng.root) == before, bad
+    rid = dec(eng, **{field: f"[{other}, AC-7, OLD-1, {mine}]"})
+    assert eng.store.get(rid).doc.get(field) == [other, "AC-7", mine]
 
 
 def test_unlink_runs_from_the_cli(eng):

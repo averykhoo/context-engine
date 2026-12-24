@@ -50,6 +50,19 @@ component, procedure, guard and operation.
   holds; without it a cell naming a claiming file is now kept, and the reply names the other claimants (§8.0.2). CE-314.
 - **A decision's `tasks` takes board items only (no upgrade step).** `decision link` and `record new` refuse any other
   value, and `decision unlink <id> <target>` removes an entry linked by mistake (§6.5). CE-329.
+- **Only a run started by a push or by hand is a commit's CI run (no contract change).** A pull request's run tests
+  the merge commit, so under `[gate.ci]` it no longer counts: a commit with no other run reads `NO RUN`. FRAMEWORK
+  §8.5; CE-369.
+  **Upgrade (at c9a1f0e1):** a `[gate.ci]` workflow that runs only on pull requests gets a push trigger for the branch
+  the commit is pushed to.
+- **The close warns about commits on no remote (no upgrade step).** `session close` counts the commits of `HEAD` that no
+  remote-tracking ref holds, with local git only; it never refuses, and is quiet with no remote. FRAMEWORK §6.3; CE-366.
+- **`decision set` does not end an owner's decision on its own (no upgrade step).** REJECTED or DEFERRED on the owner's
+  own decision needs their words recorded on it in the same session (`record amend --speaker owner`), an owner actor,
+  or an import being corrected in its own session. FRAMEWORK §6.5; CE-367.
+- **`record new` checks a decision's other id links (no upgrade step).** `refs`, `creates`, `amends` and `retires` take
+  what `decision link` takes, or an id the session reserved, and `decision unlink` keeps the last closed task of an
+  agent's BUILT call. FRAMEWORK §6.5; CE-368.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's

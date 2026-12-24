@@ -1050,7 +1050,7 @@ def _ci_status(root: Path, gate: Gate, require: str, name: str, rev: str, rows: 
     line = {CI.GREEN: f"ci {ci.workflow}: green on commit {s12}{where}",
             CI.RUNNING: f"ci {ci.workflow}: RUNNING on commit {s12}{where}",
             CI.RED: f"ci {ci.workflow}: RED ({v.detail}) on commit {s12}{where}",
-            CI.ABSENT: f"ci {ci.workflow}: NO RUN on commit {s12}",
+            CI.ABSENT: f"ci {ci.workflow}: NO RUN on commit {s12} ({v.detail})",
             CI.UNKNOWN: f"ci {ci.workflow}: UNKNOWN ({v.detail}) on commit {s12}"}[v.state]
     pl, pok = _push_lines(root, gate, rows, sha) if gate.push else ([], True)
     dirty = [] if rev else _dirty_in(root, gate.scopes[name])
