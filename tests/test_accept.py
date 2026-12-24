@@ -258,6 +258,8 @@ def test_a_deferred_decision_replaces_nothing_that_stands(eng):
     assert snapshot(eng) == before
     later = new(eng, status="DEFERRED")
     assert eng.supersede(parked, later, **W).startswith(f"{parked}: SUPERSEDED by {later}")
+    dropped = new(eng, status="REJECTED")
+    assert eng.supersede(dropped, new(eng, status="DEFERRED"), **W).startswith(f"{dropped}: SUPERSEDED by ")
     yes = new(eng, title="Yes")
     assert eng.supersede(later, yes, **W).startswith(f"{later}: SUPERSEDED by {yes}")
 
@@ -930,6 +932,29 @@ def test_a_removed_amendment_or_an_added_indented_line_is_red(eng):
     path.write_text(bare, encoding="utf-8")
     assert len(_words_red(eng)) == 1
     path.write_text(text + "  and do a third thing\n", encoding="utf-8")
+    assert len(_words_red(eng)) == 1
+
+
+def test_one_of_two_identical_amendments_removed_is_red(eng):
+    rid = new(eng, actor=ACTOR)
+    eng.amend(rid, "the same words", **W)
+    path = eng.store.get(rid).path
+    once = path.read_text(encoding="utf-8")
+    eng.amend(rid, "the same words", **W)
+    assert _words_red(eng) == []
+    path.write_text(once, encoding="utf-8")
+    assert len(_words_red(eng)) == 1
+
+
+@pytest.mark.parametrize("old,new_", [(S, "2026-10-01z"), (ACTOR, "codex/other-1")])
+def test_an_amendments_edited_header_is_red(eng, old, new_):
+    rid = new(eng, actor=ACTOR)
+    eng.amend(rid, "the words", **W)
+    path = eng.store.get(rid).path
+    text = path.read_text(encoding="utf-8")
+    edited = text.replace(f"- **{S} ({ACTOR}):**", f"- **{S} ({ACTOR}):**".replace(old, new_))
+    assert edited != text
+    path.write_text(edited, encoding="utf-8")
     assert len(_words_red(eng)) == 1
 
 
