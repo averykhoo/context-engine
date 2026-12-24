@@ -50,10 +50,20 @@ ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 LEADING_IDS_RE = re.compile(r"\s*([A-Z]+-\d+\b(?:(?:[\s,&]|and\b)+[A-Z]+-\d+\b)*)\s*(?::|$)")  # the ids a `record retire --why` opens with, before its colon (CE-349)
 SILENT_PHRASE = "accepted silently"  # the count `session close` wants in the summary when a reviewer accepted calls unflagged (CE-237, DEC-391)
 KILL_BAR = "Kill bar"  # the board-item section holding a bar written before a run (CE-108)
+LABEL_RE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 VERDICTS = ("KILL", "PASS", "VOID")  # the bar fired; it did not; the run cannot judge it
 VERDICT_RE = re.compile(rf"(?:{'|'.join(VERDICTS)}):\s*\S.*")
 RESIDUAL_FORM = "<risk> | rung: <reduce|collective|individual> | why: <why not eliminated> | control: <the guard or rule> | affects: <who>"  # a residual stated at `task close` (CE-120)
 HAZARD_LABEL = "hazard"  # the board label of a suspected, unconfirmed hazard, whose close must resolve it (FRAMEWORK §7.4, CE-29)
+
+
+def clean_labels(labels: list[str]) -> list[str]:
+    """The labels `task new` stores: stripped, lowercased and deduplicated, each one word of
+    `[a-z0-9_-]` that opens with a letter or digit (CE-311)."""
+    out = list(dict.fromkeys(str(x).strip().lower() for x in labels))
+    if bad := [x for x in out if not LABEL_RE.fullmatch(x)]:
+        raise Refusal(f"{bad[0]!r} is not a label", "a label is one word of a-z, 0-9, `_` and `-`, opening with a letter or digit; repeat `--label` for each")
+    return out
 
 
 def is_hazard(doc: Any) -> bool:
@@ -1334,7 +1344,7 @@ class Engine:
         if len(holders) >= cap:
             raise Refusal(f"{pri} already holds {len(holders)} of {cap} ({_one(holders)})", f"demote one with `task promote <id> LATER` first")
 
-    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True, compare: Callable[[], str] | None = None) -> Record:
+    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True, compare: Callable[[], str] | None = None, labels: list[str] | None = None) -> Record:
         """File a board item with the next free id, or with ``rid`` when an import keeps a number
         (`Q8` becomes ASK-8, FRAMEWORK §11.4): an id of the kind's series that was never used.
         An item of the `[guards] task_goals` kind names the charter goals it serves (``goals``,
@@ -1356,6 +1366,8 @@ class Engine:
             raise _brief_refusal(brief)
         for d in deps or []:
             self.store.find(d)
+        if labels:
+            extra = {**(extra or {}), "labels": clean_labels(labels)}
         if capped:
             self._cap_check(pri)
         if pri in ("NOW", "NEXT") and deps:  # CE-336: a blocked task is not filed into NEXT or NOW (DEC-374)
@@ -2510,7 +2522,7 @@ class Engine:
                 continue
             if pri and d.get("pri") != pri:
                 continue
-            if label and label not in (d.get("labels") or []):
+            if label and label.strip().lower() not in (x.strip().lower() for x in D.as_list(d.get("labels"))):
                 continue
             rows.append(r)
         rows.sort(key=lambda r: (tiers.index(r.doc.get("pri")) if r.doc.get("pri") in tiers else len(tiers), r.kind.prefix, int(r.id.rsplit("-", 1)[1])))
@@ -2520,6 +2532,8 @@ class Engine:
             line = f"{str(r.doc.get('pri')):<7} {r.id:<7} {r.doc.get('title')}"
             if r.doc.get("state") != "open":
                 line += f"  ({r.doc.get('state')} {r.doc.get('closed') or ''})".rstrip()
+            if labels := D.as_list(r.doc.get("labels")):
+                line += f"  [{', '.join(labels)}]"
             out.append(line + (f"  [deps: {', '.join(map(str, deps))}]" if deps else ""))
         return out
 
@@ -2532,6 +2546,8 @@ class Engine:
             top += f"aliases: {', '.join(D.as_list(d.get(ALIASES)))}\n"
         if d.get("brief"):
             top += f"brief: {d.get('brief')}\n"
+        if labels := D.as_list(d.get("labels")):
+            top += f"labels: {', '.join(labels)}\n"
         open_deps = self._open_deps(rec)
         if open_deps:
             top += f"deps: {', '.join(open_deps)}\n"

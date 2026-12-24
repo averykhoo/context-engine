@@ -891,6 +891,10 @@ a single revertible cutover commit.
   changed by `task set`; G-I1 checks every open task's goals against the charter where
   `[guards] task_goals` names the kind, and the write refuses a goal the charter lacks. Closed
   tasks are history and are not read. The re-rank (§6.14) cites them;
+- `labels`: one word each, lowercase, given at `task new --label` (repeatable) or by `task set`,
+  and shown on the board line: `bug` (what exists does something wrong; it changes no cap, tier or
+  close check), `hazard` (§7.4), `epic` (its job is to do other tasks, so it may wait on a blocker
+  below NEXT);
 - `brief`: ≤120 characters, **a constraint, not a summary**;
 - body: summary, `## Traps`, and `## Read first`, whose relative links and `file::symbol`
   pointers G-D3 resolves on an open item when the board directory is among the docs `[guards]

@@ -130,6 +130,7 @@ def build() -> argparse.ArgumentParser:
     n.add_argument("--kind", default="task", help="a board kind from context.toml (default: task)")
     n.add_argument("--pri", default="LATER", help="its tier, e.g. NOW, NEXT, LATER (default: LATER); NOW holds exactly one, NEXT at most five")
     n.add_argument("--brief", default="", help="a constraint, not a summary; at most 120 characters")
+    n.add_argument("--label", action="append", default=[], help="a label, one word, stored lowercase; repeat for each. `bug`: what exists does something wrong; `hazard`: a suspected danger, resolved at its close")
     n.add_argument("--deps", default="", help="the ids it depends on, comma- or space-separated")
     nb = n.add_mutually_exclusive_group()
     nb.add_argument("--body", default="", help="the item's body (default: the title, then empty ## Traps, ## Read first and ## Log)")

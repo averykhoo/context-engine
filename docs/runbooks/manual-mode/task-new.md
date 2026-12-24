@@ -26,7 +26,10 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 6. Frontmatter, in order: `type`, `id`, `title`, `brief` (if any), `pri` (default LATER),
    `state: open`, `deps: [...]`, `goals: [GOAL-n, ...]` (for a task where `[guards] task_goals` names
    the kind: at least one goal of the charter, spelled as the charter spells it), `source: session <key>`,
-   `created: <today>`, `moved: <key>`, `updated: <key>`. Body, unless you write your own:
+   `created: <today>`, `moved: <key>`, `updated: <key>`, then `labels: [...]` when it has labels:
+   each stripped, lowercased and listed once, one word of `a-z`, `0-9`, `_` and `-` opening with a
+   letter or digit. `bug` says that what exists does something wrong; `epic` lets a blocked item
+   into NEXT or NOW. Body, unless you write your own:
 
    ```
    <title>.

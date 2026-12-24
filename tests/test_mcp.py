@@ -34,7 +34,7 @@ CALLS = {
     "coverage": ([], {}),
     "lint": (["--working"], {"working": True}),
     "plan_check": (["plans/plan.md"], {"path": "plans/plan.md"}),
-    "task_new": (["T", "--kind", "question", "--pri", "NEXT", "--brief", "b", "--deps", "CE-1, CE-2", "--body", "x", "--id", "ASK-9", "--not-dup", "CE-3"], {"title": "T", "kind": "question", "pri": "NEXT", "brief": "b", "deps": ["CE-1", "CE-2"], "body": "x", "id": "ASK-9", "not_dup": ["CE-3"]}),
+    "task_new": (["T", "--kind", "question", "--pri", "NEXT", "--brief", "b", "--deps", "CE-1, CE-2", "--body", "x", "--id", "ASK-9", "--not-dup", "CE-3", "--label", "bug", "--label", "epic"], {"title": "T", "kind": "question", "pri": "NEXT", "brief": "b", "deps": ["CE-1", "CE-2"], "body": "x", "id": "ASK-9", "not_dup": ["CE-3"], "label": ["bug", "epic"]}),
     "task_set": (["CE-1", "--set", "brief=b", "--set", "labels=[x]", "--unset", "y", "--mechanical"], {"id": "CE-1", "fields": {"brief": "b", "labels": "[x]"}, "unset": ["y"], "mechanical": True}),
     "task_promote": (["CE-1", "NOW"], {"id": "CE-1", "pri": "NOW"}),
     "task_dep": (["CE-1", "--add", "CE-2 CE-3", "--remove", "CE-4"], {"id": "CE-1", "add": ["CE-2", "CE-3"], "remove": ["CE-4"]}),

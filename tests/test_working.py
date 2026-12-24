@@ -4573,3 +4573,39 @@ def test_the_close_quotes_every_owner_spoken_amendment_made_this_session(eng):
     assert (eng.root / "ledger.md").read_bytes() == before
     eng.session_close(key, actor=ACTOR, rows="x", summary=[f'{d1}: the owner said "yes,  do   it"'], receipts=receipts())
     assert eng.read_ledger().get(key).receipt("spoken") == f"1: {d1}"
+
+
+# -- labels on board items (CE-311) -----------------------------------------------------
+
+
+def test_task_new_stores_labels_cleaned_and_the_board_shows_them(eng, capsys):
+    key = started(eng)
+    base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key]
+    first = task(eng, key, "A blocker")
+    assert main([*base, "task", "new", "The title", "--pri", "NEXT", "--label", " Bug ", "--label", "bug", "--label", "epic", "--deps", first.id]) == 0, capsys.readouterr().err
+    rec = eng.store.get("CE-2")
+    assert rec.doc.get("labels") == ["bug", "epic"]  # stripped, lowercased, once each
+    line = next(x for x in eng.list() if "CE-2" in x)
+    assert line.endswith("The title  [bug, epic]  [deps: CE-1]")
+    assert line in eng.orient(key)
+    assert "\nlabels: bug, epic\n" in eng.show(rec.id)
+    assert [x for x in eng.list(label="BUG")] == [line]
+    eng.set(first.id, {"labels": "Bug"}, **kw(key))  # written by hand in another case
+    assert len(eng.list(label="bug")) == 2
+
+
+@pytest.mark.parametrize("bad", ["a,b", "", "-x", "two words"])
+def test_task_new_refuses_a_malformed_label_and_writes_nothing(eng, bad):
+    key = started(eng)
+    before = (eng.root / "ops.jsonl").read_bytes()
+    with pytest.raises(Refusal, match="is not a label"):
+        task(eng, key, labels=["bug", bad])
+    assert not list(eng.store.heads("task")) and (eng.root / "ops.jsonl").read_bytes() == before
+
+
+def test_an_epic_label_given_at_task_new_lets_a_blocked_item_into_next(eng):
+    key = started(eng)
+    parked = task(eng, key, "Parked")
+    with pytest.raises(Refusal, match="waits on"):
+        task(eng, key, "Waits", pri="NEXT", deps=[parked.id])
+    assert task(eng, key, "Does the others", pri="NEXT", deps=[parked.id], labels=["Epic"]).doc.get("labels") == ["epic"]

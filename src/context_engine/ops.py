@@ -244,8 +244,8 @@ def plan_check(e: Engine, c: Caller, path: str) -> tuple[int, str]:
 
 
 @op(write=True)
-def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None, not_dup: list[str] | None = None) -> tuple[int, str]:
-    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind. An item that reads like one of its kind, open or closed, is refused (`[working] dup_threshold`): `not_dup` names every match read and found to be a different task."""
+def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None, not_dup: list[str] | None = None, label: list[str] | None = None) -> tuple[int, str]:
+    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind. An item that reads like one of its kind, open or closed, is refused (`[working] dup_threshold`): `not_dup` names every match read and found to be a different task. `label` gives its labels, one word each, stored lowercase: `bug` says what exists does something wrong and changes no rule."""
     near = []
 
     def compare() -> str:
@@ -253,7 +253,7 @@ def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "L
         near.append(said)
         return log
 
-    rec = e.new(kind, title, pri=pri, brief=brief, deps=deps or [], body=body, rid=id, goals=goals or [], compare=compare, **c.kw)
+    rec = e.new(kind, title, pri=pri, brief=brief, deps=deps or [], body=body, rid=id, goals=goals or [], compare=compare, labels=label or [], **c.kw)
     return 0, f"{rec.id}: created at {pri} ({_rel(e, rec.path)}){''.join(near)}"
 
 

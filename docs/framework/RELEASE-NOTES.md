@@ -149,6 +149,8 @@ component, procedure, guard and operation.
   shows a beta and `upgrade --dry-run` says which it is. The pin in `CLAUDE.md` stays `framework: 0.7`. FRAMEWORK §8.0;
   DEC-480, CE-354.
   **Upgrade (at cb764696):** copy the new contract (kit README § 4, step 2); `CLAUDE.md` does not change.
+- `task new --label` (repeatable) gives a new item its labels, and a board line shows them; `bug`
+  marks what exists and does something wrong (CE-311; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

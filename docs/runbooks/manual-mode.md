@@ -589,7 +589,7 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    when every one is closed` part (its bytes come with parts 0, 2, 3 and 5's): one `- <id>:
    <state>` line per id the line names (`missing` when no record has the id), then `- <n> of <m>
    still open`, or `- every one is closed: do the clean close now`; the rest is `session tasks`;
-4. board items at NOW and NEXT (as `context-engine task list`), headed `Board: NOW and NEXT`; say
+4. board items at NOW and NEXT (as `context-engine task list`, with their labels), headed `Board: NOW and NEXT`; say
    `empty` when there are none;
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
@@ -1225,7 +1225,10 @@ is one no other write hands out, so the citation is right before the record exis
 6. Frontmatter, in order: `type`, `id`, `title`, `brief` (if any), `pri` (default LATER),
    `state: open`, `deps: [...]`, `goals: [GOAL-n, ...]` (for a task where `[guards] task_goals` names
    the kind: at least one goal of the charter, spelled as the charter spells it), `source: session <key>`,
-   `created: <today>`, `moved: <key>`, `updated: <key>`. Body, unless you write your own:
+   `created: <today>`, `moved: <key>`, `updated: <key>`, then `labels: [...]` when it has labels:
+   each stripped, lowercased and listed once, one word of `a-z`, `0-9`, `_` and `-` opening with a
+   letter or digit. `bug` says that what exists does something wrong; `epic` lets a blocked item
+   into NEXT or NOW. Body, unless you write your own:
 
    ```
    <title>.
@@ -1543,9 +1546,9 @@ ever appended to.
 ### context-engine task list
 
 From frontmatter only: open items by default (`--state closed|all`), optionally filtered by
-`--pri` or `--label`. Sort by tier (NOW, NEXT, LATER, SOMEDAY, HOLD), then prefix alphabetically (ASK
+`--pri` or `--label` (in any case). Sort by tier (NOW, NEXT, LATER, SOMEDAY, HOLD), then prefix alphabetically (ASK
 before T), then number. One line each: pri and id each padded to 7 characters, the title, then
-`  (closed <key>)` and `  [deps: a, b]` where they apply, the deps being the open ones only. No match prints `no matching items`.
+`  (closed <key>)`, `  [label, label]` and `  [deps: a, b]` where they apply, the deps being the open ones only. No match prints `no matching items`.
 
 **Why:** the board view comes from the records, never the other way round (FRAMEWORK's board size 2: one file per item). Reading
 frontmatter only keeps it cheap.
@@ -1566,7 +1569,7 @@ than `task new`'s refusal does. A low score never means there is no duplicate.
 
 ### context-engine task show
 
-Print `id · pri · state · title`, then the aliases, the brief, the open deps (`deps:`) and the
+Print `id · pri · state · title`, then the aliases, the brief, the labels (`labels:`), the open deps (`deps:`) and the
 closed ones apart (`closed deps:`), then the body with
 `## Log` cut to its 5 newest entries, newest first (`--head 0` for all), or just one `--section`.
 An id that is no configured series' (`1h`, `Q9`) is looked up as an alias: find the one record
