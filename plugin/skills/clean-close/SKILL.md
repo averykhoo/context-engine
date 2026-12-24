@@ -19,6 +19,8 @@ What sessions miss here, word for word from the runbook (the engine's gate check
 - Lint, to see which failures earlier sessions left, before adding any of your own
 - `guards` = the gate result verbatim
 - commit by path what the engine did not, never the whole tree, never `git stash`
+- When the owner asks for a push of `main`, the close comes first and the push carries it ... the digest says
+  `push requested; CI verdict owed`, never `pushed`
 
 If that section is missing, the repo's runbooks predate this plugin: read the runbook's headings
 and use the one for FRAMEWORK §6.3. At an awkward stopping point, use the pause skill instead.

@@ -15,6 +15,9 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **The plugin's skills say the close comes before a push.** The clean-close and push-and-ci skills quote the
+  runbook's two lines for a push of `main`, and a test pins that order. No upgrade step: the skills come with the
+  plugin. FRAMEWORK §6.3, §6.8; CE-299.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's
