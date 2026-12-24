@@ -71,3 +71,16 @@ def test_this_repo_reads_new_issues_at_session_start_and_no_adopter_does():
         assert said in doc, said
     shipped = [p for p in bootstrap.KIT.rglob("*") if p.is_file() and b"feedback-issues" in p.read_bytes()]
     assert shipped == []
+
+
+@pytest.mark.criterion("AC-233")
+def test_the_upgrade_moves_a_feedback_file_to_issues():
+    readme = _read(bootstrap.KIT / "README.md")
+    bullets = [_flat(b) for b in re.split(r"\n(?=- |## |\n)", readme) if "docs/context-engine-feedback.md" in b]
+    for said in (
+        "context-engine doc freeze",
+        "privacy rules",
+        "drop the line in `CLAUDE.md`",
+        "With no GitHub access",
+    ):
+        assert any(said in b for b in bullets), said

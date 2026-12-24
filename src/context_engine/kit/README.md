@@ -573,6 +573,14 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - From `46e8f6b` (2026-12-23), framework 0.7: the new contract and kit block (step 2), and the plugin (§ 1). A repo that also ran
   `claude mcp add` removes it (`claude mcp remove context-engine --scope local`). Drop from `CLAUDE.md` what only
   narrowed the 0.6 contract. `[gate.ci]` is opt-in: without it the whole gate stays local.
+- From `699448ef` (2026-12-24, framework 0.7), engine feedback goes to the engine repo's GitHub issues: the new contract and
+  `procedures.md` (step 2). A repo that kept a feedback file (`docs/context-engine-feedback.md`): take the entries the
+  engine's repo has not taken yet (its release notes say where its last pick-up stopped) and post each as one issue, by
+  `procedures.md` § Housekeeping, Engine feedback, under its privacy rules; an entry already fixed at the new ref is
+  skipped. Then `context-engine doc freeze <file> --note "engine feedback now goes to
+  https://github.com/averykhoo/context-engine/issues; entries from <first> on are issues <numbers>"`, which puts that
+  line on top and keeps the file as history, and drop the line in `CLAUDE.md` that sends sessions to the file. With no
+  GitHub access, the entries become one task on the repo's board instead, and the note names it.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
