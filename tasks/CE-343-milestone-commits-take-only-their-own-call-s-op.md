@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-12-20b
 created: 2026-12-20
 moved: 2026-12-20b
-updated: 2026-12-20b
+updated: 2026-12-24b
 ---
 
 Milestone commits (record new/amend, task close, ask answer, baton and the like) take only the op lines their own call wrote, plus any uncommitted line naming the same files; session close, pause and --sweep stay whole-lane.
@@ -29,3 +29,5 @@ Owner accepted fable's recommendation (DEC-460, "Okay to whatever fable said"); 
 - src/context_engine/commit.py::select, store.py::Store._commit, guards.py::op_records (G-W7)
 
 ## Log
+
+- 2026-12-24b (claude-code/opus-5.6): The scratch notes this item cites are now tracked: docs/evidence/scratch-fable-lane-narrowing-2026-12-20.md

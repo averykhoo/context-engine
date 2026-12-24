@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-19a
 created: 2026-11-19
 moved: 2026-11-20d
-updated: 2026-12-11b
+updated: 2026-12-24b
 ---
 
 Kit README § 4 fixes from the adhoc 0.6 rehearsal (CE-241)
@@ -35,3 +35,4 @@ Before audio-workspace's upgrade, at least 1 and 4.
 - 2026-11-20d (claude-code/claude-opus-5-5): rerank: items 1, 4 done in 6c7a373 and both upgrades are past; the rest blocks no upgrade and moves no milestone exit criterion (G-6)
 - 2026-12-06k (claude-code/claude-opus-5-5): Feedback ZK1b and ZK3 (engine-feedback-2026-12-06): add kit README § 4 adoption lines: point repo gate scripts at the engine's gate status (records excluded), and grep the repo's own scripts for the frozen ledger path and the old asked: convention.
 - 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (python-peass, 2026-12-07 adoption review, bullet 3): adopt does not say to commit via context-engine commit; kit README fix.
+- 2026-12-24b (claude-code/opus-5.6): The scratch notes this item cites are now tracked: docs/evidence/scratch-ce241-adhoc-log-2026-11-19.md and docs/evidence/scratch-ce241-audio-log-2026-11-19.md (private details cut); the two verify.md files it also names were not fetched

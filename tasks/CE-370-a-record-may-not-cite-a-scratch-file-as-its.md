@@ -30,3 +30,5 @@ Done when a new citation of a scratch file is caught as it is written, seen red,
 - FRAMEWORK P10, `src/context_engine/guards.py::log_id_problems` (the same shape: a check on text as it is written), procedures § Pause step 1
 
 ## Log
+
+- 2026-12-24b (claude-code/opus-5.6): Rescued 2026-12-24: the notes for CE-343, CE-308, CE-193, CE-303 and CE-249. Still only on the owner's PC: CE-220 (.scratch/adhoc-feedback-2026-11-10/audit.md), CE-235 (.scratch/ce-235/agent.md), CE-249's two verify.md files
