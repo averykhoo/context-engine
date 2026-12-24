@@ -611,8 +611,11 @@ def test_built_refuses_a_call_whose_task_is_open_missing_or_closed_by_housekeepi
         a = new(eng, actor=ACTOR)
         says = rf"{a} lists no task"
     else:
-        tid = {"open": lambda: _task(eng, close=False), "mechanical": lambda: _task(eng, mechanical=True), "unknown": lambda: "CE-99"}[why]()
+        tid = {"open": lambda: _task(eng, close=False), "mechanical": lambda: _task(eng, mechanical=True), "unknown": lambda: _task(eng)}[why]()
         a = new(eng, actor=ACTOR, tasks=tid)
+        if why == "unknown":  # no operation writes a stray entry (CE-329), so it is planted by hand
+            p = eng.store.get(a).path
+            p.write_bytes(p.read_bytes().replace(tid.encode(), b"CE-99"))
         says = {"open": rf"{a}'s task {tid} is open, not closed", "mechanical": rf"{a}'s task {tid} was closed by housekeeping", "unknown": rf"{a} lists CE-99, which is no task"}[why]
     keep = snapshot(eng)
     with pytest.raises(Refusal, match=says):
