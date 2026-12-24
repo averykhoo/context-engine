@@ -326,3 +326,72 @@ def test_narrowing_a_story_and_adding_a_pending_criterion_needs_lint_alone(repo)
     row = "| AC-4 | the first half holds | US-1 | planned |"
     write(repo, "docs/criteria.md", crit(repo).decode("utf-8").replace(row, row.replace("planned", "tested")))
     assert any("AC-4 is `tested` but no test or driver claims it" in f.message for f in e.lint() if f.guard == "G-T2")
+
+
+# -- which claiming file the `claimed by` cell names -------------------------------------------
+
+KIT_HEAD = "# Criteria\n\nLIVING.\n\n| Id | Criterion | Story | Status | Claimed by |\n|---|---|---|---|---|\n"
+ROW = "| AC-1 | a holds | US-1 | {} | {} |\n"
+A, B = "tests/test_a.py", "tests/test_b.py"
+
+
+def claimed(root, status="planned", cell="") -> Engine:
+    """The kit's table with one AC-1 row, claimed by both test files."""
+    write(root, "docs/criteria.md", KIT_HEAD + ROW.format(status, cell))
+    write(root, B, TEST)
+    return Engine(root)
+
+
+def row(root) -> str:
+    return crit(root).decode()[len(KIT_HEAD):]
+
+
+def test_the_first_claiming_file_is_written_and_the_others_are_named(repo):
+    out = claimed(repo).criterion_set("AC-1", status="tested", **W)
+    assert row(repo) == ROW.format("tested", A) and f"also claimed in {B} (--claimed-by" in out, out
+
+
+def test_claimed_by_chooses_the_file_with_or_without_a_status(repo):
+    claimed(repo).criterion_set("AC-1", status="tested", claimed_by=B, **W)
+    assert row(repo) == ROW.format("tested", B)
+    e = Engine(repo)
+    assert e.criterion_set("AC-1", claimed_by=A, **W) == f"AC-1: claimed by {A} (docs/criteria.md line 7)"
+    assert crit(repo).decode() == KIT_HEAD + ROW.format("tested", A)
+    assert oplog(repo)[-1]["fields"] == ["claimed by"]
+    assert "already says that" in refused(repo, e.criterion_set, "AC-1", claimed_by=A, **W)
+
+
+def test_a_cell_naming_a_claiming_file_is_kept(repo):
+    claimed(repo, "tested", B).criterion_set("AC-1", status="manual", **W)
+    assert row(repo) == ROW.format("manual", B)
+
+
+def test_a_backslash_path_is_taken(repo):
+    claimed(repo).criterion_set("AC-1", status="tested", claimed_by="tests\\test_b.py", **W)
+    assert row(repo) == ROW.format("tested", B)
+
+
+def test_one_file_claiming_twice_counts_once(repo):
+    e = claimed(repo)
+    write(repo, B, TEST + TEST.replace("test_a", "test_again"))
+    assert f"also claimed in {B} (--claimed-by" in e.criterion_set("AC-1", status="tested", **W)
+
+
+def test_claimed_by_refusals_write_nothing(repo):
+    e = claimed(repo, "tested", A)
+    msg = refused(repo, e.criterion_set, "AC-1", claimed_by="tests/test_c.py", **W)
+    assert "does not claim AC-1" in msg, msg
+    with pytest.raises(Refusal) as r:
+        e.criterion_set("AC-1", claimed_by="tests/test_c.py", **W)
+    assert A in r.value.remedy and B in r.value.remedy
+    refused(repo, e.criterion_set, "AC-1", claimed_by="a|b", **W)
+    e = claimed(repo, "planned")
+    assert "only a `tested` or `manual` row" in refused(repo, e.criterion_set, "AC-1", claimed_by=A, **W)
+    write(repo, "docs/criteria.md", CRITERIA)
+    assert "no `claimed by` column" in refused(repo, Engine(repo).criterion_set, "AC-1", claimed_by=A, **W)
+
+
+def test_claimed_by_is_taken_unchecked_where_no_tests_are_named(repo):
+    write(repo, "context.toml", _toml(config({"tests": []})))
+    out = claimed(repo, "tested").criterion_set("AC-1", claimed_by="drivers/x.py", **W)
+    assert row(repo) == ROW.format("tested", "drivers/x.py") and "claim not checked" in out, out

@@ -4207,16 +4207,16 @@ class Engine:
             raise Refusal(problem, "write it on one line; a `|` is written `\\|`")
         return value
 
-    def _criterion_checks(self, cid: str, *, status: str | None, source: str | None) -> tuple[str, tuple[str, int] | None]:
+    def _criterion_checks(self, cid: str, *, status: str | None, source: str | None) -> tuple[str, list[str]]:
         """The write-time twins of the rest-time guards, calling the same checks (CE-25's design
         review, M): a status from G-T2's vocabulary, and `tested` or `manual` only for an id G-T2's
-        claim scan finds claimed (``guards.claim_sites``); a source naming a story or decision
+        claim scan finds claimed (``guards.claim_lines``); a source naming a story or decision
         (G-T6, ``guards.source_problems``). A twin whose guard is off is skipped as the guard is:
         with `[guards] tests` unset no claim is looked for, and with `[guards] stories` unset the
         source need only name an id (DEC-119). Returns (a note for the reply on what went unchecked, or '';
-        the claim found, as (path, line), or None)."""
+        the files claiming the id, each once, or [])."""
         g = self.store.config.guards
-        note, claim = "", None
+        note, files = "", []
         if status is not None:
             if status not in G.CRITERION_STATUSES:
                 raise Refusal(f"`{status}` is not a criterion status", f"use one of {', '.join(G.CRITERION_STATUSES)} (FRAMEWORK §3.3)")
@@ -4224,11 +4224,11 @@ class Engine:
                 if not g.tests:
                     note = "; claim not checked: [guards] tests is unset, so G-T2 is off"
                 else:
-                    found, _ = G.claim_sites(self)
+                    found, _ = G.claim_lines(self)
                     if cid not in found:
                         raise Refusal(f"{cid} cannot be `{status}`: no test or driver under {', '.join(g.tests)} claims it (G-T2)",
                                       f"claim it in the test that checks it (the [guards] claim pattern; in pytest `@pytest.mark.criterion(\"{cid}\")`) once that test has been seen red with the behaviour broken (P7), then run this again; until then leave it `planned`")
-                    claim = found[cid]
+                    files = list(dict.fromkeys(path for path, _ in found[cid]))
         if source is not None:
             if not g.stories:
                 if not G.ID_RE.search(source):
@@ -4238,7 +4238,7 @@ class Engine:
                 problems = G.source_problems(cid, source, known, names)
                 if problems:
                     raise Refusal(problems[0][0] + " (G-T6)", problems[0][1])
-        return note, claim
+        return note, files
 
     def _criterion_ids(self, raw: str) -> tuple[set[str], set[str]]:
         """(every id leading a body row of any table of the criteria file outside fenced code, indented or
@@ -4335,22 +4335,23 @@ class Engine:
                 self._free_criterion(cid, raw)
             else:
                 cid = self._next_criterion(raw)
-            note, claim = self._criterion_checks(cid, status=status, source=source)
+            note, files = self._criterion_checks(cid, status=status, source=source)
             cells = [""] * len(place.table.header)
             cells[0], cells[txt], cells[src], cells[st] = cid, text, source, status
-            if claim and CR.CLAIMED_BY in place.table.header:
-                cells[place.table.header.index(CR.CLAIMED_BY)] = claim[0]
+            if files and CR.CLAIMED_BY in place.table.header:
+                cells[place.table.header.index(CR.CLAIMED_BY)] = files[0]
             new = CR.append(raw, place, cells)
             self._criterion_write(p, rel, raw, new, cid, {"source": source, "status": status})
             self.store.log("criterion.new", cid, p, session, actor, ["row"])
         where = f" under `{place.heading}`" if place.heading else ""
         return f"{cid}: {status} row added to {rel}{where} (from {source}){note}"
 
-    def criterion_set(self, cid: str, *, status: str = "", text: str = "", source: str = "", session: str, actor: str) -> str:
+    def criterion_set(self, cid: str, *, status: str = "", text: str = "", source: str = "", claimed_by: str = "", session: str, actor: str) -> str:
         """Rewrite the given cells (status, text, source) of the one row ``cid`` leads in a criteria
         table of `[working] criteria`, under the lock, with one `criterion.set` op line naming the
-        columns changed: only those cells change (and a `claimed by` cell, filled with the claim
-        found when the row becomes `tested` or `manual`), the row keeps its other bytes and its
+        columns changed: only those cells change, and a `claimed by` cell. That cell takes
+        ``claimed_by``, a file claiming the id, on a `tested` or `manual` row; without it, a row
+        becoming one keeps a cell naming a claiming file, else gets the first (CE-314). The row keeps its other bytes and its
         line ending, and every other line is unchanged. The checks are `criterion new`'s, on the
         values that change; refused too for an id that leads no row or two, and when nothing would
         change (a status is compared as lint reads it, so `**Planned**` is already `planned`). Not
@@ -4369,8 +4370,9 @@ class Engine:
             given["text"] = self._cell(text, "criterion")
         if source.strip():
             given["source"] = self._cell(source, "source")
-        if not given:
-            raise Refusal("nothing to set", "pass --status, --text or --from")
+        claimed_by = self._cell(claimed_by.replace("\\", "/"), "claiming file") if claimed_by.strip() else ""
+        if not given and not claimed_by:
+            raise Refusal("nothing to set", "pass --status, --text, --from or --claimed-by")
         with self.store.lock():
             raw = self._utf8(p, rel)
             found = CR.rows_of(raw, cid)
@@ -4388,11 +4390,30 @@ class Engine:
                 same = have is not None and (have.strip("`*").strip().lower() == v if k == "status" else have == v)
                 if not same:
                     changes[c] = v
-            if not changes:
+            if not changes and not claimed_by:
                 raise Refusal(f"{cid} already says that (line {n})", "nothing to do")
-            note, claim = self._criterion_checks(cid, status=changes.get(st), source=changes.get(src))
-            if claim and CR.CLAIMED_BY in place.table.header:
-                changes[place.table.header.index(CR.CLAIMED_BY)] = claim[0]
+            by = place.table.header.index(CR.CLAIMED_BY) if CR.CLAIMED_BY in place.table.header else None
+            have = cells[by].strip("`") if by is not None and by < len(cells) else None
+            now = changes.get(st)
+            if claimed_by:
+                now = given.get("status") or (cells[st].strip("`*").strip().lower() if st < len(cells) else "")
+                if by is None:
+                    raise Refusal(f"the table of {cid} in {rel} has no `{CR.CLAIMED_BY}` column", "add the column by hand, then run it again")
+                if now not in G.CLAIMED:
+                    raise Refusal(f"{cid} is `{now}`, and only a {' or '.join(f'`{s}`' for s in G.CLAIMED)} row names a claiming file", "pass --status tested or manual too")
+            note, files = self._criterion_checks(cid, status=now, source=changes.get(src))
+            if claimed_by:
+                if self.store.config.guards.tests and claimed_by not in files:
+                    raise Refusal(f"{claimed_by} does not claim {cid}", f"name a file that does: {', '.join(files)}")
+                if have != claimed_by:
+                    changes[by] = claimed_by
+                if not changes:
+                    raise Refusal(f"{cid} already says that (line {n})", "nothing to do")
+            elif files and by is not None:
+                if have not in files:
+                    changes[by] = have = files[0]
+                if others := [f for f in files if f != have]:
+                    note += f"; also claimed in {', '.join(others)} (--claimed-by <file> chooses)"
             new = CR.rewrite(raw, n, changes)
             want = {k: v for k, v in (("status", changes.get(st)), ("source", changes.get(src))) if v is not None}
             self._criterion_write(p, rel, raw, new, cid, want)

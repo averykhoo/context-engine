@@ -568,9 +568,9 @@ def criterion_new(e: Engine, c: Caller, text: str, source: str, status: str = "p
 
 
 @op(write=True)
-def criterion_set(e: Engine, c: Caller, id: str, status: str = "", text: str = "", source: str = "") -> tuple[int, str]:
-    """Rewrite cells of one criterion row in place: `status` (`tested` or `manual` only once a test or driver claims it, G-T2), `text`, `source`; only those cells change. A rewrite or retirement a criteria census finds (§6.2 step 6) is made here."""
-    return 0, e.criterion_set(id, status=status, text=text, source=source, **c.kw)
+def criterion_set(e: Engine, c: Caller, id: str, status: str = "", text: str = "", source: str = "", claimed_by: str = "") -> tuple[int, str]:
+    """Rewrite cells of one criterion row in place: `status` (`tested` or `manual` only once a test or driver claims it, G-T2), `text`, `source`; only those cells change. `claimed_by` names which claiming file the `claimed by` cell holds, with or without a status change. A rewrite or retirement a criteria census finds (§6.2 step 6) is made here."""
+    return 0, e.criterion_set(id, status=status, text=text, source=source, claimed_by=claimed_by, **c.kw)
 
 
 # -- the session's own commits (FRAMEWORK §5.5 rule 4) --------------------------------------

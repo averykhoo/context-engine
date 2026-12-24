@@ -89,7 +89,7 @@ CALLS = {
     "doc_freeze": (["docs/plan.md", "--note", "CE-1 closed"], {"path": "docs/plan.md", "note": "CE-1 closed"}),
     "doc_archive": (["docs/old.md", "--to", "docs/archive", "--why", "over its cap", "--lines", "5-9"], {"path": "docs/old.md", "to": "docs/archive", "why": "over its cap", "lines": "5-9"}),
     "criterion_new": (["the words", "--from", "US-1, DEC-2", "--status", "planned", "--under", "Core", "--id", "AC-9"], {"text": "the words", "source": "US-1, DEC-2", "status": "planned", "under": "Core", "id": "AC-9"}),
-    "criterion_set": (["AC-9", "--status", "retired", "--text", "w", "--from", "DEC-2"], {"id": "AC-9", "status": "retired", "text": "w", "source": "DEC-2"}),
+    "criterion_set": (["AC-9", "--status", "retired", "--text", "w", "--from", "DEC-2", "--claimed-by", "tests/test_a.py"], {"id": "AC-9", "status": "retired", "text": "w", "source": "DEC-2", "claimed_by": "tests/test_a.py"}),
     "register_show": (["--engine"], {"engine": True}),
     "register_retire": (["RISK-9", "--why", "w", "--into", "RISK-8"], {"id": "RISK-9", "why": "w", "into": "RISK-8"}),
     "banner_show": ([], {}),

@@ -15,6 +15,8 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **`criterion set --claimed-by <file>` (no upgrade step).** It names which claiming file a row's `claimed by` cell
+  holds; without it a cell naming a claiming file is now kept, and the reply names the other claimants (§8.0.2). CE-314.
 - **A decision's `tasks` takes board items only (no upgrade step).** `decision link` and `record new` refuse any other
   value, and `decision unlink <id> <target>` removes an entry linked by mistake (§6.5). CE-329.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With

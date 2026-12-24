@@ -377,6 +377,7 @@ def build() -> argparse.ArgumentParser:
     crs.add_argument("--status", default="", help="planned, tested, manual, deviates or retired; tested or manual only once a test or driver claims it (G-T2)")
     crs.add_argument("--text", default="", help="the criterion's new words, one line")
     crs.add_argument("--from", dest="source", default="", help="the story or decision ids it comes from")
+    crs.add_argument("--claimed-by", default="", help="the claiming file to name in the row's claimed by cell, when several claim it")
 
     wy = _sub(groups, "why", "the decisions that link a task, criterion or file::symbol (and, where the owner's words are kept apart, the stories and tasks that cite a words record)")
     wy.add_argument("target", help="a task, story, criterion or decision id, or file::symbol")
