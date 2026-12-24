@@ -132,7 +132,8 @@ def _put(p: Path, text: str) -> None:
 
 def replace_kit(copy: Path, cfg: C.Config, old_kit: Path | None) -> list[str]:
     """Kit README § 4 step 2 on ``copy``, a throwaway copy of the repo: the kit block, the contract,
-    the runbooks. One line per thing done, and per thing left to a person."""
+    the runbooks, the agent types (a repo whose git ignores ``.claude/`` sees them as "added": the copy lacks
+    ignored files). One line per thing done, and per thing left to a person."""
     out = []
     contract = copy / cfg.contract
     text = _lf(contract) or ""
@@ -155,26 +156,30 @@ def replace_kit(copy: Path, cfg: C.Config, old_kit: Path | None) -> list[str]:
             out.append(f"- {dest.relative_to(copy).as_posix()}: {'added' if had is None else 'replaced whole'}")
             _put(dest, want)
     uses = K._uses(cfg)
-    added, replaced, own = [], [], []
-    for src, dst in K.FILES.items():
-        if not dst.startswith("docs/runbooks/"):
-            continue
-        have, want = _lf(copy / dst), _lf(K.KIT / src)
-        if have == want or (have is None and not K._used(dst, uses)):
-            continue
-        if have is None:
-            added.append(dst)
-        elif old_kit and have != _lf(old_kit / src):
-            own.append(dst)  # not the old kit's text, so the repo edited it: left as it is
-            continue
-        else:
-            replaced.append(dst)
-        _put(copy / dst, want)
     unsure = "" if old_kit else "; the old kit is not at hand, so check git for edits of your own first"
-    for names, what, show in ((replaced, f"replaced with the kit's{unsure}", SHOWN), (added, "added by `context-engine init`", SHOWN), (own, "edited by this repo, merge by hand", len(own))):
-        if names:
-            rest = f", and {len(names) - show} more" if len(names) > show else ""
-            out.append(f"- {len(names)} runbook file(s) {what}: {', '.join(names[:show])}{rest}")
+
+    def sort(files: dict[str, str], noun: str, own_what: str, used: bool) -> None:
+        added, replaced, own = [], [], []
+        for src, dst in files.items():
+            have, want = _lf(copy / dst), _lf(K.KIT / src)
+            if have == want or (used and have is None and not K._used(dst, uses)):
+                continue
+            if have is None:
+                added.append(dst)
+            elif old_kit and have != _lf(old_kit / src):
+                own.append(dst)  # not the old kit's text, so the repo edited it: left as it is
+                continue
+            else:
+                replaced.append(dst)
+            _put(copy / dst, want)
+        for names, what, show in ((replaced, f"replaced with the kit's{unsure}", SHOWN), (added, "added by `context-engine init`", SHOWN), (own, own_what, len(own))):
+            if names:
+                rest = f", and {len(names) - show} more" if len(names) > show else ""
+                out.append(f"- {len(names)} {noun} {what}: {', '.join(names[:show])}{rest}")
+
+    sort({s: d for s, d in K.FILES.items() if d.startswith("docs/runbooks/")}, "runbook file(s)", "edited by this repo, merge by hand", True)
+    # CE-359: the plugin's agent types, written by `init` whatever the plugin; a copy that is not the old kit's is the repo's
+    sort(K.AGENTS, "agent type file(s)", "not the old kit's copy (changed here, or copied by hand), merge by hand", False)
     return out
 
 

@@ -619,9 +619,17 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      decision index: delete the key from `context.toml`, and `git rm` the index file when it
      exists; `decision index` prints the listing and `site build <dir>` publishes it; the rest is
      FRAMEWORK §6.5;
+   - a `Plugin enabled but not installed: tell the owner` part, shown whether or not the mark exists and then
+     instead of the `MCP server not seen` part: when the settings enable the plugin (as above) and Claude
+     Code's install list (`installed_plugins.json`, version 2, in `~/.claude/plugins`, or under
+     `CLAUDE_CODE_PLUGIN_CACHE_DIR`) holds no `user` or `managed` record for that key and no `project` or
+     `local` one whose `projectPath` is this repo, a parent of it or, in a worktree, its main checkout.
+     One line naming `claude plugin install <key> --scope local` and the types in `.claude/agents/`.
+     Silent when that cannot be told: no file, odd file, `@synced`, a seed directory, a record of another
+     scope, or a marketplace added from a local path. By hand: `claude plugin list`;
    - an `MCP server not seen: the plugin is recommended` part (its bytes come with parts 6 and 7's): one line
      while `<lockfile dir>/mcp-seen` (by default `.context/mcp-seen`) is absent, naming the
-     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names no install command and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
+     `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names `claude plugin install <key> --scope local` only when it cannot tell whether the plugin is installed (the `Plugin enabled but not installed` part above covers the rest), and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
      .context/mcp-seen`;
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
@@ -3128,7 +3136,10 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
 3. Copy `HANDOFF.md`, `docs/charter.md`, `docs/criteria.md`, `docs/ledger/session-log.md` and
    every runbook under the kit's `docs/runbooks/` (`manual-mode.md`, `procedures.md`, `gate.md`,
    `sabotage.md`, `fan-out.md` and `release.md`) from the kit to the same paths, skipping any that
-   exist.
+   exist. Also copy the kit's `agents/*.md` (the plugin's six agent types) to `.claude/agents/`,
+   skipping any that exist, whatever the settings flags and whether or not the plugin is enabled: an
+   enabled plugin may not be installed. Report one that differs from the kit's as not this
+   engine's copy.
 4. `CLAUDE.md`: if it holds no `<!-- context-engine kit <version> begin -->` marker, append the
    kit's `bootloader.md` after a blank line (create the file with a `# <repo>: contract` title if
    it is absent), keeping the file's line endings. If it already has its own Gate (a level 1 or 2
@@ -3195,7 +3206,8 @@ Say what moving this repo's engine pin to a newer engine will ask, and write not
    `git merge-base --is-ancestor <sha> <pin>` in the clone: exit 1 means the step is owed, 0 means
    the pin is past it, anything else is no answer (fetch the missing history). Read each owed step.
 4. Copy the repo somewhere temporary (a git clone of it, plus its files on disk). There do kit
-   README § 4, step 2: the new kit block, the new contract, the new runbooks, leaving a runbook that
+   README § 4, step 2: the new kit block, the new contract, the new runbooks and agent types
+   (`.claude/agents/`), leaving a runbook or agent type that
    differs from the old kit's (the old kit is in the env's `context_engine/kit/`) for a merge by
    hand. Run the new engine's lint in the copy and keep its failures. Ignore one that names a file
    git ignores: the copy lacks it.

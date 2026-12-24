@@ -20,6 +20,7 @@ a process the owner starts: Claude Code starts the engine's MCP server itself, p
 | `docs/runbooks/sabotage.md` | `docs/runbooks/sabotage.md` | seeing every new test, guard or refusal fail before believing it |
 | `docs/runbooks/fan-out.md` | `docs/runbooks/fan-out.md` | delegating to agents, workflows, and the build rounds |
 | `docs/runbooks/release.md` | `docs/runbooks/release.md` | tag, publish, confirm, and the fresh-user install trial |
+| `agents/` | `.claude/agents/` | the plugin's six agent types, for a repo or session without the plugin |
 
 `init` also writes the `SessionStart` hook (§ Hook) and creates `docs/decisions/`, `docs/stories/`, `docs/working/`, `docs/evidence/` and
 `tasks/` (each with an empty `.gitkeep`), and `.context/` and `.scratch/`
@@ -180,7 +181,8 @@ repo's `.gitignore` (§ 1) if no line there ignores it, and `<op log> merge=unio
 `.gitattributes` (created if absent) if no line there gives the op log that. To change an id prefix, edit `prefix`
 in that kind's `[kinds.<name>]` table; no two kinds may share one. Then follow steps 1 to 4
 above, in the order `docs/runbooks/procedures.md` gives, doing each operation by hand from
-`docs/runbooks/manual-mode/` (one file per operation; both copied with the kit).
+`docs/runbooks/manual-mode/` (one file per operation; both copied with the kit). Copy `agents/*.md` to
+`.claude/agents/` too, skipping any that exist.
 
 ## Hook
 
@@ -263,10 +265,10 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   | type | tools | model | for |
   |---|---|---|---|
   | `context-engine:reader` | Bash, Read, Grep, Glob, Write, Edit, ToolSearch, TaskStop, WebFetch, WebSearch | sonnet | scout, auditor, planner, ranking agent, install trial, sweep auditor |
-  | `context-engine:builder` | Bash, Read, Grep, Write, Edit, ToolSearch, Monitor, TaskStop | the caller's | builder, fixer |
-  | `context-engine:verifier` | as the builder, and WebFetch, WebSearch; it commits nothing | the caller's | verifier, adversarial reviewer |
+  | `context-engine:builder` | Bash, Read, Grep, Write, Edit, ToolSearch, Monitor, TaskStop | sonnet | builder, fixer |
+  | `context-engine:verifier` | as the builder, and WebFetch, WebSearch; it commits nothing | opus | verifier, adversarial reviewer |
   | `context-engine:watcher` | Bash, Write, ToolSearch, Monitor, TaskStop | haiku | CI watcher |
-  | `context-engine:lead` | Agent and the builder's | the caller's | a task owner that delegates, started through the Agent tool (a workflow agent gets no Agent tool) |
+  | `context-engine:lead` | Agent and the builder's | sonnet | a task owner that delegates, started through the Agent tool (a workflow agent gets no Agent tool) |
 
   Name one as an Agent call's `subagent_type` or a workflow `agent()`'s `agentType`; a caller's `model` wins
   over the type's. `context-engine:worker` stays the default the hook starts an untyped call as, and the
@@ -284,7 +286,10 @@ takes the interpreter named on the one line of
 the hook says so in the session's context and the server does not start. In a repo with no
 `context.toml` the hook does nothing.
 
-Install it per repo, committed so every clone gets it, in `.claude/settings.json`:
+Commit this in `.claude/settings.json` to enable it for every clone. It enables the plugin and does not install
+it: each clone must still install it (since Claude Code 2.1.349 an interactive session does not load an enabled
+plugin nobody installed). Orient names a missing install when it can read Claude Code's install list, and
+otherwise gives the command as a hint:
 
 ```json
 {
@@ -293,18 +298,20 @@ Install it per repo, committed so every clone gets it, in `.claude/settings.json
 }
 ```
 
-or with `claude plugin marketplace add averykhoo/context-engine`, then `claude plugin install
-context-engine@context-engine` at project scope. Then run `init --skip-settings` (no second hook),
+Then, in each clone, `claude plugin marketplace add averykhoo/context-engine` if the marketplace is not on the
+machine, then `claude plugin install context-engine@context-engine --scope local`. Then run `init --skip-settings` (no second hook),
 remove a local-scope registration of the server (`claude mcp remove --scope local
 context-engine`: a plugin's server with another command is a second server, not a duplicate), and
 keep `git` on the PATH.
 
 **Without the plugin, by hand** (FRAMEWORK P16): copy the plugin's `skills/*` folders into the repo's
 `.claude/skills/`, add the hook (§ Hook) and register the server (§ 1). The skills then answer to
-`/intake` and so on instead of `/context-engine:intake`; nothing else changes. Copy
-`agents/*.md` into `.claude/agents/` (they are then `worker`, `reader` and so on, without
-`context-engine:`; the lead falls back to those names itself) and start every subagent as one: an Agent
-call's `subagent_type`, a workflow `agent()`'s `agentType`.
+`/intake` and so on instead of `/context-engine:intake`; nothing else changes. `init`
+writes `agents/*.md` into `.claude/agents/` (a file that exists is kept); they are `worker`, `reader` and
+so on, without `context-engine:`, and the lead falls back to those names itself. There is no hook then, so
+start every subagent as one by its bare name: an Agent call's `subagent_type`, a workflow `agent()`'s
+`agentType`. A file just written may take a few minutes, or a restart, to be found; a repo that ignores
+`.claude/` gets them per clone by running `init`.
 
 ## 3. An existing repo: map, don't move (FRAMEWORK §11.4)
 
@@ -412,7 +419,8 @@ makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
    move its gate command to a `## Gate` section below the end marker first, then replace the
    block, then run `init`, which writes `docs/framework/contract.md` and the hook. Replace every
    runbook in `docs/runbooks/` with the new kit's copy, unless the repo edited its own (then merge
-   by hand), and run `init` for any runbook the new kit adds (it writes every missing file of
+   by hand), and likewise each file of `.claude/agents/` the kit ships (`init` adds a missing one, and
+   labels one that is not the kit's copy), and run `init` for any runbook the new kit adds (it writes every missing file of
    `docs/runbooks/manual-mode/`; `manual-mode.md` is generated from that directory, so a repo's own
    edit goes in the operation's file and the stitched file is replaced with the kit's). Copy every `[[routes]]` entry the
    new `context.toml.template` adds for a path of its own (a runbook's, a new component's) into
@@ -469,6 +477,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   (G-D14) is red on a list-valued `superseded_by`, in a record or in `types`: run the migration first.
 - From `f4fac3b` (2026-12-11), G-D15 fails a C0 control byte or DEL in a routed doc or a record: run lint and
   remove each byte it names (TAB, LF, CR and UTF-8 pass; a stamped decision or story body is a notice, not a red).
+- From `4ddf3b3` (2026-12-23, framework 0.7), `upgrade` adds the six agent types to `.claude/agents/`: commit them.
+  Install the plugin once on each machine, even where `.claude/settings.json` enables it (§ Claude Code plugin).
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
   numbered paragraph lead or a top-level ordered item is a section, so lint again first. From
   `319971a` (2026-11-17), `context-engine record waive <id> G-D3 "<exact text>" --reason "<why>"`
@@ -583,6 +593,6 @@ They are the repo's own copies from then on (see § 4 for upgrades).
 
 ## Skills, workflows and agents
 
-The kit ships no `.claude/skills/`, `.claude/workflows/` or `.claude/agents/`, and `init` writes
-none: the procedures' skills, the default subagent type and the role types come with the Claude Code plugin (§ Claude Code plugin), or are copied
-from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.
+The kit ships the plugin's agent types (`agents/`), which `init` writes into `.claude/agents/`, and no
+`.claude/skills/` or `.claude/workflows/`: the procedures' skills, the default subagent type's hooks and the
+`context-engine:` names come with the Claude Code plugin (§ Claude Code plugin), or are copied from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.

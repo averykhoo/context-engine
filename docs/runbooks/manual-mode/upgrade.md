@@ -11,7 +11,8 @@ Say what moving this repo's engine pin to a newer engine will ask, and write not
    `git merge-base --is-ancestor <sha> <pin>` in the clone: exit 1 means the step is owed, 0 means
    the pin is past it, anything else is no answer (fetch the missing history). Read each owed step.
 4. Copy the repo somewhere temporary (a git clone of it, plus its files on disk). There do kit
-   README § 4, step 2: the new kit block, the new contract, the new runbooks, leaving a runbook that
+   README § 4, step 2: the new kit block, the new contract, the new runbooks and agent types
+   (`.claude/agents/`), leaving a runbook or agent type that
    differs from the old kit's (the old kit is in the env's `context_engine/kit/`) for a merge by
    hand. Run the new engine's lint in the copy and keep its failures. Ignore one that names a file
    git ignores: the copy lacks it.

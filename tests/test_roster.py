@@ -239,6 +239,15 @@ def test_every_plugin_agent_names_no_repo_id_and_this_repo_keeps_its_bytes():
         assert copy.is_file() and copy.read_bytes() == raw, f"{copy.relative_to(REPO)} must be a byte copy of {p.relative_to(REPO)}"
 
 
+@pytest.mark.criterion("AC-277")
+def test_the_kit_ships_exactly_the_plugins_agent_types_byte_for_byte():
+    """CE-359: `init` writes the kit's copies into an adopter's `.claude/agents/`; each is the plugin's file."""
+    kit = REPO / "src" / "context_engine" / "kit" / "agents"
+    assert sorted(p.name for p in kit.glob("*")) == sorted(p.name for p in PLUGIN_AGENTS.glob("*"))
+    for p in PLUGIN_AGENTS.glob("*.md"):
+        assert (kit / p.name).read_bytes() == p.read_bytes(), f"kit/agents/{p.name} must be a byte copy of plugin/agents/{p.name}"
+
+
 @pytest.mark.criterion("AC-219")
 def test_the_lead_names_its_children_by_their_plugin_names():
     """A plugin's agent is listed as `<plugin>:<agent>`, so a bare `reader` in the lead's body would be "not

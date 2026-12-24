@@ -30,6 +30,14 @@ component, procedure, guard and operation.
   `claude mcp add` runs `claude mcp remove context-engine --scope local`. Then drop from `CLAUDE.md` what only narrowed
   0.6 (the size floor, the `--tests` commit). Declare `[gate.ci]` only where CI runs the whole gate; without it nothing
   changes.
+- **`init` writes the agent types, and a watcher starts as one.** The plugin's six types (worker, reader, builder,
+  verifier, watcher, lead) go into `.claude/agents/`, never over a file the repo already has, so a repo has them without
+  the plugin; `upgrade` refreshes unchanged copies and lists a changed one to merge by hand. A CI watcher starts as the
+  watcher type, never a general one. `orient` names a plugin the settings enable but nobody installed on this machine:
+  Claude Code 2.1.349 and later do not load one from a project's settings alone. FRAMEWORK §6.6, §6.9; DEC-474, DEC-475,
+  CE-359.
+  **Upgrade (at 4ddf3b3):** `upgrade` adds the six files to `.claude/agents/`; commit them. On each machine run `claude
+  plugin install context-engine@context-engine --scope local` once, even where `.claude/settings.json` enables the plugin.
 - **A branch push needs no permission.** An agent pushes any branch but `main` without asking, since that is how CI runs
   the code; `main`, a tag, a release and a pull request still need the owner's permission, and the gate rules are as
   before. A push hold or the repo's own `CLAUDE.md` can narrow it (a repo with limited CI minutes may hold branch

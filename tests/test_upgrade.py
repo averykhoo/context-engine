@@ -77,6 +77,13 @@ def repo_tpl(tmp_path_factory, clone_tpl):
     (root / "docs/runbooks/gate.md").write_text("LIVING. The old gate.md.\n", encoding="utf-8")  # the old kit's own text
     (root / "docs/runbooks/sabotage.md").write_text("LIVING. Our own sabotage.md.\n", encoding="utf-8")  # edited here
     (root / "docs/runbooks/release.md").unlink()
+    old_agents = site / "context_engine" / "kit" / "agents"  # CE-359: the old kit's agent types, one still in the repo, one edited, one deleted
+    old_agents.mkdir(parents=True)
+    for name in ("worker.md", "reader.md", "watcher.md"):
+        (old_agents / name).write_text(f"The old {name}.\n", encoding="utf-8")
+    (root / ".claude/agents/worker.md").write_text("The old worker.md.\n", encoding="utf-8")
+    (root / ".claude/agents/reader.md").write_text("Our own reader.md.\n", encoding="utf-8")
+    (root / ".claude/agents/watcher.md").unlink()
     commit(root, "adopt")
     return root
 
@@ -146,6 +153,16 @@ def test_kit_files_are_sorted_into_replaced_added_and_merge_by_hand(shared):
     assert "- 1 runbook file(s) replaced with the kit's: docs/runbooks/gate.md\n" in out
     assert "- 1 runbook file(s) added by `context-engine init`: docs/runbooks/release.md\n" in out
     assert "- 1 runbook file(s) edited by this repo, merge by hand: docs/runbooks/sabotage.md\n" in out
+
+
+def test_agent_types_are_sorted_like_the_runbooks_and_lint_stays_silent_about_them(shared):
+    """CE-359: an unchanged copy of the old kit's is replaced, the repo's own is left for a merge by hand, a
+    missing one is added; the kit's other three are already the repo's."""
+    out = shared["report"][1]
+    assert "- 1 agent type file(s) replaced with the kit's: .claude/agents/worker.md\n" in out
+    assert "- 1 agent type file(s) added by `context-engine init`: .claude/agents/watcher.md\n" in out
+    assert "- 1 agent type file(s) not the old kit's copy (changed here, or copied by hand), merge by hand: .claude/agents/reader.md\n" in out
+    assert "agents" not in shared["now"], shared["now"]
 
 
 @pytest.mark.criterion("AC-276")

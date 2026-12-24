@@ -142,6 +142,7 @@ readers = [
     "tests/test_method_runbooks.py::test_the_fan_out_build_rounds_are_framework_6_6s_steps",
     "tests/test_method_runbooks.py::test_gate_and_fan_out_runbooks_say_how_to_run_a_long_gate",  # reads the runbooks (CE-279)
     "tests/test_method_runbooks.py::test_fan_out_says_any_agents_write_can_be_refused_and_every_return_is_checked",  # reads the runbooks (CE-210)
+    "tests/test_method_runbooks.py::test_the_ci_watcher_starts_as_its_own_type_and_is_finished_at_its_report",  # reads the runbooks (CE-359)
     "tests/test_method_runbooks.py::test_fan_out_says_never_message_a_running_workflow_agent",  # reads the runbooks (CE-221)
     "tests/test_method_runbooks.py::test_fan_out_build_rounds_keep_the_coordinators_bookkeeping_out_of_a_run",  # reads the runbooks (CE-257)
     "tests/test_method_runbooks.py::test_a_release_is_its_own_session_that_tags_an_older_pushed_green_commit",  # reads the runbooks and FRAMEWORK §6.8 (CE-301)
@@ -449,4 +450,5 @@ numbers = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/charter.md", "docs/crit
 "docs/ledger/session-log.md" = "LIVING"                     # written by the engine; append-only entries
 "src/context_engine/kit/contract.md" = "LIVING"             # the framework contract itself (G-D0 compares against it)
 "src/context_engine/kit/bootloader.md" = "LIVING"           # the CLAUDE.md block, compared by G-D0
+"src/context_engine/kit/agents/*.md" = "LIVING"           # the plugin's agent types, byte-equal to plugin/agents (CE-359)
 "src/context_engine/kit/docs/ledger/session-log.md" = "LIVING"  # the engine's empty ledger, pinned by AC-30

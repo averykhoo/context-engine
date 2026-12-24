@@ -3786,8 +3786,10 @@ PLUGIN_PART = "## MCP server not seen: plugin enabled, not called yet\n"
 
 @pytest.fixture(autouse=True)
 def _own_claude_config(tmp_path_factory, monkeypatch):
-    """The user's real Claude Code settings must not decide a test (CE-280)."""
+    """The user's real Claude Code settings and install list must not decide a test (CE-280, CE-359)."""
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path_factory.mktemp("claude-home")))
+    monkeypatch.delenv("CLAUDE_CODE_PLUGIN_CACHE_DIR", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_PLUGIN_SEED_DIR", raising=False)
 
 
 def _settings(base, name, plugins):
@@ -3807,6 +3809,7 @@ def test_orient_tells_an_enabled_plugin_from_an_unregistered_one(eng, where, mon
         _settings(Path(os.environ["CLAUDE_CONFIG_DIR"]), "settings.json", plugins)
     else:
         _settings(eng.root / ".claude", "settings.local.json" if where == "local" else "settings.json", plugins)
+    _install_list([_record("local", eng.root)])  # installed here, so no install command (CE-359)
     out = eng.orient(None)
     assert PLUGIN_PART in out and MCP_PART not in out, out
     body = out.split(PLUGIN_PART, 1)[1].split("\n", 1)[0]
@@ -3828,6 +3831,134 @@ def test_a_disabled_or_unreadable_plugin_setting_reads_as_not_registered(eng):
     _settings(eng.root / ".claude", "settings.local.json", {"other@market": True})
     (Path(os.environ["CLAUDE_CONFIG_DIR"]) / "settings.json").unlink()
     assert not eng.plugin_enabled() and MCP_PART in eng.orient(None)
+
+
+# -- an enabled plugin nobody installed: orient says so, and stays quiet where it cannot tell (CE-359, DEC-475)
+
+NOT_INSTALLED = "## Plugin enabled but not installed: tell the owner\n"
+KEY = "context-engine@context-engine"
+
+
+def _record(scope, project=None):
+    rec = {"scope": scope, "installPath": "x", "version": "1"}
+    if project is not None:
+        rec["projectPath"] = str(project)
+    return rec
+
+
+def _install_list(records, doc=None, marketplace=None):
+    """Claude Code's install list under the test's own config dir; ``doc`` replaces the whole file."""
+    top = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "plugins"
+    top.mkdir(parents=True, exist_ok=True)
+    (top / "installed_plugins.json").write_text(json.dumps(doc if doc is not None else {"version": 2, "plugins": {KEY: records}}), encoding="utf-8")
+    if marketplace:
+        (top / "known_marketplaces.json").write_text(json.dumps({"context-engine": {"source": {"source": marketplace}}}), encoding="utf-8")
+
+
+def _enable(eng, where="project", key=KEY):
+    _settings(eng.root / ".claude", "settings.local.json" if where == "local" else "settings.json", {key: True})
+
+
+@pytest.mark.criterion("AC-278")
+@pytest.mark.parametrize("where", ["local", "project"])
+def test_orient_tells_the_owner_an_enabled_plugin_has_no_install_for_this_repo(eng, where):
+    """The install list has no entry for this repo: its own part, the command, no `MCP server not seen`
+    part, still shown once the mark exists, and orient stays under its cap."""
+    copy_contract(eng)
+    _enable(eng, where)
+    _install_list([_record("local", eng.root.parent / "another-project")])
+    out = eng.orient(None)
+    assert NOT_INSTALLED in out and MCP_PART not in out and PLUGIN_PART not in out, out
+    body = out.split(NOT_INSTALLED, 1)[1].split("\n", 1)[0]
+    assert f"`claude plugin install {KEY} --scope local`" in body and "bare names" in body and "claude mcp add" not in body, body
+    eng.mark_mcp()
+    assert NOT_INSTALLED in eng.orient(None)
+    assert len(eng.orient(None).encode("utf-8")) <= eng.w.orient_max_bytes
+
+
+@pytest.mark.criterion("AC-278")
+@pytest.mark.parametrize("case", ["user", "managed", "local-here", "local-parent", "project-here", "worktree"])
+def test_an_install_for_this_clone_keeps_orient_from_warning(eng, case, tmp_path):
+    """A user or managed record, a local or project one at this root or a parent of it, or one for the
+    main checkout of this worktree, counts as installed: no warning, and the MCP part reads as before."""
+    copy_contract(eng)
+    _enable(eng)
+    root = eng.root
+    if case == "worktree":
+        main = tmp_path / "main-checkout"
+        (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
+        (root / ".git").write_text(f"gitdir: {(main / '.git' / 'worktrees' / 'wt').as_posix()}\n", encoding="utf-8")
+        records = [_record("local", main)]
+    else:
+        records = {"user": [_record("user")], "managed": [_record("managed")], "local-here": [_record("local", root)],
+                   "local-parent": [_record("local", root.parent)], "project-here": [_record("project", root)]}[case]
+    _install_list(records)
+    assert eng._plugin_installed(KEY) is True and eng.plugin_missing() == []
+    if case != "worktree":  # a `.git` file with no repo behind it is not a place to run orient
+        out = eng.orient(None)
+        assert NOT_INSTALLED not in out and PLUGIN_PART in out, out
+
+
+@pytest.mark.criterion("AC-278")
+@pytest.mark.parametrize("case", ["missing", "not-json", "a-list", "version-3", "unknown-scope", "no-projectpath", "synced", "seed-dir", "directory-marketplace", "file-marketplace", "backtick-key", "semicolon-key"])
+def test_an_install_list_orient_cannot_read_gives_no_alarm(eng, case, monkeypatch):
+    """Where installed cannot be told (no file, an odd file or key, `@synced`, a seed directory, a record
+    of another scope, a local-path marketplace), orient does not claim the plugin is missing."""
+    copy_contract(eng)
+    key = {"backtick-key": "context-engine@m`x`", "semicolon-key": "context-engine@m;rm", "synced": "context-engine@synced"}.get(case, KEY)
+    _enable(eng, key=key)
+    other = _record("local", eng.root.parent / "another-project")
+    top = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "plugins"
+    if case == "not-json":
+        top.mkdir(parents=True)
+        (top / "installed_plugins.json").write_text("{nope", encoding="utf-8")
+    elif case == "a-list":
+        _install_list([], doc=[])
+    elif case == "version-3":
+        _install_list([other], doc={"version": 3, "plugins": {KEY: [other]}})
+    elif case == "unknown-scope":
+        _install_list([other, _record("enterprise-x")])
+    elif case == "no-projectpath":
+        _install_list([_record("local")])
+    elif case in ("synced", "seed-dir", "backtick-key", "semicolon-key"):
+        _install_list([other], doc={"version": 2, "plugins": {key: [other]}})
+        if case == "seed-dir":
+            monkeypatch.setenv("CLAUDE_CODE_PLUGIN_SEED_DIR", str(top))
+    elif case != "missing":
+        _install_list([other], marketplace=case.split("-")[0])
+    assert eng.plugin_missing() == [] and NOT_INSTALLED not in eng.orient(None)
+    assert eng.plugin_enabled()
+
+
+@pytest.mark.criterion("AC-278")
+def test_an_install_for_a_sibling_whose_name_starts_like_this_repo_does_not_count(eng):
+    """A project record for `<root-name minus its last letter>` is another directory: the match is on whole path parts."""
+    copy_contract(eng)
+    _enable(eng)
+    _install_list([_record("local", eng.root.parent / eng.root.name[:-1])])
+    assert eng._plugin_installed(KEY) is False and NOT_INSTALLED in eng.orient(None)
+
+
+@pytest.mark.criterion("AC-195")
+def test_orient_offers_no_install_command_for_the_reserved_synced_origin(eng):
+    """`@synced` is an origin, not a marketplace: the `not called yet` line names no command that cannot work."""
+    copy_contract(eng)
+    _enable(eng, key="context-engine@synced")
+    body = eng.orient(None).split(PLUGIN_PART, 1)[1].split("\n", 1)[0]
+    assert "plugin install" not in body, body
+
+
+@pytest.mark.criterion("AC-195")
+def test_orient_offers_the_install_command_only_where_installed_cannot_be_told(eng):
+    """With no install list, the `not called yet` line gains a conditional install hint (CE-359); with a
+    readable list that holds this repo it carries none (an install list that rules it out gets its own part)."""
+    copy_contract(eng)
+    _enable(eng)
+    out = eng.orient(None)
+    body = out.split(PLUGIN_PART, 1)[1].split("\n", 1)[0]
+    assert f"if it was never installed on this machine, `claude plugin install {KEY} --scope local`" in body, body
+    _install_list([_record("local", eng.root)])
+    assert "plugin install" not in eng.orient(None).split(PLUGIN_PART, 1)[1].split("\n", 1)[0]
 
 
 # -- ask decide: an agent closes a derivable question (CE-218, US-24, DEC-325, AC-206) ---------------

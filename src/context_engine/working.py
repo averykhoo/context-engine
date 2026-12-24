@@ -154,6 +154,7 @@ TASK_BODY = "{summary}\n\n## Traps\n\n- none yet\n\n## Read first\n\n- none yet\
 SHOW_LOG_HEAD = 5
 LINK_RELS = ("tasks", "creates", "amends", "retires", "relaxes", "code", "refs")  # what `decision link` writes
 HOUSEKEEPER = "process:housekeep"
+PLUGIN_KEY = re.compile(r"context-engine@[A-Za-z0-9._-]+")  # a key printed inside a command the owner runs (CE-359)
 MCP_MARK = "mcp-seen"  # in the lockfile's directory: the MCP server has reached this clone (CE-177, DEC-258)
 BANNER_REST = "`context-engine banner show`"  # where orient says the rest of a cut banner is
 RERANK_HOW = "The full rerank is procedures.md § Rerank: run it now that NEXT is empty, or whenever the owner asks."
@@ -4512,36 +4513,98 @@ class Engine:
         except OSError:
             pass
 
-    def plugin_enabled(self) -> bool:
-        """Whether Claude Code's settings enable the context-engine plugin here (CE-280): the
-        ``enabledPlugins`` entry ``context-engine@<marketplace>`` in the repo's
-        ``.claude/settings.local.json``, then ``.claude/settings.json``, then the user's
-        ``settings.json`` (``CLAUDE_CONFIG_DIR``, else ``~/.claude``); the first file naming it
-        decides, so a ``false`` there wins. Local files only. Not checked: that the plugin is
-        installed, or that its server starts; an unreadable or malformed file reads as not naming it."""
+    def _plugin_key(self) -> str:
+        """The ``enabledPlugins`` key ``context-engine@<marketplace>`` that enables the plugin here
+        (CE-280), or ``""``: looked up in the repo's ``.claude/settings.local.json``, then
+        ``.claude/settings.json``, then the user's ``settings.json`` (``CLAUDE_CONFIG_DIR``, else
+        ``~/.claude``); the first file naming it decides, so a ``false`` there wins. Local files only;
+        an unreadable or malformed file reads as not naming it."""
         user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
         for f in (self.root / ".claude" / "settings.local.json", self.root / ".claude" / "settings.json", user / "settings.json"):
             try:
                 doc = json.loads(f.read_text(encoding="utf-8"))
                 plugins = doc.get("enabledPlugins") if isinstance(doc, dict) else None
-                named = [v for k, v in plugins.items() if k.split("@")[0] == "context-engine"] if isinstance(plugins, dict) else []
+                named = [(k, v) for k, v in plugins.items() if k.split("@")[0] == "context-engine"] if isinstance(plugins, dict) else []
             except (OSError, ValueError):
                 continue
             if named:
-                return named[0] is True
-        return False
+                return named[0][0] if named[0][1] is True else ""
+        return ""
+
+    def plugin_enabled(self) -> bool:
+        """Whether Claude Code's settings enable the context-engine plugin here (``_plugin_key``).
+        Not checked: that the plugin is installed (``_plugin_installed``), or that its server starts."""
+        return bool(self._plugin_key())
+
+    def _plugin_installed(self, key: str) -> bool | None:
+        """Whether Claude Code's install list (``installed_plugins.json``, version 2, under
+        ``CLAUDE_CODE_PLUGIN_CACHE_DIR`` else ``<CLAUDE_CONFIG_DIR or ~/.claude>/plugins``) holds
+        ``key`` for this clone (CE-359, DEC-475): a user or managed record, or a project or local one
+        for this root, a parent of it, or the main checkout of this worktree. ``None`` is "cannot tell"
+        (no alarm): an odd key or list, ``@synced``, a seed directory, a record of another scope, or a
+        marketplace added from a local path, which Claude Code loads unrecorded. Not checked: that
+        the install path exists, or that the plugin loads."""
+        if not PLUGIN_KEY.fullmatch(key) or key.endswith("@synced") or os.environ.get("CLAUDE_CODE_PLUGIN_SEED_DIR"):
+            return None
+        top = Path(os.environ.get("CLAUDE_CODE_PLUGIN_CACHE_DIR") or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "plugins")
+
+        def norm(p: Path) -> str:
+            return os.path.normcase(str(p.resolve()))
+
+        try:
+            doc = json.loads((top / "installed_plugins.json").read_text(encoding="utf-8"))
+            if doc["version"] != 2:
+                return None
+            here = {norm(self.root)}
+            m = re.match(r"gitdir: (.+)", (self.root / ".git").read_text(encoding="utf-8")) if (self.root / ".git").is_file() else None
+            g = (self.root / m[1].strip()).resolve() if m else None
+            if g and g.parent.name == "worktrees" and g.parents[1].name == ".git":
+                here.add(norm(g.parents[2]))
+            unsure = False
+            for e in doc["plugins"].get(key, []):
+                if e["scope"] in ("user", "managed"):
+                    return True
+                if e["scope"] not in ("project", "local"):
+                    unsure = True
+                    continue
+                at = norm(Path(e["projectPath"]))
+                if any(h == at or h.startswith(at.rstrip(os.sep) + os.sep) for h in here):
+                    return True
+            if unsure:
+                return None
+            known = top / "known_marketplaces.json"
+            src = json.loads(known.read_text(encoding="utf-8")).get(key.split("@")[1], {}).get("source", {}).get("source") if known.is_file() else None
+            return None if src in ("directory", "file") else False
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+            return None
+
+    def plugin_missing(self) -> list[str]:
+        """Orient's notice (CE-359, DEC-475) when the settings enable the plugin but the install list
+        has no entry for this clone, so Claude Code may not load it. Empty when it cannot tell."""
+        key = self._plugin_key()
+        if not key or self._plugin_installed(key) is not False:
+            return []
+        return [f"- Claude Code's settings enable the plugin `{key}`, but this machine's install list has no entry for this repo, so Claude Code may not load it "
+                f"(no MCP tools, hooks or `context-engine:` types): ask the owner to run `claude plugin install {key} --scope local` here and restart Claude Code; "
+                "until then use the CLI, and the types in `.claude/agents/` by their bare names"]
 
     def mcp_unseen(self) -> list[str]:
         """Orient's notice while no MCP tool call has reached this clone (DEC-155, CE-177). With the
-        plugin enabled (``plugin_enabled``) it says the server has not been called yet and offers no
-        install command (CE-280); otherwise it recommends the plugin, with its command. Not checked:
-        a plugin enabled whose server fails to start reads as enabled."""
+        plugin enabled (``plugin_enabled``) it says the server has not been called yet, with the
+        install command only when the install list cannot rule it out (CE-280, CE-359), and nothing
+        where ``plugin_missing`` speaks; otherwise it recommends the plugin, with its command. Not
+        checked: a plugin enabled whose server fails to start reads as enabled."""
         path = self.mcp_mark()
         if path is None or path.exists():
             return []
-        if self.plugin_enabled():
+        key = self._plugin_key()
+        if key:
+            installed = self._plugin_installed(key)
+            if installed is False:
+                return []
+            hint = f"; if it was never installed on this machine, `claude plugin install {key} --scope local`" if installed is None and PLUGIN_KEY.fullmatch(key) and not key.endswith("@synced") else ""
             return ["- the context-engine plugin is enabled, but no MCP tool of it has run in this clone yet: the first call clears this; "
-                    "if its tools are missing, restart Claude Code (see `MCP_TIMEOUT`, kit README § Claude Code plugin); the CLI carries every operation meanwhile"]
+                    f"if its tools are missing, restart Claude Code (see `MCP_TIMEOUT`, kit README § Claude Code plugin){hint}; the CLI carries every operation meanwhile"]
         return [f"- no context-engine MCP tool has run in this clone: the plugin is recommended, `{K.PLUGIN_INSTALL}` "
                 "(then restart Claude Code); the CLI carries every operation without it"]
 
@@ -4975,6 +5038,9 @@ class Engine:
         deprecated = self.deprecated_config()
         if deprecated:  # CE-185: config that still loads but is no longer read
             sections.append(Part("Deprecated config: tell the owner", "\n".join(deprecated), "FRAMEWORK §6.5", rank=2))
+        missing = self.plugin_missing()
+        if missing:  # CE-359: enabled is not installed, and the mark of an earlier install does not clear it
+            sections.append(Part("Plugin enabled but not installed: tell the owner", "\n".join(missing), "kit README § Claude Code plugin", rank=2))
         unseen = self.mcp_unseen()
         if unseen:  # CE-177, DEC-155: setup registers the MCP server; the first tool call clears this
             sections.append(Part("MCP server not seen: plugin enabled, not called yet" if self.plugin_enabled() else "MCP server not seen: the plugin is recommended", "\n".join(unseen), "kit README § Claude Code plugin", rank=2))

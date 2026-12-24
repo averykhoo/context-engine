@@ -6,3 +6,6 @@ src/context_engine/kit/** text eol=lf
 docs/runbooks/*.md text eol=lf
 docs/runbooks/manual-mode/*.md text eol=lf
 docs/framework/contract.md text eol=lf
+# CE-359: the agent types, in the plugin, here and in the kit, are compared byte for byte too
+plugin/agents/*.md text eol=lf
+.claude/agents/*.md text eol=lf
