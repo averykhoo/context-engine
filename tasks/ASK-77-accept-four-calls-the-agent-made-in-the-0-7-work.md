@@ -4,13 +4,16 @@ id: ASK-77
 title: Accept four calls the agent made in the 0.7 work?
 brief: DEC-463, DEC-471, DEC-475 and CE-340's; an arbiter would accept them
 pri: NEXT
-state: open
+state: closed
 deps: []
 source: session 2026-12-22d
 created: 2026-12-24
 moved: 2026-12-22d
 updated: 2026-12-24b
 last_asked: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
+answered: {on: 2026-12-24, session: 2026-12-24b, decision: DEC-478}
 ---
 
 ## Context
@@ -30,3 +33,7 @@ Four calls an agent made while building the 0.7 work. Each is built and on `main
 ## Recommendation
 
 (a): each is cheap to undo, and the fourth got most of the speed-up with less machinery.
+
+## Log
+
+- 2026-12-24b (claude-code/opus-5.6): answered by the owner: DEC-478
