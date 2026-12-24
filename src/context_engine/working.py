@@ -1379,15 +1379,19 @@ class Engine:
             return self.store.create_many(kind, [(rid.strip(), fields, text)], session=session, actor=actor, op="new")[0]
         return self.store.new(kind, fields, text, session=session, actor=actor)
 
-    def alike(self, kinds: tuple[str, ...], title: str, brief: str = "", body: str = "") -> list[tuple[DU.Match, Record]]:
-        """The items of the board ``kinds`` that share a word with the text, most alike first (CE-326)."""
-        recs = {r.id: r for k in kinds for r in self.store.records(k)}
+    def alike(self, kinds: tuple[str, ...], title: str, brief: str = "", body: str = "") -> tuple[list[tuple[DU.Match, Record]], str]:
+        """The items of the board ``kinds`` that share a word with the text, most alike first, and
+        what a reply says of those that do not parse: one never blocks a filing (CE-326)."""
+        skipped: list[str] = []
+        recs = {r.id: r for k in kinds for r in self.store.records(k, skipped)}
         texts = {i: DU.terms(str(r.doc.get("title") or ""), str(r.doc.get("brief") or ""), r.doc.body) for i, r in recs.items()}
-        return [(m, recs[m.id]) for m in DU.rank(DU.terms(title, brief, body), texts)]
+        said = f"not compared (does not parse): {', '.join(skipped)}" if skipped else ""
+        return [(m, recs[m.id]) for m in DU.rank(DU.terms(title, brief, body), texts)], said
 
     def dup_check(self, kind: str, title: str, brief: str, body: str, not_dup: list[str]) -> tuple[str, str]:
         """Refuse a new board item that reads like one of its kind (US-37, CE-326), before any write.
-        Returns the Log line for the matches ``not_dup`` names, and what the reply says of near ones.
+        Returns the Log line for the matches ``not_dup`` names, and what the reply says of near and
+        of unreadable ones.
 
         Not checked: meaning (a reworded duplicate can score low), and other kinds."""
         for rid in not_dup:
@@ -1396,13 +1400,15 @@ class Engine:
         limit = self.w.dup_threshold
         if not limit:
             return log, ""
-        found = [(m, r) for m, r in self.alike((kind,), title, brief, body) if m.id not in not_dup]
+        ranked, unread = self.alike((kind,), title, brief, body)
+        found = [(m, r) for m, r in ranked if m.id not in not_dup]
         if dups := [(m, r) for m, r in found if DU.is_dup(m, limit)]:
             ids = ",".join([*not_dup, *(m.id for m, _ in dups)])
             raise Refusal("the new item reads like " + "; ".join(f"{m.id} ({m.score:.2f}, {r.doc.get('state')}: {r.doc.get('title')})" for m, r in dups),
                           f"read each: if one is the same task, file nothing and `task comment` it (`task reopen` a closed one); if none is, rerun with `--not-dup {ids}`, which the item's Log records (the score is shared wording, not meaning: [working] dup_threshold)")
         near = [f"{m.id} {m.score:.2f}" for m, _ in found[:3] if m.score >= DU.NEAR]
-        return log, f"; reads like {', '.join(near)}: if it is one of them, comment there and close this" if near else ""
+        said = f"; reads like {', '.join(near)}: if it is one of them, comment there and close this" if near else ""
+        return log, said + (f"; {unread}" if unread else "")
 
     def import_board(self, path: str, *, kind: str = "task", session: str, actor: str) -> str:
         """Import a legacy board from a JSON Lines file (FRAMEWORK §11.4, CE-178): one object per

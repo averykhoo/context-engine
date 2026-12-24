@@ -160,6 +160,29 @@ def test_task_find_ranks_the_board(tmp_path):
         run(eng, key, "task_find", text="  ")
 
 
+BROKEN = {
+    "bad YAML": lambda b: b.replace(b"---\n", b'---\nfoo: [a, "b\n', 1),
+    "conflict marker": lambda b: b.replace(b"---\n", b"---\n<<<<<<< HEAD\n", 1),
+    "a byte that is not UTF-8 in a closed item's body": lambda b: b.replace(b"CSV", b"\xff", 1),
+}
+
+
+@pytest.mark.parametrize("how", BROKEN)
+def test_an_item_that_does_not_parse_is_passed_over_and_named(tmp_path, how):
+    eng, key = make(tmp_path)
+    a = new(eng, key, A)
+    f = new(eng, key, F)
+    run(eng, key, "task_close", id=a, msg="done")
+    path = eng.store.find(a)
+    path.write_bytes(BROKEN[how](path.read_bytes()))
+    named = f"not compared (does not parse): {path.relative_to(eng.root).as_posix()}"
+    assert named in run(eng, key, "task_new", title=C[0], body=C[1])
+    assert f"{f} (" in refused(eng, key, F)  # the readable items are still compared
+    found = run(eng, key, "task_find", text="login button").splitlines()
+    assert found[0].split()[1] == f and named in found[-1]
+    assert run(eng, key, "task_find", text="zzz").splitlines()[0] == "no matching items"
+
+
 def test_the_threshold_is_a_number_from_0_to_1():
     for ok in (0, 0.4, 1):
         assert from_dict({**CONFIG, "working": {**CONFIG["working"], "dup_threshold": ok}}).working.dup_threshold == ok

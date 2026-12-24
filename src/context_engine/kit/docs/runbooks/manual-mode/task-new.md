@@ -11,7 +11,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    directory, open and closed, for the two or three rarest words of the title and body, and read
    what matches. If one is the same task, file nothing and comment on it (reopen a closed one). For
    near matches that are other tasks, open the new item's `## Log` with `compared with <ids>
-   (--not-dup): not a duplicate`, as a dated log line. Nobody computes the score by hand.
+   (--not-dup): not a duplicate`, as a dated log line. Nobody computes the score by hand. An item
+   that does not parse never blocks filing: the engine's reply names it as not compared.
 4. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a

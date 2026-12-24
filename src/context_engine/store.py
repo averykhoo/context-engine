@@ -265,10 +265,10 @@ class Store:
             self._parses[path] = ok
         return ok
 
-    def _each(self, kind_name: str, parse: Callable[[Path], okf.Document]) -> Iterator[Record]:
+    def _each(self, kind_name: str, parse: Callable[[Path], okf.Document], skipped: list[str] | None = None) -> Iterator[Record]:
         """Every record of a kind, parsed by ``parse``. One that does not parse (a hand edit in
         progress, legal under G-5) is refused naming its file, or passed over within
-        ``skipping_unreadable`` (CE-161)."""
+        ``skipping_unreadable`` (CE-161); with ``skipped``, passed over and its path added there."""
         kind = self.config.kind(kind_name)
         for path in self._files(kind):
             rid = self._id_of(kind, path)
@@ -279,7 +279,9 @@ class Store:
             try:
                 doc = parse(path)
             except Refusal as r:
-                if self._skip_unreadable:
+                if skipped is not None:
+                    skipped.append(self._rel(path))
+                if skipped is not None or self._skip_unreadable:
                     continue
                 raise Refusal(f"{self._rel(path)} does not parse: {r.message}", f"{r.remedy}; `context-engine lint` names every such record") from None
             yield Record(rid, kind, path, doc)
@@ -288,8 +290,8 @@ class Store:
         """Every record of a kind with its frontmatter only (``doc.body`` is empty, AC-13)."""
         return self._each(kind_name, okf.read_head)
 
-    def records(self, kind_name: str) -> Iterator[Record]:
-        return self._each(kind_name, self.read)
+    def records(self, kind_name: str, skipped: list[str] | None = None) -> Iterator[Record]:
+        return self._each(kind_name, self.read, skipped)
 
     def find(self, record_id: str) -> Path:
         kind = self.config.kind_for_id(record_id)

@@ -323,9 +323,10 @@ def task_find(e: Engine, c: Caller, text: str, head: int = 10) -> tuple[int, str
     """Board items most like `text`, best first, by shared wording: look before `task_new`. A low score never means there is no duplicate."""
     if not text.strip():
         raise Refusal("`task find` got no text", "give the words to look for, e.g. the title you mean to file")
+    found, unread = e.alike(e._board(), text)
     rows = [f"{m.score:.2f}  {r.id:<7} {r.doc.get('pri')!s:<7} {r.doc.get('title')}" + (f"  (closed {r.doc.get('closed')})" if r.doc.get("state") == "closed" else "")
-            for m, r in e.alike(e._board(), text)[: head if head > 0 else None]]
-    return 0, "\n".join(rows) or "no matching items"
+            for m, r in found[: head if head > 0 else None]]
+    return 0, "\n".join([*(rows or ["no matching items"]), *([unread] if unread else [])])
 
 
 @op(write=False, rest="ask for one `section`, or a smaller `head`")

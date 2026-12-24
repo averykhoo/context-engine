@@ -901,7 +901,8 @@ a single revertible cutover commit.
   closed (TF-IDF cosine similarity over title, brief and body). At `[working] dup_threshold` (0 is
   off) or above it refuses, writing nothing, until `not_dup` names every match, which the item's
   `## Log` records; below it, the reply names near matches. `task find` ranks the board by the same
-  score and finds more than the refusal does. Not checked: meaning (a reworded duplicate can score
+  score and finds more than the refusal does. An item that does not parse blocks neither: both
+  replies name it as not compared. Not checked: meaning (a reworded duplicate can score
   low), other kinds, questions, imports, and items filed in another worktree at the same time.
 - **`## Design review`** (P17, P18), required before a task above the threshold is promoted to
   NOW. It names the affected persons; lists each foreseeable risk as *eliminated*, *reduced (how,

@@ -1195,7 +1195,8 @@ is one no other write hands out, so the citation is right before the record exis
    directory, open and closed, for the two or three rarest words of the title and body, and read
    what matches. If one is the same task, file nothing and comment on it (reopen a closed one). For
    near matches that are other tasks, open the new item's `## Log` with `compared with <ids>
-   (--not-dup): not a duplicate`, as a dated log line. Nobody computes the score by hand.
+   (--not-dup): not a duplicate`, as a dated log line. Nobody computes the score by hand. An item
+   that does not parse never blocks filing: the engine's reply names it as not compared.
 4. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a
@@ -1540,7 +1541,7 @@ frontmatter only keeps it cheap.
 like the words, best first: 10 by default, `--head 0` for all. One line each: the score, the id, the
 tier, the title, then `  (closed <key>)` on a closed one. The score is shared wording over title,
 brief and body (TF-IDF cosine, the `## Log` and record ids left out). No word in common prints
-`no matching items`.
+`no matching items`. A last line names any item that does not parse, which is not compared.
 
 By hand: search the board directory, open and closed, for the two or three rarest words, and read
 the titles of the files that match.
