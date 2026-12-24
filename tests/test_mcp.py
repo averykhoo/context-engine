@@ -34,7 +34,7 @@ CALLS = {
     "coverage": ([], {}),
     "lint": (["--working"], {"working": True}),
     "plan_check": (["plans/plan.md"], {"path": "plans/plan.md"}),
-    "task_new": (["T", "--kind", "question", "--pri", "NEXT", "--brief", "b", "--deps", "CE-1, CE-2", "--body", "x", "--id", "ASK-9"], {"title": "T", "kind": "question", "pri": "NEXT", "brief": "b", "deps": ["CE-1", "CE-2"], "body": "x", "id": "ASK-9"}),
+    "task_new": (["T", "--kind", "question", "--pri", "NEXT", "--brief", "b", "--deps", "CE-1, CE-2", "--body", "x", "--id", "ASK-9", "--not-dup", "CE-3"], {"title": "T", "kind": "question", "pri": "NEXT", "brief": "b", "deps": ["CE-1", "CE-2"], "body": "x", "id": "ASK-9", "not_dup": ["CE-3"]}),
     "task_set": (["CE-1", "--set", "brief=b", "--set", "labels=[x]", "--unset", "y", "--mechanical"], {"id": "CE-1", "fields": {"brief": "b", "labels": "[x]"}, "unset": ["y"], "mechanical": True}),
     "task_promote": (["CE-1", "NOW"], {"id": "CE-1", "pri": "NOW"}),
     "task_dep": (["CE-1", "--add", "CE-2 CE-3", "--remove", "CE-4"], {"id": "CE-1", "add": ["CE-2", "CE-3"], "remove": ["CE-4"]}),
@@ -44,6 +44,7 @@ CALLS = {
     "task_reopen": (["CE-1", "-m", "again"], {"id": "CE-1", "msg": "again"}),
     "task_section": (["CE-1", "Traps", "t"], {"id": "CE-1", "name": "Traps", "text": "t"}),
     "task_import": (["board.jsonl", "--kind", "question"], {"path": "board.jsonl", "kind": "question"}),
+    "task_find": (["words", "--head", "3"], {"text": "words", "head": 3}),
     "task_list": (["--state", "all", "--pri", "NOW", "--label", "l"], {"state": "all", "pri": "NOW", "label": "l"}),
     "task_show": (["CE-1", "--section", "Log", "--head", "0"], {"id": "CE-1", "section": "Log", "head": 0}),
     "ask_new": (["Q", "--pri", "LATER", "--brief", "b", "--blocks", "CE-1", "--body", "x", "--id", "ASK-8", "--answered", "w", "--decision-title", "D", "--ruling", "r", "--ruled-by", "claude-code/fable"], {"title": "Q", "pri": "LATER", "brief": "b", "blocks": ["CE-1"], "body": "x", "id": "ASK-8", "answered": "w", "decision_title": "D", "ruling": "r", "ruled_by": "claude-code/fable"}),
@@ -281,7 +282,7 @@ def test_session_close_passes_its_ci_receipt_to_the_engine(root):
 
 @pytest.mark.criterion("AC-19")
 def test_a_read_over_the_cap_is_cut_at_a_line_and_says_where_the_rest_is(root):
-    cfg = {**CONFIG, "working": {**CONFIG["working"], "read_max_bytes": 400}}
+    cfg = {**CONFIG, "working": {**CONFIG["working"], "read_max_bytes": 400, "dup_threshold": 0}}  # the titles below differ only by a number (CE-326)
     (root / "context.toml").write_text(_toml(cfg), encoding="utf-8")
     srv = server(root)
     call(srv, "session_start", {"actor": ACTOR})

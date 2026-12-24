@@ -897,6 +897,12 @@ a single revertible cutover commit.
   links` lists (Not checked: how many links there are, so an empty list passes); and `## Log`,
   which `comment` and `close` append to and which is never replaced.
   Sessions keep reading the orientation note for item detail until items carry these sections.
+- **Near-duplicates:** `task new` scores the new item against every item of its kind, open and
+  closed (TF-IDF cosine similarity over title, brief and body). At `[working] dup_threshold` (0 is
+  off) or above it refuses, writing nothing, until `not_dup` names every match, which the item's
+  `## Log` records; below it, the reply names near matches. `task find` ranks the board by the same
+  score and finds more than the refusal does. Not checked: meaning (a reworded duplicate can score
+  low), other kinds, questions, imports, and items filed in another worktree at the same time.
 - **`## Design review`** (P17, P18), required before a task above the threshold is promoted to
   NOW. It names the affected persons; lists each foreseeable risk as *eliminated*, *reduced (how,
   at which rung of the P17 ladder)* or *residual*; and answers P18's F, A, M and E in one line each.
@@ -2683,7 +2689,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Orientation | `orient()`: the §6.1 read in one capped response; `routes()`: where each component lives; `coverage()`: each component, procedure, guard and operation of this text with its build status (G-D12); `site.build(outdir)`: the records as a static HTML site in a new or empty directory outside the tracked tree, never stored (§6.5; CI publishes it) |
 | Batons and pauses | `baton.add`, `baton.done`, `pause.open`, `pause.resume` (§5.4) |
 | Banner | `banner.show`; `banner.set(text, seen)` (§5.5) |
-| Tasks | `list(state, pri, label)`, `show(id, section, head)`, `new`, `import(path, kind)`, `set`, `promote`, `dep`, `comment`, `touch`, `close(msg, body)`, `reopen`, `section(id, name, text)` |
+| Tasks | `list(state, pri, label)`, `show(id, section, head)`, `find(text, head)` (the board items most like a text, §5.2), `new` (with `not_dup`, §5.2), `import(path, kind)`, `set`, `promote`, `dep`, `comment`, `touch`, `close(msg, body)`, `reopen`, `section(id, name, text)` |
 | Owner questions | `ask.new`, `ask.raised`, `ask.later`, `ask.comment`, `ask.answer` (§5.3) |
 | Ids | `id.reserve(kind, count)`: holds the next ids of a board or append-only kind's series for the session, before a batch of records that cite each other is written; each is then written with `task.new`, `ask.new` or `record.new` `id` (P3, G-D2) |
 | Intent and record | `record.new(kind, ...)`, `record.amend`, `record.stamp`, `record.correct`, `record.waive` (for every append-only kind); `record.retire`, `record.confirm` (stories, §3.2); `decision.supersede`, `.set`, `.link`, `.unlink`, `.relink`, `.find`, `.show`, `.index` (the listing, a read), `.import`; `why(target)` (§6.5) |

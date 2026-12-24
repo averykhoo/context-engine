@@ -14,6 +14,7 @@
  "tests/test_coverage_status.py": 15526,
  "tests/test_criteria_write.py": 21090,
  "tests/test_decisions.py": 138644,
+ "tests/test_dupes.py": 8000,
  "tests/test_docs.py": 49800,
  "tests/test_foreign.py": 9067,
  "tests/test_gate.py": 99070,

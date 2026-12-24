@@ -15,6 +15,10 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **`task new` refuses a near-duplicate, on by default (no upgrade step).** A new task that reads like one of its kind,
+  open or closed, at `[working] dup_threshold` (0.4 where unset; `0` turns it off) is refused until `--not-dup` names
+  every match, and `task find` ranks the board by the same shared wording. A score is not meaning: a reworded duplicate
+  can pass. FRAMEWORK §5.2; CE-326.
 - **The plugin ships the housekeeping agent.** `context-engine:housekeeper` runs tier 1 of housekeeping with only the
   `hk_run` and `hk_comment` tools; without it the session judges the `tier 1:` lines with the CLI. No upgrade step: it
   comes with the plugin, not the engine pin. FRAMEWORK §6.6, §6.11; CE-281.

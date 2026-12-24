@@ -136,6 +136,7 @@ def build() -> argparse.ArgumentParser:
     nb.add_argument("--body-file", type=Path, help="read --body from a file (a long or multi-line body: a command line cannot carry one)")
     n.add_argument("--id", default="", help="an id this session reserved (`id reserve`), or keep an imported number: a never-used id of the kind's series (default: the next free one)")
     n.add_argument("--goals", default="", help="the charter goals it serves, as the charter spells them, e.g. GOAL-2,GOAL-7; required where [guards] task_goals names the kind")
+    n.add_argument("--not-dup", default="", help="ids of near-duplicates you read and found to be other tasks, comma- or space-separated: every one the refusal names; the item's ## Log records them")
     ti = _sub(t, "import", "write a legacy board's records from a JSON Lines file, all or nothing: each id kept, and the moved/updated/closed/last_asked values kept on the import's op line (G-W7)")
     ti.add_argument("path", help='the JSON Lines file, one {"id": ..., "fields": {...}, "body": "..."} object per line')
     ti.add_argument("--kind", default="task", help="the board kind the records are (default: task)")
@@ -176,6 +177,9 @@ def build() -> argparse.ArgumentParser:
     ls.add_argument("--state", default="open", help="open, closed, or all")
     ls.add_argument("--pri", help="only items in this tier")
     ls.add_argument("--label", help="only items carrying this label")
+    fd = _sub(t, "find", "the board items most like a text, best first, by shared wording: look before `task new`")
+    fd.add_argument("text", help="the words to compare, e.g. the title you mean to file")
+    fd.add_argument("--head", type=int, default=10, help="how many of the closest items to show (0: all; default: 10)")
     sh = _sub(t, "show", "one item: its head line, then its body or one section")
     sh.add_argument("id", help="the item's id, or an alias (an earlier id)")
     sh.add_argument("--section", help="show only this ## section")
@@ -429,7 +433,7 @@ CLI_OPS = {
     ("coverage", None): "coverage",
     ("lint", None): "lint",
     ("plan", "check"): "plan_check",
-    **{("task", v): f"task_{v}" for v in ("new", "import", "set", "promote", "dep", "comment", "touch", "close", "reopen", "section", "list", "show")},
+    **{("task", v): f"task_{v}" for v in ("new", "import", "set", "promote", "dep", "comment", "touch", "close", "reopen", "section", "list", "show", "find")},
     **{("ask", v): f"ask_{v}" for v in ("new", "raised", "later", "comment", "answer", "decide")},
     ("id", "reserve"): "id_reserve",
     ("baton", "list"): "baton_list",
@@ -489,7 +493,7 @@ def _params(args: argparse.Namespace) -> dict:
         a["fields"] = _fields(a["set"])
     if isinstance(a.get("prefix"), list):
         a["prefix"] = _fields(a["prefix"], "--prefix")
-    for name in ("deps", "add", "remove", "blocks", "goals", "sources"):
+    for name in ("deps", "add", "remove", "blocks", "goals", "sources", "not_dup"):
         if isinstance(a.get(name), str):
             a[name] = _ids(a[name])
     if isinstance(a.get("ids"), list):
