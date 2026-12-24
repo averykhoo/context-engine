@@ -2,6 +2,7 @@
 for real against a temporary origin."""
 
 import importlib.util
+import io
 import json
 import os
 import re
@@ -67,16 +68,17 @@ def world(tmp_path):
 REVIEWED = {"protection_rules": [{"type": "required_reviewers", "reviewers": [{"type": "User"}]}]}
 
 
-def _check(monkeypatch, capsys, world, runs="green", environment=(200, REVIEWED), **env):
-    """Run the check job's script on ``world`` with GitHub's two answers faked: (exit code, output)."""
+def _check(monkeypatch, capsys, world, runs=({},), http=200, environment=(200, REVIEWED), **env):
+    """Run the check job's script on ``world`` with GitHub's two answers faked: (exit code, output). Each of ``runs`` is what
+    that run changes in a green push run."""
     _, work, shas = world
     env = {"VERSION": "1.2.0", "SHA": shas["new"], "GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": "o/r", **env}
-    run = {"id": 1, "head_sha": env["SHA"], "path": GATE, "status": "completed", "conclusion": "success" if runs == "green" else "failure",
-           "head_repository": {"full_name": "o/r"}}
+    run = {"id": 1, "head_sha": env["SHA"], "path": GATE, "status": "completed", "conclusion": "success",
+           "event": "push", "head_repository": {"full_name": "o/r"}}
 
     def get(url, headers):
         if "/actions/runs?" in url:
-            return 200, {}, json.dumps({"workflow_runs": [] if runs == "none" else [run]}).encode()
+            return http, {}, json.dumps({"workflow_runs": [{**run, **change} for change in runs]}).encode()
         assert url == "https://api.github.com/repos/o/r/environments/release", url
         if isinstance(environment, Exception):
             raise environment
@@ -132,19 +134,52 @@ def test_the_release_check_refuses_a_tag_origin_already_has(monkeypatch, capsys,
     assert code == 1 and "tag v1.2.0 already exists" in out, out
 
 
-@pytest.mark.parametrize("runs,state", [("red", "red"), ("none", "absent")])
+def test_the_release_check_refuses_a_commit_whose_workflow_files_are_not_main_s(monkeypatch, capsys, world):
+    """GitHub is reported to refuse that tag from the job's token, after the owner approved it."""
+    _, work, shas = world
+    (work / ".github" / "workflows").mkdir(parents=True)
+    (work / ".github" / "workflows" / "gate.yml").write_text("on: push\n", encoding="utf-8")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-q", "-m", "workflow")
+    tip = _git(work, "rev-parse", "HEAD")
+    _git(work, "push", "-q", "origin", "main")
+    _git(work, "reset", "-q", "--hard", shas["new"])  # origin's main decides, not the checkout
+    code, out = _check(monkeypatch, capsys, world)
+    assert code == 1 and "(.github/workflows/gate.yml)" in out and "reported, not proven" in out, out
+    assert f"git tag v1.2.0 {shas['new']} && git push origin v1.2.0" in out, out
+    assert _check(monkeypatch, capsys, world, SHA=tip)[0] == 0, "the tip has main's own"
+
+
+@pytest.mark.parametrize("runs,state", [
+    ([{"conclusion": "failure"}], "red"),
+    ([], "absent"),
+    ([{"status": "in_progress", "conclusion": None}], "running"),
+    ([{"event": "pull_request"}], "absent"),
+    ([{"conclusion": "failure"}, {"id": 2, "event": "pull_request"}], "red"),
+], ids=["red", "none", "running", "pull-request", "pull-request-after-red"])
 def test_the_release_check_refuses_a_commit_ci_is_not_green_on(monkeypatch, capsys, world, runs, state):
     code, out = _check(monkeypatch, capsys, world, runs=runs)
     assert code == 1 and f"CI is {state} on" in out, out
 
 
+def test_the_release_check_takes_a_run_started_by_hand_and_ignores_a_pull_request_s(monkeypatch, capsys, world):
+    runs = [{"event": "workflow_dispatch"}, {"id": 2, "event": "pull_request", "conclusion": "failure"}]
+    assert _check(monkeypatch, capsys, world, runs=runs)[0] == 0
+
+
+def test_the_release_check_refuses_when_ci_cannot_be_read(monkeypatch, capsys, world):
+    code, out = _check(monkeypatch, capsys, world, http=500)
+    assert code == 1 and "CI could not be read (HTTP 500)" in out, out
+
+
 @pytest.mark.parametrize("answer,says", [
     ((404, {}), "HTTP 404"),
+    ((403, REVIEWED), "HTTP 403"),
     ((200, {"protection_rules": []}), "no required reviewer"),
     ((200, {"protection_rules": [{"type": "branch_policy"}]}), "no required reviewer"),
     ((200, {"protection_rules": [{"type": "required_reviewers", "reviewers": []}]}), "no required reviewer"),
     (TimeoutError("slow"), "TimeoutError"),
-], ids=["missing", "unprotected", "branches-only", "no-names", "offline"])
+], ids=["missing", "forbidden", "unprotected", "branches-only", "no-names", "offline"])
 def test_the_release_check_refuses_an_environment_without_a_required_reviewer(monkeypatch, capsys, world, answer, says):
     """GitHub creates an environment a job names and nobody made, with no protection: the tag job would then run unapproved."""
     code, out = _check(monkeypatch, capsys, world, environment=answer)
@@ -202,6 +237,7 @@ def test_the_tag_step_refuses_when_origin_cannot_be_read(world):
 def test_the_release_workflow_starts_by_hand_only_and_writes_only_in_the_approved_job():
     wf = _load("release.yml")
     assert set(wf["on"]) == {"workflow_dispatch"}, wf["on"]
+    assert wf["run-name"] == "release ${{ toJSON(inputs.version) }} at commit ${{ toJSON(inputs.sha) }}", "quoted, on the approval page"
     inputs = wf["on"]["workflow_dispatch"]["inputs"]
     assert {k: v["required"] for k, v in inputs.items()} == {"version": True, "sha": True}
     assert wf["permissions"] == {} and wf["concurrency"] == {"group": "release", "cancel-in-progress": False}
@@ -273,6 +309,23 @@ def test_the_cleanup_is_red_when_a_merged_branch_cannot_be_deleted(world, capsys
     assert "could not delete refs/heads/ci/a" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("odd", [
+    "a\u2028b".encode(), "a\u0085b".encode(),
+    pytest.param(b"a\xffb", marks=pytest.mark.skipif(os.name == "nt", reason="an argument is UTF-16 there")),
+], ids=["line-separator", "next-line", "not-utf-8"])
+def test_the_cleanup_handles_a_strange_branch_name_and_the_others(world, monkeypatch, odd):
+    """The strange branches are packed refs, as a file system may refuse the name. Output is strict UTF-8, as in most locales."""
+    origin, work, shas = world
+    old = shas["old"].encode()
+    _git(origin, "update-ref", "refs/heads/ci/z", shas["old"])
+    (origin / "packed-refs").write_bytes(old + b" refs/heads/ci/" + odd + b"\n" + old + b" refs/heads/" + odd + b"\n")
+    out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8", errors="strict")
+    monkeypatch.setattr("sys.stdout", out)
+    assert _tool("ci_cleanup").main(work) == 0
+    left = subprocess.run(["git", "for-each-ref", "--format=%(refname)"], cwd=origin, capture_output=True, check=True).stdout
+    assert set(left.split(b"\n")) == {b"", b"refs/heads/main", b"refs/heads/side", b"refs/heads/" + odd}
+
+
 def test_the_cleanup_workflow_runs_on_a_push_to_main_only():
     wf = _load("ci-cleanup.yml")
     assert wf["on"] == {"push": {"branches": ["main"]}} and wf["permissions"] == {}
@@ -306,6 +359,7 @@ def test_the_runbooks_name_the_workflows_as_optional_and_keep_the_by_hand_comman
     (row,) = [ln for ln in release.splitlines() if "release workflow" in ln]
     for part in ("(optional)", "gh workflow run", "same permission", "with a required reviewer, before its first run", "with no protection"):
         assert part in row, part
+    assert "reported (not proven) to refuse a tag" in release and "a job's own token starts no other workflow" in release
     push = (REPO / where / "procedures.md").read_text(encoding="utf-8").split("\n## Push and CI (§6.8)\n", 1)[1].split("\n## ", 1)[0]
     assert "`git push origin --delete ci/<sha>` (where the repo has a cleanup workflow" in push
     assert re.search(r"release workflow, if it has one, where a tag cannot be pushed\)", push)

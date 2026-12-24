@@ -10,7 +10,13 @@
 # Before the first run the owner creates the environment (Settings > Environments > `release`): himself as a
 # required reviewer, "Prevent self-review" off, administrators' bypass off, deployment branches `main` only.
 # GitHub would create a missing one with no protection, so `check` refuses unless it has a required reviewer.
+#
+# `check` also refuses a commit whose workflow files differ from main's tip, where GitHub is reported to refuse this
+# job's push: tag that one by hand. The tag starts no other workflow, as a job's own token pushed it.
 name: release
+# On the approval page. toJSON quotes each input, so one cannot pass for the text around it; `check` refuses any
+# that is not a plain version or hash before approval is asked for.
+run-name: release ${{ toJSON(inputs.version) }} at commit ${{ toJSON(inputs.sha) }}
 
 on:
   workflow_dispatch:
