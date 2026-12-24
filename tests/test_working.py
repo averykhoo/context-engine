@@ -1770,6 +1770,37 @@ def test_session_close_refuses_an_unknown_or_run_together_id_before_any_write(en
     assert "baton expire: 1 operation" in out, out
 
 
+@pytest.mark.criterion("AC-255")
+@pytest.mark.parametrize("text,ok", [
+    ("```\nASK-99\n```\nand then", True), ("~~~\nASK-99\n~~~", True), ("> ASK-99 said so\n\nand then", True),
+    ("```\nout\n```\nsee ASK-99", False), ("> quoted\n\nsee ASK-99", False), ("---\nsee: ASK-99\n---", False),
+])
+def test_a_text_opening_with_a_fence_or_a_quote_is_read_past_it(eng, text, ok):
+    key = started(eng)
+    rec = task(eng, key)
+    given = {"rows": "CE-1 (open)", "summary": ["built it"], "owed": []}
+    if not ok:
+        with pytest.raises(Refusal, match="comment on CE-1 names ASK-99"):
+            eng.comment(rec.id, text, **kw(key))
+        for field, value in (("rows", text), ("summary", [text])):
+            with pytest.raises(Refusal, match="close's .* names ASK-99"):
+                eng.session_close(key, actor=ACTOR, receipts=receipts(), **{**given, field: value})
+        return
+    eng.comment(rec.id, text, **kw(key))
+    eng.session_close(key, actor=ACTOR, receipts=receipts(), **{**given, "summary": [text]})
+
+
+@pytest.mark.criterion("AC-255")
+def test_a_comment_citing_an_alias_is_written(eng):
+    """An alias of a configured series is refused by the engine, so this one is planted, as from before the series was."""
+    key = started(eng)
+    rec = task(eng, key)
+    path = eng.new("task", "Old", extra={"aliases": ["T-7"]}, **kw(key)).path
+    path.write_text(path.read_text(encoding="utf-8").replace("T-7", "ASK-7"), encoding="utf-8")
+    eng.comment(rec.id, "see ASK-7", **kw(key))
+    assert "see ASK-7" in eng.store.get(rec.id).doc.body
+
+
 def test_a_mechanical_comment_is_not_checked(eng):
     key = started(eng)
     rec = task(eng, key)

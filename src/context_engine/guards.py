@@ -1591,9 +1591,9 @@ def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = froze
 
 def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -> list[str]:
     """``id_problems`` over a text about to become a log or ledger entry, which lint does not read
-    at rest, taken as `- <text>` with later lines indented (CE-312). Section citations are not checked."""
-    entry = "- " + "\n  ".join(text.strip().splitlines())
-    lines = [line for _, line in prose(entry, history=True)]
+    at rest (CE-312). The text is read as its author wrote it, so a fence or a quote opening its first line
+    hides what it holds and no more. Section citations are not checked."""
+    lines = [line for _, line in prose("\n" + "\n".join(text.strip().splitlines()), history=True)]  # led by a blank line: never frontmatter
     known, series = record_ids(e), id_series(e)
 
     def run(aliases):
