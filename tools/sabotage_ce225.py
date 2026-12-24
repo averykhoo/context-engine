@@ -36,7 +36,7 @@ S = [
     ("AC-210", GD, "                    if not twin(r[\"file\"]):", "                    if True:", TP + " -k differs_only_in_case"),
     ("AC-210", GD, "            if twin is None:\n                return None", "            if twin is None:\n                break", TP + " -k differs_only_in_case"),
     # the G-D3 refactor: the shared verdicts keep each failure's remedy (existing AC-107, AC-108 tests)
-    ("AC-108", GD, "                    (bad if v[1] else unsure).append", "                    (unsure if v[1] else bad).append", "tests/test_guards.py -k ambiguous_bare_name_only_when"),
+    ("AC-108", GD, "(bad if dead else unsure).append", "(unsure if dead else bad).append", "tests/test_guards.py -k ambiguous_bare_name_only_when"),
     ("AC-107", GD, "POINTER_REMEDY if v[1] else AMBIGUOUS_REMEDY", "AMBIGUOUS_REMEDY if v[1] else POINTER_REMEDY", "tests/test_guards.py -k backticked_paths_in_the_docs_paths"),
 ]
 ok = True

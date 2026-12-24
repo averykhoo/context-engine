@@ -2825,7 +2825,10 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   `[guards] links` lists, and checks relative links with their `#anchor`s and backticked
   `file::symbol` spans; a bare file name resolves to any file of that name that git does not
   ignore (outside a git work tree, any file outside `build/` and `dist/`), and a record no longer
-  current (`status: deprecated`) is history and is skipped. In the docs `[guards] paths` lists,
+  current (`status: deprecated`) is history and is skipped. In a board item the `## Log` is not
+  read (it is never edited), and a `file::symbol` followed by ` (new)` is one the item will create;
+  `task new` and `task section` refuse, where `links` reads the item, a `file::symbol` they add
+  that would fail. In the docs `[guards] paths` lists,
   every backticked file name or repo path (G-T3's shape) resolves too, from the root or the
   doc's directory. Not checked: backticked paths in a doc not listed there. Syntax cannot tell a
   pointer from an example (a runbook's `docs/invariants.md` is an adopter's file), so only docs

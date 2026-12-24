@@ -185,6 +185,9 @@ WHOLE_GATE_OWED = "whole gate owed"
 BOARD_CITES_REMEDY = ("lint G-D3 would fail it, and the next milestone would commit it red: put an id of another repo in backticks "
                       "(`` `ASK-32` ``) saying which repo, or in a blockquote; cite an id of this repo only once it exists or this session "
                       "reserved it (`id reserve`, then `--id`). Nothing was written")
+BOARD_CODE_REMEDY = ("lint G-D3 would fail it, and the next milestone would commit it red: cite a file and symbol that exist (grep "
+                     "it first), put ` (new)` after the span of one this item will create, or write another repo's without "
+                     "backticks. Nothing was written")
 
 # The remedy of the write-time twin of G-D3's record citations (CE-183, DEC-205 to DEC-209)
 CITES_REMEDY = ("the text is stamped and never edited, so lint G-D3 would fail it for good: put an id of another repo in backticks "
@@ -1389,8 +1392,9 @@ class Engine:
         CE-111): it never holds a place in its tier.
 
         Refused, before the write, a body citing a record id or `<id> § <heading>` that lint G-D3 would
-        fail (``guards.new_text_refs``, CE-213); off with G-D3. Not checked: `file::symbol` spans
-        (CE-307), and the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
+        fail (``guards.new_text_refs``, CE-213), and where `[guards] links` reads the item a
+        `file::symbol` it would fail (``guards.board_code_refs``, CE-307); off with G-D3. Not
+        checked: the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
         the write: it may refuse, and the line it returns opens the item's `## Log` (CE-326)."""
         self._check(session, actor)
         if kind not in self._board():
@@ -1418,6 +1422,7 @@ class Engine:
             k = self.store.config.kind(kind)
             own = rid.strip() or f"{k.prefix}-{max(self.store.ids_in_use(k) | self.store._numbers(k, self.store.reserved_ids(k)), default=0) + 1}"  # the id `store.new` will take
             self._board_cites_refuse(f"{kind} body", G.new_text_refs(self, text, self._cite_allow(session, own)))
+            self._board_cites_refuse(f"{kind} body", G.board_code_refs(self, f"{k.dir}/{own}.md", text), BOARD_CODE_REMEDY)
         if rid:
             k = self.store.config.kind(kind)
             if not k.id_re.match(rid.strip()):
@@ -1673,8 +1678,8 @@ class Engine:
 
     def comment(self, rid: str, text: str, *, session: str, actor: str, mechanical: bool = False) -> str:
         """Append a dated entry to ``## Log``, refusing an id with no record or ids run together unless
-        ``mechanical`` (CE-312). Not checked: `file::symbol` spans, which `[guards] links` reads in the
-        Log too (CE-307)."""
+        ``mechanical`` (CE-312). Not checked: `file::symbol` spans, since lint does not read a
+        board item's Log (CE-307)."""
         self._check(session, actor)
         if not text.strip():
             raise Refusal("empty comment", "say what happened")
@@ -2560,8 +2565,8 @@ class Engine:
 
     def section(self, rid: str, name: str, text: str, *, session: str, actor: str) -> str:
         """Replace one named body section (`section.set`, FRAMEWORK §8.0.2). Refused: a citation the
-        new text adds that lint G-D3 would fail (``guards.added_refs``, CE-213), unless G-D3 is off
-        or the item is closed (lint skips it). Not checked: `file::symbol` spans (CE-307)."""
+        new text adds that lint G-D3 would fail (``guards.added_refs``, CE-213; a `file::symbol` by
+        ``guards.board_code_refs``, CE-307), unless G-D3 is off or the item is closed (lint skips it)."""
         self._check(session, actor)
         if name == "Log":
             raise Refusal("## Log is appended to, never replaced", "use `comment`")
@@ -2579,6 +2584,8 @@ class Engine:
             self._review_ready_at_now(rec, after, rec.doc.get("review"))
             if "G-D3" not in self.store.config.guards.off and rec.doc.get("status") != "deprecated":  # CE-213; lint skips a closed item
                 self._board_cites_refuse(f"`## {name}` of {rid}", G.added_refs(self, rec.doc.body, after, self._cite_allow(session)))
+                at = self.store._rel(rec.path)
+                self._board_cites_refuse(f"`## {name}` of {rid}", G.fresh(G.board_code_refs(self, at, rec.doc.body), G.board_code_refs(self, at, after)), BOARD_CODE_REMEDY)
 
         self._board_set(rid, {}, session=session, actor=actor, body=lambda b: okf.set_section(b, name, text), check=check, op="section")
         return f"{rid}: ## {name} replaced"
@@ -3492,10 +3499,10 @@ class Engine:
         return frozenset(allow)
 
     @staticmethod
-    def _board_cites_refuse(what: str, bad: list[str]) -> None:
+    def _board_cites_refuse(what: str, bad: list[str], remedy: str = BOARD_CITES_REMEDY) -> None:
         """The refusal of a board item's citation lint G-D3 would fail (CE-213); the item is not stamped, so it says so."""
         if bad:
-            raise Refusal(f"the {what} cites {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), BOARD_CITES_REMEDY)
+            raise Refusal(f"the {what} cites {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), remedy)
 
     @staticmethod
     def _cites_refuse(what: str, bad: list[str]) -> None:
@@ -6314,9 +6321,6 @@ def _line_span(lines: str, rel: str) -> tuple[int, int]:
     return first, last
 
 
-LINE_AT_RE = re.compile(r"^line \d+: ")  # how every G-D3 message opens (guards.py::links, ::path_pointers)
-
-
 def _new_reds(before: list[tuple[str, str]], after: list[tuple[str, str]], moved: set[str]) -> list[tuple[str, str]]:
     """The G-D3 failures of ``after`` (as (doc, message)) that ``before`` does not account for,
     sorted (CE-154, DEC-224). Matched as a multiset, by doc and by message with its leading
@@ -6325,7 +6329,7 @@ def _new_reds(before: list[tuple[str, str]], after: list[tuple[str, str]], moved
     lines between them."""
 
     def key(f: tuple[str, str]) -> tuple[str | None, str]:
-        return (None if f[0] in moved else f[0], LINE_AT_RE.sub("", f[1]))
+        return (None if f[0] in moved else f[0], G.LINE_AT_RE.sub("", f[1]))
 
     had = collections.Counter(key(f) for f in before)
     out = []

@@ -687,6 +687,37 @@ def _ops(e: Engine) -> list[tuple[int, object]]:
 # -- G-D3 links and `file::symbol` -------------------------------------------------------
 
 
+def without_log(lines: Iterable[tuple[int, str]]) -> Iterator[tuple[int, str]]:
+    """``prose``'s (number, line) pairs less a `## Log` section: a board item's Log is never edited (CE-307)."""
+    log = False
+    for n, line in lines:
+        if line.startswith("## "):
+            log = bool(LOG_HEAD_RE.match(line))
+        if not log:
+            yield n, line
+
+
+def code_refs(files: Files, lines: Iterable[tuple[int, str]], new_mark: bool = False) -> Iterator[tuple[int, str, bool]]:
+    """(line, problem, dead) for each backticked `file::symbol` of ``lines`` that fails
+    (``code_ref_verdict``). ``new_mark``: a span followed by ` (new)` is one still to be created,
+    and is not checked (a board item's, CE-307)."""
+    for n, line in lines:
+        for s in SPAN_RE.finditer(line):
+            m = CODE_REF_RE.match(s.group(1).strip())
+            if m and not (new_mark and NEW_MARK_RE.match(line, s.end())) and (v := code_ref_verdict(files, m["file"], m["symbol"])):
+                yield n, v[0], v[1]
+
+
+def board_code_refs(e: Engine, rel: str, body: str) -> list[str]:
+    """The write-time twin of ``links``' `file::symbol` half for a board item at ``rel`` whose body
+    will be ``body`` (CE-307), numbered as ``_body_refs`` numbers it; empty when `[guards] links`
+    does not list that file."""
+    if not _listed(rel, e.store.config.guards.links):
+        return []
+    lines = ((n - 3, line) for n, line in prose(CITE_STUB + body.replace("\r\n", "\n")))
+    return [f"line {n}: {p}" for n, p, _ in code_refs(Files(e.root), without_log(lines), new_mark=True)]
+
+
 def links(e: Engine) -> list[Failure]:
     """G-D3: in each doc `[guards] links` lists, every relative markdown link (and its `#anchor`)
     and every backticked `file::symbol` resolves, case-exact. A bare file name in a
@@ -699,9 +730,11 @@ def links(e: Engine) -> list[Failure]:
 
     Not checked: URLs (anything with a scheme), fenced code, an anchor into a file that is not
     markdown, which definition a symbol word is (a grep, not an import), and records no longer
-    current (`status: deprecated`: a closed task or a superseded decision is history)."""
+    current (`status: deprecated`: a closed task or a superseded decision is history). In a board
+    item the `## Log` is not read, and a `file::symbol` marked ` (new)` is not checked (CE-307)."""
     out: list[Failure] = []
     files = Files(e.root)
+    board = {e.store._rel(p) for k in e.w.board for p in e.store._files(e.store.config.kind(k))}
     texts: dict[Path, set[str]] = {}
 
     def anchors_of(p: Path) -> set[str]:
@@ -718,12 +751,10 @@ def links(e: Engine) -> list[Failure]:
             continue
         bad: list[str] = []
         unsure: list[str] = []
-        for n, line in prose(text):
-            code = SPAN_RE.findall(line)
-            for span in code:
-                m = CODE_REF_RE.match(span.strip())
-                if m and (v := code_ref_verdict(files, m["file"], m["symbol"])):
-                    (bad if v[1] else unsure).append(f"line {n}: {v[0]}")
+        lines = list(without_log(prose(text)) if rel in board else prose(text))
+        for n, line in lines:
+            for _, problem, dead in code_refs(files, [(n, line)], new_mark=rel in board):
+                (bad if dead else unsure).append(f"line {n}: {problem}")
             bare = SPAN_RE.sub("", line)
             targets = [m.group(1) for m in LINK_RE.finditer(bare)]
             rd = REF_DEF_RE.match(bare)
@@ -1605,6 +1636,30 @@ def _body_refs(text: str, known: dict[str, Path], aliases, series: re.Pattern[st
     return cite_problems(lines, known, aliases, series, {}, allow)
 
 
+LINE_AT_RE = re.compile(r"^line \d+: ")  # how every G-D3 message opens (``links``, ``path_pointers``)
+
+
+def fresh(before: list[str], after: list[str]) -> list[str]:
+    """The problems of ``after`` that ``before`` does not account for: exact matches go first, then
+    the rest are matched as a multiset with the line number blanked, since text above may have moved."""
+    old = collections.Counter(before)
+    rest = []
+    for p in after:
+        if old[p] > 0:
+            old[p] -= 1
+        else:
+            rest.append(p)
+    left = collections.Counter(LINE_AT_RE.sub("", p) for p in old.elements())
+    out = []
+    for p in rest:
+        key = LINE_AT_RE.sub("", p)
+        if left[key] > 0:
+            left[key] -= 1
+        else:
+            out.append(p)
+    return out
+
+
 def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = frozenset(), first: int = 1) -> list[str]:
     """The write-time twin of ``record_refs`` for a write to a stored record's body (CE-183): what
     G-D3 would fail in ``after``, the body as the write leaves it, that it does not already fail
@@ -1612,13 +1667,11 @@ def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = froze
     makes it exact: an amendment's first line follows its `- **<key> (<actor>):** ` prefix and its
     other lines are indented (store.py::amended), so a `>`, a fence or a `## Log` that would hide an
     id in the bare text hides nothing there; and `record correct` echoes its anchor and its text into
-    a `corrected:` entry (okf.py::correction_entry) as well as inserting the text in place. An
-    amendment or a correction never moves a line above it, so what the body already fails keeps its
-    line number and is left out (an old red is lint's, not this write's). Line numbers count from
-    line ``first`` of ``after``."""
+    a `corrected:` entry (okf.py::correction_entry) as well as inserting the text in place. What
+    the body already fails is left out, wherever a section write moved it (``fresh``): an old red is
+    lint's, not this write's. Line numbers count from line ``first`` of ``after``."""
     known, aliases, series = record_ids(e), e.store.alias_map(), id_series(e)
-    old = set(_body_refs(before, known, aliases, series, allow, first))
-    return [p for p in _body_refs(after, known, aliases, series, allow, first) if p not in old]
+    return fresh(_body_refs(before, known, aliases, series, allow, first), _body_refs(after, known, aliases, series, allow, first))
 
 
 def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -> list[str]:

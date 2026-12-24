@@ -55,7 +55,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   and `[x]: path` names a file that exists with exactly that case, relative to the doc, and its
   anchor is a heading there (GitHub's slug: lower case, punctuation dropped, spaces to hyphens);
   every backticked `path::Name.attr` names a file that exists case-exact (a bare file name may be
-  anywhere in the repo) whose text has each dotted part as a word. In each file `[guards] paths`
+  anywhere in the repo) whose text has each dotted part as a word. In a board item, skip its
+  `## Log` for both, and skip a `path::Name` followed by ` (new)`. In each file `[guards] paths`
   lists, also every backticked file name or path (as G-T3 reads them, history notes skipped)
   names a file or directory that exists case-exact, from the repo root or the doc's directory
   (a bare name anywhere). A bare name not at the repo root that matches two or more files whose

@@ -7,6 +7,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
+   Where `[guards] links` lists the board's directory, nor a backticked `path::Name` that lint G-D3
+   would fail (outside the `## Log` and fenced code); put ` (new)` after one the item will create.
 3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board
    directory, open and closed, for the two or three rarest words of the title and body, and read
    what matches. If one is the same task, file nothing and comment on it (reopen a closed one). For

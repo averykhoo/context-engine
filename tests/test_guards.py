@@ -309,7 +309,7 @@ def test_g_d3_links_anchors_and_file_symbol_resolve_case_exact(tmp_path):
     assert reds(e, "G-D3") == []
     write(tmp_path, "docs/guide/guide.md", DOC)  # links are relative to the doc's own directory
     (tmp_path / "tasks").mkdir()
-    e = make(tmp_path, links=["docs/guide/guide.md", "tasks"])
+    e = make(tmp_path, links=["docs/guide/guide.md"])
     assert reds(e, "G-D3") == [
         "docs/guide/guide.md: line 5: link `Other.md` points at nothing (case-exact)",
         "docs/guide/guide.md: line 6: link `missing.md` points at nothing (case-exact)",
@@ -318,10 +318,24 @@ def test_g_d3_links_anchors_and_file_symbol_resolve_case_exact(tmp_path):
         "docs/guide/guide.md: line 8: `src/Mod.py` does not exist (case-exact)",
         "docs/guide/guide.md: line 14: link `missing-ref.md` points at nothing (case-exact)",
     ]
-    rec = e.new("task", "cites code", body="See `src/gone.py::X`.\n", **W)
+    rec = e.new("task", "cites code", body="See `src/gone.py::X`.\n", **W)  # filed before lint read the board
+    e = make(tmp_path, links=["docs/guide/guide.md", "tasks"])
     assert reds(e, "G-D3")[-1] == f"{rec.path.relative_to(tmp_path).as_posix()}: line 14: `src/gone.py` does not exist (case-exact)"
     e.close(rec.id, "done", **W)  # a closed task is history: status deprecated, not checked
     assert len(reds(e, "G-D3")) == 6
+
+
+@pytest.mark.criterion("AC-46")
+def test_g_d3_reads_no_board_log_and_no_new_mark_there_and_both_in_another_doc(tmp_path):
+    """CE-307: a Log is never edited, so a citation that rots there is not lint's to fail."""
+    e = make(tmp_path, links=["docs/guide.md", "tasks"])
+    text = "`src/mod.py::Later` (new)\n\n## Log\n\n- `src/gone.py::X` and [x](gone.md)\n"
+    write(tmp_path, "docs/guide.md", text)
+    rec = e.new("task", "clean", body="x\n\n## Log\n", **W)
+    e.comment(rec.id, "moved `src/gone.py::X` [x](gone.md)", **W)
+    assert [r for r in reds(e, "G-D3") if r.startswith("tasks/")] == []
+    assert [r.split(": ", 1)[1] for r in reds(e, "G-D3")] == [
+        "line 1: `src/mod.py` does not exist (case-exact)", "line 5: `src/gone.py` does not exist (case-exact)", "line 5: link `gone.md` points at nothing (case-exact)"]
 
 
 @pytest.mark.criterion("AC-46")

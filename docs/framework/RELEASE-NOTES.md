@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **`file::symbol` in a board item (no upgrade step).** Lint no longer reads a board item's `## Log` for links or
+  `file::symbol`, and skips one marked ` (new)`; `task new` and `task section` refuse one lint would fail, judged only
+  by what the write adds, where `[guards] links` lists the board. FRAMEWORK §8.3; CE-307.
 - **G-D3 reads every section citation on a line (no contract change).** A second `<id> § <section>` on a line was
   never checked; now it is, when written and in an editable record. An append-only record at rest keeps the first only.
   FRAMEWORK §8.3; CE-248.

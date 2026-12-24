@@ -869,7 +869,8 @@ records that were valid when written but stale now. A non-empty result is a fail
   and `[x]: path` names a file that exists with exactly that case, relative to the doc, and its
   anchor is a heading there (GitHub's slug: lower case, punctuation dropped, spaces to hyphens);
   every backticked `path::Name.attr` names a file that exists case-exact (a bare file name may be
-  anywhere in the repo) whose text has each dotted part as a word. In each file `[guards] paths`
+  anywhere in the repo) whose text has each dotted part as a word. In a board item, skip its
+  `## Log` for both, and skip a `path::Name` followed by ` (new)`. In each file `[guards] paths`
   lists, also every backticked file name or path (as G-T3 reads them, history notes skipped)
   names a file or directory that exists case-exact, from the repo root or the doc's directory
   (a bare name anywhere). A bare name not at the repo root that matches two or more files whose
@@ -1211,6 +1212,8 @@ is one no other write hands out, so the citation is right before the record exis
    (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
+   Where `[guards] links` lists the board's directory, nor a backticked `path::Name` that lint G-D3
+   would fail (outside the `## Log` and fenced code); put ` (new)` after one the item will create.
 3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board
    directory, open and closed, for the two or three rarest words of the title and body, and read
    what matches. If one is the same task, file nothing and comment on it (reopen a closed one). For
@@ -1382,7 +1385,8 @@ spaces). The section is written as heading, blank line, entries. Never edit an e
 Stop first, unless `[guards] off` names G-D3, if the text, outside inline code, fenced code,
 blockquotes and `*HISTORY —*` lines, cites an id of a configured series that no record or alias has
 (one this session reserved passes), or runs ids together (`PRJ-1PRJ-2`). A mechanical comment, such
-as one quoting commit subjects in housekeeping, is not checked.
+as one quoting commit subjects in housekeeping, is not checked. A `path::Name` is not checked
+either: lint does not read a board item's Log.
 
 **Why:** the log is the item's history in place. Being only ever appended to keeps it trustworthy.
 
@@ -1540,7 +1544,9 @@ item and run again). On a question, never `## Grant`: it holds owner words that 
 answer's one-off permission writes (comment instead). The text may add no citation that lint G-D3
 would fail (a record id or `<id> § <heading>` that names nothing, or ids run together; a closed
 item's section aside);
-another repo's id goes in backticks.
+another repo's id goes in backticks. The same holds, where `[guards] links` lists the board's
+directory, for a backticked `path::Name` the new text adds (` (new)` after one the item will
+create); what the item already fails, wherever it moves, is lint's.
 
 **Why:** the `## Traps` and `## Read first` sections are replaced as they get better. The Log is history, so it is only
 ever appended to.

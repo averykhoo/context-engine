@@ -1699,6 +1699,54 @@ def test_task_section_refuses_only_the_citation_it_adds(eng):
     assert "needs CE-99" not in on.store.get(old.id).doc.body
 
 
+def _links_engine(root, links=("tasks",), off=()):
+    """G-D3 reading the board, beside a source file to cite and two files of one bare name."""
+    (root / "context.toml").write_text(_toml({**CONFIG, "guards": {"off": ["G-D9", *off], "links": list(links)}}), encoding="utf-8")
+    for rel, text in (("src/mod.py", "class Thing: ...\n"), ("a/dup.py", "Thing = 1\n"), ("b/dup.py", "Thing = 2\n")):
+        (root / rel).parent.mkdir(exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    return Engine(root, today=lambda: TODAY)
+
+
+@pytest.mark.parametrize("cite, why", [("`src/gone.py::Thing`", "does not exist"), ("`src/mod.py::Gone`", "has no `Gone`"), ("`dup.py::Thing`", "names 2 files")])
+def test_task_new_refuses_a_file_symbol_lint_would_fail(eng, cite, why):
+    key = started(eng)
+    on = _links_engine(eng.root)
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match=why) as exc:
+        task(on, key, body=f"Change {cite}.\n\n## Log\n")
+    assert "(new)" in exc.value.remedy and _bytes(eng.root) == before
+
+
+def test_task_new_takes_a_good_one_a_new_one_and_a_fenced_one_and_lint_agrees(eng):
+    key = started(eng)
+    on = _links_engine(eng.root)
+    task(on, key, body="`src/mod.py::Thing`, `src/mod.py::Later` (new), `src/later.py::x`(new).\n\n```\n`src/gone.py::x`\n```\n\n## Log\n\n- `src/gone.py::y`\n")
+    assert [f for f in on.lint() if f.guard == "G-D3"] == []
+
+
+@pytest.mark.parametrize("links, off", [(("docs",), ()), (("tasks",), ("G-D3",))])
+def test_task_new_asks_nothing_of_a_file_symbol_where_lint_would_not_read_it(eng, links, off):
+    key = started(eng)
+    (eng.root / "docs").mkdir()
+    task(_links_engine(eng.root, links, off), key, body="`src/gone.py::Thing`\n\n## Log\n")
+
+
+def test_task_section_judges_only_what_it_adds_wherever_the_old_reds_move(eng):
+    key = started(eng)
+    off = _links_engine(eng.root, off=["G-D3"])
+    old = task(off, key, "Old red", body="## Traps\n\n- one\n\n## Read first\n\nASK-99 and `src/gone.py::X`.\n\n## Log\n")
+    on = _links_engine(eng.root)
+    on.section(old.id, "Traps", "- one\n- two\n- three", **kw(key))  # the old reds move down
+    with pytest.raises(Refusal, match="src/gone.py"):
+        on.section(old.id, "Traps", "- `src/gone.py::X`", **kw(key))  # a second copy is this write's
+    with pytest.raises(Refusal, match="ASK-99"):
+        on.section(old.id, "Traps", "- ASK-99", **kw(key))
+    with pytest.raises(Refusal, match="has no `Gone`"):
+        on.section(old.id, "Traps", "- `src/mod.py::Gone`", **kw(key))
+    on.section(old.id, "Traps", "- `src/mod.py::Gone` (new)", **kw(key))
+
+
 def _bytes(root):
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and p.suffix != ".lock" and ".git" not in p.parts}
 
