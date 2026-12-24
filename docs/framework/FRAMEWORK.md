@@ -1073,6 +1073,7 @@ into the flat directory once the schema carries `state` (§11.4).
      DEFERRED decision counts as no decision: the arbiter decides the question, and may weigh the
      opinion that decision states, unless P8 or §6.5's list keeps the call for the owner; and the
      owner is asked to resolve the deferred decision, since they may have had more to consider;
+     their yes is a new decision that supersedes it, their no sets it REJECTED on their words;
   2. **cheap to undo and leaving the direction unchanged** (P8): the agent decides it, PROVISIONAL,
      even when neither it nor a second opinion is sure; no `ASK-n` row is opened and no second
      opinion is needed;
@@ -1232,7 +1233,8 @@ behalf. Each session's chat close-out includes a digest of **at most 7 lines**:
 - owner questions raised (§5.3), and every question closed by `ask.decide`, with its decision;
 - anything the owner might want to push back on, flagged explicitly, including every PROVISIONAL
   call an agent made where the owner would otherwise have decided (§5.3);
-- the count of agent calls a reviewer accepted silently (§6.5).
+- the count of agent calls a reviewer accepted silently (§6.5);
+- the owner's words of every amendment recorded with `--speaker`, quoted.
 
 **The digest is also written into the session's ledger entry** as its `summary:` block, so it
 is tracked. Anyone using plain git sees what each agent session did and decided, without access
@@ -1367,7 +1369,7 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
    for an answer to an `ASK-n`), with `actor: owner`. Owner words that are an *amendment* are recorded
    `record amend --speaker owner` (or `human:<id>`): the header keeps the recording agent, the engine writes
    the lead `owner's words (by owner): `, a decision's acceptance covers it, lint fails the lead without its
-   op line, and the close digest quotes it. An agent's call is never an amendment to an owner's own decision:
+   op line or with its words changed, and the close digest quotes it. An agent's call is never an amendment to an owner's own decision:
    `record amend` refuses it there (unless `--speaker` or an owner actor), and the call is its own decision
    with `refs` naming the owner's, which `record amend <id> --see <that decision>` points to with an engine-written entry, no free text.
 2. Link it to the charter goal(s). If none fits, ask: it may be a new goal.
@@ -1449,6 +1451,8 @@ numbered for citation (the order is below):
        **measures how cheap orientation is (job 3)**;
      - `asked:` naming every open question at NOW or NEXT and every overdue one (the engine
        refuses the close otherwise);
+     - `spoken:` the records amended this session with the owner's words (`record amend --speaker`), which the
+       summary must quote;
      - `housekeeping:` what item 6a's `hk run close` did, which `session.close` runs itself
        first (its count of writes and op log lines);
      - `banner:` `set`, or `kept <key>` when the close left the banner as it was (G-W1);
@@ -1618,11 +1622,15 @@ body_sha: <hash>                  # covers everything above "## Amendments"
 every append-only kind. `record.new` of any append-only kind, and `ask.answer`, refuse a text holding a
 `## Amendments` line, whatever `[guards] off` names: the text below it would fall outside
 `body_sha` and read as a later amendment, and at rest no guard can tell it from a real one. Then:
-- `decision.supersede(old, new)` sets both directions under one lock and derives OKF `status`;
+- `decision.supersede(old, new)` sets both directions under one lock and derives OKF `status`; it refuses to
+  replace an owner's own decision with an agent's: the replacement is the owner's own newer words, or a ruling on
+  their delegation (`ruled_by`, with their delegating words). This is the operation's refusal; lint does not check
+  links written by hand or imported. A DEFERRED replacement is refused for a decision that stands;
 - `decision.set(id, fields, unset)` changes a decision's own keys (`decision_status`,
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is
-  owner words), so it never writes half a link or re-attributes a decision; it never sets
+  owner words), so it never writes half a link or re-attributes a decision; it never marks the owner's own
+  decision PROVISIONAL; it never sets
   SUPERSEDED (`decision.supersede`) or ACCEPTED (`decision.accept`);
 - `decision.accept(ids, owners, covered_by, gap)` marks PROVISIONAL decisions reviewed, ACCEPTED, all in
   one write logged as ONE op line (`ids` and `paths` list every record): ids, aliases and ranges
@@ -2882,6 +2890,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   each op line backs one entry), is red whatever its header says, back-dated, dateless or owner-shaped, and so is an agent's
   one whose op line is dated on or after the engine's cutoff (`decisions.AGENT_AMEND_REFUSED_FROM`, the date the refusal
   began); the date is the op line's, never the header's. Entries logged before it stay visible and are not failed.
+  Every `amend` op line with a `sha` (the hash of its entry's text as written) finds an entry of its session, actor and
+  hash in the record it names, so an edited or removed amendment is red; a line with no `sha` is not checked. On an
+  agent's decision an entry under an `owner` or `human:<id>` header needs its `amend` op line too.
 - **G-D11:** each configured OKF bundle directory is conformant: every non-reserved `.md` has
   frontmatter with a `type`; an `index.md` has no frontmatter, except the one directly in a bundle
   directory, which may carry the OKF §8.1 bundle keys (`okf_version`, `title`, `description`, `license`) and

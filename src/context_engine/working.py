@@ -162,7 +162,11 @@ RERANK_HOW = "The full rerank is procedures.md § Rerank: run it now that NEXT i
 RERANK_REST = "procedures.md § Rerank"
 DEFERRED_HOW = ("A deferred decision settles no question at triage (`ask decide`, `decision accept --covered-by`). "
                 "Ask the owner to resolve it, one way or the other: they deferred it, so something may still be open for them. "
-                "It stays listed until their words are recorded (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`); `decision accept` takes only a PROVISIONAL one.")
+                "On a yes, record their words as a new decision (`record new decision`, `actor: owner`, or `ask answer`), then `decision supersede <id> <new>`. "
+                "On a no, `record amend <id> --speaker owner`, then `decision set` REJECTED (BUILT only if it is already built).")
+# The route a yes to a DEFERRED decision takes, `{id}` filled with its id (CE-353)
+DEFERRED_YES = ("on the owner's yes, record their words as a new decision (`record new decision \"<title>\" --file <words.md> --set actor=owner`, "
+                "or `ask answer` where a question is open on it), then `decision supersede {id} <new>`: no amendment first, and never BUILT for a yes not built yet")
 # The held tier (CE-188, DEC-162): an open item at it is never ready, so G-W5's NOW rule, the empty-NOW
 # warnings and `rerank_due` leave it out, and `parked_deps` flags a dep on it. Read by its literal name,
 # like NOW, NEXT and SOMEDAY: a repo whose `pri` enum lacks it gets none of this.
@@ -2863,7 +2867,8 @@ class Engine:
     def _deferred_remedy(did: str) -> str:
         """What to do about a deferred decision named as a source: poke the owner to resolve it (DEC-460 call 4)."""
         return (f"treat {did} as no decision and ask the owner to resolve it (`decision show {did}`, then `ask new` it as a question, or put it to the owner in chat); "
-                "an agent may still weigh its stated opinion, but only another owner record is a source; it is cleared by the owner's recorded words, then `decision set` REJECTED or BUILT, or `decision supersede`")
+                "an agent may still weigh its stated opinion, but only another owner record is a source; " + DEFERRED_YES.replace("{id}", did)
+                + f"; on a no, `record amend {did} --speaker owner`, then `decision set` REJECTED")
 
     def _open_questions(self, refs: list[Any]) -> list[str]:
         """The ids in ``refs`` that name an open owner question (`[working] question`, `state: open`); none when no question kind is set (CE-237)."""
@@ -3690,7 +3695,8 @@ class Engine:
     @_milestone
     def supersede(self, old: str, new: str, *, session: str, actor: str) -> str:
         """``new`` replaces ``old``: both directions are written under one lock, and ``old``
-        becomes SUPERSEDED with the derived OKF ``status: deprecated``."""
+        becomes SUPERSEDED with the derived OKF ``status: deprecated``. An owner's own decision is
+        replaced only by the owner's own words or a ruling on their delegation (CE-360)."""
         self._check(session, actor)
         (old, was_old), (new, was_new) = self._decision(old), self._decision(new)
         if old == new:
@@ -3706,9 +3712,16 @@ class Engine:
                               f"supersede that one instead (`decision supersede {have[0]} {new}`), or link {new} with `decision link {new} {old} --rel relaxes`")
             if str(n.get(D.STATUS_KEY)) in ("SUPERSEDED", "REJECTED"):
                 raise Refusal(f"{new} is {n.get(D.STATUS_KEY)}, so it cannot replace anything", "supersede with a decision that stands, or record a new one first")
+            if str(n.get(D.STATUS_KEY)) == "DEFERRED" and str(o.get(D.STATUS_KEY)) not in ("DEFERRED", "REJECTED"):
+                raise Refusal(f"{new} is DEFERRED, so it settles nothing and cannot replace {old}",
+                              f"{old} stands until a decision that stands replaces it; if the owner withdrew it, record those words as a decision of their own and supersede with that")
             if G.key_order_id(old) > G.key_order_id(new):  # CE-315: ids are issued in order, so a higher number is the newer decision
                 raise Refusal(f"{old} is newer than {new}: the arguments look swapped (`decision supersede OLD NEW`, NEW replaces OLD)",
                               f"`decision supersede {new} {old}` if {old} replaces {new}; to undo a supersede already made, use the rollback (CE-215)")
+            if D.owners_own(o) and not D.owners_own(n) and (n.get(G.RULED_BY) is None or G.delegation_problems(n.data, n.body)):
+                raise Refusal(f"{old} is the owner's own decision and {new} is not, so {new} cannot make it stop counting",
+                              f"if the owner changed their mind, record their words (`record new decision \"<title>\" --file <words.md> --set actor=owner`, or `ask answer`) "
+                              f"and supersede {old} with that; if not, {old} stands: leave {new} as an agent's call with `refs=[{old}]`, or ask the owner (`ask new`)")
             o.set(D.STATUS_KEY, "SUPERSEDED")
             o.set("status", "deprecated")
             o.set("superseded_by", D.superseded_path(recs[new].path, recs[old].path))
@@ -3780,7 +3793,7 @@ class Engine:
 
     def decision_set(self, rid: str, raw: dict[str, str], *, session: str, actor: str, unset: tuple[str, ...] = ()) -> str:
         """Set or unset a decision's own frontmatter (`decision.set`, CE-32): `decision_status`
-        (never to or from SUPERSEDED), `reopen_if` (a REJECTED decision only), `tags`, `title`,
+        (never to or from SUPERSEDED; never PROVISIONAL on the owner's own, CE-353), `reopen_if` (a REJECTED decision only), `tags`, `title`,
         `description` and keys no operation owns. Links, provenance and `answers` belong to other
         operations."""
         self._check(session, actor)
@@ -3794,10 +3807,16 @@ class Engine:
         if str(changes.get(D.STATUS_KEY)) == "SUPERSEDED":
             raise Refusal(f"`decision set` does not mark {rid} SUPERSEDED", f"use `decision supersede {rid} <new>`: it writes `superseded_by`, `supersedes` and `status: deprecated` with it")
         if str(changes.get(D.STATUS_KEY)) == D.ACCEPTED:
+            if did := self._deferred_owner_decision(rid):
+                raise Refusal(f"{rid} is the owner's decision but DEFERRED, so there is nothing to review", DEFERRED_YES.replace("{id}", did))
             raise Refusal(f"`decision set` does not mark {rid} {D.ACCEPTED}", f"use `decision accept {rid}`: it checks the decision is PROVISIONAL and logs the review (CE-187), and takes many ids and ranges in one call")
 
         if str(changes.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(self.store.get(rid).doc):
             raise Refusal(f"`decision set` does not mark {rid}, an agent's call, {D.BUILT}", f"use `decision accept {rid} --built` once its task is closed and verified: it records the reviewer and checks the task (DEC-388)")
+
+        if str(changes.get(D.STATUS_KEY)) == D.PROVISIONAL and self._accepts() and D.owners_own(self.store.get(rid).doc):
+            raise Refusal(f"`decision set` does not mark {rid}, the owner's own decision, {D.PROVISIONAL}: that means an agent's call awaiting review",
+                          f"leave its status; if the owner changed their mind, record their words as a new decision and `decision supersede {rid} <new>`")
 
         def check(rec: Record) -> None:
             was = str(rec.doc.get(D.STATUS_KEY))
@@ -3937,8 +3956,9 @@ class Engine:
             wrong = [(i, str(recs[i].doc.get(D.STATUS_KEY))) for i in todo if str(recs[i].doc.get(D.STATUS_KEY)) not in ok]
             if wrong:
                 said = "; ".join(f"{i} is {st}" + (f" (by {', '.join(D.superseded_ids(recs[i].doc.get('superseded_by')))})" if st == "SUPERSEDED" else "") for i, st in wrong)
+                routes = "".join(f"; {i}: " + DEFERRED_YES.replace("{id}", i) for i, st in wrong if st == "DEFERRED" and D.owners_own(recs[i].doc))
                 raise Refusal(f"only a {'PROVISIONAL or ACCEPTED' if built else 'PROVISIONAL'} decision is {'marked BUILT' if built else 'accepted'}: {said}",
-                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, " + ("a DEFERRED or REJECTED one was not carried out" if built else "an ACCEPTED one already reviewed (`--built` marks it BUILT once its task is closed)"))
+                              "drop those ids and run it again: a SUPERSEDED decision is history, a BUILT one a task carried out, " + ("a DEFERRED or REJECTED one was not carried out" if built else "an ACCEPTED one already reviewed (`--built` marks it BUILT once its task is closed)") + routes)
             out: dict[str, list[str]] = {}
             for i in todo:
                 doc = recs[i].doc

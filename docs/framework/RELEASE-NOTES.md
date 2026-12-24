@@ -86,6 +86,14 @@ component, procedure, guard and operation.
   release is its own session that tags an older, pushed, green commit (CE-301); orient and init recommend the plugin
   (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344); an
   open question alone no longer needs a NOW item (CE-352).
+- **An agent's decision cannot supersede the owner's.** `decision supersede` is refused unless the replacement is the
+  owner's own decision or a ruling on their delegation (CE-360).
+- **A yes to a DEFERRED decision has one named route.** Record it as a new owner decision, then `decision supersede`.
+  `decision set` no longer marks the owner's own decision PROVISIONAL, and a DEFERRED decision replaces nothing that
+  stands (CE-353).
+- **An amendment's words are bound to its op line.** `record amend` logs a hash of the entry's text, and lint (G-D10)
+  fails an edited or removed one; lines logged earlier are not checked. A hand-written entry with an owner's header on
+  an agent's decision is now red; lint names each and its remedy (CE-304).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

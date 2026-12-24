@@ -30,7 +30,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
-| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`, `--see` adds `see`) |
+| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |

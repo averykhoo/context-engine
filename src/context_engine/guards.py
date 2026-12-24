@@ -111,7 +111,7 @@ def tests_in_scope(e: Engine) -> list[Failure]:
 
 
 def lint(e: Engine) -> list[Failure]:
-    return tests_in_scope(e) + caps(e) + control_bytes(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return tests_in_scope(e) + caps(e) + control_bytes(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + amendment_words(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------
@@ -1317,7 +1317,8 @@ def spoken_entries(e: Engine) -> list[Failure]:
     """G-D10: each `owner's words (by <who>): ` entry under `## Amendments` of an append-only record (CE-278, DEC-420)
     has its `amend` op line carrying the same id, session key, actor and speaker, each op line backing one entry, so a
     lead written by hand or copied has none and is red. The lead exempts an amendment from `decision accept --owners`'s
-    hold-back (``decisions.hand_amendments``), which is why a hand-written one must fail."""
+    hold-back (``decisions.hand_amendments``), which is why a hand-written one must fail. The words under the lead are
+    ``amendment_words``' to check."""
     st = e.store
     ops = spoken_ops(e)
     used: collections.Counter = collections.Counter()
@@ -1379,6 +1380,7 @@ def see_entries(e: Engine) -> list[Failure]:
     return out
 
 
+OWNER_HEADER_REMEDY = "remove the entry; owner words are recorded with `context-engine record amend <id> --speaker owner`, whose op line logs them"
 AGENT_AMEND_REMEDY = ("an agent's call is its own decision, never an amendment to the owner's (DEC-377): record it as a new decision with `refs` naming this one and "
                       "point to it with `context-engine record amend <id> --see <new id>`; owner words are `record amend --speaker owner`. An amendment is written only by "
                       "`record amend`, whose op line dates it; one logged before `decisions.AGENT_AMEND_REFUSED_FROM` is not failed")
@@ -1414,7 +1416,8 @@ def agent_amendments(e: Engine) -> list[Failure]:
     have a plain `amend` op line (same id, session key, actor; each op line backs one entry, as ``spoken_entries`` does) and
     is dated by that op line's `at`, never by its own header, which a hand-writer controls: an entry with no op line is red
     whatever its header says (back-dated key, no date, owner-shaped actor), and an agent's one whose op line is on or after
-    the cutoff is red. Entries logged before the cutoff stay visible under `decision show` and the `--owners` hold-back."""
+    the cutoff is red. Entries logged before the cutoff stay visible under `decision show` and the `--owners` hold-back.
+    On an agent's decision only an entry under an owner-shaped header needs its `amend` op line (CE-304)."""
     st = e.store
     out: list[Failure] = []
     try:
@@ -1434,20 +1437,53 @@ def agent_amendments(e: Engine) -> list[Failure]:
             doc = st.read(path)
         except Refusal:
             continue  # a broken record is the schema guards' to report
-        if not D.owners_own(doc):
-            continue
+        own = D.owners_own(doc)
         rid = st._id_of(kind, path)
         for key, actor in D.hand_amendment_entries(doc.body, include_owner=True, backing=backing.get(rid, collections.Counter()), checked=("correct", "import")):
+            if not own and not D.OWNERS_OWN_RE.fullmatch(actor.strip()):
+                continue
             label = f"{key} ({actor})" if key else actor
             k = (rid, key, actor)
             ats = plain.get(k, [])
             if not key or used[k] >= len(ats):
-                out.append(Failure("G-D10", st._rel(path), f"an amendment ({label}) on an owner's own decision has no `amend` op line (written or edited by hand)", AGENT_AMEND_REMEDY))
+                where = "on an owner's own decision" if own else "on an agent's decision, under an owner's header,"
+                out.append(Failure("G-D10", st._rel(path), f"an amendment ({label}) {where} has no `amend` op line (written or edited by hand)", AGENT_AMEND_REMEDY if own else OWNER_HEADER_REMEDY))
                 continue
             at = ats[used[k]]
             used[k] += 1
             if not D.OWNERS_OWN_RE.fullmatch(actor.strip()) and at[:10] >= D.AGENT_AMEND_REFUSED_FROM:
                 out.append(Failure("G-D10", st._rel(path), f"an amendment by an agent ({label}) on an owner's own decision, logged {at[:10]} (on or after {D.AGENT_AMEND_REFUSED_FROM})", AGENT_AMEND_REMEDY))
+    return out
+
+
+def amendment_words(e: Engine) -> list[Failure]:
+    """G-D10: every `amend` op line that carries a `sha` finds, in the append-only record it names, an entry of the same
+    session, actor and text hash (``decisions.amendment_shas``, CE-304), so an edited or removed amendment is red. A line
+    with no `sha` is not checked."""
+    logged: dict[str, list[tuple[str, str, str, str]]] = {}
+    for _, o in _ops(e):
+        if isinstance(o, dict) and o.get("op") == "amend" and o.get("sha"):
+            logged.setdefault(str(o.get("id")), []).append((str(o.get("session")), str(o.get("actor")), str(o.get("sha")), str(o.get("at") or "")))
+    st = e.store
+    out: list[Failure] = []
+    for kind in st.config.kinds.values():
+        if kind.mode != "append-only":
+            continue
+        for path in st._files(kind):
+            lines = logged.get(st._id_of(kind, path) or "")
+            if not lines:
+                continue
+            try:
+                body = st.read(path).body
+            except Refusal:
+                continue  # a broken record is the schema guards' to report
+            have = collections.Counter(D.amendment_shas(body))
+            for session, actor, sha, at in lines:
+                if have[(session, actor, sha)]:
+                    have[(session, actor, sha)] -= 1
+                    continue
+                out.append(Failure("G-D10", st._rel(path), f"the amendment of session {session} by {actor}, logged {at}, no longer reads as it was logged: its text was edited or it was removed",
+                                   "restore the entry from git (`git log -p` on the file); a change is a new `record amend`, never an edit"))
     return out
 
 

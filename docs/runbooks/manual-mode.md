@@ -112,7 +112,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
-| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`, `--see` adds `see`) |
+| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
@@ -165,6 +165,9 @@ their own keys (`state`, `decision_status`, `story_status`) because OKF reserves
   hashed with its corrections undone first (§ context-engine record correct), so the hash always
   pins the words as typed. *Why: it makes "verbatim" checkable. Rewriting an owner's words
   changes the hash (G-D10), and amendments sit below the cut so they never break it.*
+- **Amendment hash** (`sha` on an `amend` op line): the text of one entry, from just after its header through its
+  indented and blank lines, with trailing blank lines dropped, CRLF as LF, plus one `\n`; `sha256:` + the full hex.
+  *Why: it binds the words an amendment records to the line that logged them (§ context-engine record amend).*
 - **Banner hash**: take the `## Banner (<key>)` heading line through to the next `## ` heading,
   or to the end of the file if there is none. Convert to LF and strip leading and trailing `\n` characters. Then `sha256:` + the **first 16** hex
   characters. *Why: `banner set` must refuse when another session rewrote the banner since you
@@ -587,9 +590,9 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      `- <id>: <title>` line for each owner's own decision (`actor` `owner` or `human:<id>`, in any case, no
      `ruled_by`) whose `decision_status` is `DEFERRED`, whether or not a question waits on it, then one
      sentence: a deferred decision settles no question at triage (§ context-engine ask decide, § context-engine
-     decision accept `--covered-by`), ask the owner to resolve it; it stays listed until their words are recorded
-     (`record amend`) and it is set REJECTED or BUILT (`decision set`) or superseded (`decision supersede`), since
-     `decision accept` takes only a PROVISIONAL one; the rest is `decision index`;
+     decision accept `--covered-by`), ask the owner to resolve it; on a yes, record their words as a new decision
+     (`record new decision`, `actor: owner`, or `ask answer`), then `decision supersede <id> <new>`; on a no,
+     `record amend <id> --speaker owner`, then `decision set` REJECTED (BUILT only if it is already built); the rest is `decision index`;
    - a `Next work waits on parked items: tell the owner` part (its bytes come with part 4's):
      for each open NOW or NEXT item, and each board id on a banner line holding the word
      `next`, whose `deps` names an open SOMEDAY or HOLD item, `- <id> (<pri>, named next in the
@@ -807,7 +810,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   line was dropped.* Each `waived:` line under `## Amendments` (§ context-engine record waive) is in
   that shape, waives G-D3, holds a count the body above it has (non-overlapping occurrences of the
   text), and is logged by a `waive` op line of its session with that guard and text, one line per
-  entry. Any entry failing one of these is red and waives nothing.
+  entry. Any entry failing one of these is red and waives nothing. Every `amend` op line with a `sha` also finds an entry of that session, actor and text hash in the record it names (§ The two hashes; a line with no `sha` is not checked), and an entry on an agent's decision under an `owner` or `human:<id>` header needs its `amend` op line.
 - **G-D11**: every `.md` in a bundle directory (`docs/decisions`, `docs/stories`, `tasks`, and
   each kind's directory), subdirectories included, parses and has frontmatter with a `type`. The exceptions are `log.md` and
   `index.md`, and an `index.md` may carry no frontmatter, except the one directly in a bundle directory, which may
@@ -1756,9 +1759,10 @@ derived from (`sources`), one second opinion from the arbiter (FRAMEWORK §6.6) 
    `ruled_by`) that is not SUPERSEDED, REJECTED or DEFERRED, or a charter goal id.
    A DEFERRED owner decision settles nothing: alone it is no source, and beside another owner source
    it is passed over (the question closes on the other). When it is all that was owner-authored,
-   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. It is cleared only by
-   the owner's words recorded first (`record amend`), then `decision set` to REJECTED or BUILT, or
-   `decision supersede`; `decision accept` takes only a PROVISIONAL one.
+   stop and say it is the owner's but DEFERRED: ask the owner to resolve it. On a yes, record their
+   words as a new decision (`record new decision ... --set actor=owner`, or `ask answer` where a question is open),
+   then `decision supersede <deferred> <new>`: no amendment first, and never BUILT for a yes not built yet. On a no,
+   `record amend <id> --speaker owner`, then `decision set` to REJECTED.
 5. Stop if the question is not `state: open` (already closed), carries `answered:` (open and
    answered is a by-hand reopen, G-W4: restore it from git), or carries `agent_decided:` (the same).
 6. Stop if `[working] ledger` is unset or your session has no `kind: open` stub, if the body of
@@ -2347,6 +2351,14 @@ stand, cites an id no record has: its first line follows the `- **<key> (<actor>
 a `>` or a fence opened there hides nothing, and its other lines are indented, so a `## ` line
 there is no heading.
 
+**The line's hash:** every `amend` op line ends with `"sha"`, the hash of the entry's text: everything after the
+header `- **<key> (<actor>):** ` (the `--speaker` lead or `see` pointer included), its indented and blank lines as
+they stand, trailing blank lines dropped, one final newline, hashed as § The two hashes does (no other trimming).
+Lint (G-D10) fails a record with no entry of that session, actor and hash, so an edited or removed amendment is red;
+a change is a new amendment. A line with no `sha` is not checked. On an agent's decision, an entry whose header actor
+is `owner` or `human:<id>` also needs its `amend` op line, or lint fails it. Not bound: entries `record retire`,
+`record confirm` and `decision import` write, lines logged without a `sha`, and a forged op line.
+
 **Why:** owner intent changes by addition, so the original words and every change stay readable
 in order, and the hash above the heading still holds.
 
@@ -2580,13 +2592,17 @@ decision index) and published (§ context-engine site build).
 ### context-engine decision supersede
 
 `<new>` replaces `<old>`. Both must be decisions; `<new>` must not be SUPERSEDED or REJECTED
-itself, and must not already supersede `<old>`. Refuse when `<old>` is already superseded by another
+itself, and must not already supersede `<old>`. `<new>` must not be DEFERRED unless `<old>` is DEFERRED or REJECTED
+(this is how an owner's yes to a DEFERRED decision is recorded: a new decision that supersedes it). Refuse when `<old>` is already superseded by another
 decision (OKF v0.3 `superseded_by` names one replacement): the remedy is to supersede that one
-instead, or link with `decision link <new> <old> --rel relaxes`. Refuse when `<old>` is newer than `<new>` (a higher id number: the arguments look swapped); the remedy names the swapped order, and a supersede already made is undone by the general rollback, not a new operation. Re-read both files, then in one change:
+instead, or link with `decision link <new> <old> --rel relaxes`. Refuse when `<old>` is the owner's own
+decision (`actor: owner` or `human:<id>`, no `ruled_by`) and `<new>` is neither the owner's own nor a ruling on their
+delegation (`ruled_by`, with their delegating words above `## Ruling`): record the owner's newer words and supersede
+with that, or leave `<old>` standing. Refuse when `<old>` is newer than `<new>` (a higher id number: the arguments look swapped); the remedy names the swapped order, and a supersede already made is undone by the general rollback, not a new operation. Re-read both files, then in one change:
 on `<old>` set `decision_status: SUPERSEDED`, `status: deprecated` and `superseded_by` to `<new>`'s
 file name (its path relative to `<old>`'s directory); on `<new>` add `<old>` to `supersedes`. Log one `supersede` line per file.
 
-**Why:** a link written in one direction only is a half-truth, and the engine writes both under
+**Why:** an agent's call must not stop the owner's own words counting. A link written in one direction only is a half-truth, and the engine writes both under
 one lock. `status: deprecated` is OKF's word for "kept for history, no longer current" (§9.3).
 
 Lint (G-D3) reads `superseded_by` as that path: a bare file name (no `/`, `..` or scheme) of a file
@@ -2620,7 +2636,9 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   moves a decision off REJECTED and keeps its `reopen_if` (unset it in the same call);
 - the new `decision_status` is `SUPERSEDED`: use `decision supersede <id> <new>`;
 - the new `decision_status` is `ACCEPTED`: use `decision accept <id>`, which checks the decision
-  is PROVISIONAL and logs the review;
+  is PROVISIONAL and logs the review (an owner's DEFERRED one: § context-engine ask decide, step 4);
+- the new `decision_status` is `PROVISIONAL` and the decision is the owner's own (where the enum has `ACCEPTED`):
+  PROVISIONAL means an agent's call awaiting review;
 - the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
   `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
@@ -2632,7 +2650,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 Re-read the file, then change only the named keys in place (a new key goes last). The body and
 `body_sha` do not change. Log one `set` line with the changed keys. **Move an owner's decision's status (to BUILT, REJECTED or
 DEFERRED) only on the owner's words, recorded first** (`record amend <id>
-"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control.
+"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control. A yes to a DEFERRED
+decision is not a status change: it is a new decision that supersedes it.
 
 **Why:** a decision's status, tags and `reopen_if` are not covered by `body_sha`, so they can be
 kept current without touching the words; but the keys other operations own carry a rule
@@ -2685,7 +2704,8 @@ refuse, and write nothing, when:
   which; it waits for the owner's answer;
 - a decision named is not PROVISIONAL: say which, with its status (a SUPERSEDED one is history,
   with the decision that replaced it; a BUILT one a task carried out; an ACCEPTED one already
-  reviewed). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
+  reviewed; for an owner's own DEFERRED one, also give the route: a yes is a new decision that supersedes it,
+  § context-engine ask decide step 4). With `--built` the allowed statuses are PROVISIONAL and ACCEPTED: any other is named;
 - `--built` and `--owners` are both given, or a decision named is the owner's own (it moves to BUILT on
   the owner's words: `record amend`, then `decision set`);
 - `--built`, and a decision lists no task in `tasks`, lists one that is no task or is not `state: closed`, or

@@ -4085,7 +4085,7 @@ def test_a_deferred_owner_decision_settles_no_question_and_covers_no_accept_and_
     with pytest.raises(Refusal, match=rf"{deferred} is the owner's decision but DEFERRED") as ex:
         _decide(e, key, q1.id, [deferred])
     assert "ask the owner to resolve it" in str(ex.value) and deferred in str(ex.value)
-    assert "`decision supersede`" in str(ex.value)  # how a deferral is cleared
+    assert f"decision supersede {deferred} <new>" in str(ex.value) and "cleared only" not in str(ex.value)  # the route for a yes
     assert _snap(e, q1) == before
     call = _call(e, key, "Agent call")
     with pytest.raises(Refusal, match=rf"--covered-by {deferred}` is the owner's decision but DEFERRED") as ex:
@@ -4095,7 +4095,8 @@ def test_a_deferred_owner_decision_settles_no_question_and_covers_no_accept_and_
     _accept(e, key, [call], covered_by=standing.id)
     out = e.orient(key)
     assert f"## Deferred decisions: ask the owner to resolve them\n- {deferred}: Maybe blue" in out
-    assert "`decision set`" in out.split("## Deferred decisions")[1]  # how a deferral is cleared
+    section = out.split("## Deferred decisions")[1]
+    assert "`decision set`" in section and "decision supersede <id> <new>" in section  # the routes for a no and a yes
 
 
 @pytest.mark.criterion("AC-206")

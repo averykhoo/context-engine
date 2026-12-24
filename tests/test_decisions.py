@@ -203,6 +203,48 @@ def test_supersede_refuses_itself_a_repeat_and_a_dead_replacement(eng):
         eng.supersede(a, tid, **W)
 
 
+def _agents(e, title="An agent's call", **fields):
+    return e.record_new("decision", title, "Use layout B.\n", {"actor": ACTOR, "decision_status": "PROVISIONAL", **fields}, **W).id
+
+
+def _refused_unwritten(e, old, new):
+    state = lambda: (ops(e), e.store.get(old).path.read_bytes(), e.store.get(new).path.read_bytes())  # noqa: E731
+    before = state()
+    with pytest.raises(Refusal, match="owner's own decision") as r:
+        e.supersede(old, new, **W)
+    assert state() == before
+    return r.value.remedy
+
+
+@pytest.mark.criterion("AC-39")
+def test_an_agents_decision_never_supersedes_the_owners(eng):
+    old = dec(eng)
+    for new in (_agents(eng), _agents(eng, "One that cites them", refs=f"[{old}]")):
+        assert "actor=owner" in _refused_unwritten(eng, old, new)
+
+
+@pytest.mark.criterion("AC-39")
+@pytest.mark.parametrize("replacement", ["owner", "delegated"])
+def test_the_owners_newer_words_or_a_delegated_ruling_still_supersede_the_owners(eng, replacement):
+    old = dec(eng)
+    new = dec(eng, "Newer words") if replacement == "owner" else delegated(eng)
+    assert eng.supersede(old, new, **W).startswith(f"{old}: SUPERSEDED by {new}")
+
+
+@pytest.mark.criterion("AC-39")
+def test_an_agents_call_is_still_superseded_by_an_agents(eng):
+    old, new = _agents(eng), _agents(eng, "A later call")
+    assert eng.supersede(old, new, **W).startswith(f"{old}: SUPERSEDED by {new}")
+
+
+@pytest.mark.criterion("AC-39")
+def test_a_malformed_ruling_does_not_supersede_the_owners(eng):
+    old, new = dec(eng), delegated(eng)
+    path = eng.store.get(new).path
+    path.write_bytes(path.read_bytes().replace(b"actor: owner asked", b"actor: owner"))  # a hand edit: a ruling under the owner's own actor
+    _refused_unwritten(eng, old, new)
+
+
 @pytest.mark.criterion("AC-39")
 def test_relaxes_writes_the_narrowed_by_backlink(eng):
     a, b = dec(eng, "Strict rule"), dec(eng, "A narrower rule")
@@ -1045,7 +1087,7 @@ def test_a_reimport_refuses_an_old_id_already_imported_or_a_number_already_taken
 
 @pytest.mark.criterion("AC-40")
 def test_show_why_link_and_supersede_resolve_an_alias_and_say_which_record_it_named(deng):
-    deng.import_log(write_log(deng), **W)
+    deng.import_log(write_log(deng, LOG.replace("(owner asked + agent, 2026-10-06)", "(owner, 2026-10-06)")), **W)  # D-4 replaces the owner's D-1 below
     task = deng.new("task", "Estimate the activity", **W).id
     assert deng.set(task, {"aliases": "[1h, est-activity]"}, **W) == f"{task}: set aliases"
     assert deng.show("1h").startswith(f"1h is an alias of {task}\n{task} · LATER · open · Estimate the activity\naliases: 1h, est-activity\n")
