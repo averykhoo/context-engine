@@ -1001,12 +1001,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** individual: the Refusal text from Engine._board names the fix
 - **from:** CE-170, session 2026-11-07e
 
-## INV-142: The brief's 'record new decision --file' form needs '--set actor=' (a template or engine-default question outside CE-170)
+## INV-142: (retired 2026-12-24b: the refusal now gives both flags, CE-321) The brief's 'record new decision --file' form needs '--set actor=' (a template or engine-default question outside CE-170)
 
 - **affects:** an agent following the brief verbatim
 - **why not eliminated:** out of CE-170 scope, not yet decided whether template or engine default should supply actor
 - **control:** individual: the refusal on a missing actor names the flag
 - **from:** CE-170, session 2026-11-07e
+- **retired:** session 2026-12-24b (claude-code/sonnet-5.6): the refusal now gives both flags, CE-321; kept so its id is never reused
 
 ## INV-143: freeze refuses a doc whose H1 falls outside G-D4's window even when 'first after its frontmatter' would fit (frontmatter of about 7-8 lines, then H1 and a blank)
 
@@ -1632,12 +1633,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** individual: gate status --require code and the pre-push full gate
 - **from:** CE-181, session 2026-11-07e
 
-## INV-232: The prompt in .claude/agents/housekeeper.md writes the tier-1 line as `<short sha> <id>: tier 1: ...` but hk_run prints it with a `  - not done: ` prefix; a model should still match it
+## INV-232: (retired 2026-12-24b: the prompt now quotes the line hk run prints, CE-281) The prompt in .claude/agents/housekeeper.md writes the tier-1 line as `<short sha> <id>: tier 1: ...` but hk_run prints it with a `  - not done: ` prefix; a model should still match it
 
 - **affects:** the housekeeper agent
 - **why not eliminated:** matching is left to the model, not code
 - **control:** individual: the first live housekeeper run confirms the match
 - **from:** CE-12, session 2026-11-07e
+- **retired:** session 2026-12-24b (claude-code/sonnet-5.6): the prompt now quotes the line hk run prints, CE-281; kept so its id is never reused
 
 ## INV-233: Engine-made commits whose title names an open task (e.g. fb1a908 `engine: new DEC-302, promote CE-12`) produce tier-1 lines the agent must skip every session
 

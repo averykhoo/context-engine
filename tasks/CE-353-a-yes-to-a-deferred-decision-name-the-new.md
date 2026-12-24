@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-12-22d
 created: 2026-12-23
 moved: 2026-12-22d
-updated: 2026-12-22d
+updated: 2026-12-24b
 ---
 
 When the owner answers a DEFERRED decision with "yes, do it", the route is a new owner decision (or `ask answer`) that supersedes the deferred one. No page or message says so: `decision set` to ACCEPTED points at `decision accept`, which refuses too. The clearing text offers REJECTED, BUILT or supersede, so an agent could mark an unbuilt yes as BUILT. Found by CE-344's second verifier, 2026-12-23.
@@ -28,3 +28,4 @@ Done when both refusals and the by-hand pages name that route, and these are set
 ## Log
 
 - 2026-12-22d (claude-code/opus-5.6): Also from the merge verifier, 2026-12-23: CE-352's rule (only tasks not at HOLD need a NOW item) is still told the old way in AC-55, AC-186, procedures § Clean close step 8 and § Bootstrap step 4, and docstrings in ops.py.
+- 2026-12-24b (claude-code/sonnet-5.6): The leftover wording from CE-352 (only tasks not at HOLD need a NOW item) is done, AC-55 and AC-186 included.
