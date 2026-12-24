@@ -426,6 +426,8 @@ The engine makes them one commit; by hand, commit them together at the end.
    the same at the end of its reply's first line, after `WARNING:`, whoever emptied NOW; it says
    nothing when NOW is at or over its cap, when nothing but held (HOLD) items or owner questions is open, or when
    `[guards] off` names G-W5.
+   Then, where `git remote` lists one, `git rev-list --count HEAD --not --remotes`: above 0, say in the
+   digest that those commits, and the close's own, are on no remote. A warning, never a refusal; no fetch.
 8. Only when `[working] question_index` is set: publish the index again, as § context-engine
    session start step 5 does, so a question raised this session stops reading as overdue to the
    other repos. A failure here never undoes or refuses the close; the reply adds the same warning.

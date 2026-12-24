@@ -693,6 +693,8 @@ class Engine:
         digest. It is a warning, never a refusal (DEC-162: a close once everything asked for is
         done is legitimate), and nothing of it is written to the entry.
 
+        Commits of HEAD on no remote are warned of the same way (``_unpushed``, CE-366): never refused.
+
         A one-off grant made this session (CE-190, DEC-248: the stub's `granted:` line) is carried
         as a `granted:` receipt, and the close is refused unless the summary, joined and
         whitespace-collapsed, holds each grant's words (whitespace-collapsed) as its `## Grant`
@@ -882,6 +884,8 @@ class Engine:
         named = ID_RE.findall(self.read_ledger().get(key).field(L.TASKS) or "")
         still = [rid for rid, state in self._task_states(named) if state != "closed"]
         out += f"; the owner's named tasks still open: {_one(still)} (the rows say how each ended; the digest should too)" if still else ""
+        if gone := self._unpushed():  # before the close's own commit, so that one is not counted (CE-366)
+            out += f"; WARNING: {gone}"
         if left := self._now_refill():  # the board as the close leaves it, after housekeeping (CE-191, DEC-162)
             out += f"; WARNING: {left}; say so in the owner digest"
         if warn := xrepo.publish(self, key):  # CE-28, FRAMEWORK §5.6: a question raised this session stops reading overdue to other repos
@@ -5547,6 +5551,20 @@ class Engine:
             elif op == "session.abandon":
                 end[str(o.get("id"))] = at
         return [(s, end.get(k)) for k, s in start.items()]
+
+    def _unpushed(self) -> str:
+        """The close's warning that commits of HEAD are on no remote-tracking ref, or "" (CE-366). Local
+        git only, never the network; quiet with no git, no commit or no remote.
+
+        Not checked: other branches; a push this clone keeps no remote-tracking ref for (by URL, or in a
+        single-branch clone), which still counts; the close's own commit when everything else is pushed."""
+        if not (L._git(self.root, "remote") or "").strip():
+            return ""
+        n = (L._git(self.root, "rev-list", "--count", "HEAD", "--not", "--remotes") or "").strip()
+        if n in ("", "0"):
+            return ""
+        are = "1 commit of HEAD is" if n == "1" else f"{n} commits of HEAD are"
+        return f"{are} on no remote (as this clone last saw it), and neither is this close's own: push the branch, or say so in the owner digest"
 
     def upstream_lines(self) -> list[str]:
         """HEAD against its upstream branch, and the upstream's last push: its commit and time

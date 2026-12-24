@@ -1512,7 +1512,8 @@ operations; `baton.add`). The ledger entry (2) comes after the gate because the 
 carries the gate result, and after the board operations (4) because `rows:` names what they
 touched. `session.close` checks everything it would refuse (the receipts, the named tasks, the
 banner's hash and lint) before its first write, so a refused close writes nothing. The steps in order, each with its
-command and by-hand step: `procedures.md` § Clean close.
+command and by-hand step: `procedures.md` § Clean close. A close also warns, never refuses, when
+commits of HEAD are on no remote (local git only, no fetch; quiet where the repo has no remote).
 
 ### 6.4 Pause (an awkward stopping point; the work continues next session)
 
