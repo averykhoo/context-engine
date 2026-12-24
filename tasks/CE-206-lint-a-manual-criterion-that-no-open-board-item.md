@@ -4,13 +4,15 @@ id: CE-206
 title: 'Lint: a `manual` criterion that no open board item names is red, and `criterion set --status manual` refuses it (FRAMEWORK P19)'
 brief: 'P19 (CE-194): a guard id with a §8 entry and a coverage-map owner; refusal at write time and in lint (P7)'
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-3, G-7]
 source: session 2026-11-07e
 created: 2026-11-08
-moved: 2026-11-07e
+moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Lint: a `manual` criterion that no open board item names is red, and `criterion set --status manual` refuses it (FRAMEWORK P19).
@@ -31,3 +33,5 @@ The residual half of P19 (a hand-run check is never accepted as a residual, §7.
 ## Log
 
 - 2026-12-24b (claude-code/opus-5.6): The guard this item builds is G-T8.
+- 2026-12-24b (claude-code/sonnet-5.6): closed: G-T8 is red for a manual criterion no open item names, and the status is refused at the write (ab278d03, DEC-500)
+  residual risk: none
