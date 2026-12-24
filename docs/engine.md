@@ -40,6 +40,22 @@ order on disk and at HEAD can differ while lines stay out; once none does, a com
 working file whole and the two converge. Before the first commit every line goes in: there is no
 op log at HEAD to build on.
 
+**Another commit meanwhile** (CE-364): a plain `git commit` does not take the engine lock, so one can
+land while a partial commit is being made, its hooks included. Ours was built on the HEAD before it
+and would undo it, so the engine refuses (`not committed: another commit landed while ...`; run it
+again), taking ours back by compare-and-swap if it had already landed. When yet another commit is on
+top by then, ours stays and the reply's WARNING names the paths it undid. A `git merge` begun in the
+same moment is ended by ours without its content: ours stays, and a WARNING names the commits git now
+counts as merged and the commands that bring the content back. A cherry-pick or revert begun then is
+ended too, and nothing says so: its changes stay in the tree.
+
+**The limit:** the other way round is not closed. Until the real index is reset, just after our commit
+lands, it holds our paths as they were; a plain `git commit` (after `git add`) that reads it by then
+undoes our commit, and only one that lands before the engine's last look at HEAD is named in a
+WARNING. So in a shared tree commit with `git commit -o <paths>` or `context-engine commit`, never a
+plain `git commit`. `git commit --only` needs none of this: git builds it on the
+HEAD it lands on.
+
 **By path, under the lock:** `git commit --only` on those paths leaves what another session
 staged or left untracked exactly as it was, and a `git add` of a new file is taken back if the
 commit fails. The lock is held from an operation's first write to its commit, so no other write
@@ -61,7 +77,7 @@ the by-hand commit: a merge, rebase, cherry-pick, revert or bisect in progress; 
 to that repo or index; `commit.py::GIT_ENV` lists them); `context.toml` not tracked by the
 enclosing repo (a target inside an unrelated repo, or a new repo before its kit is committed);
 the op log gitignored, or missing lines HEAD has; a record it would carry whose frontmatter does
-not parse (a hand edit in progress, which it would commit as it stands); a file git would change unasked (above); a refusing hook; git
+not parse (a hand edit in progress, which it would commit as it stands); a file git would change unasked (above); another commit landing during a partial commit (above); a refusing hook; git
 refusing the repo; a `.git` directory present but no git executable. Only a target in no git
 work tree at all commits nothing and says nothing (the session's own `commit` refuses there). A
 named file that git ignores is left out, and the reply names it.
