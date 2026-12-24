@@ -2094,3 +2094,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the score is wording, and each tree sees only its own board
 - **control:** individual: task find at intake and the near matches in the reply
 - **from:** CE-326, session 2026-12-24b
+
+## INV-297: A clone with no tracking ref for a pushed branch is warned as if unpushed
+
+- **affects:** sessions in single-branch clones
+- **why not eliminated:** the close makes no network call
+- **control:** individual: the warning says as this clone last saw it
+- **from:** CE-366, session 2026-12-24b
