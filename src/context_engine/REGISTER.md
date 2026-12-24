@@ -2041,3 +2041,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the engine cannot reach GitHub offline
 - **control:** reduce: close warns, the push's CI watcher and gate status --rev check the exact commit
 - **from:** CE-339, session 2026-12-22d
+
+## INV-290: Claude Code 2.1.349 and later not loading a plugin that settings enable but nobody installed was read in the changelog, never reproduced here
+
+- **affects:** adopter repos that enable the plugin in settings only
+- **why not eliminated:** this machine runs 2.1.335
+- **control:** reduce: orient names the missing install and its command, and the kit README says to install once per clone
+- **from:** CE-359, session 2026-12-22d
