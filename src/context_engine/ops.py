@@ -488,7 +488,7 @@ def record_migrate(e: Engine, c: Caller, key: str, apply: bool = False) -> tuple
 
 @op(write=True)
 def decision_supersede(e: Engine, c: Caller, old: str, new: str) -> tuple[int, str]:
-    """`new` replaces `old`: writes supersedes/superseded_by both ways and marks `old` SUPERSEDED. Either may be an alias (an earlier id)."""
+    """`new` replaces `old`: writes supersedes/superseded_by both ways and marks `old` SUPERSEDED. Either may be an alias (an earlier id). Refused when `old` is the owner's own decision and `new` is neither the owner's nor a ruling on their delegation."""
     return 0, e.supersede(old, new, **c.kw)
 
 

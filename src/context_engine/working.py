@@ -3690,7 +3690,8 @@ class Engine:
     @_milestone
     def supersede(self, old: str, new: str, *, session: str, actor: str) -> str:
         """``new`` replaces ``old``: both directions are written under one lock, and ``old``
-        becomes SUPERSEDED with the derived OKF ``status: deprecated``."""
+        becomes SUPERSEDED with the derived OKF ``status: deprecated``. An owner's own decision is
+        replaced only by the owner's own words or a ruling on their delegation (CE-360)."""
         self._check(session, actor)
         (old, was_old), (new, was_new) = self._decision(old), self._decision(new)
         if old == new:
@@ -3709,6 +3710,10 @@ class Engine:
             if G.key_order_id(old) > G.key_order_id(new):  # CE-315: ids are issued in order, so a higher number is the newer decision
                 raise Refusal(f"{old} is newer than {new}: the arguments look swapped (`decision supersede OLD NEW`, NEW replaces OLD)",
                               f"`decision supersede {new} {old}` if {old} replaces {new}; to undo a supersede already made, use the rollback (CE-215)")
+            if D.owners_own(o) and not D.owners_own(n) and (n.get(G.RULED_BY) is None or G.delegation_problems(n.data, n.body)):
+                raise Refusal(f"{old} is the owner's own decision and {new} is not, so {new} cannot make it stop counting",
+                              f"if the owner changed their mind, record their words (`record new decision \"<title>\" --file <words.md> --set actor=owner`, or `ask answer`) "
+                              f"and supersede {old} with that; if not, {old} stands: leave {new} as an agent's call with `refs=[{old}]`, or ask the owner (`ask new`)")
             o.set(D.STATUS_KEY, "SUPERSEDED")
             o.set("status", "deprecated")
             o.set("superseded_by", D.superseded_path(recs[new].path, recs[old].path))

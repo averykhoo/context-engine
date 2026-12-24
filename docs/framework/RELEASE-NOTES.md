@@ -74,6 +74,8 @@ component, procedure, guard and operation.
   release is its own session that tags an older, pushed, green commit (CE-301); orient and init recommend the plugin
   (CE-280, CE-346); `ask decide` takes no DEFERRED decision as its ground (CE-344); an
   open question alone no longer needs a NOW item (CE-352).
+- **An agent's decision cannot supersede the owner's.** `decision supersede` is refused unless the replacement is the
+  owner's own decision or a ruling on their delegation (CE-360).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

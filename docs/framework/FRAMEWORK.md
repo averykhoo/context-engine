@@ -1618,7 +1618,10 @@ body_sha: <hash>                  # covers everything above "## Amendments"
 every append-only kind. `record.new` of any append-only kind, and `ask.answer`, refuse a text holding a
 `## Amendments` line, whatever `[guards] off` names: the text below it would fall outside
 `body_sha` and read as a later amendment, and at rest no guard can tell it from a real one. Then:
-- `decision.supersede(old, new)` sets both directions under one lock and derives OKF `status`;
+- `decision.supersede(old, new)` sets both directions under one lock and derives OKF `status`; it refuses to
+  replace an owner's own decision with an agent's: the replacement is the owner's own newer words, or a ruling on
+  their delegation (`ruled_by`, with their delegating words). This is the operation's refusal; lint does not check
+  links written by hand or imported;
 - `decision.set(id, fields, unset)` changes a decision's own keys (`decision_status`,
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is
