@@ -3,13 +3,15 @@ type: Task
 id: CE-234
 title: Report a record or criterion the op log never shows created (muse's hand-made CE-231/232, AC-208)
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-11-12b
 created: 2026-11-13
-moved: 2026-11-12b
-updated: 2026-11-12b
+moved: 2026-12-24b
+updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Lint passes a record the op log never shows created.
@@ -32,3 +34,6 @@ rather than a refusal.
 - ledger entry 2026-11-12c (the foreign commits)
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): closed: hk run start lists records and criterion rows added with no op line (5cd1c670, DEC-500)
+  residual risk: none
