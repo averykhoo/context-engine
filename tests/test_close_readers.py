@@ -10,8 +10,8 @@ from contextlib import contextmanager
 import pytest
 
 from context_engine import gate as G
-from context_engine.errors import Refusal
 from context_engine.commit import Outcome
+from context_engine.errors import Refusal
 from context_engine.working import Engine
 
 from test_close_tier import SCOPES, _cfg, _engine
@@ -276,7 +276,7 @@ def test_ctrl_c_in_the_readers_keeps_the_close_and_its_commit_line(tmp_path, mon
         assert G.run(root, gate_of(root), session=key, actor=ACTOR)[0] == 0
         return e, key
 
-    args = dict(rows="CE-1 (closed)", summary=["built it"], guards="whole: gate 3 passed", read="board only", housekeeping=False)
+    args = dict(rows="`CE-1` (closed)", summary=["built it"], guards="whole: gate 3 passed", read="board only", housekeeping=False)
     e, key = covered("op")
     with monkeypatch.context() as m, _no_interrupt():
         m.setattr(G, "run", boom)
