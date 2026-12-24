@@ -57,6 +57,15 @@ RESIDUAL_FORM = "<risk> | rung: <reduce|collective|individual> | why: <why not e
 HAZARD_LABEL = "hazard"  # the board label of a suspected, unconfirmed hazard, whose close must resolve it (FRAMEWORK §7.4, CE-29)
 
 
+SCRATCH_REMEDY = ("only this machine has that file: move what matters into a tracked evidence doc (read it whole first, and cut private details if the repo is public) "
+                  "and cite that; to name the place and not the evidence, name the directory without the file. Nothing was written")
+
+
+def _owner_actor(actor: Any) -> bool:
+    """Whether ``actor`` is the owner or a human: their words are stored whole (CE-370)."""
+    return str(actor or "").strip().lower().startswith(("owner", "human:"))
+
+
 def clean_labels(labels: list[str]) -> list[str]:
     """The labels `task new` stores: stripped, lowercased and deduplicated, each one word of
     `[a-z0-9_-]` that opens with a letter or digit (CE-311)."""
@@ -887,6 +896,8 @@ class Engine:
         _gather(wrong, self._log_ids_known, [("close's rows", rows),
                                              *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
                                              *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
+        _gather(wrong, self._no_scratch, [("close's rows", rows), *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
+                                          *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))])
         if wrong:
             raise _all_of(wrong)
         banner = banner.strip()
@@ -1421,6 +1432,7 @@ class Engine:
         (CE-307), and the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
         the write: it may refuse, and the line it returns opens the item's `## Log` (CE-326)."""
         self._check(session, actor)
+        self._no_scratch([("title", title), ("brief", brief), ("body", body)])
         if kind not in self._board():
             raise Refusal(f"{kind!r} is not a board kind", f"use one of {', '.join(self._board())}")
         if goals is not None:
@@ -1706,6 +1718,8 @@ class Engine:
         ``mechanical`` (CE-312). Not checked: `file::symbol` spans, which `[guards] links` reads in the
         Log too (CE-307)."""
         self._check(session, actor)
+        if not mechanical:
+            self._no_scratch([("comment", text)])
         if not text.strip():
             raise Refusal("empty comment", "say what happened")
         if not mechanical:
@@ -1744,6 +1758,8 @@ class Engine:
         ``mechanical`` is housekeeping's close (``hk_close``, CE-6), which has checked its
         evidence first; G-W9 re-checks every mechanical close in the stored files."""
         self._check(session, actor)
+        if not mechanical:
+            self._no_scratch([("close's message", msg or ""), ("close's verdict", verdict or ""), *(("close's residual", r) for r in residuals or [])])
         if not msg or not msg.strip():
             raise Refusal(f"closing {rid} without a message", "say why it is closed, e.g. `done in <commit>` or `superseded by CE-n`")
         stated = self._stated_residuals(rid, residuals or [])
@@ -2491,6 +2507,7 @@ class Engine:
             raise Refusal(f"`--text` says what one commit changed, and {len(picked)} are picked", "name one hash with it: `hk reconcile <sha> --text \"<what changed>\"`")
         if text:
             self._log_ids_known([("--text", text)], session)
+            self._no_scratch([("--text", text)])
         path = self._path("ledger")
         with self.store.lock():
             led = self.read_ledger()
@@ -2621,6 +2638,8 @@ class Engine:
                           f"a note goes in `task comment {rid}`; a new grant is a new question (`ask new ... --answered-file <words.md> --grant`)")
 
         def check(rec: Record) -> None:
+            had = G.scratch_cites(okf.get_section(rec.doc.body, name) or "")  # CE-370: only what this write adds
+            self._no_scratch([(f"`## {name}` of {rid}", " ".join(p for p in G.scratch_cites(text) if p not in had))])
             if name == KILL_BAR and rec.doc.get("state") == "closed":  # CE-108: the bar was judged at close
                 raise Refusal(f"{rid} is closed, and its `## {KILL_BAR}` was judged by its close's verdict", f"a bar is not rewritten after its verdict: `task comment {rid}` with the correction, or reopen it and run again")
             after = okf.set_section(rec.doc.body, name, text)
@@ -3107,6 +3126,7 @@ class Engine:
         decision still hold the record, but the close's summary line is then the next closer's to
         write)."""
         self._check(session, actor)
+        self._no_scratch([("reasoning", why)])
         self._is_question(rid)
         if actor_model(actor) is None:
             raise Refusal(f"{actor!r} is not an agent actor, so its call cannot be recorded as an agent decision",
@@ -3227,6 +3247,7 @@ class Engine:
     @_milestone
     def baton_add(self, step: str, why: str, *, session: str, actor: str) -> str:
         self._check(session, actor)
+        self._no_scratch([("baton's step", step), ("baton's why", why)])
         if not step.strip():
             raise Refusal("an empty baton", "name the skipped step")
         title = _short(step, 100)
@@ -3353,6 +3374,7 @@ class Engine:
         """A pause record carrying the branch and uncommitted paths from git itself, committed
         by path at once (FRAMEWORK §5.4, §5.5 rule 4; AC-14)."""
         self._check(session, actor)
+        self._no_scratch([("pause's evidence", evidence)])
         if not in_flight.strip() or not resume_step.strip():
             raise Refusal("a pause needs what was in flight and the exact resume step", "pass both")
         branch = self._git("rev-parse", "--abbrev-ref", "HEAD").strip()
@@ -3459,6 +3481,8 @@ class Engine:
         if kind == self.w.decision and "actor" in k.required and fields.get("actor") in (None, ""):  # never a default: `actor` is fixed at creation (CE-321)
             raise Refusal("the decision has no `actor`: who decided is never guessed",
                           f"the owner's own words or choice: `--set actor=owner`; your own call: `--set \"actor={committed_actor(actor)}\"`, born {D.PROVISIONAL} (over MCP, the `actor` key of `fields`)")
+        if kind != self.store.config.guards.words and not _owner_actor(fields.get("actor")):
+            self._no_scratch([("title", title), ("body", body)])
         self._stale_after_check(fields, can_unset=False)
         if kind == self.store.config.guards.stories:
             self._story_checks(fields)  # after the defaults: a story recorded today needs no `--set date`
@@ -3551,6 +3575,13 @@ class Engine:
     def _cites_refuse(what: str, bad: list[str]) -> None:
         if bad:
             raise Refusal(f"the text of the {what}, at {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), CITES_REMEDY)
+
+    def _no_scratch(self, texts: list[tuple[str, str]]) -> None:
+        """Refuse, before anything is written, a (what, text) pair an agent writes that cites a
+        scratch file (``guards.scratch_cites``): a record cites what every clone holds (CE-370)."""
+        for what, text in texts:
+            if paths := G.scratch_cites(text or ""):
+                raise Refusal(f"the {what} cites a scratch file, {paths[0]}" + (f" (and {len(paths) - 1} more)" if len(paths) > 1 else ""), SCRATCH_REMEDY)
 
     def _log_ids_known(self, texts: list[tuple[str, str]], session: str) -> None:
         """Refuse, before anything is written, a (what, text) pair bound for a log or ledger entry
@@ -3689,6 +3720,8 @@ class Engine:
         if rec.kind.name == self._role("decision") and D.owners_own(rec.doc) and not speaker and not D.owners_own({"actor": actor}):
             raise Refusal(f"{rid} is the owner's own decision: an agent's call is never written as an amendment to it (DEC-377)",
                           f"record the call as a new decision with refs=[{rid}] (`record new decision ... --set refs=[{rid}]`), then `record amend {rid} --see <that decision>`; or, for the owner's words, `--speaker owner`")
+        if not speaker and not _owner_actor(actor):
+            self._no_scratch([("amendment", text or "")])
         if speaker and not G.CONFIRM_BY_RE.fullmatch(speaker):
             raise Refusal(f"`speaker: {speaker}` is neither `owner` nor `human:<id>`",
                           "--speaker says whose words the amendment is: `owner` or `human:<id>`, with their words verbatim; an agent's own call is amended without --speaker (or recorded as its own decision), never under the owner's name")

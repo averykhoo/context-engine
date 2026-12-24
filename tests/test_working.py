@@ -4724,3 +4724,88 @@ def test_a_words_write_under_the_older_of_two_sessions_is_noted(eng):
     owner = ops.OPS["record_new"].call(eng, ops.Caller(older, ACTOR), kind="decision", title="Said", body="words", fields={"actor": "owner"})[1]
     agent = ops.OPS["record_new"].call(eng, ops.Caller(older, ACTOR), kind="decision", title="Mine", body="call", fields={"actor": "agent (x)", "decision_status": "PROVISIONAL"})[1]
     assert "NOTE" in owner and "NOTE" not in agent
+
+
+# -- a record may not cite a scratch file (CE-370) --------------------------------------
+
+SCRATCH = "see `.scratch/run/notes.md`"
+
+
+def _files(eng):
+    return {p.relative_to(eng.root).as_posix(): p.read_bytes() for p in sorted(eng.root.rglob("*")) if p.is_file() and ".git" not in p.parts and ".context" not in p.parts}
+
+
+def _board_item(eng, key):
+    return task(eng, key).id
+
+
+SCRATCH_WRITES = {
+    "task new title": lambda e, k, i: task(e, k, title=SCRATCH),
+    "task new brief": lambda e, k, i: task(e, k, brief=SCRATCH),
+    "task new body": lambda e, k, i: task(e, k, body=SCRATCH),
+    "comment": lambda e, k, i: e.comment(i, SCRATCH, **kw(k)),
+    "section": lambda e, k, i: e.section(i, "Traps", SCRATCH, **kw(k)),
+    "close message": lambda e, k, i: e.close(i, SCRATCH, **kw(k)),
+    "close verdict": lambda e, k, i: e.close(i, "done", verdict=f"PASS: {SCRATCH}", **kw(k)),
+    "close residual": lambda e, k, i: e.close(i, "done", residuals=[f"r | rung: collective | why: {SCRATCH} | control: c | affects: a"], **kw(k)),
+    "record new title": lambda e, k, i: e.record_new("decision", SCRATCH, "why", {"actor": "agent (x)"}, **kw(k)),
+    "record new body": lambda e, k, i: e.record_new("decision", "A call", SCRATCH, {"actor": "agent (x)"}, **kw(k)),
+    "amend": lambda e, k, i: e.amend(e.record_new("decision", "A call", "why", {"actor": "agent (x)"}, **kw(k)).id, SCRATCH, **kw(k)),
+    "ask decide": lambda e, k, i: _decide(e, k, ask(e, k, "Which?").id, [_owner(e, k).id], why=SCRATCH),
+    "baton step": lambda e, k, i: e.baton_add(SCRATCH, "no time", **kw(k)),
+    "baton why": lambda e, k, i: e.baton_add("a step", SCRATCH, **kw(k)),
+    "pause evidence": lambda e, k, i: e.pause_open("half", "finish", evidence=SCRATCH, **kw(k)),
+    "close rows": lambda e, k, i: e.session_close(k, actor=ACTOR, rows=SCRATCH, summary=["y"], receipts=receipts()),
+    "close summary": lambda e, k, i: e.session_close(k, actor=ACTOR, rows="x", summary=[SCRATCH], receipts=receipts()),
+    "close owed": lambda e, k, i: e.session_close(k, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(), owed=[SCRATCH]),
+}
+
+
+@pytest.mark.parametrize("name", SCRATCH_WRITES)
+def test_a_write_citing_a_scratch_file_is_refused_and_writes_nothing(eng, monkeypatch, name):
+    key = started(eng)
+    item = _board_item(eng, key)
+    setup: dict = {}
+    real = eng._no_scratch
+
+    def watched(texts):  # the files as they stand when the refusing call is made: only its write is judged
+        setup["files"] = _files(eng)
+        real(texts)
+
+    monkeypatch.setattr(eng, "_no_scratch", watched)
+    with pytest.raises(Refusal, match=r"cites a scratch file, \.scratch/run/notes\.md") as r:
+        SCRATCH_WRITES[name](eng, key, item)
+    assert "tracked evidence doc" in r.value.remedy
+    assert _files(eng) == setup["files"]
+
+
+def test_owner_words_and_mechanical_writes_keep_a_scratch_path(eng):
+    key = started(eng)
+    q = ask(eng, key, "Which?")
+    eng.ask_comment(q.id, SCRATCH, **kw(key))
+    eng.ask_answer(q.id, SCRATCH, title="This", **kw(key))
+    owner = eng.record_new("decision", "Owner", SCRATCH, {"actor": "owner"}, **kw(key))
+    agent = eng.record_new("decision", "Agent", "why", {"actor": "agent (x)"}, **kw(key))
+    eng.amend(agent.id, SCRATCH, speaker="owner", **kw(key))
+    assert SCRATCH in eng.store.get(owner.id).doc.body and SCRATCH in eng.store.get(agent.id).doc.body
+    eng.comment(q.id, SCRATCH, mechanical=True, **kw(key))
+
+
+def test_a_section_may_keep_a_scratch_path_it_held_and_a_read_receipt_may_name_one(eng):
+    key = started(eng)
+    rid = _board_item(eng, key)
+    path = eng.store.get(rid).path
+    path.write_text(path.read_text(encoding="utf-8").replace("- none yet", "- .scratch/old/a.md", 1), encoding="utf-8")
+    eng.section(rid, "Traps", "- .scratch/old/a.md\n- another", **kw(key))
+    with pytest.raises(Refusal, match="scratch"):
+        eng.section(rid, "Traps", "- .scratch/old/a.md\n- .scratch/new/b.md", **kw(key))
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(read=SCRATCH))
+
+
+def test_an_old_baton_citing_a_scratch_file_still_expires_into_a_task(eng):
+    k1 = started(eng)
+    eng.store.new("baton", {"title": SCRATCH, "session": k1, "state": "open", "created": TODAY.isoformat(), "why": ""}, SCRATCH + "\n", session=k1, actor=ACTOR)
+    for _ in range(3):
+        k = started(eng)
+        eng.session_close(k, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    assert eng.expire_batons(session=started(eng)) == "expired 1: BTN-1->CE-1"

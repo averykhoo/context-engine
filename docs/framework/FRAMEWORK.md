@@ -269,7 +269,9 @@ the work itself if it cannot ([why](principles-why.md#p9-never-skip-what-would-b
   - the session's ledger entry.
 
 **P10. Evidence goes into a tracked file the same hour.** `.scratch/` is throwaway space: anything
-recorded only there is already lost ([why](principles-why.md#p10-evidence-the-same-hour)).
+recorded only there is already lost ([why](principles-why.md#p10-evidence-the-same-hour)). The
+engine refuses, as it is written, a record that cites a scratch file (a path with a file extension
+under `.scratch/` or a harness's scratch folder); an owner's words are never refused.
 
 **P11. Delegate reading to save context; parallelise building only when file ownership is
 disjoint. Judgement stays with the session.** Because: a session that reads everything itself

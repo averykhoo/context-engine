@@ -160,6 +160,9 @@ component, procedure, guard and operation.
   `session abandon` says how to keep the key; `decision --help` names `record new decision`; an
   owner-words write under the older of an actor's open sessions says so; an inconsistent gate part
   says to run it again; `hk run` lists only the rows it leaves that are owed.
+- A record an agent writes may no longer cite a scratch file (`.scratch/...` or a harness's scratch
+  folder, with a file extension): the write is refused with the remedy; an owner's words are never
+  refused, and nothing already stored turns lint red (CE-370; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

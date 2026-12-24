@@ -266,3 +266,12 @@ def test_reconcile_never_names_a_commit_another_session_just_named(eng, monkeypa
     reconcile(eng, key)
     named = [e.field("commits") for e in eng.read_ledger().entries if e.kind == "foreign"]
     assert sum(short(eng, h1) in x for x in named) == 1 and sum(short(eng, h2) in x for x in named) == 1
+
+
+def test_reconcile_refuses_a_text_citing_a_scratch_file(eng):
+    eng.session_start(actor=ACTOR)
+    h = human(eng.root, "notes.txt", "wip")
+    key = eng.session_start(actor=ACTOR)
+    with pytest.raises(Refusal, match="cites a scratch file"):
+        reconcile(eng, key, text="see .scratch/a/notes.md")
+    assert found(eng, key) == [h]
