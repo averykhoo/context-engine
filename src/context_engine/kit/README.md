@@ -286,7 +286,7 @@ takes the interpreter named on the one line of
 the hook says so in the session's context and the server does not start. In a repo with no
 `context.toml` the hook does nothing.
 
-Commit this in `.claude/settings.json` to enable it for every clone. It enables the plugin and does not install
+Commit this in `.claude/settings.json` to enable it for every local clone (a cloud session: § Cloud sessions). It enables the plugin and does not install
 it: each clone must still install it (since Claude Code 2.1.349 an interactive session does not load an enabled
 plugin nobody installed). Orient names a missing install when it can read Claude Code's install list, and
 otherwise gives the command as a hint:
@@ -312,6 +312,35 @@ so on, without `context-engine:`, and the lead falls back to those names itself.
 start every subagent as one by its bare name: an Agent call's `subagent_type`, a workflow `agent()`'s
 `agentType`. A file just written may take a few minutes, or a restart, to be found; a repo that ignores
 `.claude/` gets them per clone by running `init`.
+
+### Cloud sessions
+
+A Claude Code cloud session starts from a fresh clone, so three things a local clone keeps are missing there:
+`.claude/settings.local.json` (the hook `init` writes), the gitignored `.context-engine/` (the engine and its
+pointer), and any plugin installed on your own machine. Committing the settings above does not help: a session
+hosted by Anthropic does not add a marketplace a repo declares. Set it up once, in two places:
+
+1. **The plugin:** add it at claude.ai/customize/plugins; it then loads in each new cloud session.
+2. **The engine:** give the repo's cloud environment this setup script, which runs after the clone and before
+   Claude starts, in the folder that holds the checkout. Put in the repo's folder name and its pinned ref (§ 1),
+   and change the ref at each upgrade (§ 4). `python3` there must be 3.12 or later.
+
+```
+if [ -f <repo folder>/context.toml ]; then
+  (cd <repo folder> && python3 -m venv .context-engine/env &&
+    .context-engine/env/bin/python -m pip install --quiet "context-engine @ git+https://github.com/averykhoo/context-engine@<tag-or-commit-sha>") ||
+    echo "context-engine setup failed; the orient hook will say so"
+fi
+```
+
+Start a new session after both. The orient hook, the MCP server, the skills and the agent types are then there from
+its start. Seen working 2026-12-24 in one cloud session, on the engine's own repo, whose script installs the engine
+from its clone; the script above was run in a cloud container, not yet as an environment's setup script.
+
+**Without them, by hand:** with no plugin there is no orient hook, engine tool, skill or `context-engine:` agent
+type. Run the two lines of § 1, then every operation through the CLI; run `orient` at the session's start and again
+after every compaction, follow `docs/runbooks/procedures.md` for the skills, and use the agent types committed in
+`.claude/agents/`, if the repo commits them.
 
 ## 3. An existing repo: map, don't move (FRAMEWORK §11.4)
 
