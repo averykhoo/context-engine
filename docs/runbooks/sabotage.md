@@ -43,6 +43,9 @@ repo's contract may tie a criterion's `tested` status to it. This is the procedu
   place and reads the session from the environment, never hard-coded.
 - **A guard must not pass by finding nothing.** Sabotage its input as well as its logic: an empty
   source, a renamed section or a pattern that matches nothing has to turn it red, not green.
+- **An edge case the rule does not settle fails closed:** missing data, a tie or a value exactly on
+  the bar is red or undecided, never a pass. Name those cases in the plan, before the check is
+  built.
 - **A check that cannot be made to go red is a finding:** fix it or remove it, never keep it as
   assurance.
 - **Prefer a check to a warning** (P17): when a rule can be enforced, write the check, then
