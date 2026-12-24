@@ -3095,7 +3095,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   run in a container on a fresh clone), is a **push check** (`[gate.push]`): it runs on `gate run --push`,
   after the local gate where no green run covers it, and is recorded against the commit it tested and that commit's content id of the `require` scope, held apart from
   the scope ids so it covers no scope; a later commit with the same `require` content is covered by it. `[gate.ci]` names the
-  workflow that is the whole gate: its newest completed run on exactly the commit, succeeded, is the whole gate
+  workflow that is the whole gate: its newest completed run on exactly the commit (started by a push or by hand, never a pull request's, which tests the
+  merge commit), succeeded, is the whole gate
   (`gate status --require <scope>+push`, `--rev <sha>` for a commit that is not HEAD), and anything else is not green;
   an unreachable CI is unknown, never green; CI is read only where `[gate.ci]` is declared, never inferred from a workflow file, so a
   repo without it keeps the local whole run as its push gate; with it the local whole run is not asked, and `gate run --push` never runs it.
