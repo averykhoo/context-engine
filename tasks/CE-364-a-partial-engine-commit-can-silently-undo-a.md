@@ -42,3 +42,5 @@ Done when a commit that lands during a partial commit is never undone: the engin
 - CE-343, which changes which op lines a milestone takes, and so how often this path runs
 
 ## Log
+
+- 2026-12-24b (claude-code/opus-5.6): escalated: the builder's second fix round was cut back by the coordinator after a second FAIL: restoring a merge begun meanwhile could itself lose work, so the commit stays and the reply warns

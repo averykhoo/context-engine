@@ -1,0 +1,28 @@
+---
+type: Task
+id: CE-372
+title: A cherry-pick or revert begun during a partial engine commit is silently ended by it
+brief: Rare; was so before CE-364; do with CE-371
+pri: LATER
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-12-24b
+created: 2026-12-24
+moved: 2026-12-24b
+updated: 2026-12-24b
+---
+
+A conflicted cherry-pick or revert that another process begins while a partial engine commit is under way is silently ended by that commit; after a cherry-pick, the engine's commit also takes the picked commit's author. Found by CE-364's verifier; it was so before CE-364 too. The engine checks for an operation in progress before it commits, so this needs one to begin inside that moment.
+
+Done when the reply names it (as CE-364 does for a merge), or the commit refuses, with a test seen red.
+
+## Traps
+
+- Putting the other operation's state back was tried for merges in CE-364 and lost work: warn, do not restore.
+
+## Read first
+
+- `src/context_engine/commit.py::_commit_partial`, CE-364, CE-371
+
+## Log
