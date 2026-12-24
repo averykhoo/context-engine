@@ -10,6 +10,9 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   hashed with its corrections undone first (§ context-engine record correct), so the hash always
   pins the words as typed. *Why: it makes "verbatim" checkable. Rewriting an owner's words
   changes the hash (G-D10), and amendments sit below the cut so they never break it.*
+- **Amendment hash** (`sha` on an `amend` op line): the text of one entry, from just after its header through its
+  indented and blank lines, with trailing blank lines dropped, CRLF as LF, plus one `\n`; `sha256:` + the full hex.
+  *Why: it binds the words an amendment records to the line that logged them (§ context-engine record amend).*
 - **Banner hash**: take the `## Banner (<key>)` heading line through to the next `## ` heading,
   or to the end of the file if there is none. Convert to LF and strip leading and trailing `\n` characters. Then `sha256:` + the **first 16** hex
   characters. *Why: `banner set` must refuse when another session rewrote the banner since you

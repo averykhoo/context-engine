@@ -872,18 +872,99 @@ def test_the_cli_takes_speaker(eng, capsys):
 def test_lint_fails_an_owner_words_lead_with_no_op_line(tmp_path):
     e, a, b = _spoken_held(tmp_path)
     assert [f for f in e.lint() if f.guard == "G-D10"] == []
+    def unlogged():  # the lead-without-op-line failures; a typed lead also changes the logged text (CE-304)
+        return [f for f in e.lint() if f.guard == "G-D10" and "logs this owner's-words entry" in f.message]
+
     path = e.store.get(b).path  # a lead written by hand on an agent's call: it would exempt it from the hold-back
     path.write_text(path.read_text(encoding="utf-8").replace("Agent decision:", "owner's words (by owner): Agent decision:"), encoding="utf-8")
-    bad = [f for f in e.lint() if f.guard == "G-D10"]
+    bad = unlogged()
     assert len(bad) == 1 and bad[0].path.endswith(path.name), [str(x) for x in bad]
     assert f"no `amend` op line of session {S} by {ACTOR} logs this owner's-words entry by owner" in bad[0].message and "record amend --speaker" in bad[0].remedy
     copied = e.store.get(a).path  # a copy of a valid entry has no second op line
     text = copied.read_text(encoding="utf-8")
     entry = f"- **{S} ({ACTOR}):** owner's words (by owner): {OWNER_WORDS}\n"
     copied.write_text(text + "\n" + entry, encoding="utf-8")
-    assert len([f for f in e.lint() if f.guard == "G-D10"]) == 2
+    assert len(unlogged()) == 2
     copied.write_text(text.replace("(by owner)", "(by human:zed)"), encoding="utf-8")  # a different speaker than the op line
-    assert len([f for f in e.lint() if f.guard == "G-D10"]) == 2
+    assert len(unlogged()) == 2
+
+
+# -- CE-304: an amendment's words are bound to its op line ------------------------------------------
+
+
+def _words_red(e):
+    return [f for f in e.lint() if f.guard == "G-D10" and "no longer reads as it was logged" in f.message]
+
+
+@pytest.mark.parametrize("form", ["spoken", "plain", "see"])
+def test_an_edited_amendment_is_red(eng, form):
+    rid = new(eng) if form != "plain" else new(eng, actor=ACTOR)
+    if form == "see":
+        eng.amend(rid, None, see=_call_on(eng, rid), **W)
+    else:
+        eng.amend(rid, OWNER_WORDS, speaker="owner" if form == "spoken" else "", **W)
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
+    path = eng.store.get(rid).path
+    text = path.read_text(encoding="utf-8")
+    edited = text + "  and more\n" if form == "see" else text.replace("other thing", "another thing")
+    assert edited != text
+    path.write_text(edited, encoding="utf-8")
+    assert len(_words_red(eng)) == 1
+
+
+def test_a_removed_amendment_or_an_added_indented_line_is_red(eng):
+    rid = new(eng)
+    bare = eng.store.get(rid).path.read_text(encoding="utf-8")
+    eng.amend(rid, OWNER_WORDS, speaker="owner", **W)
+    path = eng.store.get(rid).path
+    text = path.read_text(encoding="utf-8")
+    path.write_text(bare, encoding="utf-8")
+    assert len(_words_red(eng)) == 1
+    path.write_text(text + "  and do a third thing\n", encoding="utf-8")
+    assert len(_words_red(eng)) == 1
+
+
+def test_an_amendment_logged_before_the_hash_is_not_checked(eng):
+    rid = new(eng)
+    eng.amend(rid, OWNER_WORDS, speaker="owner", **W)
+    log = eng.root / eng.store.config.oplog
+    rows = [json.loads(ln) for ln in log.read_text(encoding="utf-8").splitlines()]
+    assert rows[-1].pop("sha").startswith("sha256:")
+    log.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    path = eng.store.get(rid).path
+    path.write_text(path.read_text(encoding="utf-8").replace("other thing", "another thing"), encoding="utf-8")
+    assert _words_red(eng) == []
+
+
+def test_the_hash_survives_a_later_amendment_and_crlf(eng):
+    rid = new(eng)
+    eng.amend(rid, "first line\nsecond line  \n\n- **x (y):** header-shaped\nlast\u2028after\n   ", speaker="owner", **W)
+    eng.amend(rid, OWNER_WORDS, speaker="owner", **W)
+    assert _words_red(eng) == []
+    path = eng.store.get(rid).path
+    path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    assert _words_red(eng) == []
+    path.write_bytes(path.read_bytes().rstrip(b"\r\n"))  # an editor that drops the final newline
+    assert _words_red(eng) == []
+
+
+def test_an_amend_line_under_a_record_whose_kind_is_now_replaced_is_not_checked(eng):
+    tid = eng.new("task", "T", **W).id  # as a story moved to the words kind leaves its old id's lines
+    with (eng.root / eng.store.config.oplog).open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"op": "amend", "id": tid, "session": S, "actor": ACTOR, "sha": "sha256:0", "at": "2026-11-07T10:00:00+08:00"}) + "\n")
+    assert _words_red(eng) == []
+
+
+@pytest.mark.parametrize("header", ["human:morgan", "owner"])
+def test_a_hand_written_owner_header_on_an_agents_decision_needs_its_op_line(eng, header):
+    call, logged = new(eng, actor=ACTOR), new(eng, actor=ACTOR, title="Logged")
+    path = eng.store.get(call).path
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + f"\n\n## Amendments\n\n- **{S} ({header}):** do it\n", encoding="utf-8")
+    bad = [f for f in eng.lint() if f.guard == "G-D10"]
+    assert len(bad) == 1 and "under an owner's header" in bad[0].message and "--speaker owner" in bad[0].remedy
+    path.write_text(path.read_text(encoding="utf-8").split("\n## Amendments")[0], encoding="utf-8")
+    eng.amend(logged, "do it", session=S, actor="human:morgan")  # the engine write of an owner-headed entry logs its line
+    assert [f for f in eng.lint() if f.guard == "G-D10"] == []
 
 
 # -- CE-286 (DEC-377 (ii), DEC-403): an agent's call is never written as an amendment to an owner's decision ------

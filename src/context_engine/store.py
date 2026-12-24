@@ -1000,7 +1000,8 @@ class Store:
         takes. ``check(id, body now, body as written)`` may refuse it before anything is written.
         ``speaker`` (``owner`` or ``human:<id>``, validated by the caller, CE-278): the entry opens with
         ``okf.spoken_lead`` and the `amend` op line carries `speaker`; the header actor stays ``actor``.
-        ``see`` (a decision id, CE-286): ``text`` is ``okf.see_text(see)`` and the op line carries `see`."""
+        ``see`` (a decision id, CE-286): ``text`` is ``okf.see_text(see)`` and the op line carries `see`.
+        The op line also carries `sha`, the hash of the entry's text (``decisions.amendment_shas``, CE-304)."""
         self._check_caller(session, actor)
         if not text.strip():
             raise Refusal("empty amendment", "say what changed and why")
@@ -1016,7 +1017,7 @@ class Store:
             if check:
                 check(record_id, before, rec.doc.body)
             self._write(rec.path, rec.doc)
-            self._log("amend", record_id, rec.path, session, actor, [], False, extra={k: v for k, v in (("speaker", speaker), ("see", see)) if v} or None)
+            self._log("amend", record_id, rec.path, session, actor, [], False, extra={k: v for k, v in (("speaker", speaker), ("see", see), ("sha", decisions.amendment_shas(rec.doc.body)[-1][2])) if v})
         return rec
 
     def correct(self, record_id: str, after: str, text: str, *, session: str, actor: str, check: BodyCheck | None = None) -> tuple[Record, str]:

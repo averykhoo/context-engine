@@ -8,7 +8,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   line was dropped.* Each `waived:` line under `## Amendments` (§ context-engine record waive) is in
   that shape, waives G-D3, holds a count the body above it has (non-overlapping occurrences of the
   text), and is logged by a `waive` op line of its session with that guard and text, one line per
-  entry. Any entry failing one of these is red and waives nothing.
+  entry. Any entry failing one of these is red and waives nothing. Every `amend` op line with a `sha` also finds an entry of that session, actor and text hash in the record it names (§ The two hashes; a line with no `sha` is not checked), and an entry on an agent's decision under an `owner` or `human:<id>` header needs its `amend` op line.
 - **G-D11**: every `.md` in a bundle directory (`docs/decisions`, `docs/stories`, `tasks`, and
   each kind's directory), subdirectories included, parses and has frontmatter with a `type`. The exceptions are `log.md` and
   `index.md`, and an `index.md` may carry no frontmatter, except the one directly in a bundle directory, which may

@@ -109,7 +109,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
-| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend --speaker` adds `speaker`, `--see` adds `see`) |
+| record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
 | record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
@@ -162,6 +162,9 @@ their own keys (`state`, `decision_status`, `story_status`) because OKF reserves
   hashed with its corrections undone first (§ context-engine record correct), so the hash always
   pins the words as typed. *Why: it makes "verbatim" checkable. Rewriting an owner's words
   changes the hash (G-D10), and amendments sit below the cut so they never break it.*
+- **Amendment hash** (`sha` on an `amend` op line): the text of one entry, from just after its header through its
+  indented and blank lines, with trailing blank lines dropped, CRLF as LF, plus one `\n`; `sha256:` + the full hex.
+  *Why: it binds the words an amendment records to the line that logged them (§ context-engine record amend).*
 - **Banner hash**: take the `## Banner (<key>)` heading line through to the next `## ` heading,
   or to the end of the file if there is none. Convert to LF and strip leading and trailing `\n` characters. Then `sha256:` + the **first 16** hex
   characters. *Why: `banner set` must refuse when another session rewrote the banner since you
@@ -804,7 +807,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   line was dropped.* Each `waived:` line under `## Amendments` (§ context-engine record waive) is in
   that shape, waives G-D3, holds a count the body above it has (non-overlapping occurrences of the
   text), and is logged by a `waive` op line of its session with that guard and text, one line per
-  entry. Any entry failing one of these is red and waives nothing.
+  entry. Any entry failing one of these is red and waives nothing. Every `amend` op line with a `sha` also finds an entry of that session, actor and text hash in the record it names (§ The two hashes; a line with no `sha` is not checked), and an entry on an agent's decision under an `owner` or `human:<id>` header needs its `amend` op line.
 - **G-D11**: every `.md` in a bundle directory (`docs/decisions`, `docs/stories`, `tasks`, and
   each kind's directory), subdirectories included, parses and has frontmatter with a `type`. The exceptions are `log.md` and
   `index.md`, and an `index.md` may carry no frontmatter, except the one directly in a bundle directory, which may
@@ -2344,6 +2347,14 @@ blank). Stop first, as § context-engine record new step 2 does, if the entry, r
 stand, cites an id no record has: its first line follows the `- **<key> (<actor>):**` prefix, so
 a `>` or a fence opened there hides nothing, and its other lines are indented, so a `## ` line
 there is no heading.
+
+**The line's hash:** every `amend` op line ends with `"sha"`, the hash of the entry's text: everything after the
+header `- **<key> (<actor>):** ` (the `--speaker` lead or `see` pointer included), its indented and blank lines as
+they stand, trailing blank lines dropped, one final newline, hashed as § The two hashes does (no other trimming).
+Lint (G-D10) fails a record with no entry of that session, actor and hash, so an edited or removed amendment is red;
+a change is a new amendment. A line with no `sha` is not checked. On an agent's decision, an entry whose header actor
+is `owner` or `human:<id>` also needs its `amend` op line, or lint fails it. Not bound: entries `record retire`,
+`record confirm` and `decision import` write, lines logged without a `sha`, and a forged op line.
 
 **Why:** owner intent changes by addition, so the original words and every change stay readable
 in order, and the hash above the heading still holds.

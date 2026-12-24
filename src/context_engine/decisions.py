@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import collections
 import datetime as dt
+import hashlib
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -148,6 +149,33 @@ def amendment_entries(body: str) -> list[tuple[str, str, str, bool]]:
             in_entry, in_free = False, True
             out.append(["", "unattributed text", "free", False])
     return [tuple(x) for x in out]
+
+
+def amendment_shas(body: str) -> list[tuple[str, str, str]]:
+    """(session key, header actor, hash) of every amendment entry, oldest first. The hash covers the entry's text as
+    written after its header, indented and blank lines below it included, trailing blank lines dropped (CE-304): the
+    `amend` op line carries it, and lint (guards.py::amendment_words) computes it with this same function."""
+    norm = body.replace("\r\n", "\n")
+    m = AMENDMENTS_HEADING.search(norm)
+    if not m:
+        return []
+    entries: list[tuple[str, str, list[str]]] = []
+    inside = False
+    for line in norm[m.end() :].split("\n"):
+        lead = ENTRY_LEAD_RE.match(line)
+        if lead:
+            entries.append((lead.group(1), lead.group(2), [line[lead.end() :]]))
+            inside = True
+        elif inside and (not line.strip() or line[0] in " \t"):
+            entries[-1][2].append(line)
+        else:
+            inside = False
+    out = []
+    for key, actor, text in entries:
+        while text and not text[-1].strip(" "):
+            text.pop()
+        out.append((key, actor, "sha256:" + hashlib.sha256(("\n".join(text) + "\n").encode("utf-8")).hexdigest()))
+    return out
 
 
 def hand_amendment_entries(body: str, include_owner: bool = False, backing: "collections.Counter | None" = None,
