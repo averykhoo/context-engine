@@ -25,6 +25,9 @@ every write needs. To do one operation by hand, read common.md and that operatio
 one; the order a procedure runs them in is the companion runbook, [procedures.md](procedures.md).
 Edit those files, never this one: in the engine repo the gate fails if this file is not their
 stitch, if a `context-engine` subcommand has no file, or if a file has no **Why**.
+In a repo that adopted the kit, make it again with `<engine-python> -m context_engine.manual` from
+the root. By hand: copy this directory's README.md and put in place of each line that is only a link
+to a file here that file's text without its first two lines; point links one directory up.
 
 ## When the engine and this runbook disagree
 

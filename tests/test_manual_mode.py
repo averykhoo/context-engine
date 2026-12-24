@@ -4,6 +4,7 @@ shared part or the skeleton; each opens with its preamble; the lint rules sit in
 These read the kit's copies only (the repo's are tied to them by test_kit.py)."""
 
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -62,3 +63,43 @@ def test_every_by_hand_path_the_engine_cites_exists():
         cited |= set(re.findall(r"docs/runbooks/manual-mode/([A-Za-z0-9_<>-]+\.md)", Path(mod.__file__).read_text(encoding="utf-8")))
     assert len(cited) >= 8, cited
     assert sorted(c for c in cited if c not in _files()) == [], "an engine remedy cites a by-hand file the kit does not ship"
+
+
+def _adopter(tmp_path, monkeypatch) -> Path:
+    """A repo holding the kit's per-operation files, as the current directory."""
+    shutil.copytree(DIR, tmp_path / manual.DIR)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path / manual.DIR
+
+
+@pytest.mark.criterion("AC-266")
+def test_an_adopters_edit_reaches_the_stitched_runbook(tmp_path, monkeypatch, capsys):
+    src = _adopter(tmp_path, monkeypatch)
+    with open(src / "task-close.md", "ab") as f:
+        f.write(b"\nOurs: tell the lead.\n")
+    assert manual.main([]) == 0
+    out = (tmp_path / manual.STITCHED).read_bytes()
+    assert b"Ours: tell the lead." in out and out == manual.stitch(src).encode("utf-8")
+    capsys.readouterr()
+    assert manual.main([]) == 0 and "already" in capsys.readouterr().out
+
+
+@pytest.mark.criterion("AC-266")
+@pytest.mark.parametrize("case", ["unlinked", "crlf", "deleted", "empty", "argument"])
+def test_the_stitch_command_refuses_and_leaves_the_file(tmp_path, monkeypatch, case):
+    src = _adopter(tmp_path, monkeypatch)
+    (tmp_path / manual.STITCHED).write_bytes(b"mine")
+    argv = []
+    if case == "unlinked":
+        (src / "my-op.md").write_bytes(b"LIVING.\n\ntext\n")
+    elif case == "crlf":
+        (src / "task-close.md").write_bytes(b"LIVING.\r\n\r\ntext\r\n")
+    elif case == "deleted":
+        (src / "task-close.md").unlink()
+    elif case == "empty":
+        shutil.rmtree(src)
+        src.mkdir()
+    else:
+        argv = ["--help"]
+    assert manual.main(argv) == 2
+    assert (tmp_path / manual.STITCHED).read_bytes() == b"mine"

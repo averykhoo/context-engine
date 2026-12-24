@@ -15,6 +15,9 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **A command re-makes `manual-mode.md`.** `<engine-python> -m context_engine.manual`, run from the repo's root, writes
+  it from `docs/runbooks/manual-mode/`, so an edit in an operation's file reaches the one-file runbook. No upgrade step.
+  FRAMEWORK §8.0; CE-337.
 - **`init` makes git ignore Claude Code's worktrees.** Every run adds `worktrees/` to `.claude/.gitignore`, appending to
   an existing file, unless something ignores `.claude/worktrees/` already. No upgrade step: the `init` an upgrade runs adds
   it. FRAMEWORK §11.4; CE-246.

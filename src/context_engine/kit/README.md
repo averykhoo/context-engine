@@ -454,7 +454,8 @@ makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
    by hand), and likewise each file of `.claude/agents/` the kit ships (`init` adds a missing one, and
    labels one that is not the kit's copy), and run `init` for any runbook the new kit adds (it writes every missing file of
    `docs/runbooks/manual-mode/`; `manual-mode.md` is generated from that directory, so a repo's own
-   edit goes in the operation's file and the stitched file is replaced with the kit's). Copy every `[[routes]]` entry the
+   edit goes in the operation's file and the stitched file is made again with `<engine-python> -m
+   context_engine.manual`). Copy every `[[routes]]` entry the
    new `context.toml.template` adds for a path of its own (a runbook's, a new component's) into
    `context.toml` too: lint cannot tell that one is missing (G-D0 counts a runbook covered by the
    `Runbooks` directory route, and G-R1 and G-D1 check only the routes there are). A route that

@@ -1,11 +1,13 @@
 """The by-hand runbook, one file per operation (CE-325, DEC-446): the file name of an operation, each
 file's opening line, and the stitch of the directory into the one `manual-mode.md` a person can read
-whole. Pure: it reads a directory and returns text; the maintained tool
-`tools/stitch_manual_mode.py` writes it, and `tests/test_manual_mode.py` keeps the kit's copy in step."""
+whole. All but `main` is pure: it reads a directory and returns text. `main` is the module command that
+writes a repo's stitched file (CE-337); `tools/stitch_manual_mode.py` also mirrors it into the kit, and
+`tests/test_manual_mode.py` keeps the kit's copy in step."""
 
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 DIR = "docs/runbooks/manual-mode"
@@ -93,3 +95,31 @@ def stitch(directory: Path) -> str:
         seen.add(name)
         out.append(_links(body(name, read(name))).rstrip("\n"))
     return "\n".join(out).rstrip("\n") + "\n"
+
+
+def main(argv: list[str]) -> int:
+    """Write the stitched runbook of the repo in the current directory from its per-operation files (CE-337)."""
+    src, out = Path(DIR), Path(STITCHED)
+    if argv:
+        print("usage: <engine-python> -m context_engine.manual (no arguments), from the repo's root", file=sys.stderr)
+        return 2
+    try:
+        data = stitch(src).encode("utf-8")
+        linked = {m.group(1) for ln in (src / SKELETON).read_text(encoding="utf-8").split("\n") if (m := LINK_LINE.match(ln))}
+    except (OSError, ValueError) as e:
+        print(f"{STITCHED} left as it was: {e}; run it from the repo's root, and `context-engine init` writes a missing file", file=sys.stderr)
+        return 2
+    stray = sorted(p.name for p in src.glob("*.md") if p.name != SKELETON and p.name not in linked)
+    if stray:
+        print(f"{STITCHED} left as it was: {DIR}/{SKELETON} links no {', '.join(stray)}; add a line `- [<title>](<file>)` where it belongs", file=sys.stderr)
+        return 2
+    if out.is_file() and out.read_bytes() == data:
+        print(f"{STITCHED} is already the stitch of {DIR}/")
+        return 0
+    out.write_bytes(data)
+    print(f"wrote {STITCHED} from {DIR}/")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
