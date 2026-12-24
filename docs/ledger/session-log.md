@@ -7,6 +7,28 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-24a · kind: close
+
+- **follows:** 2026-12-22d
+- **rows:** CE-355 (NOW); CE-356 (comment)
+- **receipts:**
+  - guards: targeted: 1202 passed (2026-12-24, 2026-12-22d's run; no code touched since); lint:
+    clean; whole gate last green at g1/code:870149530a828689 (commit 8887d49,
+    2026-12-14T07:42:36+08:00)
+  - read: orient, 2026-12-22d's close
+  - asked: ASK-77 raised in chat
+  - housekeeping: hk run close: 0 writes, 0 op log lines
+  - banner: kept 2026-12-22d
+- **summary** (the owner digest):
+  - Filled the empty NOW slot with CE-355 (commits that damage binaries), the next task already
+    named; nothing started. Silent accepts: 0
+- **Still owed:**
+  - Owner: ASK-77
+  - CI verdict on this close's push (ci/<sha>, then main)
+- **start head:** c1cc14175764cfc1852964823166886ad89ed11c
+
+---
+
 ## 2026-12-22d · kind: close
 
 - **continues:** 2026-12-22c

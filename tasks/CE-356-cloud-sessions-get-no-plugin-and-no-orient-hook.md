@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-22d
 created: 2026-12-23
 moved: 2026-12-22d
-updated: 2026-12-22d
+updated: 2026-12-24a
 ---
 
 The owner relayed notes from two agents working without the plugin, at least one in a cloud session, 2026-12-23. They had no session-start hook (one missed `orient` after a compaction and ran it late), no procedure skills, no engine tools and no engine agent types. They worked by hand through the command line, and lint was clean.
@@ -33,3 +33,4 @@ Done when a fresh cloud session in an adopting repo orients by itself, or the RE
 
 - 2026-12-22d (claude-code/opus-5.6): Same gap on a local machine, reported by an adopting repo's session, 2026-12-23. Its committed `.claude/settings.json` has had `extraKnownMarketplaces` and `enabledPlugins` for context-engine since 2026-12-20. The marketplace was cloned there, but the plugin was never installed (`claude plugin list` does not show it), so its agent types, skills and hooks were absent. Why the settings alone did not install it is not established; that session runs non-interactively over Remote Control, which may matter (its guess). Nothing said so: `orient` reports "MCP server not seen", not "plugin enabled in settings but not loaded". Suggested: `orient` or lint warns when the settings enable the plugin and it is not installed or loaded, and names the fix.
 - 2026-12-22d (claude-code/opus-5.6): tools/cloud_setup.sh added: in a cloud clone it builds a venv with uv (or python3 -m venv), installs the engine from the clone and writes the pointer scripts/ce-engine reads. Tried 2026-12-24 in a fresh Linux container (python 3.12 with uv), not in a real cloud session: lint clean, the plugin launcher's orient ran, 76 tests passed. Docs read the same day: a cloud session gets a plugin by adding it at claude.ai/customize/plugins and starting a new session (plugins/install.md, Cloud session tab); a repo's extraKnownMarketplaces is not added there; the GitHub proxy lets any branch be pushed but refuses tags and branch deletions, so ci/<sha> branches cannot be deleted from there.
+- 2026-12-24a (claude-code/opus-5.6): Claude Code's docs (web-quickstart.md, read 2026-12-24): a cloud session clones the repo first, then runs the environment's setup script, before Claude starts. So the environment's script can find the clone and run tools/cloud_setup.sh, and orient and the MCP server can start in the first session. Open: whether the cached snapshot of a later session keeps the clone's .context-engine/ pointer. Not tried in a real cloud session.

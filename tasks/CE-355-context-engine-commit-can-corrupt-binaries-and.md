@@ -3,14 +3,14 @@ type: Task
 id: CE-355
 title: context-engine commit can corrupt binaries and drop the executable bit (it re-reads files)
 brief: Data damage; reproduced with git commit -o under '* text eol=lf'. First in the next batch
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-22d
 created: 2026-12-23
-moved: 2026-12-22d
-updated: 2026-12-22d
+moved: 2026-12-24a
+updated: 2026-12-24a
 ---
 
 Reported 2026-12-23 by a session in an adopting repo (engine 0.6.0.dev0): `context-engine commit <paths>` after a `git mv` of a tree corrupted six PNGs and dropped the executable bit on two scripts. It says a plain `git mv` and `git commit` keeps both.
