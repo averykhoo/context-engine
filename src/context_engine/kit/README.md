@@ -29,6 +29,13 @@ environment, § 1) to the repo's own `.gitignore`, creating that file if it is a
 line there already ignores it. It appends the op log's `merge=union` line to the repo's own
 `.gitattributes` the same way, so two branches' op lines merge without a conflict.
 
+**Agents post engine trouble in public.** The contract has them report it to the GitHub issues of the engine's
+repo without asking each time: no personal data or secrets ever, code details only from a public repo, a generic
+version from a private one (`docs/runbooks/procedures.md` § Housekeeping, Engine feedback). Tell the owner before
+adopting. An owner who wants to be asked first, or wants no posts, says so in `CLAUDE.md`, outside the kit block. A
+repo with no GitHub access keeps the text on its own board. A cloud session can post only if it was given the
+engine's repo with write access.
+
 ## 1. Install and pin the engine
 
 The engine runs from **its own environment** and is pointed at the repo. It is never installed
