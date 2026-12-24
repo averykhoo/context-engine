@@ -65,6 +65,15 @@ def test_every_by_hand_path_the_engine_cites_exists():
     assert sorted(c for c in cited if c not in _files()) == [], "an engine remedy cites a by-hand file the kit does not ship"
 
 
+def test_the_import_page_cites_the_steps_of_task_new_it_means():
+    """`task import` sends its reader to steps of `task new` by number (CE-326): the kept id's step,
+    then the path's and the frontmatter's, so a step added there must move the numbers here."""
+    steps = {int(n): lead for n, lead in re.findall(r"^(\d+)\. (\w+)", (DIR / "task-new.md").read_text(encoding="utf-8"), re.M)}
+    text = (DIR / "task-import.md").read_text(encoding="utf-8")
+    cited = [[steps.get(int(n)) for n in re.findall(r"\d+", c)] for c in re.findall(r"§ context-engine task new steps? (\d+(?: and \d+)?)", text)]
+    assert cited == [["Id"], ["File", "Frontmatter"]]
+
+
 def _adopter(tmp_path, monkeypatch) -> Path:
     """A repo holding the kit's per-operation files, as the current directory."""
     shutil.copytree(DIR, tmp_path / manual.DIR)
