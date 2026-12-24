@@ -117,6 +117,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |
 | decision relink | `relink` | the decision | `["code"]` |
+| decision unlink | `unlink` | the decision | `["tasks"]` |
 | decision set | `set` | the decision | the changed keys (no `updated`: decisions do not carry it) |
 | decision accept | `accept`: ONE line for every decision accepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by"]`, then `"covered_by"` when it was written |
 | decision unaccept | `unaccept`: ONE line for every decision unaccepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by", "covered_by"]` |
@@ -2278,7 +2279,8 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    G-I3). Stop too, whatever `[guards] off` names, if a decision was given a `status` key,
    `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`: only § context-engine
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
-   stop is not behind their off switches). A
+   stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
+   but a board item that exists or an id this session reserved (where `[working] board` is set). A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a
@@ -2603,7 +2605,7 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   both directions and the derived OKF status;
 - the key is a link field (`relaxes`, `creates`, `amends`, `retires`, `tasks`, `code`, `refs`):
   use `decision link`, or `decision relink` to move a `code` link; no operation removes an id
-  link (ids are never reused, so one never goes stale);
+  link (ids are never reused, so one never goes stale), except a `tasks` one (`decision unlink`);
 - the key is `narrowed_by`: it is the backlink `relaxes` writes, so run `decision link <other>
   <id> --rel relaxes` on the decision that narrows this one;
 - the key is `answers` (written once by `ask answer`), or provenance: `actor`, `decided`,
@@ -2746,7 +2748,8 @@ state and the record in one logged write; lint (G-W4) fails a `PROVISIONAL` deci
 ### context-engine decision link
 
 Add `<target>` to one link field of a decision. `--rel` names the field; without it, a board
-item's id goes to `tasks` and anything with `::` or `/` to `code`; a decision needs
+item's id goes to `tasks` (which takes a board item only:
+refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
 `--rel relaxes` for one this decision narrows (which also adds this decision to the other's
 `narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is § context-engine
 decision supersede. Check the target
@@ -2761,6 +2764,22 @@ field is a no-op: stop.
 wrongly. Existence is checked when the link is written; G-T3 fails a current decision's link
 that later stops resolving: move it with § context-engine decision relink, and do not
 hand-edit `code:`.
+
+### context-engine decision unlink
+
+`decision unlink <id> <target>` removes one entry from a decision's `tasks`, the link added by
+mistake. `<target>` need not name a record. Refuse, and write nothing, when:
+- the id names no decision;
+- `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
+  field is not removed by this operation;
+- it is the only entry of `tasks` and the decision is an agent's call marked BUILT, which rests
+  on a closed task: link the task that built it first.
+
+Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.
+The body and `body_sha` do not change. Log one `unlink` line with fields `["tasks"]`.
+
+**Why:** `tasks` names the work that carried a decision out, and a wrong entry also blocks
+`decision accept --built`; a hand edit would leave no op-log line.
 
 ### context-engine decision relink
 

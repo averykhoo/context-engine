@@ -204,6 +204,8 @@ stitch, if a `context-engine` subcommand has no file, or if a file has no **Why*
 
 - [context-engine decision link](decision-link.md)
 
+- [context-engine decision unlink](decision-unlink.md)
+
 - [context-engine decision relink](decision-relink.md)
 
 - [context-engine decision find](decision-find.md)

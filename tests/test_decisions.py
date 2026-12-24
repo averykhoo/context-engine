@@ -2031,3 +2031,98 @@ def test_a_decision_kind_that_does_not_require_actor_takes_none(tmp_path):
     (tmp_path / "context.toml").write_text(_toml(cfg), encoding="utf-8")
     rec = Engine(tmp_path, today=lambda: dt.date(2026, 10, 12)).record_new("decision", "A call", WORDS, {}, **W)
     assert rec.doc.get("actor") is None
+
+
+def test_tasks_links_only_board_items(eng):
+    rid, other = dec(eng), dec(eng, "Another")
+    tid = eng.new("task", "T", **W).id
+    qid = eng.new("question", "Q", body=ASK_BODY, **W).id
+    sid = eng.record_new("story", "A story", "words", {"actor": "owner"}, **W).id
+    for target in (other, sid, "AC-7", "ZZ-4"):
+        with pytest.raises(Refusal, match="not a board item"):
+            eng.link(rid, target, "tasks", **W)
+    with pytest.raises(Refusal, match="no record CE-99"):
+        eng.link(rid, "CE-99", "tasks", **W)
+    assert eng.store.get(rid).doc.get("tasks") is None
+    eng.link(rid, tid, "tasks", **W)
+    eng.link(rid, qid, "tasks", **W)
+    assert eng.store.get(rid).doc.get("tasks") == [tid, qid]
+
+
+def test_record_new_checks_the_tasks_it_is_given(eng):
+    tid = eng.new("task", "T", **W).id
+    files, before = _files(eng.root), ops(eng)
+    for bad in ("[CE-99]", "[AC-7]", "[foo]", f"[{tid}, foo]"):
+        with pytest.raises(Refusal):
+            dec(eng, tasks=bad)
+    assert _files(eng.root) == files and ops(eng) == before
+    assert eng.store.get(dec(eng, tasks=f"[{tid}, {tid}]")).doc.get("tasks") == [tid]
+    aliased = eng.new("task", "Old", extra={"aliases": ["T-9"]}, **W).id
+    assert eng.store.get(dec(eng, tasks="[T-9]")).doc.get("tasks") == [aliased]
+    assert not eng.store.get(dec(eng, tasks="")).doc.get("tasks")
+    mine = eng.store.reserve("task", 1, session=S, actor=ACTOR)[0]
+    theirs = eng.store.reserve("task", 1, session="2026-10-12e", actor=ACTOR)[0]
+    assert eng.store.get(dec(eng, tasks=f"[{mine}]")).doc.get("tasks") == [mine]
+    with pytest.raises(Refusal, match=theirs):
+        dec(eng, tasks=f"[{theirs}]")
+
+
+def test_no_board_means_tasks_is_not_checked(tmp_path):
+    cfg = json.loads(json.dumps(CONFIG))
+    cfg["working"]["board"] = []
+    (tmp_path / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    e = Engine(tmp_path, today=lambda: dt.date(2026, 10, 12))
+    rec = e.record_new("decision", "A call", WORDS, {"actor": "owner", "tasks": "[foo]"}, **W)
+    assert rec.doc.get("tasks") == ["foo"]
+    other = e.record_new("decision", "Another", WORDS, {"actor": "owner"}, **W).id
+    e.link(rec.id, other, "tasks", **W)
+    assert e.store.get(rec.id).doc.get("tasks") == ["foo", other]
+
+
+def test_unlink_removes_one_tasks_entry(eng):
+    tid = eng.new("task", "T", **W).id
+    rid = dec(eng, tasks=f"[{tid}]")
+    path = eng.store.find(rid)
+    path.write_text(path.read_text(encoding="utf-8").replace(tid, f"{tid}, foo", 1), encoding="utf-8")
+    assert eng.store.get(rid).doc.get("tasks") == [tid, "foo"]
+    sha = eng.store.get(rid).doc.get("body_sha")
+    eng.unlink(rid, "foo", **W)
+    d = eng.store.get(rid).doc
+    assert d.get("tasks") == [tid] and d.get("body_sha") == sha
+    assert [(o["op"], o["id"], o["fields"]) for o in ops(eng)[-1:]] == [("unlink", rid, ["tasks"])]
+    assert eng.store.lint() == []
+    eng.unlink(rid, tid, **W)
+    assert "\ntasks:" not in eng.store.find(rid).read_text(encoding="utf-8")
+    eng.link(rid, tid, **W)
+    assert eng.store.get(rid).doc.get("tasks") == [tid]
+
+
+def test_unlink_refuses_writing_nothing(eng):
+    tid = eng.new("task", "T", **W).id
+    rid = dec(eng, tasks=f"[{tid}]", actor=ACTOR, imported_from="an old log")
+    other = dec(eng, "Another")
+    eng.link(rid, "src/mod.py", **W)
+    eng.link(rid, other, "refs", **W)
+    files, before = _files(eng.root), ops(eng)
+    for i, target, match in [
+        (rid, "CE-99", "no `tasks` link"),
+        (rid, "  ", "no `tasks` link"),
+        (rid, "src/mod.py", "in `code`"),
+        (rid, other, "in `refs`"),
+        (tid, tid, "not a decision"),
+        (rid, tid, "only task"),
+    ]:
+        with pytest.raises(Refusal, match=match):
+            eng.unlink(i, target, **W)
+    assert _files(eng.root) == files and ops(eng) == before
+    own = dec(eng, "Owners", tasks=f"[{tid}]")
+    eng.unlink(own, tid, **W)
+    assert eng.store.get(own).doc.get("tasks") is None
+
+
+def test_unlink_runs_from_the_cli(eng):
+    tid = eng.new("task", "T", **W).id
+    rid = dec(eng, tasks=f"[{tid}]")
+    argv = ["--root", str(eng.root), "--session", S, "--actor", ACTOR, "decision", "unlink", rid, tid]
+    assert main(argv) == 0
+    assert main(argv) == 2

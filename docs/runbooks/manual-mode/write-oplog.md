@@ -38,6 +38,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |
 | decision relink | `relink` | the decision | `["code"]` |
+| decision unlink | `unlink` | the decision | `["tasks"]` |
 | decision set | `set` | the decision | the changed keys (no `updated`: decisions do not carry it) |
 | decision accept | `accept`: ONE line for every decision accepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by"]`, then `"covered_by"` when it was written |
 | decision unaccept | `unaccept`: ONE line for every decision unaccepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by", "covered_by"]` |

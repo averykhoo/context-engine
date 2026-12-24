@@ -27,7 +27,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    G-I3). Stop too, whatever `[guards] off` names, if a decision was given a `status` key,
    `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`: only § context-engine
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
-   stop is not behind their off switches). A
+   stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
+   but a board item that exists or an id this session reserved (where `[working] board` is set). A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a

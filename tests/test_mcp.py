@@ -74,6 +74,7 @@ CALLS = {
     "decision_accept": (["DEC-1..3,", "DEC-5", "--owners", "--covered-by", "DEC-9"], {"ids": ["DEC-1..3", "DEC-5"], "owners": True, "covered_by": "DEC-9"}),
     "decision_unaccept": (["DEC-1..3,", "DEC-5"], {"ids": ["DEC-1..3", "DEC-5"]}),
     "decision_link": (["DEC-1", "CE-1", "--rel", "tasks"], {"id": "DEC-1", "target": "CE-1", "rel": "tasks"}),
+    "decision_unlink": (["DEC-1", "CE-1"], {"id": "DEC-1", "target": "CE-1"}),
     "decision_relink": (["DEC-1", "a.py::f", "b.py::f"], {"id": "DEC-1", "old": "a.py::f", "new": "b.py::f"}),
     "decision_find": (["--text", "t", "--tag", "g", "--status", "BUILT", "--links-to", "CE-1"], {"text": "t", "tag": "g", "status": "BUILT", "links_to": "CE-1"}),
     "decision_show": (["DEC-1", "--section", "Amendments"], {"id": "DEC-1", "section": "Amendments"}),
@@ -227,6 +228,8 @@ def test_every_write_in_a_session_returns_one_line(root):
     w("record_new", kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
     w("record_amend", id="DEC-2", text="widened", speaker="owner")  # DEC-2 is the owner's own: an agent amends it only with the owner's words (CE-286), which the close digest quotes
     w("record_correct", id="DEC-2", after="Owner", text="sic")
+    w("decision_link", id="DEC-2", target="CE-1")
+    w("decision_unlink", id="DEC-2", target="CE-1")
     w("decision_link", id="DEC-2", target="CE-1")
     for f in ("a.py", "b.py"):
         (root / f).write_text("def f():\n    pass\n", encoding="utf-8")

@@ -512,8 +512,14 @@ def decision_accept(e: Engine, c: Caller, ids: list[str] | None = None, owners: 
 
 @op(write=True)
 def decision_link(e: Engine, c: Caller, id: str, target: str, rel: str = "") -> tuple[int, str]:
-    """Link a decision to a task, story, criterion or `file::symbol`; `rel` is tasks, creates, amends, retires, relaxes, code or refs (inferred for tasks and code). An alias (an earlier id) is linked as the record it names."""
+    """Link a decision to a task, story, criterion or `file::symbol`; `rel` is tasks, creates, amends, retires, relaxes, code or refs (inferred for tasks and code). `tasks` takes a board item (a task or question) only. An alias (an earlier id) is linked as the record it names."""
     return 0, e.link(id, target, rel, **c.kw)
+
+
+@op(write=True)
+def decision_unlink(e: Engine, c: Caller, id: str, target: str) -> tuple[int, str]:
+    """Remove one entry from a decision's `tasks`, linked by mistake; the target need not name a record. Refused: a target that is not in `tasks` (a link in another field stays), and the last task of an agent's BUILT call."""
+    return 0, e.unlink(id, target, **c.kw)
 
 
 @op(write=True)

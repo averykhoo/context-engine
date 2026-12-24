@@ -15,6 +15,8 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **A decision's `tasks` takes board items only (no upgrade step).** `decision link` and `record new` refuse any other
+  value, and `decision unlink <id> <target>` removes an entry linked by mistake (§6.5). CE-329.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's

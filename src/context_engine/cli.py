@@ -317,6 +317,9 @@ def build() -> argparse.ArgumentParser:
     dl.add_argument("id", help="the decision's id")
     dl.add_argument("target", help="a task, story, criterion or decision id, or file::symbol")
     dl.add_argument("--rel", default="", help="tasks, creates, amends, retires, relaxes, code or refs")
+    dul = _sub(dc, "unlink", "remove one entry from a decision's tasks")
+    dul.add_argument("id", help="the decision's id")
+    dul.add_argument("target", help="the tasks entry to remove")
     drl = _sub(dc, "relink", "move a decision's code: link when the code moves")
     drl.add_argument("id", help="the decision's id")
     drl.add_argument("old", help="the code: link to replace")
@@ -451,6 +454,7 @@ CLI_OPS = {
     ("decision", "accept"): "decision_accept",
     ("decision", "unaccept"): "decision_unaccept",
     ("decision", "link"): "decision_link",
+    ("decision", "unlink"): "decision_unlink",
     ("decision", "relink"): "decision_relink",
     ("decision", "find"): "decision_find",
     ("decision", "show"): "decision_show",

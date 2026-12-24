@@ -106,7 +106,8 @@ DECISION_OWNED = {
     "verified": "an owner's endorsement must be the owner's own words, which no operation can supply: record them with `record amend <id> \"<the owner's words>\" --speaker owner`",
     **{k: "use `decision supersede <old> <new>`: it writes both directions" for k in ("supersedes", "superseded_by")},
     "narrowed_by": "it is the backlink `relaxes` writes: run `decision link <other> <id> --rel relaxes` on the decision that narrows this one",
-    **{k: "use `decision link <id> <target> --rel <field>`; no operation removes an id link (ids are never reused, so it never goes stale)" for k in D.LINK_FIELDS if k not in ("supersedes", "superseded_by", "narrowed_by", "code")},
+    **{k: "use `decision link <id> <target> --rel <field>`; no operation removes an id link (ids are never reused, so it never goes stale)" for k in D.LINK_FIELDS if k not in ("supersedes", "superseded_by", "narrowed_by", "tasks", "code")},
+    "tasks": "add one with `decision link <id> <task>`; remove one linked by mistake with `decision unlink <id> <target>`",
     "code": "add one with `decision link <id> <file::symbol>`; move one when the code moves with `decision relink <id> <old> <new>`",
     ALIASES: "a decision's earlier ids are provenance, fixed when it is created (`decision import`, or `record new decision ... --set aliases=[<old id>]`)",
 }
@@ -3266,6 +3267,8 @@ class Engine:
             raise Refusal(f"the words record {bad[0]}", "pass `--set actor=owner` (or `human:<id>`): a words record holds a human's message, verbatim, whole; an agent's note is a decision or a story's statement")
         if kind == self.w.decision:
             self._born_checks(fields)
+        if kind == self.w.decision and self.w.board and D.as_list(fields.get("tasks")):
+            fields["tasks"] = self._task_links(fields["tasks"], session)
         if amends := G.amendments_in_new_text(body):  # every append-only kind, whatever `[guards] off` says (CE-147, DEC-125)
             raise Refusal(f"the {kind} {amends}", f"record the {kind}'s text without that line; once it exists, a later note goes in with `record amend <id> \"<text>\"`")
         self._cites_known(body, kind, session, own=rid.strip())  # G-D3's twin (CE-183)
@@ -4136,6 +4139,32 @@ class Engine:
                 raise Refusal(f"{target} is a decision", "use `decision supersede` for a decision this one replaces, `--rel relaxes` for one it narrows (it also writes the other's `narrowed_by`), or `--rel refs` for one it only relates to")
         raise Refusal(f"cannot tell how {target!r} is linked", f"pass --rel, one of {', '.join(LINK_RELS)}")
 
+    def _not_board(self, ref: str) -> bool:
+        """``ref`` is no id of a `[working] board` kind; False where no board is set (CE-329)."""
+        if not self.w.board:
+            return False
+        try:
+            return self.store.config.kind_for_id(ref).name not in self.w.board
+        except Refusal:
+            return True
+
+    @staticmethod
+    def _not_board_refusal(ref: str) -> Refusal:
+        return Refusal(f"{ref} is not a board item, and `tasks` links the work that carried a decision out",
+                       "link a task or question id; for another record pass --rel refs (or creates, amends, retires), for code --rel code")
+
+    def _task_links(self, value: Any, session: str) -> list[str]:
+        """A new decision's `tasks` as stored: each a board item that exists, or an id this session reserved (CE-329)."""
+        out: list[str] = []
+        for ref in D.as_list(value):
+            rid, _ = self.store.resolve(str(ref), strict=False)
+            if self._not_board(rid):
+                raise self._not_board_refusal(rid)
+            if rid not in self._cite_allow(session):
+                self.store.find(rid)
+            out.append(rid)
+        return list(dict.fromkeys(out))
+
     def _code_exists(self, target: str) -> None:
         """A `file` or `file::symbol` link names code: a repo file inside the root, case-exact, that
         names each part of the symbol (guards.py::code_link_problem, the rule G-T3 applies)."""
@@ -4381,6 +4410,8 @@ class Engine:
         rel = rel or self._link_rel(target)
         if rel not in LINK_RELS:
             raise Refusal(f"--rel {rel!r} is not a link this operation writes", f"use one of {', '.join(LINK_RELS)}; `supersedes` is `decision supersede`")
+        if rel == "tasks" and self._not_board(target):
+            raise self._not_board_refusal(target)
         if rel == "code":
             self._code_exists(target)
         elif not ID_RE.fullmatch(target):
@@ -4420,6 +4451,36 @@ class Engine:
         self.store.update(ids, mutate, session=session, actor=actor, op="link")
         via = "".join(f" ({a} is an alias of {i})" for a, i in ((was, rid), (was_t, target)) if a)
         return f"{rid}: {rel} + {target}" + (f"; {target}: narrowed_by + {rid}" if rel == "relaxes" else "") + via
+
+    def unlink(self, rid: str, target: str, *, session: str, actor: str) -> str:
+        """Remove one entry of a decision's `tasks` (`decision.unlink`), whether or not it names a record.
+        No other link field moves, and the body is untouched (CE-329)."""
+        self._check(session, actor)
+        rid, was = self._decision(rid)
+        target = target.strip()
+        gone = target
+
+        def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
+            nonlocal gone
+            d = recs[rid].doc
+            have = D.as_list(d.get("tasks"))
+            gone = target if target in have else self._resolve_target(target)[0]
+            if gone not in have:
+                field = next((f for f in D.LINK_FIELDS if gone in D.link_ids(d, f)), None)
+                if field:
+                    raise Refusal(f"{rid} links {gone} in `{field}`, not `tasks`", "only a `tasks` link is removed; a `code:` link moves with `decision relink`, and any other link stays as history")
+                raise Refusal(f"{rid} has no `tasks` link {target!r}", f"name one of its `tasks` ({', '.join(have) or 'it has none'})")
+            left = [v for v in have if v != gone]
+            if not left and str(d.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(d):
+                raise Refusal(f"{gone} is the only task of {rid}, an agent's call marked {D.BUILT}, which rests on a closed task (DEC-388)", f"link the task that built it first: `decision link {rid} <task>`")
+            if left:
+                d.set("tasks", left)
+            else:
+                d.delete("tasks")
+            return {rid: ["tasks"]}
+
+        self.store.update([rid], mutate, session=session, actor=actor, op="unlink")
+        return f"{rid}: tasks - {gone}" + (f" ({was} is an alias of {rid})" if was else "")
 
     def _resolve_target(self, target: str) -> tuple[str, str | None]:
         """A link or `why` target with an alias resolved to its record. A `file::symbol`, a path
