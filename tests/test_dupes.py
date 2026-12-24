@@ -236,3 +236,20 @@ def test_the_threshold_is_a_number_from_0_to_1():
     for bad in (-0.1, 1.5, True, "x"):
         with pytest.raises(Refusal, match="dup_threshold"):
             from_dict({**CONFIG, "working": {**CONFIG["working"], "dup_threshold": bad}})
+
+
+@pytest.mark.criterion("AC-296")
+def test_task_find_scores_the_brief(tmp_path):
+    eng, key = make(tmp_path)
+    new(eng, key, A)
+    f = new(eng, key, F, brief="Quarterly invoice totals")
+    rows = run(eng, key, "task_find", text="invoice").splitlines()
+    assert len(rows) == 1 and rows[0].split()[1] == f
+
+
+@pytest.mark.criterion("AC-296")
+def test_task_find_leaves_record_ids_out_of_the_score(tmp_path):
+    eng, key = make(tmp_path)
+    a = new(eng, key, A)
+    new(eng, key, (C[0], f"{C[1]} After {a}."))
+    assert run(eng, key, "task_find", text=a) == "no matching items"

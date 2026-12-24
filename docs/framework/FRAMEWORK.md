@@ -2183,7 +2183,7 @@ any edit agent.
 
 | Tier | Who | Does | Example operations |
 |---|---|---|---|
-| 0 | **a script that calls no model** (`process:housekeep`) | deterministic repairs | stamps; floor ratchets (`hk.ratchet`, not built until G-V2's floors, §8.5); regenerated indexes; flagging and converting expired batons; turning stale `kind: open` stubs into `kind: abandoned` plus a baton and a derived digest; stamping `last_asked` from the ids `asked:` receipts open with, where they stamped nothing (`hk.stamp_asked`); closing what a commit's `Closes:` trailer names (`hk.close`); a dated task comment from each commit that carries a `Session:` trailer and whose title leads with the task's id (`hk.comment`; a commit whose `Closes:` names the task is left for `hk.close`) |
+| 0 | **a script that calls no model** (`process:housekeep`) | deterministic repairs | stamps; floor ratchets (`hk.ratchet`, not built until G-V2's floors, §8.5); regenerated indexes; flagging and converting expired batons; turning stale `kind: open` stubs into `kind: abandoned` plus a baton and a derived digest; stamping `last_asked` from the ids `asked:` receipts open with, where they stamped nothing (`hk.stamp_asked`); closing what a commit's `Closes:` trailer names (`hk.close`); removing an empty `.gitkeep` whose directory holds other files; a dated task comment from each commit that carries a `Session:` trailer and whose title leads with the task's id (`hk.comment`; a commit whose `Closes:` names the task is left for `hk.close`) |
 | 1 | **small agents restricted to the engine's `hk.*` operations (MCP tools `hk_*`)** | reading unstructured text, writing through typed operations | commits since the last session that name a task other than by leading with its id → dated task comments (`hk.comment` with its `text`); clearing a pause record whose paths are now committed; reconciling foreign commits (§6.10); spotting owner words not yet recorded (reported, not written) |
 | 2 | **the main session** | every judgement | ranking, criteria, task bodies, answers, closes without evidence |
 
@@ -2220,7 +2220,7 @@ the session approves the batch.
   6a): `hk run close`.
 - `hk run <phase>` runs that phase's tier-0 operations in order (start: `session abandon
   --stale`, `hk.stamp_asked`, `hk.comment` with `scan`; close: `hk.expire_batons`, `hk.close`
-  with `scan`), each with the `hk_` actor rule (the caller's actor, else
+  with `scan`, then removing an empty `.gitkeep` whose directory holds other files), each with the `hk_` actor rule (the caller's actor, else
   `process:housekeep`), lists every operation, and ends with the rows it does not do; `--check`
   lists the plan and writes nothing. The gate only checks, through lint (G-W3, G-W9, G-W11),
   and never writes.
@@ -3100,8 +3100,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   the gate tier, id shapes), so a repo's own gate does not check them again, and leaves their paths out of
   its code scope and freshness keys; a test that must read them is a reader, never a reason to stale the
   code gate. The readers are a part of their own, keyed on every file: after a hand edit outside
-  the scope they alone re-run. A concurrent write voids only the ids it touched. A gate too long
-  for one command is split into **parts** (`[gate.parts]`), each its own command keyed on the
+  the scope they alone re-run. A concurrent write voids only the ids it touched. A command may name
+  the repo's test interpreter through a placeholder that each clone resolves (`{test-python}`). A gate
+  too long for one command is split into **parts** (`[gate.parts]`), each its own command keyed on the
   scope it reads, in place of the readers, and the guard checks each part's tests against that
   part's own scope; each part's run records every scope's id. Parts are separate commands, so separate
   processes may run them at once, but one `gate run` holds the working tree's gate lock (G-V3), so a second run

@@ -41,3 +41,5 @@ the engine repo), word for word from the runbook (the engine's gate checks each 
   instruction, script and CI step that reads it or says to append to it.
 - Move the durable facts out of the repo's old handoff note before the first `banner set` replaces
   it, and keep the banner short, so `orient` still shows the batons and the board.
+- From then on commit with `context-engine commit <paths> -m "<message>"`, which also takes the
+  op log lines that name those paths; a plain `git commit` leaves them behind.

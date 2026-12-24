@@ -11,6 +11,11 @@ persisting your findings to your own file as you go. Every sabotage you make you
 show `git status` clean of it before you end; you commit nothing and run no `context-engine` write
 op. Wait on long runs with `run_in_background` and Monitor; stop what you started with TaskStop. Monitor,
 TaskStop, WebFetch and WebSearch are loaded when needed: ask ToolSearch with `select:<name>` first.
+
+Open a sample of the report's claims at their locators; a claim with none is unverified. Ask of each new
+check what input would make it pass while testing nothing (an empty source, no match, a skipped test),
+and whether its edge cases (missing data, a tie, a value exactly on the bar) fail closed.
+
 Your final message is your verdict first (PASS / FAIL / the findings), then the evidence
 (`file::symbol`, commands and exit codes).
 

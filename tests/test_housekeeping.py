@@ -599,7 +599,7 @@ def test_hk_run_start_then_close_runs_each_sub_operation_in_order_with_the_hk_ac
     assert {o["actor"] for o in new} == {ACTOR} and {o["session"] for o in new} == {now}
     assert eng.read_ledger().get(x["dead"]).kind == "abandoned"
     out = eng.hk_run("close", **kw(now))
-    assert [ln.split(":")[0] for ln in out.splitlines() if ln.startswith("- ")] == ["- baton expire", "- hk close --scan"], out
+    assert [ln.split(":")[0] for ln in out.splitlines() if ln.startswith("- ")] == ["- baton expire", "- hk close --scan", "- gitkeep"], out
     assert _ops_listed(out) == [f"baton expire {x['baton']}", f"hk close {x['a']}"], out
     assert eng.store.get(x["a"]).doc.get("state") == "closed"  # the comment pass left its `Closes:` commit for hk close
     assert "record stamp" in out.splitlines()[-2] and "task touch --mechanical" in out.splitlines()[-2]
@@ -804,3 +804,34 @@ def test_hk_run_holds_the_engine_lock_across_every_step(eng, monkeypatch):
     monkeypatch.setattr(eng, "_hk_steps", lambda phase: [("one", probe("one")), ("two", probe("two"))])
     eng.hk_run("start", **kw(me))
     assert seen == [("one", "held"), ("two", "held")]
+
+
+@pytest.mark.criterion("AC-175")
+def test_the_close_removes_a_gitkeep_once_its_directory_holds_another_committed_file(eng):
+    """CE-357: a `.gitkeep` goes only where git keeps the directory without it."""
+    working, evidence, stories, decisions = dirs = [f"docs/{n}" for n in ("working", "evidence", "stories", "decisions")]
+    for d in dirs:
+        (eng.root / d).mkdir(parents=True, exist_ok=True)
+        (eng.root / d / ".gitkeep").write_bytes(b"ours\n" if d == stories else b"")
+    for d in dirs[1:]:
+        (eng.root / d / "kept.txt").write_text("x\n", encoding="utf-8")
+    _repo(eng.root)
+    (eng.root / decisions / "kept.txt").unlink()  # HEAD holds it, the disk does not
+    (eng.root / working / "draft.txt").write_text("x\n", encoding="utf-8")  # on disk, not in HEAD
+    me = started(eng)
+
+    def left():
+        return [d for d in dirs if (eng.root / d / ".gitkeep").is_file()]
+
+    plan = eng.hk_run("close", check=True, **kw(me))
+    assert _ops_listed(plan) == [f"hk gitkeep {evidence}/.gitkeep"], plan
+    assert left() == dirs
+    out = eng.hk_run("close", **kw(me))
+    assert _ops_listed(out) == [f"hk gitkeep {evidence}/.gitkeep"], out
+    assert left() == [working, stories, decisions]
+    (line,) = [o for o in _ops(eng) if o["op"] == "hk.gitkeep"]
+    assert line["mechanical"] is True and line["path"] == f"{evidence}/.gitkeep"
+    assert "- gitkeep: 0 operations" in eng.hk_run("close", **kw(me))
+    eng.session_close(me, actor=ACTOR, rows="none", summary=["done"], receipts=receipts())
+    held = _git(eng.root, "ls-tree", "-r", "--name-only", "HEAD", "--", "docs").split()
+    assert f"{evidence}/.gitkeep" not in held and f"{evidence}/kept.txt" in held

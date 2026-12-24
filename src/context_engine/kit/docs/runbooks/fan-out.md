@@ -20,8 +20,9 @@ and cheaper models, for one) are in its `CLAUDE.md`.
   (FRAMEWORK §6.6); only trivial bookkeeping (one engine op, `git status`) stays inline.
 - **Inside a task agent, ask:** would doing it inline flood the agent's context with file contents?
   Then delegate it and take back a table. A lookup of a known file and symbol is done inline there.
-- **The prompt names** the question, the verdict form (`file::symbol` evidence, never file
-  dumps), the one file the agent persists to, and a task agent's lane (`CE_AGENT=<task id>`).
+- **The prompt names** the question, the verdict form (each claim with its locator: `file::symbol`,
+  or a document's page or line; never file dumps), the one file the agent persists to, and a task
+  agent's lane (`CE_AGENT=<task id>`).
 - **Give an agent a type, not a model:** each type names its own model (FRAMEWORK §6.6), so no
   agent inherits its caller's; name a model only to leave the type's tier (a planner, a builder
   on the most tier, an arbiter).
@@ -40,10 +41,9 @@ and cheaper models, for one) are in its `CLAUDE.md`.
   by a verifier, another agent than the worker, persisting like any other. The coordinator makes the
   final call, reading the verifier's report, not the files. Contradicting reports are reconciled,
   never averaged. Agents audit; the session decides and deletes.
-- **The verifier is a skeptic by default:** after a build or a review, it tries to refute each
-  claim or finding before the session acts on any, which removes false findings cheaply.
-- **Clean up:** the session deletes the run's scratch files once their conclusions are in tracked
-  files (P10), in the same session.
+- **The verifier is a skeptic by default:** it tries to refute each claim or finding before the
+  session acts on any, opens a sample of the locators, and asks what input passes a check vacuously.
+- **Clean up:** the session deletes its scratch files once their conclusions are tracked (P10).
 - **A `.scratch/` sweep auditor** (read-only; its own report directory is left out of the sweep,
   or it classifies its own work in progress) gives each item a class: DERIVABLE (a copy of a
   tracked file, a backup, a cache, a gate log), SUPERSEDED (its conclusion is in a tracked file:

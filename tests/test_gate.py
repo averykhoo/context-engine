@@ -1852,3 +1852,51 @@ def test_ci_verdict_reaches_status_over_a_real_http_server(repo, monkeypatch):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# -- the per-clone test interpreter (CE-316) ----------------------------------------------------
+
+
+def _name_test_python(root, text) -> None:
+    (root / ".context-engine").mkdir(exist_ok=True)
+    (root / ".context-engine" / "test-python").write_bytes(text.encode("utf-8") if isinstance(text, str) else text)
+
+
+ON_TEST_PYTHON = [G.TEST_PYTHON, "-c", "print('1 passed')"]
+
+
+def test_test_python_is_the_interpreter_this_clone_names(repo):
+    words = [G.TEST_PYTHON, "-m", "x{test-python}"]
+    assert G._test_python(repo, ["x", "-m"]) == ["x", "-m"]  # no placeholder: no file is needed
+    for text, want in ((sys.executable, sys.executable), ("venv/bin/python\n", str(repo / "venv/bin/python")),
+                       ("python3", "python3"), ("\ufeffpython3\r\n", "python3")):
+        _name_test_python(repo, text)
+        assert G._test_python(repo, words) == [want, "-m", "x{test-python}"], text
+    _name_test_python(repo, sys.executable)
+    g = gate_of(repo, command=ON_TEST_PYTHON)
+    code, reply = G.run(repo, g)
+    assert code == 0, reply
+    assert G.read_rows(repo / g.ledger)[-1]["command"] == ON_TEST_PYTHON
+    assert G.status(repo, g, "code")[0] == 0
+
+
+def test_test_python_runs_a_part_and_a_push_check(repo):
+    _name_test_python(repo, sys.executable)
+    (repo / ".gitignore").write_text(".context-engine/\n", encoding="utf-8")
+    g = _committed(repo, command=None, parts={"a": {"command": ON_TEST_PYTHON, "scope": "code"}}, push={"seen": {"command": ON_TEST_PYTHON}})
+    code, reply = G.run(repo, g, push=True)
+    assert code == 0, reply
+    assert [(r["part"], r["status"]) for r in G.read_rows(repo / g.ledger)] == [("a", G.PASSED), ("seen", G.PASSED)]
+
+
+@pytest.mark.parametrize("text", [None, "", "  \n", "a\nb\n", b"\xff\xfe\x00"])
+@pytest.mark.parametrize("detach", [False, True])
+def test_a_gate_without_its_test_python_is_refused_before_it_starts(repo, monkeypatch, text, detach):
+    if text is not None:
+        _name_test_python(repo, text)
+    monkeypatch.setattr(G.D, "spawn", lambda *a, **kw: pytest.fail("a run was started"))
+    for edits in ({"command": ON_TEST_PYTHON}, {"command": None, "parts": {"a": {"command": OK, "scope": "code"}}, "push": {"seen": {"command": ON_TEST_PYTHON}}}):
+        g = gate_of(repo, **edits)
+        with pytest.raises(Refusal, match="does not name one interpreter"):
+            G.run(repo, g, detach=detach)
+    assert not (repo / ".context").exists()

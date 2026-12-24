@@ -28,14 +28,16 @@ def freeze_problem(contract: str, notes: str) -> str:
     """"" when the newest release-notes heading agrees with ``contract``: a beta's says `from`, a
     frozen version's holds the hash of the frozen text (release.md § Freeze a framework version)."""
     version = B.framework(contract)
-    heading = next(x for x in notes.splitlines() if x.startswith("## "))
+    heading = next((x for x in notes.splitlines() if x.startswith("## ")), "(none)")
     if version.endswith(B.BETA):
         return "" if heading.startswith(f"## {version}, from ") else f"the newest release notes heading does not say {version} is a beta: {heading}"
     sha = hashlib.sha256(contract.replace("\r\n", "\n").encode("utf-8")).hexdigest()[:12]
     m = re.match(rf"## {re.escape(version)}, frozen \d{{4}}-\d\d-\d\d \(contract sha256 ([0-9a-f]{{12}})\)", heading)
-    if m and m.group(1) == sha:
+    if m is None:
+        return f'the newest release notes heading does not say {version} is frozen: {heading}; write it as "## {version}, frozen <date> (contract sha256 {sha})" (release.md § Freeze a framework version)'
+    if m.group(1) == sha:
         return ""
-    return f"the contract of frozen framework {version} changed: undo it, or move to the next version as a beta (release.md § Freeze a framework version); at the freeze itself, the hash is {sha}"
+    return f"the contract of frozen framework {version} changed: undo it, or move to the next version as a beta (release.md § Freeze a framework version)"
 
 
 @pytest.mark.criterion("AC-297")
@@ -51,5 +53,9 @@ def test_the_freeze_check_sees_each_way_it_can_be_wrong():
     assert freeze_problem(beta, "## 0.7-beta, from 2026-12-23: x\n") == ""
     assert freeze_problem(frozen, notes) == "" and freeze_problem(frozen.replace("\n", "\r\n"), notes) == ""
     assert "changed: undo it" in freeze_problem(frozen + "one more rule\n", notes)
-    assert "changed: undo it" in freeze_problem(frozen, "## 0.7, from 2026-12-23: x\n")
+    short = f"## 0.7, frozen 2027-01-02 (contract sha256 {sha[:11]}): x\n"
+    for bad in ("## 0.7, from 2026-12-23: x\n", "# Notes\n", short):
+        said = freeze_problem(frozen, bad)
+        assert "does not say 0.7 is frozen" in said and sha in said and "changed" not in said, bad
     assert "is a beta" in freeze_problem(beta, notes)
+    assert "is a beta" in freeze_problem(beta, "# Notes\n")

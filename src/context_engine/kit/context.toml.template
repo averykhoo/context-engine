@@ -179,8 +179,9 @@ claim = '''criterion(?:\(\s*["']|:\s*)([A-Z]+-[1-9][0-9]*)'''   # G-T2: one grou
 # to a scope and `context-engine commit` refuses a path in it until a green run covers it.
 # `{python}` in `command` is the engine's interpreter, which is not this repo's test environment
 # (the engine runs from its own environment, never this one): name your own test interpreter, e.g.
-# [".venv/bin/python", "-m", "pytest", "-q"]. The scope guard (context_engine.scope_guard) runs
-# inside your tests, so it needs `context_engine` importable there without an install: put the
+# [".venv/bin/python", "-m", "pytest", "-q"]; where its path differs per clone, write `{test-python}`
+# and put the path on the one line of `.context-engine/test-python` in each clone (gitignored).
+# The scope guard (context_engine.scope_guard) runs inside your tests, so it needs `context_engine` importable there without an install: put the
 # engine's `src` on PYTHONPATH for the gate run, or leave `exclude` empty.
 [gate]
 command = []                 # the gate, as a list of words, e.g. [".venv/bin/python", "-m", "pytest", "-q"]

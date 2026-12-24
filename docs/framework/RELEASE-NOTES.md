@@ -17,6 +17,16 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **The close removes the .gitkeep files `init` wrote.** `hk run close`, which `session close` runs, deletes an empty,
+  committed .gitkeep once its directory holds another committed file; a directory with nothing else keeps it. No
+  upgrade step. FRAMEWORK §6.11; CE-357.
+- **Orient warns about line endings in a clone that converts them.** Where a gate is set and git checks this repo's text
+  files out CRLF, `orient` says so and names the per-clone fix (kit README § 2a), not only `init`. Nothing is written. No
+  upgrade step. FRAMEWORK §8.5; CE-318.
+- **A gate command may name each clone's test interpreter.** `{test-python}` in any command under `[gate]` stands for the
+  path on the one line of this clone's gitignored test-python file, beside engine-python; without one the run is refused.
+  Every machine on the repo needs this engine before the word is used (an older one fails to start the command, never a
+  false green). No upgrade step. FRAMEWORK §8.5; CE-316.
 - **`task new` refuses a near-duplicate, on by default (no upgrade step).** A new task that reads like one of its kind,
   open or closed, at `[working] dup_threshold` (0.4 where unset; `0` turns it off) is refused until `--not-dup` names
   every match, and `task find` ranks the board by the same shared wording. A score is not meaning: a reworded duplicate
@@ -26,6 +36,7 @@ component, procedure, guard and operation.
   task-shaped line that names no open board item; it is off while the list is empty. FRAMEWORK §8.4, §11.4;
   DEC-459, CE-341. The kit README § 3 also says how to retire a file the records replace: repoint what names it, then
   archive it, or freeze and route it as history; CE-319.
+  **Upgrade (at fc54000a):** optional: do the kit README § 3 sweep once, then set `[guards] todos`.
 - **The plugin ships the housekeeping agent.** `context-engine:housekeeper` runs tier 1 of housekeeping with only the
   `hk_run` and `hk_comment` tools; without it the session judges the `tier 1:` lines with the CLI. No upgrade step: it
   comes with the plugin, not the engine pin. FRAMEWORK §6.6, §6.11; CE-281.

@@ -2190,6 +2190,27 @@ class Engine:
                 skipped.append(f"{i}: not closed ({why})")
         return done, skipped
 
+    def _hk_gitkeep(self, *, session: str, actor: str, dry: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
+        """The close's `.gitkeep` sweep (CE-357): removes the empty, committed `.gitkeep` of a
+        directory `init` made, once HEAD holds another file under it that is still on disk, so no
+        checkout loses the directory and git can restore what went.
+
+        Not checked: a directory the config maps elsewhere; a `.gitkeep` with text in it."""
+        tracked = (L._git(self.root, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", *K.KEEP) or "").split("\0")
+        done: list[tuple[str, str]] = []
+        for d in K.KEEP:
+            rel = f"{d}/.gitkeep"
+            keep = self.root / rel
+            if rel not in tracked or not keep.is_file() or keep.stat().st_size:
+                continue
+            if not any(p != rel and p.startswith(f"{d}/") and (self.root / p).is_file() for p in tracked):
+                continue
+            if not dry:
+                keep.unlink()
+                self.store.log("hk.gitkeep", rel, keep, session, actor, ["removed"], True)
+            done.append((f"hk gitkeep {rel}", f"{rel}: {'would be removed' if dry else 'removed'}, since {d}/ holds other files"))
+        return done, []
+
     def stamp_asked(self, *, session: str, actor: str) -> str:
         """Housekeeping (FRAMEWORK §6.11 tier 0, CE-6, DEC-130): stamp each open question's `last_asked`
         with the newest finished ledger entry whose `asked` receipt opens with its id (`ledger.py::asked_ids`,
@@ -2405,14 +2426,14 @@ class Engine:
                     *([("hk stamp", self._hk_stamp)] if self.w.question else []),
                     ("hk comment --scan", self._hk_comment_scan)]
         if phase == "close":
-            return [("baton expire", self._hk_expire), ("hk close --scan", self._hk_close_scan)]
+            return [("baton expire", self._hk_expire), ("hk close --scan", self._hk_close_scan), ("gitkeep", self._hk_gitkeep)]
         raise Refusal(f"no housekeeping phase {phase!r}", "`hk run start` (after `session start`) or `hk run close` (before `session close`)")
 
     def hk_run(self, phase: str, *, check: bool = False, anyway: bool = False, session: str, actor: str) -> str:
         """Tier-0 housekeeping in one call (FRAMEWORK §6.11, CE-6, DEC-136): `start`, after `session
         start`, runs `session abandon --stale`, `hk stamp` and `hk comment --scan`; `close`, before
-        `session close`, runs `baton expire` and `hk close --scan` (no decision index since
-        CE-185: none is stored). Each sub-operation is the one its own command runs,
+        `session close`, runs `baton expire`, `hk close --scan` and the `.gitkeep` sweep, which has no
+        command of its own (no decision index since CE-185: none is stored). Each other one is what its command runs,
         with its actor (the caller's, else `process:housekeep`) and its marks (an abandon is not
         mechanical; the rest are). ``check`` lists the plan, one line per operation, and writes
         nothing; the run lists what it did, the same way. Then the rows of procedures §
@@ -5278,6 +5299,12 @@ class Engine:
             out +=f"; orient cuts this banner at its cap ({self.w.orient_max_bytes} bytes, after the must-act parts): trim it, or the rest is read only with `banner show`"
         return out
 
+    def eol_lines(self) -> list[str]:
+        """Orient's line-ending warning, only where a gate is set, since its content ids are what
+        CRLF stales; it writes nothing (CE-318, DEC-270)."""
+        gate = self.store.config.gate
+        return [f"- {w}" for w in K.eol_warnings(self.root)] if gate.command or gate.parts else []
+
     # -- orient (FRAMEWORK §6.1) --------------------------------------------------------
 
     def orient(self, session: str | None = None) -> str:
@@ -5349,6 +5376,9 @@ class Engine:
         deprecated = self.deprecated_config()
         if deprecated:  # CE-185: config that still loads but is no longer read
             sections.append(Part("Deprecated config: tell the owner", "\n".join(deprecated), "FRAMEWORK §6.5", rank=2))
+        eol = self.eol_lines()
+        if eol:
+            sections.append(Part("Line endings: tell the owner", "\n".join(eol), "kit README § 2a", rank=2))
         missing = self.plugin_missing()
         if missing:  # CE-359: enabled is not installed, and the mark of an earlier install does not clear it
             sections.append(Part("Plugin enabled but not installed: tell the owner", "\n".join(missing), "kit README § Claude Code plugin", rank=2))
