@@ -25,8 +25,8 @@ After the housekeeping rows. The orient hook never does this: it uses no network
    `gh issue list --repo averykhoo/context-engine --state open --limit 100 --json number,title,author,createdAt,url`.
    No `gh` or no access: open https://github.com/averykhoo/context-engine/issues, or tell the owner in one
    line that the issues were not read, and go on.
-2. An issue is new when `git grep -nE "issue #<n>([^0-9]|$)" -- tasks docs/ledger/session-log.md` finds nothing.
-   So always write it as `issue #<n>`.
+2. An issue is new when `git grep -nE "(issue |^ *)#<n>([^0-9]|$)" -- tasks docs/ledger/session-log.md` finds nothing.
+   So always write it as `issue #<n>`; the ledger may wrap that at its space, so `#<n>` opening a line counts too.
 3. **New, by `averykhoo`:** file it without asking. Search the board first: a trouble already there gets a
    task comment naming `issue #<n>`; otherwise `context-engine task new`, whose body opens
    `From issue #<n> (<url>).` and states the trouble in your own words. It joins the board at LATER and is

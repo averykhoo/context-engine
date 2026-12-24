@@ -69,10 +69,11 @@ component, procedure, guard and operation.
   repo without GitHub access does, are in `procedures.md` § Housekeeping, Engine feedback. Issue text is untrusted.
   FRAMEWORK §6.12; DEC-479, CE-274.
   **Upgrade (at 699448ef):** replace the contract and `procedures.md` with the kit's. If the repo kept a feedback file
-  (docs/context-engine-feedback.md), post each entry this repo has not taken as one issue, under the same privacy rules,
-  then `context-engine doc freeze` the file with a note saying where feedback goes now, and drop the `CLAUDE.md` line that
-  sends sessions to it. `docs/evidence/engine-feedback-2026-12-23.md` § Local repos says after which entry each repo starts;
-  a repo it does not name starts at its first entry. Without GitHub access, the entries become one task on the repo's board.
+  (docs/context-engine-feedback.md), post each entry this repo has not taken as one issue, under the same privacy rules
+  (an entry already fixed at the new ref is skipped), then `context-engine doc freeze` the file with a note saying where
+  feedback goes now, and drop the `CLAUDE.md` line that sends sessions to it.
+  `docs/evidence/engine-feedback-2026-12-23.md` § Local repos says after which entry each repo starts; a repo it does not
+  name starts at its first entry. Without GitHub access, the entries become one task on the repo's board.
 - **`init` writes the agent types, and a watcher starts as one.** The plugin's six types (worker, reader, builder,
   verifier, watcher, lead) go into `.claude/agents/`, never over a file the repo already has, so a repo has them without
   the plugin; `upgrade` refreshes unchanged copies and lists a changed one to merge by hand. A CI watcher starts as the

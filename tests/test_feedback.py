@@ -4,13 +4,14 @@ written where an agent reads them.
 Not checked: whether an agent follows them; nothing here reaches GitHub."""
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 from test_contract_why import rules
 from test_runbook import procedures, table_rows
 
-from context_engine import bootstrap
+from context_engine import bootstrap, ledger
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -73,6 +74,21 @@ def test_this_repo_reads_new_issues_at_session_start_and_no_adopter_does():
     assert shipped == []
 
 
+@pytest.mark.criterion("AC-234")
+def test_an_issue_already_shown_is_found_where_the_ledger_wrapped_it(tmp_path):
+    grep = re.search(r'`git (grep -nE) "([^"]+)" --', _read(REPO / "docs" / "feedback-issues.md"))
+    log = tmp_path / "log.md"
+    log.write_text(ledger.sub_bullets("- **summary:**", ["issues shown: " + ", ".join(f"issue #{n}" for n in range(10, 60))]), encoding="utf-8")
+    assert re.search(r"issue\n +#", _read(log)), "a wrap splits one"
+
+    def found(n):
+        args = [*grep[1].split(), "--no-index", grep[2].replace("<n>", str(n)), "log.md"]
+        return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True).returncode == 0
+
+    assert [n for n in range(10, 60) if not found(n)] == []
+    assert not found(1) and not found(100)
+
+
 @pytest.mark.criterion("AC-233")
 def test_the_upgrade_moves_a_feedback_file_to_issues():
     readme = _read(bootstrap.KIT / "README.md")
@@ -84,3 +100,9 @@ def test_the_upgrade_moves_a_feedback_file_to_issues():
         "With no GitHub access",
     ):
         assert any(said in b for b in bullets), said
+
+
+@pytest.mark.criterion("AC-233")
+def test_the_release_note_and_the_upgrade_step_both_skip_a_fixed_entry():
+    for path in (bootstrap.KIT / "README.md", REPO / "docs" / "framework" / "RELEASE-NOTES.md"):
+        assert "an entry already fixed at the new ref is skipped" in _flat(_read(path)), path.name

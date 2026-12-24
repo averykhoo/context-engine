@@ -156,6 +156,8 @@ readers = [
     "tests/test_method_runbooks.py::test_a_release_is_its_own_session_that_tags_an_older_pushed_green_commit",  # reads the runbooks and FRAMEWORK §6.8 (CE-301)
     "tests/test_plan_check.py::test_the_build_ladder_runs_plan_check_between_the_planner_and_the_builder",
     "tests/test_feedback.py::test_this_repo_reads_new_issues_at_session_start_and_no_adopter_does",  # reads CLAUDE.md and docs/feedback-issues.md (CE-274)
+    "tests/test_feedback.py::test_an_issue_already_shown_is_found_where_the_ledger_wrapped_it",  # reads docs/feedback-issues.md (CE-274)
+    "tests/test_feedback.py::test_the_release_note_and_the_upgrade_step_both_skip_a_fixed_entry",  # reads the release notes (CE-274)
     "tests/test_contract_why.py::test_every_contract_rule_has_exactly_one_why_section_in_order",  # reads the contract and its why-file (CE-331)
     "tests/test_contract_why.py::test_every_why_section_says_how_its_reason_is_known_and_where_the_record_is",  # reads the why-file (CE-331)
     "tests/test_contract_why.py::test_every_record_the_contract_why_file_cites_exists",  # lists the record directories, reads the why-file (CE-331)
