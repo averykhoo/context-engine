@@ -15,6 +15,9 @@ component, procedure, guard and operation.
 
 ## 0.7, from 2026-12-23: the contract changes
 
+- **The plugin ships the housekeeping agent.** `context-engine:housekeeper` runs tier 1 of housekeeping with only the
+  `hk_run` and `hk_comment` tools; without it the session judges the `tier 1:` lines with the CLI. No upgrade step: it
+  comes with the plugin, not the engine pin. FRAMEWORK §6.6, §6.11; CE-281.
 - **A command re-makes `manual-mode.md`.** `<engine-python> -m context_engine.manual`, run from the repo's root, writes
   it from `docs/runbooks/manual-mode/`, so an edit in an operation's file reaches the one-file runbook. No upgrade step.
   FRAMEWORK §8.0; CE-337.

@@ -408,7 +408,7 @@ def test_the_agent_hook_passes_every_other_type_through(tmp_path):
     for t in (
         "Explore", "Plan", "housekeeper", "worker", "context-engine:worker", "General-Purpose", 7, "reader",
         "context-engine:reader", "context-engine:builder", "context-engine:verifier", "context-engine:watcher",
-        "context-engine:lead",
+        "context-engine:lead", "context-engine:housekeeper",
     ):
         ti = {"description": "d", "prompt": "p", "subagent_type": t}
         assert hook.respond(_event("Agent", ti, tmp_path), tmp_path) is None, t

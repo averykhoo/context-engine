@@ -1959,8 +1959,9 @@ the op log instead); *Writes* is what it may change beyond that file.
 | arbiter | one agent, never a fan-out; also, once per task, a planner's open calls (the ladder, above) | `fable` where the owner asked for it for this role (a standing ask counts); otherwise most | nothing | its calls against the repo's goals (the agent's own, P8, recorded PROVISIONAL), each open question thought through, and a recommendation for each call that stays the owner's |
 
 Each role runs on the harness's own agent types, with its row's limits in its prompt; the kit
-ships the engine's Claude Code plugin's six agent definitions (the default subagent type and the five role
-types, below), which `init` writes into `.claude/agents/` (§6.9), and a repo may add its own.
+ships the engine's Claude Code plugin's seven agent definitions: the default subagent type and the five role
+types (below), which `init` writes into `.claude/agents/` (§6.9), and the housekeeping agent (§6.11), which
+comes with the plugin only. A repo may add its own.
 
 **The default subagent type.** A subagent's tools come from its own type, not its parent's: one
 started on the harness's general type carries every tool the top-level session has, those only the
@@ -1986,9 +1987,10 @@ watcher. A caller's model, where it names one, wins over the type's, so a planne
 reader, a builder or fixer the ladder puts on the most tier, and an arbiter name theirs. A workflow agent
 gets no Agent tool, so a lead is started through the Agent tool. Every type lists the tool-search tool, so
 Monitor, TaskStop and (reader, verifier) WebFetch and WebSearch are loaded on demand (`select:<name>`): only their
-names are sent at start, about 3k less than their definitions. None lists an MCP tool: its names alone cost about
+names are sent at start, about 3k less than their definitions. None of the five lists an MCP tool: its names alone cost about
 1.5k a start and the CLI in Bash does the same work
 (a type that does list one must list the tool-search tool too, or every allowed MCP definition loads at start).
+The housekeeping agent lists only its two `hk_` tools and needs both at once, so it does without.
 The default type stays what the hook starts an untyped call as, and the fallback for a task that needs a tool no
 role type has (an MCP tool). A type that lacks a tool fails quietly mid-task, so a role type's list changes only after a real task of
 that role has run on it.
@@ -2163,6 +2165,8 @@ any edit agent.
 | 0 | **a script that calls no model** (`process:housekeep`) | deterministic repairs | stamps; floor ratchets (`hk.ratchet`, not built until G-V2's floors, §8.5); regenerated indexes; flagging and converting expired batons; turning stale `kind: open` stubs into `kind: abandoned` plus a baton and a derived digest; stamping `last_asked` from the ids `asked:` receipts open with, where they stamped nothing (`hk.stamp_asked`); closing what a commit's `Closes:` trailer names (`hk.close`); a dated task comment from each commit that carries a `Session:` trailer and whose title leads with the task's id (`hk.comment`; a commit whose `Closes:` names the task is left for `hk.close`) |
 | 1 | **small agents restricted to the engine's `hk.*` operations (MCP tools `hk_*`)** | reading unstructured text, writing through typed operations | commits since the last session that name a task other than by leading with its id → dated task comments (`hk.comment` with its `text`); clearing a pause record whose paths are now committed; reconciling foreign commits (§6.10); spotting owner words not yet recorded (reported, not written) |
 | 2 | **the main session** | every judgement | ranking, criteria, task bodies, answers, closes without evidence |
+
+The engine's Claude Code plugin ships the tier-1 agent as `context-engine:housekeeper`.
 
 **The rule: housekeeping carries out intent that is already recorded somewhere; it never forms
 new intent** (P11 exception).
@@ -3188,7 +3192,7 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 .context/                * # engine lock; carries its own .gitignore, never tracked
 .context-engine/env/        # the engine's pinned, non-editable env, made before init (§6.9 step 2); gitignored, never the repo's own env
 .claude/settings.local.json * # machine-local, gitignored (.claude/.gitignore): the SessionStart hook that runs orient
-.claude/skills/, .claude/workflows/, .claude/agents/   # project skills, tracked build workflows, the hk agent; the kit ships the agent types, not the skills: those come with the engine's Claude Code plugin (§11.2) or are copied from it
+.claude/skills/, .claude/workflows/, .claude/agents/   # project skills, tracked build workflows, agent types; the kit ships the agent types, not the skills or the housekeeping agent: those come with the engine's Claude Code plugin (§11.2) or are copied from it
 .scratch/                * # throwaway and gitignored: anything only there is lost (carries its own .gitignore)
 ```
 

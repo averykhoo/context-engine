@@ -93,18 +93,19 @@ def test_the_build_ladder_puts_only_a_pinned_code_build_on_the_reading_tier():
         assert "goes to its own subagent through ultracode, unless its edits are under the size floor (§6.6)" in " ".join(t.split()), where
 
 
-HOUSEKEEPER = REPO / ".claude" / "agents" / "housekeeper.md"
+HOUSEKEEPER = REPO / "plugin" / "agents" / "housekeeper.md"
 
 
 @pytest.mark.criterion("AC-203")
-def test_this_repos_housekeeping_agent_names_only_hk_tools():
-    """This repo's tier-1 housekeeping agent (CE-12, DEC-302, DEC-306) works only through the
+def test_the_plugins_housekeeping_agent_names_only_hk_tools():
+    """The plugin's tier-1 housekeeping agent (CE-12, DEC-302, CE-281) works only through the
     `hk_` operations (FRAMEWORK §6.11): its frontmatter has no key that could widen it (a missing
     `tools` inherits every tool; `mcpServers` adds servers), and every tool it names is an `hk_`
-    operation the engine has, `hk_comment` among them. The kit ships no such file (DEC-97)."""
+    operation the engine has, `hk_comment` among them. Its prompt quotes the line `hk run` prints a
+    `tier 1:` commit on. The kit ships no such file (DEC-97)."""
     from ruamel.yaml import YAML
 
-    from context_engine import ops
+    from context_engine import ops, working
 
     text = HOUSEKEEPER.read_text(encoding="utf-8").replace("\r\n", "\n")
     assert text.startswith("---\n"), text[:40]
@@ -118,6 +119,8 @@ def test_this_repos_housekeeping_agent_names_only_hk_tools():
         m = re.fullmatch(r"mcp__plugin_context-engine_engine__(hk_\w+)", t)
         assert m and m.group(1) in ops.OPS, (t, sorted(o for o in ops.OPS if o.startswith("hk_")))
     assert "mcp__plugin_context-engine_engine__hk_comment" in tools, tools
+    assert "- not done: <short sha> <id>: tier 1:" in text
+    assert 'f"  - not done: {n}"' in Path(working.__file__).read_text(encoding="utf-8"), "the prompt quotes the line hk run prints"
 
 
 PLUGIN_AGENTS = REPO / "plugin" / "agents"
@@ -165,12 +168,12 @@ def test_the_plugins_worker_leaves_out_only_the_bridges_tools_and_this_repos_cop
     every adopter, so it carries none of this repo's ids or paths. This repo's sessions run the plugin
     from a cached commit, and its agents use these types before an update reaches that cache, so it keeps
     the same type as `.claude/agents/worker.md` (CE-259, DEC-357), byte for byte. The plugin ships it
-    beside the five role types (below), and nothing else."""
+    beside the five role types (below) and the housekeeping agent, and nothing else."""
     from ruamel.yaml import YAML
 
     from test_kit import leaks
 
-    assert sorted(p.name for p in PLUGIN_AGENTS.iterdir()) == sorted(["worker.md", *(f"{n}.md" for n in ROLE_TYPES)]), "the plugin ships the worker and the five role types, nothing else"
+    assert sorted(p.name for p in PLUGIN_AGENTS.iterdir()) == sorted(["worker.md", "housekeeper.md", *(f"{n}.md" for n in ROLE_TYPES)]), "the plugin ships the worker, the five role types and the housekeeper, nothing else"
     raw_bytes = PLUGIN_WORKER.read_bytes()
     assert WORKER.read_bytes() == raw_bytes, f"{WORKER.relative_to(REPO)} must be a byte copy of {PLUGIN_WORKER.relative_to(REPO)}"
     text = raw_bytes.decode("utf-8").replace("\r\n", "\n")
@@ -231,7 +234,7 @@ def test_every_plugin_agent_names_no_repo_id_and_this_repo_keeps_its_bytes():
     from test_kit import leaks
 
     agents = sorted(PLUGIN_AGENTS.glob("*.md"))
-    assert len(agents) == 1 + len(ROLE_TYPES), agents
+    assert len(agents) == 2 + len(ROLE_TYPES), agents
     for p in agents:
         raw = p.read_bytes()
         assert leaks(raw.decode("utf-8")) == [], (p.name, leaks(raw.decode("utf-8")))
@@ -241,10 +244,12 @@ def test_every_plugin_agent_names_no_repo_id_and_this_repo_keeps_its_bytes():
 
 @pytest.mark.criterion("AC-277")
 def test_the_kit_ships_exactly_the_plugins_agent_types_byte_for_byte():
-    """CE-359: `init` writes the kit's copies into an adopter's `.claude/agents/`; each is the plugin's file."""
+    """CE-359: `init` writes the kit's copies into an adopter's `.claude/agents/`; each is the plugin's file.
+    The housekeeping agent comes with the plugin only, whose server its tools are (CE-281)."""
     kit = REPO / "src" / "context_engine" / "kit" / "agents"
-    assert sorted(p.name for p in kit.glob("*")) == sorted(p.name for p in PLUGIN_AGENTS.glob("*"))
-    for p in PLUGIN_AGENTS.glob("*.md"):
+    shipped = [p for p in PLUGIN_AGENTS.glob("*.md") if p.name != "housekeeper.md"]
+    assert sorted(p.name for p in kit.glob("*")) == sorted(p.name for p in shipped)
+    for p in shipped:
         assert (kit / p.name).read_bytes() == p.read_bytes(), f"kit/agents/{p.name} must be a byte copy of plugin/agents/{p.name}"
 
 
