@@ -155,6 +155,8 @@ to a file here that file's text without its first two lines; point links one dir
 
 - [context-engine hk comment](hk-comment.md)
 
+- [context-engine hk reconcile](hk-reconcile.md)
+
 ## The residual-risk register
 
 - [context-engine register show](register-show.md)

@@ -103,6 +103,9 @@ def build() -> argparse.ArgumentParser:
     hc.add_argument("--ledger", default="", metavar="KEY", help="a session whose finished ledger entry's rows name the item closed")
     hc.add_argument("--scan", action="store_true", help="every open task a commit's `Closes:` trailer names; lists each it cannot close, with why")
     _sub(hk, "stamp", "stamp each open question's last_asked from the newest `asked` receipt in the ledger that opens with its id")
+    hf = _sub(hk, "reconcile", "write the `kind: foreign` ledger entry for the foreign commits orient lists")
+    hf.add_argument("commits", nargs="*", help="their hashes, 7 to 40 hex (default: every one owed)")
+    hf.add_argument("--text", default="", help="with one commit: what it changed, in place of its subject")
     hr = _sub(hk, "run", "tier-0 housekeeping in one call: `start` after session start, `close` before session close; lists every operation")
     hr.add_argument("phase", choices=("start", "close"), help="start: stale stubs, asked stamps, commit comments; close: batons, Closes: trailers")
     hr.add_argument("--check", action="store_true", help="list the plan, one line per operation; write nothing")
@@ -445,6 +448,7 @@ CLI_OPS = {
     ("hk", "stamp"): "hk_stamp_asked",
     ("hk", "comment"): "hk_comment",
     ("hk", "run"): "hk_run",
+    ("hk", "reconcile"): "hk_reconcile",
     ("pause", "open"): "pause_open",
     ("pause", "resume"): "pause_resume",
     ("record", "new"): "record_new",

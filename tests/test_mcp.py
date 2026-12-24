@@ -59,6 +59,7 @@ CALLS = {
     "hk_expire_batons": ([], {}),
     "hk_close": (["CE-1", "--commit", "abc1234", "--ledger", "2026-10-07b", "--scan"], {"id": "CE-1", "commit": "abc1234", "ledger": "2026-10-07b", "scan": True}),
     "hk_stamp_asked": ([], {}),
+    "hk_reconcile": (["abc1234", "def5678", "--text", "t"], {"commits": ["abc1234", "def5678"], "text": "t"}),
     "pause_open": (["--in-flight", "i", "--resume", "r", "--evidence", "e", "--deferred", "d"], {"in_flight": "i", "resume": "r", "evidence": "e", "deferred": ["d"]}),
     "pause_resume": (["PAU-1"], {"id": "PAU-1"}),
     "record_new": (["decision", "T", "--body", "words", "--set", "actor=owner", "--id", "DEC-7"], {"kind": "decision", "title": "T", "body": "words", "fields": {"actor": "owner"}, "id": "DEC-7"}),
@@ -247,8 +248,8 @@ def test_every_write_in_a_session_returns_one_line(root):
     w("session_close", rows="CE-1, CE-2", summary=["built it", "ASK-2 decided by the agent as DEC-3 (overturn: ask answer ASK-2)", 'DEC-2 owner words: "widened"'], guards="gate 3 passed", read="board")
     assert key in (root / "ledger.md").read_text(encoding="utf-8")
     untested = {o.name for o in ops.OPS.values() if o.write} - set(writes)
-    # one-line by the same code paths; covered in test_working (session_abandon, which needs a stale stub; hk_close, hk_comment and hk_run, which need git: test_housekeeping; init: test_kit; the decision ops: test_decisions; record_retire: test_retire; record_migrate: test_migrate; record_waive, which needs a red G-D3 text: test_waive; record_confirm: test_confirm; commit, which needs git: test_commit; the doc ops: test_docs; the criterion ops, which need a criteria file: test_criteria_write; register_retire, which needs a register: test_review)
-    assert untested == {"session_pause", "session_abandon", "pause_open", "pause_resume", "record_stamp", "init", "decision_supersede", "decision_accept", "decision_unaccept", "hk_close", "hk_comment", "hk_run", "decision_import", "record_retire", "record_migrate", "record_waive", "record_confirm", "commit", "doc_freeze", "doc_archive", "criterion_new", "criterion_set", "register_retire"}
+    # one-line by the same code paths; covered in test_working (session_abandon, which needs a stale stub; hk_close, hk_comment and hk_run, which need git: test_housekeeping; hk_reconcile, which needs a foreign commit: test_foreign; init: test_kit; the decision ops: test_decisions; record_retire: test_retire; record_migrate: test_migrate; record_waive, which needs a red G-D3 text: test_waive; record_confirm: test_confirm; commit, which needs git: test_commit; the doc ops: test_docs; the criterion ops, which need a criteria file: test_criteria_write; register_retire, which needs a register: test_review)
+    assert untested == {"session_pause", "session_abandon", "pause_open", "pause_resume", "record_stamp", "init", "decision_supersede", "decision_accept", "decision_unaccept", "hk_close", "hk_comment", "hk_run", "hk_reconcile", "decision_import", "record_retire", "record_migrate", "record_waive", "record_confirm", "commit", "doc_freeze", "doc_archive", "criterion_new", "criterion_set", "register_retire"}
 
 
 @pytest.mark.criterion("AC-186")

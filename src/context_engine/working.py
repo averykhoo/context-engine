@@ -2413,6 +2413,48 @@ class Engine:
         self.comment(rid, text, session=session, actor=actor, mechanical=True)
         return f"{rid}: comment {_short(text, 100)}"
 
+    def hk_reconcile(self, commits: list[str] | None = None, text: str = "", *, session: str, actor: str) -> str:
+        """Write the `kind: foreign` ledger entry for foreign commits orient lists: every one, or
+        those ``commits`` names (7 to 40 hex). The ledger is read again under the lock, so no
+        commit is named by two entries (CE-322). Not a milestone: it goes with the next commit.
+
+        Not checked: a hex word in a subject or ``text`` that starts like another commit's hash
+        makes `ledger.reconciled` count that commit as named."""
+        self._check(session, actor)
+        found = [c for _, cs in self._foreign_found(session) for c in cs]
+        picked = list(dict.fromkeys(found))
+        if wanted := [h.strip().lower() for h in commits or []]:
+            missing = [h for h in wanted if not re.fullmatch(r"[0-9a-f]{7,40}", h) or not any(c[0].startswith(h) for c in picked)]
+            if missing:
+                raise Refusal(f"{missing[0]!r} is no foreign commit this session owes",
+                              "give 7 to 40 hex of a commit orient lists as foreign: one is absent when it is already reconciled, carries a `Session:` line, or is in another session's range")
+            picked = [c for c in picked if any(c[0].startswith(h) for h in wanted)]
+        text = " ".join(text.split())
+        if text and len(picked) != 1:
+            raise Refusal(f"`--text` says what one commit changed, and {len(picked)} are picked", "name one hash with it: `hk reconcile <sha> --text \"<what changed>\"`")
+        if text:
+            self._log_ids_known([("--text", text)], session)
+        path = self._path("ledger")
+        with self.store.lock():
+            led = self.read_ledger()
+            named = L.reconciled(led)
+            picked = [c for c in picked if not any(c[0].startswith(n) for n in named)]
+            if not picked:
+                return "no foreign commits to reconcile"
+            b = self.banner()
+            key = L.next_key(L.newest([*led.keys(), b.key if b else None]), self.today())
+            shorts = [(L._git(self.root, "rev-parse", "--short", sha) or sha[:7]).strip() for sha, _, _ in picked]
+            what = "; ".join(f"{short} {author}: {text or '`' + subject.replace('`', chr(39)) + '`'}" for short, (_, author, subject) in zip(shorts, picked))
+            led.entries.insert(0, L.Entry(key, "foreign", L.render_foreign(key, what, session)))
+            try:
+                self._refuse_prose(path, led.render(), "this foreign entry")
+            except Refusal as r:
+                raise Refusal(r.message, f"{r.remedy}; where a commit's subject is what trips it, say it yourself: `hk reconcile <sha> --text \"<what changed>\"`") from None
+            self.store.write_text(path, led.render())
+            self.store.log("hk.reconcile", key, path, session, actor, ["kind"], mechanical=True)
+        return (f"{key}: foreign entry for {len(shorts)} commit{'s' if len(shorts) != 1 else ''} ({', '.join(shorts)}); still yours: "
+                "a task or a comment for what they made stale, and a record of any intent they state (procedures.md § Reconciling foreign commits)")
+
     # -- hk run: tier-0 housekeeping in one entry point (FRAMEWORK §6.11, CE-6, DEC-136) ----------
 
     def _hk_steps(self, phase: str) -> list[tuple[str, Callable[..., tuple[list[tuple[str, str]], list[str]]]]]:
@@ -5773,19 +5815,21 @@ class Engine:
         ranges, which no one else will (CE-101; FRAMEWORK §6.10), at most ``limit`` lines each.
 
         Not checked: the ranges of sessions abandoned before the newest five."""
-        led = self.read_ledger()
         out = []
-        keys = ([session] if session else []) + [e.key for e in led.entries if e.kind == "abandoned"][:5]
-        for k in keys:
-            found = L.foreign_commits(self.root, led, k, self.w.ledger)
-            if not found:
-                continue
+        for k, found in self._foreign_found(session):
             whose = "this session's range" if k == session else f"abandoned {k}'s range"
             for sha, author, subject in found[:limit]:
                 out.append(f"- {sha[:7]} {_short(subject, 70)} ({author}; {whose})")
             if len(found) > limit:
                 out.append(f"- (+{len(found) - limit} more in {whose})")
         return out
+
+    def _foreign_found(self, session: str | None) -> list[tuple[str, list[tuple[str, str, str]]]]:
+        """``(key, [(sha, author, subject)])`` for ``session`` and the newest five abandoned
+        sessions whose ranges hold a foreign commit (`ledger.foreign_commits`)."""
+        led = self.read_ledger()
+        keys = ([session] if session else []) + [e.key for e in led.entries if e.kind == "abandoned"][:5]
+        return [(k, found) for k in keys if (found := L.foreign_commits(self.root, led, k, self.w.ledger))]
 
     def carried_lines(self, session: str | None = None, why: bool = False) -> list[str]:
         """The open batons and pauses, ``session``'s own first, then pauses (work in flight, on a

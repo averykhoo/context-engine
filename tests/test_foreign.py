@@ -9,6 +9,7 @@ import subprocess
 import pytest
 
 from context_engine import ledger as L
+from context_engine.errors import Refusal
 from context_engine.working import Engine
 
 from conftest import _pause_record, _toml
@@ -167,3 +168,101 @@ def test_a_start_head_no_longer_in_the_history_is_dropped(eng):
     git(eng.root, "commit", "--amend", "-q", "-m", "a hand edit, reworded again")  # now C's own start head goes
     assert found(eng, c) == [git(eng.root, "rev-parse", "HEAD")]  # its range runs to HEAD instead
     assert a and b
+
+
+# -- hk reconcile writes the entry (CE-322) ---------------------------------------------
+
+
+def reconcile(eng, key, *shas, **kw):
+    return eng.hk_reconcile(list(shas), session=key, actor=ACTOR, **kw)
+
+
+def short(eng, sha):
+    return git(eng.root, "rev-parse", "--short", sha)
+
+
+def two_human_commits(eng):
+    eng.session_start(actor=ACTOR)
+    h1 = human(eng.root, "notes.txt", "a hand edit")
+    h2 = human(eng.root, "more.txt", "another hand edit")
+    return h1, h2, eng.session_start(actor=ACTOR)
+
+
+def test_reconcile_writes_one_entry_for_every_foreign_commit(eng):
+    h1, h2, key = two_human_commits(eng)
+    assert "## Foreign commits to reconcile" in eng.orient(key)
+    newest = max(eng.read_ledger().keys(), key=lambda k: (k[:10], len(k), k))
+    out = reconcile(eng, key)
+    led = eng.read_ledger()
+    entry = led.entries[0]
+    assert entry.kind == "foreign" and out.startswith(f"{entry.key}: foreign entry for 2 commits")
+    assert entry.text == (f"## {entry.key} · kind: foreign\n\n"
+                          + L.bullet("commits", f"{short(eng, h1)} Human: `a hand edit`; {short(eng, h2)} Human: `another hand edit`")
+                          + f"- **reconciled by:** {key}\n")
+    assert (entry.key[:10], len(entry.key)) == (newest[:10], len(newest)) and entry.key > newest and entry.key != key
+    assert found(eng, key) == []
+    assert "## Foreign commits to reconcile" not in eng.orient(key)
+    assert eng.session_start(actor=ACTOR) > entry.key
+    line = [x for x in (eng.root / eng.store.config.oplog).read_text(encoding="utf-8").splitlines() if '"hk.reconcile"' in x]
+    assert len(line) == 1 and '"mechanical": true' in line[0]
+    assert not [f for f in eng.lint() if f.guard in ("G-W9", "G-D3", "G-D1", "G-D5", "G-D8")], eng.lint()
+    before = (eng.root / "ledger.md").read_bytes()
+    assert reconcile(eng, key) == "no foreign commits to reconcile"
+    assert (eng.root / "ledger.md").read_bytes() == before
+
+
+def test_reconcile_takes_the_named_commits_and_refuses_the_others(eng):
+    h1, h2, key = two_human_commits(eng)
+    agents = commit(eng.root, "CE-1: a milestone", session=key)
+    before = (eng.root / "ledger.md").read_bytes()
+    for bad in ("0123456789", agents, h1[:6], "not-a-hash"):
+        with pytest.raises(Refusal, match="is no foreign commit this session owes"):
+            reconcile(eng, key, h1, bad)
+    with pytest.raises(Refusal, match="says what one commit changed"):
+        reconcile(eng, key, text="both of them")
+    assert (eng.root / "ledger.md").read_bytes() == before
+    reconcile(eng, key, h2[:12])
+    assert found(eng, key) == [h1]
+
+
+def test_reconcile_takes_an_abandoned_sessions_commits(eng):
+    eng.session_start(actor=ACTOR)
+    h = human(eng.root, "notes.txt", "a hand edit")
+    dead = eng.session_start(actor=ACTOR)
+    eng.session_abandon(dead, session=eng.session_start(actor=ACTOR), actor=ACTOR, force=True)
+    key = eng.session_start(actor=ACTOR)
+    assert found(eng, key) == []
+    reconcile(eng, key)
+    assert short(eng, h) in eng.read_ledger().entries[0].field("commits")
+
+
+def test_reconcile_quotes_a_subject_and_checks_the_ids_of_a_text(eng):
+    eng.session_start(actor=ACTOR)
+    h = human(eng.root, "notes.txt", "port the other repo's CE-9999 change, which needs a `flag` and a much longer line than one")
+    key = eng.session_start(actor=ACTOR)
+    with pytest.raises(Refusal, match="CE-9999"):
+        reconcile(eng, key, text="ports CE-9999")
+    assert found(eng, key) == [h]
+    reconcile(eng, key)
+    said = eng.read_ledger().entries[0].field("commits")
+    assert "`port the other repo's CE-9999 change, which needs a 'flag' and a much longer line than one`" in said
+    assert not [f for f in eng.lint() if f.guard == "G-D3"], eng.lint()
+
+
+def test_reconcile_writes_a_given_text_unquoted(eng):
+    eng.session_start(actor=ACTOR)
+    human(eng.root, "notes.txt", "wip")
+    key = eng.session_start(actor=ACTOR)
+    reconcile(eng, key, text="rewrote the notes\nby hand")
+    assert eng.read_ledger().entries[0].field("commits").endswith(" Human: rewrote the notes by hand")
+
+
+def test_reconcile_never_names_a_commit_another_session_just_named(eng, monkeypatch):
+    """The find is a read; the ledger is read again under the lock before the entry is written."""
+    h1, h2, key = two_human_commits(eng)
+    stale = eng._foreign_found(key)
+    reconcile(eng, key, h1)
+    monkeypatch.setattr(eng, "_foreign_found", lambda session: stale)
+    reconcile(eng, key)
+    named = [e.field("commits") for e in eng.read_ledger().entries if e.kind == "foreign"]
+    assert sum(short(eng, h1) in x for x in named) == 1 and sum(short(eng, h2) in x for x in named) == 1

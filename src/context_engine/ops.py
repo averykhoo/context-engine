@@ -426,6 +426,12 @@ def hk_comment(e: Engine, c: Caller, id: str = "", commit: str = "", text: str =
 
 
 @op(write=True)
+def hk_reconcile(e: Engine, c: Caller, commits: list[str] | None = None, text: str = "") -> tuple[int, str]:
+    """Housekeeping: write the `kind: foreign` ledger entry for the foreign commits orient lists (made with no `Session:` line): every one, or the `commits` named (7 to 40 hex). `text` says what one commit changed, in place of its subject. What they made stale, and any intent they state, stay yours to record."""
+    return 0, e.hk_reconcile(commits or [], text, session=c.session, actor=c.actor or "process:housekeep")
+
+
+@op(write=True)
 def hk_run(e: Engine, c: Caller, phase: str, check: bool = False, anyway: bool = False) -> tuple[int, str]:
     """Housekeeping's tier-0 run in one call: `phase` `start` (after session_start: session_abandon stale, hk_stamp_asked, hk_comment scan) or `close` (before session_close: hk_expire_batons, hk_close scan), each sub-operation as its own tool does it, with the hk_ actor rule. `check`: the plan, one line per operation, and nothing written. The reply lists every operation, the procedures rows it does not do, then its writes and op log lines (G-W10). Where `[housekeeping] max_writes` is set, a bigger plan is refused before any write unless `anyway` (the owner's word)."""
     return 0, e.hk_run(phase, check=check, anyway=anyway, session=c.session, actor=c.actor or "process:housekeep")

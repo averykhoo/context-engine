@@ -108,6 +108,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | baton done, pause resume | `baton.done`, `pause.resume` | the record | the changed keys |
 | baton expire | `new` then `hk.expire_batons`, both mechanical | the task, then the baton or pause | as above |
 | hk close | `close`, mechanical (the task close's line) | the item | as task close |
+| hk reconcile | `hk.reconcile`, mechanical, one line, its id the new entry's key | the ledger | `["kind"]` |
 | hk stamp | `hk.stamp_asked`, mechanical, one line per question, with `as` | the question | `["last_asked", "updated"]` |
 | session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
@@ -2055,6 +2056,32 @@ a judgement (tier 1). A commit that closes the item is `hk close`'s evidence, an
 would make `hk close` refuse it as not new, so the comment leaves it alone. The range partitions
 HEAD's history, so no commit is commented twice by two sessions, and the cited-hash check makes a
 second run write nothing.
+
+### context-engine hk reconcile
+
+`context-engine hk reconcile [<sha> ...] [--text "<what changed>"]` (MCP `hk_reconcile`). With no
+hash it takes every commit orient lists as foreign: this session's range and those of the newest
+five abandoned sessions. With hashes (7 to 40 hex) it takes just those, and refuses one that is not
+owed. `--text` needs exactly one commit; it may cite no id that has no record.
+
+By hand: find the commits (`procedures.md` § Reconciling foreign commits, first row). Mint the next
+key as § context-engine session start does, and insert at the top of the ledger:
+
+```
+## <key> · kind: foreign
+
+- **commits:** <short sha> <author>: `<subject>`; <short sha> <author>: `<subject>`
+- **reconciled by:** <your key>
+```
+
+A subject goes between backticks, a backtick inside it written as `'`, since it may hold another
+repo's ids; your own words about what changed replace the backticked subject, without backticks.
+Then log `hk.reconcile` for the new key, mechanical. With nothing owed, write nothing. It is not a
+commit milestone: it goes with the next commit.
+
+**Why:** the ledger has an entry for every change to the repo, so a human's work is visible to the
+next session, and a commit an entry names is not listed again. What the commits made stale, and any
+intent they state, stay a judgement: a task, a comment or a record of your own.
 
 ## The residual-risk register
 
