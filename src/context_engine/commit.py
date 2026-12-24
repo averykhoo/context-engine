@@ -47,7 +47,7 @@ the session commits those paths by hand (docs/runbooks/manual-mode/common.md):
   progress; a detached HEAD; ``GIT_DIR``-style variables set (inside a git hook);
   ``context.toml`` not tracked by the enclosing repo; the op log gitignored, or missing lines HEAD has; a named record whose
   frontmatter does not parse (a hand edit in progress); a file whose bytes or mode git would change unasked
-  (``_unasked``, CE-355); and git refusing the commit (a hook,
+  (``_unasked``, CE-355); another commit landing during a commit by the temporary index (CE-364); and git refusing the commit (a hook,
   the identity, ``index.lock`` held past its retries, a timeout before the commit landed).
 
 A timeout after the commit landed (a slow ``post-commit`` hook: HEAD moved to this commit before
@@ -137,7 +137,8 @@ IN_PROGRESS = (
     ("REVERT_HEAD", "a revert"),
     ("BISECT_LOG", "a bisect"),
 )
-SHA_RE = re.compile(r"^\[[^\]]*?\b([0-9a-f]{7,40})\]", re.MULTILINE)  # `[main (root-commit) abc1234] title`
+SHA_RE = re.compile(r"^\[.*?\b([0-9a-f]{7,40})\](?: |$)", re.MULTILINE)  # `[main (root-commit) abc1234] title`; a branch name may hold `]`, never a space
+MOVED = "another commit landed while this one was being made, and this one would have undone it, so nothing was committed: run it again"
 EVERY_LANE = "*"  # select's lane for a commit that takes every lane of its session (a close, a pause); `store.LANE_RE` never matches it
 LANE_LABEL = " lane "  # in a label (`label`): `<key> lane <lane>`
 
@@ -213,11 +214,12 @@ def banner_only(head: str, working: str) -> str | None:
 
 
 def _banner_grafts(git: "_Git", root: Path, handoff: str | None, ops: list[dict], paths: list[str],
-                   given: tuple[str, ...]) -> dict[str, bytes]:
+                   given: tuple[str, ...], rev: str = "HEAD") -> dict[str, bytes]:
     """``{handoff: blob}`` when the commit is to carry the orientation note with its banner only
     (CE-175): the note is carried, not given; every op line taken that names it is ``banner.set``;
     HEAD has it and the working note has a banner; and the graft differs from the working note,
-    CRLF read as LF. Else empty: the note goes whole, as before."""
+    CRLF read as LF. Else empty: the note goes whole, as before. ``rev`` is the HEAD the commit is
+    built on."""
     if not handoff or handoff not in paths or handoff in given:
         return {}
     if any(o.get("op") != "banner.set" for o in ops if handoff in op_paths(o)):
@@ -226,7 +228,7 @@ def _banner_grafts(git: "_Git", root: Path, handoff: str | None, ops: list[dict]
     if not f.is_file():
         return {}
     with tempfile.TemporaryFile() as out:  # the raw blob: `_Git.run` decodes with replacement
-        p = subprocess.run(["git", "show", f"HEAD:./{handoff}"], cwd=root, stdin=subprocess.DEVNULL, stdout=out,
+        p = subprocess.run(["git", "show", f"{rev}:./{handoff}"], cwd=root, stdin=subprocess.DEVNULL, stdout=out,
                            stderr=subprocess.DEVNULL, timeout=GIT_TIMEOUT, env=git.env)
         out.seek(0)
         raw = out.read()
@@ -401,10 +403,13 @@ class _Git:
             dec = lambda f: f.read().decode("utf-8", errors="replace")
             return subprocess.CompletedProcess(p.args, p.returncode, dec(out), dec(err))
 
-    def write(self, *args: str) -> subprocess.CompletedProcess:
+    def write(self, *args: str, base: str = "") -> subprocess.CompletedProcess:
         """A command that takes git's ``index.lock`` (and for a commit, HEAD's ref lock), retried
-        while another git command holds it."""
+        while another git command holds it. With ``base``, no attempt starts once HEAD is another
+        commit (``args`` is then ``head-moved``)."""
         for attempt in range(LOCK_RETRIES):
+            if base and _rev(self, "HEAD") != base:
+                return subprocess.CompletedProcess("head-moved", 1, "", "")
             p = self.run(*args)
             if p.returncode == 0 or not any(b in p.stderr for b in BUSY):
                 return p
@@ -702,14 +707,14 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
             return Outcome(note=f"git took over {GIT_TIMEOUT}s (a hook?){left}; {remedy}")
 
 
-def _head_oplog(git: _Git, oplog: str) -> str | None:
-    """The op log's text at HEAD: empty when HEAD lacks it, None only when there is no HEAD (no
+def _head_oplog(git: _Git, oplog: str, rev: str = "HEAD") -> str | None:
+    """The op log's text at HEAD (at ``rev``, once a commit has read HEAD): empty when HEAD lacks it, None only when there is no HEAD (no
     commit yet). Only then does a commit take every line, having no HEAD to build a partial op
     log on; a HEAD whose op log is missing or empty is built on like any other (CE-133)."""
-    p = git.run("show", f"HEAD:./{oplog}")
+    p = git.run("show", f"{rev}:./{oplog}")
     if p.returncode == 0:
         return p.stdout
-    return "" if _rev(git, "HEAD") else None
+    return "" if _rev(git, rev) else None
 
 
 def _pathspec(tmp: Path, name: str, paths: list[str]) -> str:
@@ -817,8 +822,9 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
     fresh: list[str] = []
     left: list[str] = []
     head_text = ""
+    base = _rev(git, "HEAD")  # before anything is read from HEAD: a partial commit is built on this commit alone (CE-364)
     if log.exists():
-        head = _head_oplog(git, oplog)
+        head = _head_oplog(git, oplog, base or "HEAD")
         head_text = head or ""
         working = log.read_bytes().decode("utf-8", errors="replace")
         lost = new_lines(head_text, working)
@@ -893,20 +899,20 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
             under = prefix + rel + "/"
             untracked += [k[len(prefix):] for k, v in codes.items() if v == "??" and k.startswith(under)]
     untracked = list(dict.fromkeys(untracked))
-    grafts = _banner_grafts(git, root, handoff, ops, paths, given)  # the orientation note's banner only (CE-175)
+    grafts = _banner_grafts(git, root, handoff, ops, paths, given, base or "HEAD")  # the orientation note's banner only (CE-175)
     partial = bool(left or grafts)  # a temporary index: a partial op log, or a grafted note
     msg = tmp / "message"
     msg.write_bytes((session_message(text, ops, session, how["co_author"], lane) if text is not None else message(ops, session, **how)).encode("utf-8"))
-    before = _rev(git, "HEAD")
+    before = base if partial else _rev(git, "HEAD")
     from_tree = [p for p in paths if p not in grafts and not (partial and p == oplog)]
     why, by_hand = _unasked(git, root, tmp, from_tree, untracked, before)
     if why:
         return Outcome(note=f"{why}; {by_hand or remedy}", paths=tuple(paths), left=whose)
     try:
         if partial:  # another session's lines, or hand edits beside a banner, stay out: a temporary index
-            c = _commit_partial(git, tmp, prefix, oplog, head_text, fresh, paths, msg, grafts)
+            c = _commit_partial(git, tmp, prefix, oplog, head_text, fresh, paths, msg, base, grafts)
             if isinstance(c, Outcome):
-                return dataclasses.replace(c, note=f"{c.note}; {remedy}", left=whose)
+                return dataclasses.replace(c, note=f"{c.note}{', or ' if c.note == MOVED else '; '}{remedy}", left=whose)
         else:
             if untracked:
                 a = git.write("add", f"--pathspec-from-file={_pathspec(tmp, 'add', untracked)}", "--pathspec-file-nul")
@@ -914,17 +920,17 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
                     return Outcome(note=f"`git add` failed ({_first_error(a)}); {remedy}")
             c = git.write("commit", "--only", "-F", str(msg), f"--pathspec-from-file={_pathspec(tmp, 'commit', paths)}", "--pathspec-file-nul")
     except subprocess.TimeoutExpired:
-        sha = _landed(git, before, msg)
+        sha = "" if partial else _landed(git, before, msg)  # `_commit_partial` looked for its own
         if not sha:  # it timed out before HEAD moved: nothing was committed
             if not partial:
                 _unstage(git, tmp, untracked)
             raise
         # HEAD moved to this commit, then git was stopped (a post-commit hook): committed (CE-127)
-        warn = f"git took over {GIT_TIMEOUT}s after the commit landed (a post-commit hook?) and was stopped"
-        r = _reset(git, tmp, prefix, [oplog, *(p for p in paths if p != oplog)] if partial else paths)
+        warn = _late()
+        r = _reset(git, tmp, prefix, paths)
         if r:
             warn += f"; {r}"
-        c = subprocess.CompletedProcess("timed-out-after-commit", 0, f"[{sha}]", warn)
+        c = subprocess.CompletedProcess("landed", 0, f"[{sha}]", warn)
     if c.returncode != 0:
         if not partial:
             _unstage(git, tmp, untracked)
@@ -933,9 +939,9 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
         return Outcome(note=f"`git commit` failed ({_first_error(c)}); {remedy}", paths=tuple(paths), left=whose)
     m = SHA_RE.search(c.stdout)
     sha = m.group(1) if m else git.run("rev-parse", "--short", "HEAD").stdout.strip()
-    warn = c.stderr if c.args in ("reset-failed", "timed-out-after-commit") else ""
+    warn = c.stderr if c.args == "landed" else ""
     if text is not None:  # the session's own commit reports what git committed, not what it was given
-        shown = git.run("show", "--name-only", "-z", "--format=", "HEAD").stdout
+        shown = git.run("show", "--name-only", "-z", "--format=", sha).stdout
         paths = [x.strip("\n") for x in shown.split("\0") if x.strip("\n")]
     return Outcome(sha=sha, paths=tuple(paths), left_out=tuple(left_out), carried=_others(ops, session, lane), left=whose, warn=warn,
                    banner_only=tuple(grafts))
@@ -1025,20 +1031,28 @@ def _blob_id(data: bytes, width: int) -> str:
 
 
 def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: str, taken: list[str], paths: list[str], msg: Path,
-                    grafts: dict[str, bytes] | None = None):
+                    base: str, grafts: dict[str, bytes] | None = None):
     """The commit when another session's lines stay out (CE-125), or the orientation note goes
-    with its banner only (``grafts``, CE-175). In a temporary index made from HEAD: ``paths`` as
-    they are in the tree, the op log as HEAD's lines plus ``taken``, and each graft's path as its
-    blob. Then
-    ``git commit`` of that index, so hooks run, and the real index's entries for those paths are
+    with its banner only (``grafts``, CE-175). In a temporary index made from ``base`` (HEAD as
+    ``_commit`` first read it): ``paths`` as they are in the tree, the op log as its lines there plus
+    ``taken``, and each graft's path as its blob. Then ``git commit`` of that index, so hooks run, and the real index's entries for those paths are
     set to what was committed, as ``git commit --only`` leaves them. The working op log is never
     touched, and the real index not until the commit has landed, so a failure leaves nothing to
-    undo. Returns git's commit process, or an Outcome naming the step that failed."""
+    undo. Returns git's commit process, or an Outcome naming the step that failed.
+
+    A commit another process lands meanwhile is not undone (CE-364): no attempt starts on another HEAD
+    than ``base``, git refuses when HEAD moves after that, and a commit that still landed on another
+    parent is taken back by compare-and-swap, which cannot drop anyone else's, and refused. Not
+    guaranteed: once another commit or branch holds ours it stays, and the reply's WARNING names what
+    it undid; a plain commit made before ``_reset`` can undo ours, which is named too; a post-commit
+    hook has already seen a commit that is taken back; ``_reset`` unstages what others staged on
+    these same paths meanwhile (the tree keeps it); and what a hook itself commits or adds through
+    our index stays stale in the real one."""
     alt = _Git(git.root)
     alt.env = {**git.env, "GIT_INDEX_FILE": str(tmp / "index")}
-    r = alt.run("read-tree", "HEAD")
+    r = alt.run("read-tree", base)
     if r.returncode != 0:
-        return Outcome(note=f"`git read-tree HEAD` failed ({_first_error(r)})")
+        return Outcome(note=f"`git read-tree` failed ({_first_error(r)})")
     grafts = grafts or {}
     rest = [p for p in paths if p != oplog and p not in grafts]
     if rest:
@@ -1046,8 +1060,8 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         if a.returncode != 0:
             return Outcome(note=f"`git add` failed ({_first_error(a)})")
     blob = tmp / "oplog"
-    base = head_text if not head_text or head_text.endswith("\n") else head_text + "\n"
-    blob.write_bytes((base + "".join(ln + "\n" for ln in taken)).encode("utf-8"))
+    start = head_text if not head_text or head_text.endswith("\n") else head_text + "\n"
+    blob.write_bytes((start + "".join(ln + "\n" for ln in taken)).encode("utf-8"))
     h = alt.run("hash-object", "-w", "--no-filters", str(blob))
     if h.returncode != 0:
         return Outcome(note=f"`git hash-object` failed ({_first_error(h)})")
@@ -1063,13 +1077,59 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         u = alt.run("update-index", "--add", "--cacheinfo", f"100644,{h.stdout.strip()},{prefix}{rel}")
         if u.returncode != 0:
             return Outcome(note=f"`git update-index` failed ({_first_error(u)})")
-    c = alt.write("commit", "-F", str(msg))
-    if c.returncode == 0:
-        r = _reset(git, tmp, prefix, [oplog, *rest, *grafts])
-        if r:
-            c.stderr = r
-            c.args = "reset-failed"
-    return c
+    warn = []
+    try:
+        c = alt.write("commit", "-F", str(msg), base=base)
+        if c.args == "head-moved":
+            return Outcome(note=MOVED)
+        if c.returncode != 0:
+            return c
+        m = SHA_RE.search(c.stdout)
+        found = m.group(1) if m else _own_commit(git, base, msg)
+    except subprocess.TimeoutExpired:
+        found = _own_commit(git, base, msg)
+        if not found:
+            raise
+        warn.append(_late())
+    ours, parent = (git.run("rev-list", "--parents", "-n1", found).stdout.split() + ["", ""])[:2]
+    if parent != base:
+        if git.write("update-ref", "-m", "context-engine: take back a commit made on a stale index", "HEAD", parent, ours).returncode == 0 \
+                and not git.run("for-each-ref", "--count=1", "--contains", ours).stdout:  # another branch may hold it by now
+            return Outcome(note=MOVED)
+        lost = _changed_again(git, base, parent, ours)
+        warn.append(f"it landed on {parent[:12]}, a commit made meanwhile, and could not be taken back, so it undid that commit's work in: "
+                    f"{', '.join(lost)}; compare each with `git diff {parent[:12]} -- <path>` and commit it again" if lost else
+                    "HEAD was switched meanwhile, so it did not land where it was built: check `git log -3 --all`")
+    r = _reset(git, tmp, prefix, [oplog, *rest, *grafts])
+    if r:
+        warn.append(r)
+    now = _rev(git, "HEAD")
+    gone = _changed_again(git, base, ours, now) if now != ours else []
+    if gone:
+        warn.append(f"HEAD has moved on to {now[:12]}, which holds these otherwise than this commit: {', '.join(gone)}; "
+                    "compare each with `git diff HEAD -- <path>`, and commit it again if its work is missing")
+    return subprocess.CompletedProcess("landed", 0, f"[{found}]", "; ".join(warn))
+
+
+def _late() -> str:
+    return f"git took over {GIT_TIMEOUT}s after the commit landed (a post-commit hook?) and was stopped"
+
+
+def _own_commit(git: _Git, base: str, msg: Path) -> str:
+    """The newest commit HEAD has and ``base`` lacks whose message is ``msg``: ours, wherever it
+    landed and whatever is on top of it. Empty when there is none, or a hook rewrote the message."""
+    try:
+        log = git.run("log", "-z", "--format=%h%n%B", f"{base}..HEAD").stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    want = _norm(msg.read_bytes().decode("utf-8"))
+    return next((sha for sha, _, body in (e.partition("\n") for e in log.split("\0")) if sha and _norm(body) == want), "")
+
+
+def _changed_again(git: _Git, a: str, b: str, c: str) -> list[str]:
+    """The paths, from the top of the work tree, that differ from ``a`` to ``b`` and again from ``b`` to ``c``."""
+    first, then = (set(git.run("diff-tree", "-r", "--name-only", "-z", x, y).stdout.split("\0")) for x, y in ((a, b), (b, c)))
+    return sorted(first & then - {""})
 
 
 def _reset(git: _Git, tmp: Path, prefix: str, paths: list[str]) -> str:
@@ -1092,6 +1152,11 @@ def _rev(git: _Git, rev: str) -> str:
     return p.stdout.strip() if p.returncode == 0 else ""
 
 
+def _norm(text: str) -> str:
+    """A commit message as git may have cleaned it: line endings, trailing spaces and outer blank lines aside."""
+    return "\n".join(ln.rstrip() for ln in text.replace("\r\n", "\n").strip().split("\n"))
+
+
 def _landed(git: _Git, before: str, msg: Path) -> str:
     """After a commit timed out: HEAD's short hash when HEAD moved to this commit (its parent is
     ``before`` and its message is ``msg``), so git was stopped after it landed; else empty."""
@@ -1102,8 +1167,7 @@ def _landed(git: _Git, before: str, msg: Path) -> str:
         body = git.run("log", "-1", "--format=%B", "HEAD").stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    norm = lambda s: "\n".join(ln.rstrip() for ln in s.replace("\r\n", "\n").strip().split("\n"))
-    if norm(body) != norm(msg.read_bytes().decode("utf-8")):
+    if _norm(body) != _norm(msg.read_bytes().decode("utf-8")):
         return ""  # another commit moved HEAD meanwhile
     try:
         short = git.run("rev-parse", "--short", now).stdout.strip()
