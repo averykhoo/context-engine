@@ -3071,6 +3071,12 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   pass, and so do open items. `banner.set` and `session.close` refuse such a banner before any
   write, and so does a close that would keep one. Not checked: id ranges, aliases,
   a foreign id that matches a local one. `[guards] off` can switch it off.
+- **G-W15:** in the paths `[guards] todos` lists, a task-shaped line names an open board item, baton
+  or pause record, by id or by an old id (§11.4): in code a marker comment (`TODO`, `FIXME`, `XXX`
+  straight after a comment leader); in markdown a marker line, or a list item under a heading that
+  names owed work. A line naming only closed items fails. Off while `[guards] todos` is empty. Not
+  checked: ignored files, a marker inside a comment's sentence, `- [ ]` boxes, owed work in
+  paragraphs or under other headings, and whether the named task is the right one.
 
 ### 8.5 Verification-state guards
 - **G-V1 (run ledger):** every gate run is recorded, in a gitignored run ledger, against the
@@ -3352,3 +3358,10 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
   does not take (a plain date in a session-key field) is refused, never converted: it is kept in a
   key of the repo's own. `as` is written only by the import, so `task.new --id` cannot pass a chosen
   `moved` off as history.
+- **One task list.** Every task recorded or remembered anywhere (the handoff note, task files, notes,
+  the harness's memory, scratch plans, an issue tracker, code comments) is filed on the board and
+  cleared from its source, in the session that imports the board. A code comment may stay, at the
+  agent's discretion, if it names its task's id. A kept engine feedback file is not such a list: its
+  entries go to the engine's issues (§6.12), not to the board. G-W15 checks the paths the repo lists. A file the
+  records replace is retired: living references to it are repointed, then it is archived (§7.3), or
+  frozen and routed as history.

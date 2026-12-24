@@ -421,6 +421,45 @@ commit messages and code comments keep the old ids.
    (`--body-file`) states its context, two or more options and a recommendation with its why,
    which `ask new` checks (FRAMEWORK §5.3): fill in what the old record lacks first.
 
+**One task list.** In the first session, every task the repo has recorded or remembered goes on
+the board, and its source stops listing it (FRAMEWORK §11.4).
+1. Look in every place a task can be:
+   - the handoff note: open items, `Still owed` lines, next steps;
+   - task files (`git ls-files | grep -iE 'todo|roadmap|backlog'`) and unticked boxes
+     (`git grep -nE '^ *[-*] \[ \]'`);
+   - other docs and notes, the old decision log's open points among them;
+   - the agent harness's memory for this repo (Claude Code: the `memory/` directory in this repo's
+     folder under `~/.claude/projects/`);
+   - plans in `.scratch/`;
+   - the issue tracker, if the repo uses one;
+   - code: `git grep -nE '\b(TODO|FIXME|XXX)\b'`.
+2. Save the list as a FROZEN evidence doc, one line per item: where it was, its words, and the id it
+   got, or why it got none (done, a duplicate of `<id>`, or dropped with the owner's word). Look on
+   the board first: one task is often in several places.
+3. File each as step 4 above says, its old id kept as an alias, and commit the board before
+   clearing anything. A kept engine feedback file (`docs/context-engine-feedback.md`) is not a list
+   of this repo's tasks: its entries are not filed on the board, but go to the engine's issues (§ 4).
+4. Clear each source: delete the line, or leave a pointer naming the id. Ask the owner before
+   changing what git cannot restore: harness memory, `.scratch/`, an issue tracker. A frozen or
+   append-only file is not edited: retire it (below).
+5. A code comment may stay where it explains the code beside it, and names its task:
+   `TODO(<id>): ...`.
+6. Set `[guards] todos` in `context.toml` to the code directories and `HANDOFF.md`, and run lint:
+   G-W15 lists each line that still names no open task, and keeps a second list from growing back.
+
+**Files the adoption retires** (a task file, the old decision log, an old session log):
+1. Find what still points at each: `git grep -nF '<file name>'`. Repoint every living doc, agent
+   instruction, script and CI step that reads it or says to append to it. Leave history, commit
+   messages and frozen docs as they are.
+2. An emptied task file is archived whole, not cleared line by line: `context-engine doc archive
+   TODO.md --why "its items are on the board"`. The archive's redirect table answers the old path.
+3. A file kept as history (an old session log) stays where it is: `context-engine doc freeze
+   <file> --note "<what it was>"`, then a `[[routes]]` entry with its own `component`, its `path`,
+   `mode = "FROZEN"` and no caps, and its path under `[guards] history`. A file whose opening lines
+   may not be edited gets a `liveness_given` entry instead of the freeze. Nothing is imported from
+   an old session log: the new ledger starts at adoption.
+4. Run lint: a route or a checked link to a moved file is red (G-R1, G-D3).
+
 ## 4. Upgrade (FRAMEWORK §8.0)
 
 **Before you start:** have the new engine say what the upgrade will ask. Clone the engine in full,

@@ -47,6 +47,13 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   board, baton or pause kind and whose record has a `state` other than `open`. Decisions, stories, open
   items, ids of no record and ids of another repo's prefix pass. *Why: a banner line naming an item
   goes stale the moment the item closes, and orient generates the board.*
+- **G-W15**: in the paths `[guards] todos` lists (off while that list is empty), each task-shaped
+  line names an open board item, baton or pause, by id or old id: in code a `TODO`, `FIXME` or `XXX`
+  straight after a comment leader; in a `.md` such a marker leading a line or list item and followed
+  by `:` or `(`, or a top-level list item under a heading starting `Still owed`, `Owed`, `TODO`,
+  `To do`, `Backlog` or `Roadmap` (one starting `none` or `nothing` passes). By hand:
+  `git grep -nE '(#|//|/\*|<!--) *(TODO|FIXME|XXX)\b' -- <paths>`, then read the items under each
+  owed heading. *Why: a task left in a second list is done twice, or never.*
 - **G-W7**: for each board item and each of `moved`, `updated`, `closed`, `last_asked`: the value
   equals the `session` of the newest op log line for that id whose `fields` lists the key; with
   no such line, the value is older than the log's first session. Every op log line parses as
