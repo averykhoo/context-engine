@@ -39,6 +39,11 @@ The message and reply name whose lines those were (`including op lines that <key
 uncommitted`); lines left out are named in the reply (`left uncommitted: <n> op lines of
 <key>`). `--sweep` takes every line, for a session the owner or housekeeping knows is dead.
 
+**Why a milestone takes only its own call's lines** (CE-343, DEC-460): it used to take every line of
+its lane, so one task's close committed another agent's criterion flip or half-made task. It now takes
+its call's lines, the session's that wait, and any line on the same files (`commit.py::select`, `only`);
+the session's close, a pause and `commit` with no paths still take all of the session's.
+
 **The partial op log** (`commit.py::_commit_partial`): when lines stay out, the op log at HEAD
 is HEAD's own lines plus the lines taken, in working order. The commit builds it in a temporary
 index (`GIT_INDEX_FILE`: HEAD's tree, the paths as they are in the tree, that op log as a blob),

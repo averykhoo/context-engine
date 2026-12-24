@@ -1182,8 +1182,11 @@ These records are not ephemeral: they are tracked and committed, and they *expir
    import; record stamp and correct; session start; housekeeping) **stays uncommitted and goes
    into the next commit**, whoever makes it: it costs little to lose, and a commit per write
    would grow history by a commit per board edit.
-   - **What a commit carries:** the committing session's op log lines that HEAD lacks, every
-     file those lines name, and the op log itself. Lint reads the op log and the records together
+   - **What a commit carries:** op log lines that HEAD lacks, every file those lines name, and the
+     op log itself. A task's close, a baton, an abandon and the banner take the lines of their own
+     call, the session's that wait, and any line on the same files, so one task's close never
+     carries another's half-done records; the session's close and pause, and a `commit` with no
+     paths, take all the session's lines. Lint reads the op log and the records together
      (G-W7), so a record committed without the line that wrote it fails on a clean checkout of
      that commit, and a line committed without its record claims a write the commit does not
      hold; the engine makes neither. Another session's lines stay in the tree, and the reply
@@ -2166,9 +2169,10 @@ procedures. The agent sessions absorb the cost:
    carries it instead, and housekeeping closes the item (§6.11). Small tasks may share a session: the gate goes green over all of
    them, then each is committed by path (`context-engine commit`, §5.5 rule 4). The engine's
    own commits carry the trailer too; a task's close leads its title with the id, and every
-   other engine commit has no task id: it records working state, not a task's work. An engine
-   commit also carries whatever was still uncommitted before it, other tasks' board writes included, and
-   its `Ops:` line names them: the one exception to one task per commit.
+   other engine commit has no task id: it records working state, not a task's work. The
+   session's close also carries whatever was still uncommitted before it, other tasks' board writes included,
+   and any commit of the session its owner words that wait; the `Ops:` line names them: the one exception
+   to one task per commit.
 2. **At session start, reconcile foreign commits:** those made after the `start head` (§5.5
    rule 1) of the newest session keyed before this one, up to and including this session's own
    start head, leaving out those a `kind: foreign` entry already names. These ranges partition

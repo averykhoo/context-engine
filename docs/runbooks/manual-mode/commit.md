@@ -8,8 +8,8 @@ co_author, model)`). With paths it takes the uncommitted op lines
 naming a path it carries, any session's or lane's, and the paths those lines name in turn, and your own lines that
 wait (`"waits": true`: owner words and decisions, § What every write does), which it does not lint; with none, your session's
 uncommitted op lines of your lane (`CE_AGENT`) (§ What every write does, **Commit the write**). Your session's other
-lines stay uncommitted, and the reply names them: ``left uncommitted: <n> op lines of this session that name no path
-given; `context-engine commit -m` with no paths, a milestone or the close takes them``; another session's lines it
+lines stay uncommitted, and the reply names them: ``left uncommitted: <n> op lines of this session on other
+files; `context-engine commit -m` with no paths or the close takes them``; another session's lines it
 left are named `left uncommitted: <n> op lines of <key>` (`<key> lane <lane>` for a subagent's). `--sweep` takes every line, whoever wrote it:
 use it once the owner, or housekeeping's stale-stub step, says that session is dead. **Run the gate first** when the commit carries code or tests (one of only records and prose needs lint and the readers, never the test command): it runs none. When `[gate] require` names
 a scope, it refuses a path in that scope (a directory: any file under it) unless a green whole-gate run

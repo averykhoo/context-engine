@@ -140,7 +140,7 @@ def test_a_lanes_path_commit_takes_the_coordinators_line_on_its_path_and_leaves_
     one, two = task_file(mrepo, "CE-1"), task_file(mrepo, "CE-2")
     (mrepo / "a.py").write_text("a = 1\n", encoding="utf-8")
     _, reply = run(mrepo, "commit", sub(c), paths=["a.py", one], message="CE-2: a")
-    assert reply.startswith(f"committed {head(mrepo)}") and "left uncommitted: 1 op line of this session that name no path given" in reply, reply
+    assert reply.startswith(f"committed {head(mrepo)}") and "left uncommitted: 1 op line of this session on other files" in reply, reply
     assert one in files_at(mrepo) and two not in files_at(mrepo)
     at_head = [json.loads(ln) for ln in git(mrepo, "show", "HEAD:ops.jsonl").splitlines() if ln.strip()]
     assert any(o["op"] == "comment" and o["id"] == "CE-1" for o in at_head)

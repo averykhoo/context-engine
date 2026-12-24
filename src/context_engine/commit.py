@@ -10,7 +10,8 @@ the turn's end, a 30-minute cap or `session start` takes it (``store.Store.flush
 A commit carries **op log lines that HEAD lacks, every file those lines name, and the op log
 itself**: with paths given (CE-335), the lines, any session's or lane's, that name a path it carries
 (to a fixed point over the paths they name) and the session's own that wait, so its other lines wait for a commit with no
-paths, a milestone or the close; with none, the session's own lines of its lane. So the op log at HEAD never runs ahead of, or behind, the records
+paths or the close; at a milestone but the session's close or pause (CE-343), its own call's lines, the session's
+that wait, and any line on the same files; with no path, the session's own lines of its lane. So the op log at HEAD never runs ahead of, or behind, the records
 it names, and a clean checkout of any commit passes G-W7 on its own. With no paths, another session's
 uncommitted lines (it is still working, its commit failed, it died, or it ran by hand or on an
 older engine) stay out by default (CE-125, superseding CE-45's sweep for the default): with two live sessions on one tree, a sweep commits one session's half-done work
@@ -161,6 +162,7 @@ class Outcome:
     carried: tuple[str, ...] = field(default_factory=tuple)
     left: tuple[tuple[str, int], ...] = field(default_factory=tuple)  # (session or `<key> lane <lane>`, op lines) left uncommitted (CE-125, CE-126)
     waits: bool = False  # nothing was committed yet: the write waits for the next commit or the turn's end (CE-363)
+    own: str | None = None  # the committer's label, when the commit was narrowed: the lines of it left are named apart (CE-343)
     warn: str = ""  # committed, but something after it failed and needs a hand step
     banner_only: tuple[str, ...] = field(default_factory=tuple)  # the orientation note, committed as HEAD's plus the banner (CE-175)
 
@@ -173,7 +175,7 @@ class Outcome:
             if self.left_out:
                 extra.append(f"left out as gitignored: {', '.join(self.left_out)}")
             if self.left:
-                extra.append(left_behind(self.left))
+                extra.append(left_behind(self.left, self.own))
             extra += [banner_kept(p) for p in self.banner_only]
             if self.warn:
                 extra.append(f"WARNING: {self.warn}")
@@ -196,13 +198,13 @@ def waits(line: str, o: dict) -> bool:
 def left_behind(left: tuple[tuple[str, int], ...], own: str | None = None) -> str:
     """What a reply says of the lines a commit left out: whose (a session, or ``<key> lane
     <lane>``, ``label``), how many, and how to take them. ``own`` is the committer's own label
-    (CE-335): its lines are named apart, as lines of this session that name no path given, taken
-    by a commit with no paths, a milestone or the close; none of the rest names it."""
+    (CE-335): its lines are named apart, as lines of this session on files the commit does not carry, taken
+    by a commit with no paths or the close; none of the rest names it."""
     mine = sum(n for k, n in left if k == own) if own is not None else 0
     if mine:
         rest = tuple((k, n) for k, n in left if k != own)
-        head = (f"left uncommitted: {mine} op line{'s' if mine != 1 else ''} of this session that name no path given; "
-                f"`context-engine commit -m` with no paths, a milestone or the close takes them")
+        head = (f"left uncommitted: {mine} op line{'s' if mine != 1 else ''} of this session on other files; "
+                f"`context-engine commit -m` with no paths or the close takes them")
         return f"{head}; {left_behind(rest)}" if rest else head
     each = ", ".join(f"{n} op line{'s' if n != 1 else ''} of {k}" for k, n in left)
     if not _any_lane(left):
@@ -286,8 +288,8 @@ def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: b
     any session's or lane's, that name a path it carries: a ``given`` path, a file under a given
     directory, or a path a taken line names in turn (to a fixed point); and, unless ``waiting``
     is False, its own lines that wait for a commit (``waits``, CE-363), with their files. The
-    session's other lines, and a line that does not parse, stay out for a commit with no paths,
-    a milestone or the close.
+    session's other lines, and a line that does not parse, stay out for a commit with no paths
+    or the close.
 
     With ``only`` (CE-363) it takes its own lines for which ``only(line, parsed)`` holds, and to the
     same fixed point every line naming a file one of them names; a line that does not parse stays.
@@ -1010,7 +1012,7 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
         shown = git.run("show", "--name-only", "-z", "--format=", sha).stdout
         paths = [x.strip("\n") for x in shown.split("\0") if x.strip("\n")]
     return Outcome(sha=sha, paths=tuple(paths), left_out=tuple(left_out), carried=_others(ops, session, lane), left=whose, warn=warn,
-                   banner_only=tuple(grafts))
+                   banner_only=tuple(grafts), own=label(session, lane) if only else None)
 
 
 def _unasked(git: _Git, root: Path, tmp: Path, paths: list[str], untracked: list[str], head: str) -> tuple[str, str]:

@@ -219,6 +219,7 @@ class Store:
         self.commit_milestone = False  # the next commit is a milestone's (`milestone()`)
         self.commit_body = ""  # the next commit's message body, when an operation gives one (a task close's)
         self.commit_trailers: list[str] = []  # the next commit's trailers before `Session:` (a task close's `Closes:`)
+        self._batch_lines: set[str] = set()  # the op lines logged since the last commit point, as text: what a milestone takes (CE-343)
         self._lead: list[str] = []  # `<op> <id>` of the lines logged since the last commit point: this operation's
         self._waits = False  # the lines being logged wait for a commit (`waiting()`)
         self._waited = False  # one did since the last commit point
@@ -760,8 +761,9 @@ class Store:
     @contextmanager
     def milestone(self) -> Iterator[None]:
         """An operation that is a milestone (FRAMEWORK §5.5 rule 4): its writes run in one batch,
-        and under the `milestones` policy the batch's end commits them, with every op log line
-        HEAD lacks. Marked at the start, so a milestone refused after a write still commits what
+        and under the `milestones` policy the batch's end commits them, with the session's writes
+        that wait and any line on the same files; a close or pause (``commit_every_lane``) takes
+        every line of its session. Marked at the start, so a milestone refused after a write still commits what
         it wrote, as every write did under CE-45; what the commit message adds only on success
         (a close's `Closes:`) the operation sets after its last write."""
         with self.batch():
@@ -827,6 +829,7 @@ class Store:
         body, self.commit_body = self.commit_body, ""
         trailers, self.commit_trailers = self.commit_trailers, []
         lead, self._lead = self._lead, []
+        wrote, self._batch_lines = self._batch_lines, set()
         waited, self._waited = self._waited, False
         flushed, self._flushed = self._flushed, False
         if not session:
@@ -839,11 +842,13 @@ class Store:
             self.last_commit = commit_mod.Outcome(waits=waited and commit_mod._in_git_tree(self.root) and (
                 not took or any(map(mine, commit_mod.waiting(self.root, self.config.oplog)))))
             return
+        # a milestone but the session's end takes its own lines and those that wait, not every line of its lane (CE-343)
+        only = (lambda ln, o: ln in wrote or commit_mod.waits(ln, o)) if policy == "milestones" and milestone and not (every or always) else None
         try:
             co = commit_mod.co_author(actor, strict=False)  # a bad CE_CO_AUTHOR cannot refuse a write already made
             self.last_commit = commit_mod.commit(self.root, self.config.oplog, session, title=title, lead=tuple(lead), body=body,
                                                  trailers=tuple(trailers), co_author=co, lane=commit_mod.EVERY_LANE if every else self.lane,
-                                                 handoff=self._handoff())
+                                                 handoff=self._handoff(), only=only)
         except Exception as exc:  # a commit never undoes, or hides, the write it follows
             self.last_commit = commit_mod.Outcome(note=f"the commit raised {type(exc).__name__}: {exc}; commit the op log and the paths its uncommitted lines name by hand")
         if always and not self.last_commit.sha:
@@ -982,8 +987,10 @@ class Store:
             entry["paths"] = [self._rel(r.path) for r in many]
         log = self.root / self.config.oplog
         log.parent.mkdir(parents=True, exist_ok=True)
+        line = json.dumps(entry, ensure_ascii=False)
         with open(log, "a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            f.write(line + "\n")
+        self._batch_lines.add(line)
         self._wrote = session
         self._wrote_actor = actor
         self._lead.append(f"{op} {rec_id}")

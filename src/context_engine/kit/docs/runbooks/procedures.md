@@ -135,8 +135,10 @@ close housekeeping and leaves the banner alone unless one of its durable lines c
 §5.1), so closing after every reply costs seconds. The records come
 first, then the gate, then the ledger entry that carries the gate's result, then the commit of
 what the engine did not commit (it commits at milestones, each task's close and the session's
-close among them, and each such commit takes with it what was still uncommitted before it, owner
-words that wait included).
+close among them; a task's close takes its own records and the owner words that wait, the session's
+close all that is still uncommitted). So a board write (a new task, a comment, a promote) needs no commit
+of its own: it goes with the task's next commit or the close. Commit records alone only when another
+checkout or an agent's clone needs them at HEAD, before a push, or when the harness asks for a clean tree.
 
 | § | Do | Engine | By hand | Why |
 |---|---|---|---|---|

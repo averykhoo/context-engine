@@ -589,7 +589,7 @@ def trailers(root, rev="HEAD") -> list[str]:
 @pytest.mark.criterion("AC-76")
 def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     """Every write operation, walked once under the default policy: exactly DEC-36's milestones
-    commit, each carrying what rode along, and a new write operation must be placed here."""
+    commit, the session's end carrying every write before it, and a new write operation must be placed here."""
     committed, waited, walked = set(), set(), []
     c = ops.Caller(actor=ACTOR)
 
@@ -609,9 +609,14 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
         assert lines() > logged, (op, "wrote nothing, so the walk cannot place it")
         if count(mrepo) != before:
             committed.add(op)
-            assert re.search(rf"; committed {head(mrepo)}( \(including op lines that \S+ left uncommitted\))?$", line), (op, line)
+            assert re.search(rf"; committed {head(mrepo)}( \(.*\))?$", line), (op, line)
             left = [ln for ln in git(mrepo, "status", "--porcelain").splitlines() if ln[3:] not in ("a.py", "b.py", "log.md")]
-            assert left == [], (op, "a milestone carries every write before it")
+            if op in ("session_close", "session_pause", "pause_open"):
+                assert left == [], (op, "the session's end carries every write before it")
+            else:  # CE-343: its own call's lines, and those that wait
+                assert C.waiting(mrepo, "ops.jsonl") == [], (op, "it takes the words that wait")
+                at_head = git(mrepo, "show", "HEAD:ops.jsonl").splitlines()
+                assert all(ln in at_head for ln in (mrepo / "ops.jsonl").read_text(encoding="utf-8").splitlines()[logged:]), (op, "it takes its own lines")
         else:
             assert "committed" not in line, (op, line)  # riding along says nothing
         return line
@@ -629,6 +634,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     w("task_section", id="CE-2", name="Traps", text="- one")
     w("task_close", id="CE-2", msg="done")
     w("task_reopen", id="CE-2", msg="not yet")
+    run(mrepo, "commit", c, message="Board")  # CE-1 must be at HEAD before a commit can finish it
     git(mrepo, "commit", "-q", "--allow-empty", "-m", "finished by hand", "-m", "Closes: CE-1")
     w("hk_close", id="CE-1", commit=git(mrepo, "rev-parse", "HEAD").strip())  # housekeeping's close is a task close (CE-6)
     git(mrepo, "commit", "-q", "--allow-empty", "-m", "CE-2: a step by hand", "-m", "Session: x")
@@ -719,19 +725,75 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
 
 
 @pytest.mark.criterion("AC-77")
-def test_a_task_close_commits_with_closes_its_body_and_what_rode_along(mrepo):
+def test_a_task_close_commits_with_closes_its_body_and_its_items_lines(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Build the parser")
     run(mrepo, "task_comment", c, id="CE-1", text="half way")
     sabotage = "Sabotage: dropped the check -> test_parser red\nSabotage: cut the cap -> test_cap red"
     _, line = run(mrepo, "task_close", c, id="CE-1", msg="done in abc1234", body=sabotage)
-    assert line.endswith(f"; committed {head(mrepo)}"), line
+    assert f"; committed {head(mrepo)} (left uncommitted: 1 op line of this session on other files" in line, line
     msg = git(mrepo, "log", "-1", "--format=%B")
     assert msg.splitlines()[0] == "CE-1: close; done in abc1234", msg
-    assert f"Ops: close CE-1, session.start {c.session}, new CE-1, comment CE-1" in msg, msg
+    assert "Ops: close CE-1, new CE-1, comment CE-1\n" in msg, msg
     assert sabotage in msg
     assert trailers(mrepo) == ["Closes: CE-1", f"Session: {c.session}", f"Co-Authored-By: {CLAUDE}"], msg
-    assert git(mrepo, "status", "--porcelain").strip() == ""
+    assert git(mrepo, "status", "--porcelain").splitlines() == [" M ledger.md", " M ops.jsonl"]  # the session.start line waits for the close (CE-343)
+
+
+def _crit_repo(root):
+    """A criteria file and a register beside the board, so a close and other work share or miss a file."""
+    crit = copy.deepcopy(MILESTONE_CONFIG)
+    crit["working"].update(criteria="criteria.md", register="register.md")
+    (root / "context.toml").write_text(_toml(crit), encoding="utf-8")
+    (root / "criteria.md").write_text("# Criteria\n\n| id | criterion | from | status |\n|---|---|---|---|\n| AC-1 | It holds | US-1 | planned |\n", encoding="utf-8")
+    (root / "register.md").write_text("# Residual-risk register\n" + "".join(
+        f"\n## RISK-{n}: r{n}\n\n- **affects:** a\n- **why not eliminated:** w\n- **control:** individual: c\n- **from:** CE-1, session x\n" for n in (1, 2)), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "criteria and a register")
+    return _opened(root)
+
+
+def test_a_task_close_leaves_another_tasks_records_and_the_session_close_takes_them(mrepo):
+    """CE-343: a close takes its own call's lines, never a criterion or a board edit of other work."""
+    c = _crit_repo(mrepo)
+    run(mrepo, "task_new", c, title="Done work")
+    run(mrepo, "task_new", c, title="Work in flight")
+    run(mrepo, "criterion_set", c, id="AC-1", text="It still holds")
+    _, line = run(mrepo, "task_close", c, id="CE-1", msg="done")
+    files = files_at(mrepo)
+    assert "criteria.md" not in files and not any("CE-2" in f for f in files) and any("CE-1" in f for f in files), files
+    assert "left uncommitted: 2 op lines of this session on other files" in line, line
+    run(mrepo, "session_close", c, rows="CE-1", summary=["built"], guards="gate 3 passed", read="board")
+    assert "criteria.md" in files_at(mrepo) and git(mrepo, "status", "--porcelain") == ""
+
+
+def test_a_close_that_writes_a_shared_file_takes_every_line_on_it(mrepo, tmp_path):
+    """CE-343: a file goes whole, so the lines of other work on a file the close writes go with it, or G-W7 is red at HEAD."""
+    c = _crit_repo(mrepo)
+    run(mrepo, "register_retire", c, id="RISK-1", why="a duplicate")
+    run(mrepo, "task_new", c, title="Risky work")
+    store = eng(mrepo).store
+    with store.milestone():  # a close that files a residual writes the register beside its item
+        store.log("register.add", "CE-1", mrepo / "register.md", c.session, ACTOR, ["residual"])
+    at_head = [json.loads(ln) for ln in git(mrepo, "show", "HEAD:ops.jsonl").splitlines()]
+    assert [o["op"] for o in at_head[-2:]] == ["register.retire", "register.add"], at_head
+    assert "register.md" in files_at(mrepo) and not any("CE-1" in f for f in files_at(mrepo))
+    clone = tmp_path / "clone"
+    git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(mrepo), str(clone))
+    assert [str(f) for f in Engine(clone, today=lambda: TODAY).lint() if f.guard == "G-W7"] == []
+
+
+def test_a_batch_of_closes_goes_in_whole_and_leaves_other_work(mrepo):
+    """CE-343: one commit point takes every line its batch logged, and nothing the batch before it did."""
+    c = _crit_repo(mrepo)
+    e = eng(mrepo)  # one engine throughout: each write before the batch was its own commit point
+    for t in ("One", "Two", "Three"):
+        e.new("task", t, session=c.session, actor=ACTOR)
+    with e.store.batch():
+        for rid in ("CE-1", "CE-2"):
+            e.close(rid, "done", session=c.session, actor=ACTOR)
+    files = files_at(mrepo)
+    assert [n for n in (1, 2, 3) if any(f"CE-{n}-" in f for f in files)] == [1, 2], files
 
 
 @pytest.mark.criterion("AC-126")
@@ -852,7 +914,7 @@ def test_the_session_commit_carries_its_paths_with_the_op_log_and_the_records_it
     (mrepo / "wip.py").write_text("y = 2\n", encoding="utf-8")  # untracked and not named: stays untracked
     task_file = next((mrepo / "tasks").glob("CE-1-*.md")).relative_to(mrepo).as_posix()
     _, line = run(mrepo, "commit", c, paths=["parser.py", "CLAUDE.md", task_file], message="CE-1: the parser\n\nSabotage: x -> test_y red")
-    assert line.startswith(f"committed {head(mrepo)}: 4 paths (left uncommitted: 1 op line of this session that name no path given; `context-engine commit -m` with no paths"), line
+    assert line.startswith(f"committed {head(mrepo)}: 4 paths (left uncommitted: 1 op line of this session on other files; `context-engine commit -m` with no paths"), line
     assert files_at(mrepo) == sorted(["CLAUDE.md", "parser.py", "ops.jsonl", task_file])  # the session.start line and its ledger.md wait
     msg = git(mrepo, "log", "-1", "--format=%B")
     assert msg.startswith(f"CE-1: the parser\n\nOps: new CE-1, comment CE-1\n\nSabotage: x -> test_y red\n\nSession: {c.session}\nCo-Authored-By: {CLAUDE}\n"), msg
@@ -938,20 +1000,20 @@ def test_a_milestone_never_commits_a_record_whose_frontmatter_does_not_parse(mre
     the file; the edit finished, the next milestone carries it. Another session's milestone
     leaves the record out with its line (CE-125; CE-133: here HEAD has no op log yet)."""
     a = start(mrepo)
-    run(mrepo, "task_new", a, title="Being edited")
-    task = next((mrepo / "tasks").glob("CE-1-*.md"))
+    run(mrepo, "record_new", a, kind="decision", title="Being edited", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})  # it waits, so a's next milestone takes it (CE-363)
+    task = next((mrepo / "decisions").glob("DEC-1-*.md"))
     good = task.read_bytes()
-    task.write_bytes(good.replace(b"pri: LATER", b"pri: LATER\nlabels: [half"))  # mid-edit, by hand
+    task.write_bytes(good.replace(b"id: DEC-1", b"id: DEC-1\nlabels: [half"))  # mid-edit, by hand
     b = start(mrepo)
     _, line = run(mrepo, "baton_add", b, step="b's step", why="no time")
-    assert "; committed" in line and f"left uncommitted: 1 op line of {a.session}" in line, line
-    assert f"tasks/{task.name}" not in files_at(mrepo)
+    assert "; committed" in line and f"left uncommitted: 2 op lines of {a.session}" in line, line
+    assert f"decisions/{task.name}" not in files_at(mrepo)
     before = count(mrepo)
     _, line = run(mrepo, "baton_add", a, step="a step", why="no time")
-    assert count(mrepo) == before and f"not committed: tasks/{task.name} does not parse" in line, line
+    assert count(mrepo) == before and f"not committed: decisions/{task.name} does not parse" in line, line
     task.write_bytes(good)  # the edit is finished (here: undone)
     _, line = run(mrepo, "baton_add", a, step="another", why="no time")
-    assert "; committed" in line and f"tasks/{task.name}" in files_at(mrepo), line
+    assert "; committed" in line and f"decisions/{task.name}" in files_at(mrepo), line
 
 
 @pytest.mark.criterion("AC-78")
@@ -1301,7 +1363,7 @@ def test_a_path_commit_leaves_a_workflows_records_out(mrepo, tmp_path):
     two = next((mrepo / "tasks").glob("CE-2-*.md")).relative_to(mrepo).as_posix()
     _, line = run(mrepo, "commit", c, paths=["parser.py", one], message="CE-1: the parser")
     assert "parser.py" in files_at(mrepo) and one in files_at(mrepo) and "ops.jsonl" in files_at(mrepo) and two not in files_at(mrepo), files_at(mrepo)
-    assert "left uncommitted: 3 op lines of this session that name no path given" in line, line
+    assert "left uncommitted: 3 op lines of this session on other files" in line, line
     at_head = git(mrepo, "show", "HEAD:ops.jsonl")
     assert '"CE-1"' in at_head and '"CE-2"' not in at_head
     clone = tmp_path / "clone"
@@ -1488,6 +1550,13 @@ def test_the_session_commit_is_not_refused_for_another_sessions_unparseable_op_l
 A_FACT = "- A's uncommitted fact, mid-edit."
 
 
+def _opened(root) -> ops.Caller:
+    """A session whose start is committed, so a banner commit leaves nothing of its own (CE-343)."""
+    c = start(root)
+    run(root, "commit", c, message="Open the session")
+    return c
+
+
 def _hand_edit(root: Path) -> None:
     """Session A's hand edit to the orientation note, outside the banner, not yet committed."""
     with open(root / "HANDOFF.md", "a", encoding="utf-8", newline="\n") as f:
@@ -1504,7 +1573,7 @@ def test_a_banner_commit_carries_the_banner_not_a_hand_edit_beside_it(mrepo):
     """CE-175, the repro: session B's banner set is a milestone, and its commit carried all of
     HANDOFF.md, session A's half-done hand edit with it. It now carries HEAD's note with the new
     banner in it; A's edit stays in the tree, and the reply says so."""
-    b = start(mrepo)
+    b = _opened(mrepo)
     _hand_edit(mrepo)
     line = _banner(mrepo, b)
     assert re.search(rf"; committed {head(mrepo)} \(HANDOFF\.md: its banner only, so the hand edits beside it stay uncommitted", line), line
@@ -1520,7 +1589,7 @@ def test_a_banner_commit_carries_the_banner_not_a_hand_edit_beside_it(mrepo):
 def test_a_given_orientation_note_goes_whole(mrepo):
     """CE-175: a path given to the session's own commit goes as the working file, whatever lines
     name it; so the hand edits a banner commit left behind are committed by path."""
-    b = start(mrepo)
+    b = _opened(mrepo)
     _hand_edit(mrepo)
     _banner(mrepo, b)
     _, line = run(mrepo, "commit", b, paths=["HANDOFF.md"], message="Notes: A's fact")
@@ -1549,7 +1618,7 @@ def test_an_unchanged_or_untracked_note_takes_the_plain_path(mrepo):
     """CE-175: with no hand edit the graft is the working note (a CRLF checkout of an LF note
     included), and when HEAD lacks the note there is nothing to graft onto: either way the whole
     file goes, as before, and the reply adds nothing."""
-    b = start(mrepo)
+    b = _opened(mrepo)
     note = mrepo / "HANDOFF.md"
     lf = note.read_bytes().replace(b"\r\n", b"\n")  # `write_text` writes CRLF on Windows
     note.write_bytes(lf)
@@ -1837,8 +1906,8 @@ def test_a_file_git_calls_unmodified_refuses_when_new_attributes_would_change_it
 
 def test_a_milestone_whose_record_git_would_rewrite_keeps_the_write_and_says_so(mrepo):
     c = _seed(mrepo, "* text=auto eol=lf")
-    run(mrepo, "task_new", c, title="Build the parser")
-    rec = next((mrepo / "tasks").glob("CE-1-*.md"))
+    run(mrepo, "record_new", c, kind="decision", title="Kept", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})  # it waits, so the banner's commit takes it (CE-363)
+    rec = next((mrepo / "decisions").glob("DEC-1-*.md"))
     rel = rec.relative_to(mrepo).as_posix()
     rec.write_bytes(rec.read_bytes().replace(b"\n", b"\r\n"))
     git(mrepo, "update-index", "--add", "--cacheinfo",

@@ -82,7 +82,9 @@ anyway and says the same at the end of its reply to the close. It says nothing w
 over its cap (G-W5's own remedy applies then) or when `[guards] off` names G-W5.
 
 **Last, commit: a close is a milestone** (§ What every write does, **Commit the write**): the
-item, the register if it changed, the op log and what was still uncommitted, at once. The message: the
+item, the register if it changed, your owner words and decisions that wait, and the op log with those
+lines and every line naming one of those files, at once; your other uncommitted lines stay for your
+next commit with no paths or the close. The message: the
 title `<id>: close; <message>` (its first line, cut at a word with `...` to fit 72 characters);
 then `Ops: <op> <id>, ...` naming the op lines it carries, when there is more than its own; then
 the whole message, if the title cut it or it runs over a line; then the `Verdict:` paragraph, if
