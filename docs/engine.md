@@ -44,8 +44,15 @@ op log at HEAD to build on.
 land while a partial commit is being made, its hooks included. Ours was built on the HEAD before it
 and would undo it, so the engine refuses (`not committed: another commit landed while ...`; run it
 again), taking ours back by compare-and-swap if it had already landed. When yet another commit is on
-top by then, ours stays and the reply's WARNING names the paths it undid; a WARNING also names our
-paths when a later commit undid them. `git commit --only` needs none of this: git builds it on the
+top by then, ours stays and the reply's WARNING names the paths it undid. A `git merge` begun in the
+same moment would be ended by ours without its content: ours is taken back and the merge's state put
+back, or, when that cannot be done, a WARNING gives the commands that recover it.
+
+**The limit:** the other way round is not closed. Until the real index is reset, just after our commit
+lands, it holds our paths as they were; a plain `git commit` (after `git add`) that reads it by then
+undoes our commit, and only one that lands before the engine's last look at HEAD is named in a
+WARNING. So in a shared tree commit with `git commit -o <paths>` or `context-engine commit`, never a
+plain `git commit`. `git commit --only` needs none of this: git builds it on the
 HEAD it lands on.
 
 **By path, under the lock:** `git commit --only` on those paths leaves what another session

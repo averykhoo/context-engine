@@ -1966,17 +1966,128 @@ def test_a_commit_that_cannot_be_taken_back_names_what_it_undid(repo, monkeypatc
     assert git(repo, "log", "-1", "--format=%s").strip() == "on top" and (repo / "other.txt").read_text(encoding="utf-8") == "2\n"
 
 
-@pytest.mark.parametrize("orphan", [False, True])
-def test_a_commit_another_branch_holds_by_then_is_reported_as_committed(repo, monkeypatch, orphan):
+def test_a_commit_that_lands_on_a_branch_switched_to_meanwhile_says_so(repo, monkeypatch):
     a = _shared(repo)
-    if orphan:  # nothing is undone, but the commit is not where it was built
-        _around(monkeypatch, "commit", before=lambda: git(repo, "symbolic-ref", "HEAD", "refs/heads/new"))
-    else:
-        _around(monkeypatch, "commit", before=lambda: _land(repo), after=lambda: git(repo, "checkout", "-q", "-b", "new"))
+    _around(monkeypatch, "commit", before=lambda: git(repo, "symbolic-ref", "HEAD", "refs/heads/new"))
     line = _commit(repo, a, "a.py")
-    ours = git(repo, "rev-parse", "--short", "new" if orphan else "main").strip()
-    assert line.startswith(f"committed {ours}:"), line
-    assert ("HEAD was switched meanwhile" if orphan else "undid that commit's work in: other.txt;") in line, line
+    assert line.startswith(f"committed {git(repo, 'rev-parse', '--short', 'new').strip()}:") and "it did not land on the commit it was built on (HEAD was switched" in line, line
+
+
+@pytest.mark.parametrize("holder", ["refs/heads/main", "refs/tags/built", "refs/remotes/origin/main"])
+def test_a_commit_taken_back_that_a_ref_still_holds_is_refused_and_the_ref_named(repo, monkeypatch, tmp_path, holder):
+    """A branch made on ours, or a post-commit hook's tag or push: HEAD's branch no longer has it, so the reply is no commit."""
+    a = _shared(repo)
+    git(tmp_path, "init", "-q", "--bare", "remote")
+    git(repo, "remote", "add", "origin", str(tmp_path / "remote"))
+    if "heads" not in holder:
+        _hook(repo, '[ -e .git/once ] || exit 0\nrm .git/once\n' + ("git tag built" if "tags" in holder else "git push -q origin main"), "post-commit")
+
+    def before():
+        _land(repo)
+        (repo / ".git" / "once").touch()
+
+    _around(monkeypatch, "commit", before=before, after=lambda: "heads" in holder and git(repo, "checkout", "-q", "-b", "new"))
+    with pytest.raises(Refusal) as e:
+        _commit(repo, a, "a.py")
+    ours, theirs = git(repo, "rev-parse", holder)[:12], git(repo, "rev-parse", "HEAD")[:12]
+    assert f"nothing was committed; {ours} is off this branch, but {holder} still holds it (a hook's tag or push?), and it undoes {theirs}'s work in other.txt: run it again" in str(e.value)
+    assert "could not be taken back" not in str(e.value) and git(repo, "log", "-1", "--format=%s").strip() == "theirs"
+
+
+def _side(root, name="side", path="feat.txt"):
+    """A branch with one commit of ``path``."""
+    git(root, "checkout", "-q", "-b", name)
+    (root / path).write_text(f"{name}\n", encoding="utf-8")
+    git(root, "add", path)
+    git(root, "commit", "-q", "-m", name, "-o", path)
+    git(root, "checkout", "-q", "main")
+
+
+@pytest.mark.parametrize("how", ["clean", "conflict", "two branches"])
+def test_a_merge_begun_meanwhile_is_not_ended_by_our_commit(repo, monkeypatch, how):
+    a = _shared(repo)
+    git(repo, "commit", "-q", "-m", "staged", "-o", "staged.txt")
+    _side(repo, path="other.txt" if how == "conflict" else "feat.txt")
+    sides = ["side"]
+    if how == "two branches":
+        _side(repo, "side2", "feat2.txt")
+        sides.append("side2")
+    if how == "conflict":
+        _land(repo, title="ours to conflict")
+    base, seen = git(repo, "rev-parse", "HEAD"), []
+
+    def merge():
+        git(repo, "merge", "-q", "--no-ff", "--no-commit", *sides, check=False)
+        seen.append((git(repo, "ls-files", "-s"), _undisturbed(repo)))
+
+    with monkeypatch.context() as m:
+        _around(m, "commit", before=merge)
+        with pytest.raises(Refusal, match="began a merge while.*nothing was committed and the merge stands as it was: finish it first, then run it again"):
+            _commit(repo, a, "a.py")
+    assert git(repo, "rev-parse", "HEAD") == base and (git(repo, "ls-files", "-s"), _undisturbed(repo)) == seen[0]
+    if how == "conflict":
+        (repo / "other.txt").write_text("resolved\n", encoding="utf-8")
+        git(repo, "add", "other.txt")
+    git(repo, "commit", "-q", "--no-edit")  # the user finishes the merge as if nothing had happened
+    assert git(repo, "log", "-1", "--format=%P").split() == [base.strip(), *(git(repo, "rev-parse", s).strip() for s in sides)]
+    assert git(repo, "show", "HEAD:other.txt" if how == "conflict" else "HEAD:feat.txt") == ("resolved\n" if how == "conflict" else "side\n")
+    assert _commit(repo, a, "a.py").startswith(f"committed {head(repo)}:")
+
+
+@pytest.mark.parametrize("blocked", ["a commit on top", "merge state that cannot be put back"])
+def test_a_merge_our_commit_ended_for_good_is_named_with_commands_that_recover_it(repo, monkeypatch, blocked):
+    a = _shared(repo)
+    git(repo, "commit", "-q", "-m", "staged", "-o", "staged.txt")
+    _side(repo)
+    on_top = blocked == "a commit on top"
+    _around(monkeypatch, "commit", before=lambda: git(repo, "merge", "-q", "--no-ff", "--no-commit", "side"),
+            after=lambda: _land(repo) if on_top else (repo / ".git" / "MERGE_HEAD").mkdir())
+    line = _commit(repo, a, "a.py")
+    ours = "HEAD~1" if on_top else "HEAD"
+    assert line.startswith(f"committed {git(repo, 'rev-parse', '--short', ours).strip()}:"), line
+    assert "WARNING: it ended a merge another process had begun, without the merge's changes, and could not be taken back" in line, line
+    assert "HEAD was switched" not in line and not (repo / ".git" / "MERGE_MODE").exists()
+    assert "A  feat.txt" in git(repo, "status", "--porcelain")  # still staged, as the warning says to look for
+    if not on_top:
+        (repo / ".git" / "MERGE_HEAD").rmdir()
+    git(repo, "rm", "-q", "-f", "feat.txt")  # or gone, and then the named command brings it back
+    diff, apply = re.search(r"run `(git diff \S+) \| (git apply --3way)`", line).groups()
+    subprocess.run(apply.split(), cwd=repo, input=git(repo, *diff.split()[1:]).encode(), check=True, capture_output=True)
+    git(repo, "commit", "-q", "-m", "the merge's changes")
+    assert git(repo, "show", "HEAD:feat.txt") == "side\n"
+
+
+def test_a_short_hash_and_a_hook_that_rewrites_the_message_do_not_hide_our_commit(repo):
+    a = _shared(repo)
+    git(repo, "config", "core.abbrev", "4")
+    _hook(repo, 'echo rewritten >"$1"', "commit-msg")
+    line = _commit(repo, a, "a.py")
+    ours = git(repo, "rev-parse", "--short", "HEAD").strip()
+    assert len(ours) == 4 and line.startswith(f"committed {ours}:") and "WARNING" not in line, line
+
+
+@pytest.mark.parametrize("rewritten", [False, True])
+def test_our_commit_is_found_by_its_message_when_git_names_none(repo, monkeypatch, rewritten):
+    """Never HEAD instead: that may be anyone's by then."""
+    a = _shared(repo)
+    if rewritten:
+        _hook(repo, 'echo rewritten >"$1"', "commit-msg")
+    real = C._Git.run
+
+    def silent(self, *args, **kw):
+        p = real(self, *args, **kw)
+        if args[0] == "commit":
+            p.stdout = ""
+            _land(repo)
+        return p
+
+    monkeypatch.setattr(C._Git, "run", silent)
+    line = _commit(repo, a, "a.py")
+    assert git(repo, "log", "-1", "--format=%s", "HEAD~1").strip() == ("rewritten" if rewritten else "work")
+    if rewritten:
+        assert "WARNING: git did not say which commit it made" in line, line
+    else:
+        assert line.startswith(f"committed {git(repo, 'rev-parse', '--short', 'HEAD~1').strip()}:") and "WARNING" not in line, line
 
 
 @pytest.mark.parametrize("slow", [False, True])
@@ -2029,7 +2140,8 @@ def test_a_partial_commit_is_built_from_one_reading_of_head(mrepo, monkeypatch):
     a, *_ = _two(mrepo)
     _hand_edit(mrepo)
     base, calls, real = git(mrepo, "rev-parse", "HEAD").strip(), [], subprocess.run
-    monkeypatch.setattr(subprocess, "run", lambda args, *a, **k: (calls.append(list(args)), real(args, *a, **k))[1])
+    spy = lambda args, *a, **k: (calls.append(list(args)), real(args, *a, **k))[1]
+    monkeypatch.setattr(C, "subprocess", types.SimpleNamespace(**{**vars(subprocess), "run": spy}))
     line = _banner(mrepo, a)
     assert "; committed" in line and "its banner only" in line, line
     built = calls[:next(i for i, c in enumerate(calls) if c[1] == "commit")]
