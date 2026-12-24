@@ -1604,6 +1604,7 @@ def files(root) -> dict[str, bytes]:
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file() and ".context" not in p.parts}
 
 
+@pytest.mark.criterion("AC-255")
 def test_record_new_refuses_a_text_citing_an_id_no_record_has_before_anything_is_written(eng):
     """CE-183 (DEC-205): a stamped text is never edited, so `record new` refuses, before any byte,
     a citation lint G-D3 would fail at rest, read as lint reads it (inline code, blockquotes,
@@ -1699,6 +1700,7 @@ def test_the_write_time_check_is_off_with_g_d3(tmp_path, op):
     assert any("names ASK-32" in f.message for f in g_d3(cites_engine(tmp_path))) != (op == "retire")
 
 
+@pytest.mark.criterion("AC-255")
 @pytest.mark.parametrize("op", ["amend", "confirm", "retire", "correct", "ask_answer", "ask_answered"])
 def test_every_op_writing_append_only_text_refuses_a_citation_no_record_has(tmp_path, op):
     """CE-183 (DEC-205): every other op that writes append-only text refuses, before any byte, an
@@ -2083,6 +2085,7 @@ def test_a_decision_kind_that_does_not_require_actor_takes_none(tmp_path):
     assert rec.doc.get("actor") is None
 
 
+@pytest.mark.criterion("AC-290")
 def test_tasks_links_only_board_items(eng):
     rid, other = dec(eng), dec(eng, "Another")
     tid = eng.new("task", "T", **W).id
@@ -2099,6 +2102,7 @@ def test_tasks_links_only_board_items(eng):
     assert eng.store.get(rid).doc.get("tasks") == [tid, qid]
 
 
+@pytest.mark.criterion("AC-290")
 def test_record_new_checks_the_tasks_it_is_given(eng):
     tid = eng.new("task", "T", **W).id
     other, story = dec(eng, "Another"), eng.record_new("story", "A story", WORDS, {"actor": "owner"}, **W).id
@@ -2133,6 +2137,7 @@ def test_no_board_means_tasks_is_not_checked(tmp_path):
     assert e.store.get(rec.id).doc.get("tasks") == ["foo", other]
 
 
+@pytest.mark.criterion("AC-290")
 def test_unlink_removes_one_tasks_entry(eng):
     tid = eng.new("task", "T", **W).id
     rid = dec(eng, tasks=f"[{tid}]")
@@ -2151,6 +2156,7 @@ def test_unlink_removes_one_tasks_entry(eng):
     assert eng.store.get(rid).doc.get("tasks") == [tid]
 
 
+@pytest.mark.criterion("AC-290")
 def test_unlink_refuses_writing_nothing(eng):
     tid = eng.new("task", "T", **W).id
     rid = dec(eng, tasks=f"[{tid}]", actor=ACTOR, imported_from="an old log")
