@@ -2072,3 +2072,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** those writes and forms are outside what AC-255 names
 - **control:** reduce: AC-255's refusals and lint's run-together check
 - **from:** CE-312, session 2026-12-24b
+
+## INV-294: An agent can still end an owner's decision without owner words by decision set REJECTED or DEFERRED
+
+- **affects:** owners relying on their decisions standing
+- **why not eliminated:** the engine cannot tell an agent recording the owner's answer from one that did not get it
+- **control:** individual: the rule in manual-mode decision-set.md
+- **from:** CE-360, session 2026-12-24b
