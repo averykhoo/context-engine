@@ -192,6 +192,10 @@ CITES_REMEDY = ("the text is stamped and never edited, so lint G-D3 would fail i
                 "`- **<key> (<actor>):**` prefix, so a `>` or a fence opened there hides nothing); cite an id of this repo only once it exists "
                 "(`task show` / `decision show` it) or this session reserved it (`id reserve`, then write it with `--id`); never a guessed "
                 "next number. Nothing was written")
+# The same for a text that becomes a `## Log` or ledger entry (CE-312)
+LOG_CITES_REMEDY = ("a log or ledger entry is never edited: separate ids run together; put an id of another repo in backticks, saying which "
+                    "repo (a whole quote of the owner may go in backticks too); cite an id of this repo only once it exists or this session "
+                    "reserved it (`id reserve`). Nothing was written")
 
 
 # A one-off permission (CE-190, DEC-162, DEC-247): `ask answer --grant` writes the owner's words, as
@@ -722,6 +726,9 @@ class Engine:
         line that went false is the closer's to rewrite); the grants' quotes once the entry is
         written (the questions hold the hashed words).
 
+        An id with no record, or ids run together, in the rows, a summary line or a Still owed line
+        refuses the close, naming the field (CE-312, AC-255).
+
         Its one commit takes every lane of the session (CE-126): what a subagent working under
         this key left uncommitted, a dead one's included, goes in with the close."""
         self.store.commit_every_lane = True
@@ -823,6 +830,9 @@ class Engine:
         count_accepts()
         count_spoken()
         check(self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
+        self._log_ids_known([("close's rows", rows),
+                             *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
+                             *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
         banner = banner.strip()
         if banner:
             if not self.w.handoff:
@@ -1575,12 +1585,14 @@ class Engine:
         return f"{rid}: deps [{', '.join(map(str, rec.doc.get('deps')))}]"
 
     def comment(self, rid: str, text: str, *, session: str, actor: str, mechanical: bool = False) -> str:
-        """Append a dated entry to ``## Log``. Not checked: record ids (G-D3 skips the Log, so the
-        comment cannot make HEAD lint-red through them, CE-213) and `file::symbol` spans, which
-        `[guards] links` reads in the Log too (CE-307)."""
+        """Append a dated entry to ``## Log``, refusing an id with no record or ids run together unless
+        ``mechanical`` (CE-312). Not checked: `file::symbol` spans, which `[guards] links` reads in the
+        Log too (CE-307)."""
         self._check(session, actor)
         if not text.strip():
             raise Refusal("empty comment", "say what happened")
+        if not mechanical:
+            self._log_ids_known([(f"comment on {rid}", text)], session)
         self._board_set(rid, {}, session=session, actor=actor, body=self._log_line(session, actor, text), mechanical=mechanical, op="comment")
         return f"{rid}: comment added to ## Log"
 
@@ -3347,6 +3359,16 @@ class Engine:
     def _cites_refuse(what: str, bad: list[str]) -> None:
         if bad:
             raise Refusal(f"the text of the {what}, at {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), CITES_REMEDY)
+
+    def _log_ids_known(self, texts: list[tuple[str, str]], session: str) -> None:
+        """Refuse, before anything is written, a (what, text) pair bound for a log or ledger entry
+        that holds an id with no record, or ids run together (CE-312). Off with G-D3."""
+        if "G-D3" in self.store.config.guards.off:
+            return
+        allow = self._cite_allow(session)
+        for what, text in texts:
+            if bad := G.log_id_problems(self, text, allow):
+                raise Refusal(f"the {what} {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), LOG_CITES_REMEDY)
 
     def _entry_cites_known(self, what: str, session: str, actor: str, *, entry: bool = True) -> BodyCheck | None:
         """G-D3's write-time twin for a write to a stored record's body (CE-183): the check

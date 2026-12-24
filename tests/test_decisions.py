@@ -1631,6 +1631,14 @@ def test_record_new_refuses_a_text_citing_an_id_no_record_has_before_anything_is
             dec(eng, body=body)
         assert len(list(eng.store.records("decision"))) == n
     assert g_d3(eng) == []
+    n = len(list(eng.store.records("decision")))
+    with pytest.raises(Refusal, match=re.escape(f"at line 1: runs ids together: {why}{why}")):  # CE-312
+        dec(eng, body=f"per {why}{why}\n")
+    q = eng.ask_new("Which layout?", body=ASK_BODY, **W)
+    before = files(eng.root)
+    with pytest.raises(Refusal, match=re.escape(f"runs ids together: {why}{why}")):
+        eng.ask_answer(q.id, f"as in {why}{why}", title="Layout B", **W)
+    assert files(eng.root) == before and len(list(eng.store.records("decision"))) == n
 
 
 @pytest.mark.criterion("AC-211")

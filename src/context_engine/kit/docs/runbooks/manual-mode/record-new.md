@@ -42,7 +42,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    § context-engine record amend, once the record exists). Stop too, unless `[guards] off` names
    G-D3, if the text, outside inline code, fenced code, blockquotes and `*HISTORY —*` lines,
    cites an id of a configured series that no record or alias has (other than the id being
-   written, or one this session reserved: § context-engine id reserve), or a `<id> § <section>`
+   written, or one this session reserved: § context-engine id reserve), runs ids together
+   (`PRJ-1PRJ-2`), or cites a `<id> § <section>`
    whose target has no such section (as § lint's G-D3 reads one): lint G-D3 would fail the stamped text for good. An id of
    another repo goes in backticks, with the repo named in the words around it; in an owner's
    quote that is markup, not a change of their words (or quote the words as a blockquote).

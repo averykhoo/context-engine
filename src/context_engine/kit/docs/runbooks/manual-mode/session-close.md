@@ -19,7 +19,12 @@ The engine makes them one commit; by hand, commit them together at the end.
    `whole:`, `targeted:`, `red:`, `partial:` (each followed by text) or `not run`; the pattern is read
    on the text after `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first
    clause (up to the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
-3. Check the asked ids: the ids your `asked` text opens with (ids separated by commas, spaces, `and` or `..`, each
+3. Unless `[guards] off` names G-D3, stop if the rows, a summary line or a Still owed line, read
+   outside inline code, fenced code, blockquotes and `*HISTORY —*` lines, cites an id of a
+   configured series that no record or alias has (one this session reserved passes), or runs ids
+   together (`PRJ-1PRJ-2`). Put another repo's id in backticks, saying which repo. Write nothing,
+   housekeeping included, until it passes.
+   Then check the asked ids: the ids your `asked` text opens with (ids separated by commas, spaces, `and` or `..`, each
    optionally followed by one bracketed note, up to the first other word: `ASK-5, ASK-6 raised in chat` names both; a text that opens
    with any other word, `none raised: ASK-30 ...`, names none) **plus** those in the stub's
    `- **asked:**` line (written by `ask raised`). Together they must name every open owner question at NOW or

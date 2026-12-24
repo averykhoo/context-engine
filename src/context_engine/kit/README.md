@@ -518,6 +518,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   remove each byte it names (TAB, LF, CR and UTF-8 pass; a stamped decision or story body is a notice, not a red).
 - From `4ddf3b3` (2026-12-23, framework 0.7), `upgrade` adds the six agent types to `.claude/agents/`: commit them.
   Install the plugin once on each machine, even where `.claude/settings.json` enables it (§ Claude Code plugin).
+- From `dc81735` (2026-12-24, framework 0.7), G-D3 fails ids run together (`PRJ-1PRJ-2`): run lint; sign off one in a stamped
+  body with `record waive`, fix it in place anywhere else.
 - From `20b9c03` (2026-10-23), G-D3 reads record citations. From `fa4ba48` (2026-11-17) a bold
   numbered paragraph lead or a top-level ordered item is a section, so lint again first. From
   `319971a` (2026-11-17), `context-engine record waive <id> G-D3 "<exact text>" --reason "<why>"`

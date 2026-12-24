@@ -6,7 +6,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 2. The brief is at most 120 characters. Every named dep must exist. The tier's cap must have room
    (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
-   would fail (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
+   would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
 3. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a

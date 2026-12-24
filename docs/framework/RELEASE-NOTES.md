@@ -27,6 +27,14 @@ component, procedure, guard and operation.
 - **The plugin's skills say the close comes before a push.** The clean-close and push-and-ci skills quote the
   runbook's two lines for a push of `main`, and a test pins that order. No upgrade step: the skills come with the
   plugin. FRAMEWORK §6.3, §6.8; CE-299.
+- **Id shapes are refused when written (no contract change).** `task comment` and `session close` refuse an id that
+  names no record, and every write-time G-D3 check and lint's G-D3 refuse ids run together (`PRJ-1PRJ-2`). Inline code,
+  fences, blockquotes, history notes and a mechanical comment are not read. FRAMEWORK §8.3; CE-312.
+  **Upgrade (at dc81735):** run `context-engine lint`; a G-D3 "runs ids together" red in a stamped text is signed off
+  with `context-engine record waive`, anywhere else it is fixed in place.
+- **A repo's gate need not re-check the engine's records (no contract change, no upgrade step).** `lint` and the
+  write-time refusals check them, so a repo whose gate scans records for receipts or id shapes may drop that scan and
+  leave the record paths out of its code scope and freshness keys. FRAMEWORK §8.5; CE-313.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's
