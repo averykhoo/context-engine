@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **G-D3 reads every section citation on a line (no contract change).** A second `<id> § <section>` on a line was
+  never checked; now it is, when written and in an editable record. An append-only record at rest keeps the first only.
+  FRAMEWORK §8.3; CE-248.
 - **Open items that cite a changed decision are named (no upgrade step).** `record amend` on a decision and `decision
   supersede` end with the open board items citing it, and `task show` names a cited decision superseded since. Neither
   refuses. FRAMEWORK §6.5; CE-245.

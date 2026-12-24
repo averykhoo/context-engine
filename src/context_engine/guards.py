@@ -1155,7 +1155,7 @@ def key_order_id(rid: str) -> tuple[str, int]:
     return (prefix, int(num) if num.isdigit() else 0)
 
 
-SECTION_REF_RE = re.compile(r"(?<![\w-])(?P<id>[A-Z]+-[0-9]+)\s*§\s*(?P<rest>.+)")  # `DEC-5 § The method to try`
+SECTION_REF_RE = re.compile(r"(?<![\w-])(?P<id>[A-Z]+-[0-9]+)\s*§\s*(?=.)")  # `DEC-5 § The method to try`, up to the section
 QUOTED_HEAD_RE = re.compile(r"""^(?:"([^"\n]+)"|'([^'\n]+)'|“([^”\n]+)”|‘([^’\n]+)’)""")
 LOG_HEAD_RE = re.compile(r"^##\s+Log\s*$")
 # a numbered section that is not a `#` heading (CE-238): a paragraph led at column 0 by a bold span that opens
@@ -1210,7 +1210,8 @@ def record_refs(e: Engine) -> list[Failure]:
     configured series names a record (or an alias of one), so an id cited before it was allocated, or
     mistyped, is red, and so are ids run together (CE-312); and a `<id> § <heading>` citation names a section that record has (a `#`
     heading, a numbered bold paragraph lead or a top-level ordered item, ``_headings``; a quoted
-    name exactly; an unquoted one by the section it starts with, or by its number). A text a valid
+    name exactly; an unquoted one by the section it starts with, or by its number). Every such citation on
+    a line is read, but in an append-only record only the first, so stamped text stays green (CE-248). A text a valid
     `waived:` entry of that same append-only record signs off (``record_waivers``, DEC-347) is dropped from each
     line up to the entry's own, and from no line below it.
 
@@ -1248,7 +1249,7 @@ def _append_only_paths(e: Engine) -> set[Path]:
 def _record_cites(rid: str, path: Path, text: str, ops, ctx) -> list[str]:
     known, aliases, series, heads, appendonly = ctx
     waived = record_waivers(rid, text, ops)[0].get("G-D3", []) if path in appendonly else []
-    return cite_problems(prose(text, history=True), known, aliases, series, heads, waived=waived)
+    return cite_problems(prose(text, history=True), known, aliases, series, heads, waived=waived, every=path not in appendonly)
 
 
 def one_record_cites(e: Engine, rid: str, text: str, ops) -> list[str]:
@@ -1549,11 +1550,11 @@ def id_problems(line: str, known, aliases, series: re.Pattern[str], allow: froze
 
 
 def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], aliases, series: re.Pattern[str],
-                  heads: dict[str, list[str]], allow: frozenset[str] = frozenset(), waived: Sequence[tuple[str, int]] = ()) -> list[str]:
+                  heads: dict[str, list[str]], allow: frozenset[str] = frozenset(), waived: Sequence[tuple[str, int]] = (), every: bool = True) -> list[str]:
     """G-D3's record citations in ``lines`` (``prose(text, history=True)``'s (number, line)
     pairs): each id of ``series`` that is neither in ``known``, nor an alias, nor in ``allow``,
     ids run together (``id_problems``, CE-312), and each `<id> § <heading>` whose target in ``known`` has no such heading (``heads`` caches
-    the targets' sections). A task's `## Log` is skipped, and so is inline code. ``waived``: (text, line) of the
+    the targets' sections; every citation on a line unless ``every`` is false, then the first, CE-248). A task's `## Log` is skipped, and so is inline code. ``waived``: (text, line) of the
     waivers of this record (DEC-347): a text one signs off is dropped from each line up to the waiver's own
     (which echoes it), and from no line below it."""
     bad: list[str] = []
@@ -1568,14 +1569,19 @@ def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], alia
                 line = line.replace(t, " ")  # a space, not "": the text either side cannot join into a new id
         bad += [f"line {n}: {p}" for p in id_problems(line, known, aliases, series, allow)]
         bare = SPAN_RE.sub("", line)
-        for m in SECTION_REF_RE.finditer(bare):
+        at = 0
+        while m := SECTION_REF_RE.search(bare, at):
+            rest = bare[m.end():]
+            quoted = QUOTED_HEAD_RE.match(rest.lstrip())  # a citation inside a quoted section name is part of the name
+            at = m.end() + (len(rest) - len(rest.lstrip()) + quoted.end() if quoted else 0)
             target = known.get(m["id"])
-            if target is None:
-                continue  # reported above as an id that is no record, or allowed with no text yet
-            if m["id"] not in heads:
-                heads[m["id"]] = _headings(_text(target))
-            if not _cites_heading(m["rest"], heads[m["id"]]):
-                bad.append(f"line {n}: `{m['id']} § {m['rest'].strip()[:40]}` names no heading of {m['id']}")
+            if target is not None:  # else reported above as an id that is no record, or allowed with no text yet
+                if m["id"] not in heads:
+                    heads[m["id"]] = _headings(_text(target))
+                if not _cites_heading(rest, heads[m["id"]]):
+                    bad.append(f"line {n}: `{m['id']} § {rest.strip()[:40]}` names no heading of {m['id']}")
+            if not every:
+                break
     return bad
 
 

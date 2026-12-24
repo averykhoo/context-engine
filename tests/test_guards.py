@@ -532,6 +532,31 @@ def test_g_d3_a_bold_paragraph_lead_opening_with_a_number_is_a_section(tmp_path)
     assert reds(e, "G-D3") == ["stories/US-1-s.md: line 6: `DEC-1 § 6` names no heading of DEC-1", "stories/US-1-s.md: line 7: `DEC-1 § 10.2` names no heading of DEC-1"]
 
 
+def test_g_d3_checks_every_section_citation_on_a_line_of_an_editable_record(tmp_path):
+    e = linked(tmp_path)
+    write(tmp_path, "decisions/DEC-1-x.md", "---\nid: DEC-1\ntitle: x\n---\n## 1. Good\n\n## 2. Per `DEC-1 § 9`\n")
+    bad = "stories/US-1-s.md: line 6: `DEC-1 § {}` names no heading of DEC-1"
+    write(tmp_path, "stories/US-1-s.md", cite_lines("DEC-1 § 1 and DEC-1 § 7"))
+    assert reds(e, "G-D3") == [bad.format("7")]
+    write(tmp_path, "stories/US-1-s.md", cite_lines("DEC-1 § 8, DEC-1 § 7"))
+    assert reds(e, "G-D3") == [bad.format("8, DEC-1 § 7"), bad.format("7")]
+    write(tmp_path, "stories/US-1-s.md", cite_lines('DEC-1 § "2. Per DEC-1 § 9" holds'))
+    assert reds(e, "G-D3") == []
+
+
+def test_g_d3_reads_the_first_citation_only_in_an_append_only_record_at_rest_and_all_at_the_write(tmp_path):
+    cfg = config()
+    cfg["kinds"]["decision"] = {"type": "Decision", "prefix": "DEC", "dir": "decisions", "mode": "append-only", "required": ["title"]}
+    (tmp_path / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    e = Engine(tmp_path)
+    write(tmp_path, "decisions/DEC-1-x.md", "---\nid: DEC-1\ntitle: x\n---\n## 1. Good\n")
+    write(tmp_path, "decisions/DEC-2-y.md", "---\nid: DEC-2\ntitle: y\n---\nDEC-1 § 1 and DEC-1 § 7\n")
+    assert [r for r in reds(e, "G-D3") if "DEC-2" in r] == []
+    write(tmp_path, "decisions/DEC-2-y.md", "---\nid: DEC-2\ntitle: y\n---\nDEC-1 § 7 and DEC-1 § 1\n")
+    assert [r for r in reds(e, "G-D3") if "DEC-2" in r] == ["decisions/DEC-2-y.md: line 5: `DEC-1 § 7 and DEC-1 § 1` names no heading of DEC-1"]
+    assert G.new_text_refs(e, "DEC-1 § 1 and DEC-1 § 7\n") == ["line 1: `DEC-1 § 7` names no heading of DEC-1"]
+
+
 @pytest.mark.criterion("AC-211")
 def test_g_d3_a_bold_lead_with_a_section_sign_is_that_section(tmp_path):
     """CE-250: `**§2 Title.** body` is section 2, as `**2. Title.** body` is; the `§` is not part of the head."""

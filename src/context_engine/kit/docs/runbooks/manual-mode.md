@@ -883,7 +883,9 @@ records that were valid when written but stale now. A non-empty result is a fail
   (a `§` before it allowed: `**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`: a list's first item, or one
   after a blank line, a heading, another item or an indented line); quoted, its text exactly
   (markup dropped, case ignored); unquoted, the section it starts with, or its number (`§ 5` for
-  `5. ...`). Nothing indented, and no number or bold span inside a prose line, is a section.
+  `5. ...`). Nothing indented, and no number or bold span inside a prose line, is a section. Check every
+  `<id> § <section>` on a line (one inside a quoted section name is part of the name), except in an
+  append-only record already written, where only the first on each line is read.
   A text a valid `waived:` entry of that record names (§ context-engine record waive) is skipped
   for G-D3 on every line up to the entry's own, and on no line below it.
   *Why: a dead reference sends

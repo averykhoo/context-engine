@@ -2839,7 +2839,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   paragraph led at column 0 by a bold span opening with a number, a `§` before it allowed
   (`**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`, where it starts a list or follows a blank line, a heading,
   another item or an indented line), by its text or its number; nothing indented, and no number or bold span
-  inside a prose line, is a section; inline code, fences,
+  inside a prose line, is a section. Every such citation on a line is checked, at the write and in an
+  editable record; an append-only record at rest is read for the first on each line only, so no upgrade
+  turns stamped text red. Inline code, fences,
   blockquotes, history notes and a task's `## Log` are not read. A stamped text is never edited,
   so every operation that writes append-only text refuses such a citation before writing it,
   read as it will stand in the record (an amendment below its entry's prefix, a correction in
