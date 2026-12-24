@@ -642,7 +642,8 @@ listed here. A lint failure not listed names its own remedy (step 3).
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
   `cb362ca` (2026-11-08, the `Unverified hazards` route, step 2), `cdc50a4` (2026-11-13,
-  `reader_docs` once the README cites no id).
+  `reader_docs` once the README cites no id), `fc54000a` (2026-12-24, the § 3 sweep of every task list onto the board,
+  once, then `[guards] todos`).
 
 **Optional: the owner's words apart from the stories.** A repo may keep the owner's words in a kind of their own, which
 its stories cite (FRAMEWORK §3.2). Nothing changes until `context.toml` does, and there is no upgrade step. In order:

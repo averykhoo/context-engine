@@ -3,6 +3,9 @@ board item (`guards.py::untracked_todos`), and the kit tells an adopting repo to
 lists. Every marker is built at run time: `tests` is on this repo's own list."""
 
 import datetime as dt
+import re
+import shlex
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -200,3 +203,20 @@ def test_the_kit_says_how_to_retire_a_file_and_route_a_history_doc():
         assert wanted in retire, wanted
     bootstrap = _between((B.KIT / "docs/runbooks/procedures.md").read_text(encoding="utf-8"), "## Bootstrap (§6.9)", "\n## ")
     assert "doc archive" in bootstrap and "doc freeze" in bootstrap
+
+
+@pytest.mark.criterion("AC-294")
+def test_the_by_hand_grep_finds_what_the_guard_finds(tmp_path):
+    page = (B.KIT / "docs/runbooks/manual-mode/lint-g-w.md").read_text(encoding="utf-8")
+    command = re.search(r"`(git grep -nE [^\n]*?<paths>)`", page)[1]
+    make(tmp_path)
+    leaders = ["#", "//", "/*", "<!--", "--", '"' * 3, "'" * 3, "  *"]
+    code = [f"{leader} {T} a" for leader in leaders] + [f's = "<{T}>"', f"# the <{T}> list"]
+    text = "\n".join(code).replace("<", "").replace(">", "") + "\n"
+    put(tmp_path, "src/a.py", text)
+    _git(tmp_path, "add", "src")
+    argv = shlex.split(command.replace("<paths>", "src"))
+    out = subprocess.run(argv, cwd=tmp_path, capture_output=True, text=True, encoding="utf-8").stdout
+    hit = [int(line.split(":")[1]) for line in out.splitlines()]
+    assert hit == [n for n, _, _ in G.task_lines("a.py", text)]
+    assert len(hit) == len(leaders)

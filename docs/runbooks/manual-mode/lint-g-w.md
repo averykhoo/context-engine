@@ -52,9 +52,10 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   straight after a comment leader (`%` and `;` only where the file's language comments with them);
   in a `.md` such a marker leading a line or list item and followed by `:` or `(`, or a top-level
   list item under a heading starting `Still owed`, `Owed`, `TODO`, `To do`, `Backlog` or `Roadmap`
-  (one starting `none` or `nothing` passes). A listed path holding no file git lists is red. By hand:
-  `git grep -nE '(#|//|/\*|<!--) *(TODO|FIXME|XXX)\b' -- <paths>`, then read the items under each
-  owed heading. *Why: a task left in a second list is done twice, or never.*
+  (one starting `none` or `nothing` passes). A listed path holding no file git lists is red.
+  By hand, for code (add `%` or `;` to the leaders for a file whose language comments with it):
+  `git grep -nE '(#|//|/\*|<!--|--|"{3}|'"'"'{3}|^[[:space:]]*\*)[[:space:]*!#/-]*(TODO|FIXME|XXX)\b' -- <paths>`;
+  in a `.md`, look for a line or list item led by a marker, and read the items under each owed heading. *Why: a task left in a second list is done twice, or never.*
 - **G-W7**: for each board item and each of `moved`, `updated`, `closed`, `last_asked`: the value
   equals the `session` of the newest op log line for that id whose `fields` lists the key; with
   no such line, the value is older than the log's first session. Every op log line parses as
