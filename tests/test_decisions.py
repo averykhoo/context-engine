@@ -2278,6 +2278,7 @@ def test_unlink_keeps_the_last_closed_task_of_an_agents_built_call(eng):
 ID_LINKS = ["refs", "creates", "amends", "retires"]
 
 
+@pytest.mark.criterion("AC-290")
 @pytest.mark.parametrize("field", ID_LINKS)
 def test_record_new_checks_the_other_id_links_it_is_given(eng, field):
     other = dec(eng, "Another", aliases="[OLD-1]")
@@ -2285,9 +2286,10 @@ def test_record_new_checks_the_other_id_links_it_is_given(eng, field):
     theirs = eng.store.reserve("decision", 1, session="2026-10-12e", actor=ACTOR)[0]
     before = files(eng.root)
     for bad, match in [("US-9", "no record US-9"), ("AC-999", "not a record or a criterion"), ("foo", "is not an id"), (theirs, f"no record {theirs}")]:
-        with pytest.raises(Refusal, match=match):
+        with pytest.raises(Refusal, match=match) as e:
             dec(eng, **{field: f"[{bad}]"})
         assert files(eng.root) == before, bad
+        assert "--rel" not in e.value.remedy, "`record new` has no such option"
     rid = dec(eng, **{field: f"[{other}, AC-7, OLD-1, {mine}]"})
     assert eng.store.get(rid).doc.get(field) == [other, "AC-7", mine]
 

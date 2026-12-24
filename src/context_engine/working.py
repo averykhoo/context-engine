@@ -4280,7 +4280,7 @@ class Engine:
             rid, _ = self._resolve_target(str(ref))
             if rid not in self._cite_allow(session):
                 if not ID_RE.fullmatch(rid):
-                    raise Refusal(f"{rid!r} is not an id", f"--rel {field} links an id like CE-3, US-2 or AC-7")
+                    raise Refusal(f"{rid!r} is not an id", f"`{field}` takes a list of ids like CE-3, US-2 or AC-7 (`--set {field}=[CE-3]`)")
                 self._link_known(rid)
             out.append(rid)
         return list(dict.fromkeys(out))
