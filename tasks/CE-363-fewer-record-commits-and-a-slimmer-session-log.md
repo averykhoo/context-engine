@@ -3,7 +3,7 @@ type: Task
 id: CE-363
 title: 'Fewer record commits and a slimmer session log: batch them, and let plugin hooks do the routine steps'
 brief: Put to the owner 2026-12-24, not answered yet; do not build before they choose
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
