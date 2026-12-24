@@ -3,12 +3,14 @@ type: Decision
 id: DEC-463
 title: Migrate every story here in one mechanical commit; a story proves owner intent only through the words it cites; an invented story may cite none (DEC-462)
 actor: agent (claude-opus-5-6)
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [DEC-462, ASK-76]
 tasks: [CE-348, CE-349]
 decided: 2026-12-22
 session: 2026-12-22b
 body_sha: sha256:5cd33dcdaa85f182170045c940cbf32919bc37828ffe09d552388a1c92eef391
+accepted_by: claude-code/opus-5.6
+covered_by: DEC-478
 ---
 
 The agent's calls on the migration plan for DEC-462, cheap to undo until the cutover is built (P8). The full list, with the plan it amends, is `docs/evidence/words-stories-split-plan-2026-12-22.md` § Rulings on this plan.
