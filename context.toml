@@ -139,6 +139,7 @@ readers = [
     "tests/test_ci.py::test_the_procedures_runbook_gives_ci_s_by_hand_fallback_and_the_contract_names_the_workflow",
     "tests/test_ci.py::test_the_workflow_installs_dev_and_runs_exactly_the_gate",
     "tests/test_ci.py::test_the_push_runbook_and_claude_md_ask_no_local_whole_run_where_ci_is_the_gate",  # reads procedures.md and CLAUDE.md (CE-339)
+    "tests/test_release_workflow.py::test_the_runbooks_name_the_workflows_as_optional_and_keep_the_by_hand_commands",  # reads release.md and procedures.md (CE-365)
     "tests/test_kit.py::test_the_hazard_label_is_named_where_the_close_rule_is_written",
     "tests/test_kit.py::test_the_kit_and_framework_carry_none_of_this_repos_ids_or_paths",
     "tests/test_kit.py::test_the_kit_contract_carries_framework_6_6_verbatim",
@@ -423,6 +424,11 @@ mode = "replaced; criteria are claimed with `@pytest.mark.criterion(\"AC-n\")` (
 component = "CI"
 path = ".github/workflows/gate.yml"
 mode = "replaced; runs the gate on every push (CE-10); tests/test_ci.py keeps it in step with CLAUDE.md § Gate and pyproject.toml"
+
+[[routes]]
+component = "Release workflows"
+path = ".github/workflows/release.yml"
+mode = "replaced; tags an approved release, and ci-cleanup.yml beside it deletes merged ci/ branches (CE-365); tests/test_release_workflow.py pins both and runs their steps"
 
 [[routes]]
 component = "Tools"

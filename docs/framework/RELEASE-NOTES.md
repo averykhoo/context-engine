@@ -48,6 +48,9 @@ component, procedure, guard and operation.
   and tasks. Words stop counting as the owner's once every story citing them is retired. A repo that sets neither key
   behaves as before, but for one hole closed in every repo: a `story_status: live` on a record that is no story (an agent's
   decision, a task) no longer makes it an owner record. DEC-462, DEC-465, DEC-466.
+- **A repo may have a release workflow and a cleanup workflow (optional, no upgrade step).** `release.md` and
+  `procedures.md` § Push and CI say when to use them: where a session cannot push a tag or delete a branch. The by-hand
+  commands stay. The owner creates the release environment, with a required reviewer, first. §6.8; DEC-481, CE-365.
 - **The contract is reworded, and every rule leads with bold text.** New: the Claude Code plugin comes first and a hand
   `claude mcp add` is only the fallback where it cannot be installed; multi-line text goes through a file; a question is
   triaged before it is raised, and a deferred decision settles none; doubt goes up one tier; every subagent starts as a

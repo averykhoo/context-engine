@@ -1,0 +1,88 @@
+# Tags a release for a session that cannot push a tag itself (CE-365, DEC-481); docs/runbooks/release.md
+# has the order and the by-hand commands. It publishes no package. Started by hand from main only:
+#
+#     gh workflow run release.yml --ref main -f version=<version> -f sha=<full commit hash>
+#
+# `check` can only read and does every check (tools/release_check.py, main's copy; the released commit is read,
+# never run). `tag` waits for the owner's approval and runs git alone: no file of this repo runs where the token
+# can write. tests/test_release_workflow.py pins this file and runs both jobs' steps.
+#
+# Before the first run the owner creates the environment (Settings > Environments > `release`): himself as a
+# required reviewer, "Prevent self-review" off, administrators' bypass off, deployment branches `main` only.
+# GitHub would create a missing one with no protection, so `check` refuses unless it has a required reviewer.
+#
+# `check` also refuses a commit whose workflow files differ from main's tip, where GitHub is reported to refuse this
+# job's push: tag that one by hand. The tag starts no other workflow, as a job's own token pushed it.
+name: release
+# On the approval page. toJSON quotes each input, so one cannot pass for the text around it; `check` refuses any
+# that is not a plain version or hash before approval is asked for.
+run-name: release ${{ toJSON(inputs.version) }} at commit ${{ toJSON(inputs.sha) }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, as in pyproject.toml at that commit (the tag is v<version>)"
+        required: true
+        type: string
+      sha:
+        description: "Full 40-character hash of a commit on main that the gate workflow passed"
+        required: true
+        type: string
+
+permissions: {}
+
+# One release at a time; a second one waits instead of cancelling the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check the release
+        env:
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ inputs.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONPATH: src
+        run: python tools/release_check.py
+
+  tag:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+      - name: Create the tag
+        env:
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ inputs.sha }}
+        # ls-remote exits 2 when the tag is absent; 0 (it exists) and any other error both refuse.
+        run: |
+          tag="v$VERSION"
+          found=0
+          git ls-remote --exit-code origin "refs/tags/$tag" || found=$?
+          if [ "$found" -ne 2 ]; then
+            echo "refused: tag $tag exists, or origin could not be read (git exit $found)"
+            exit 1
+          fi
+          git push origin "$SHA:refs/tags/$tag"

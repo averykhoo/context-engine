@@ -21,7 +21,9 @@ listed, a row with no script, or a script that hard-codes a session key.
 | `check_decision_import.py` | maintained | checks a decision-import file before `decision import`; test: none |
 | `count_context.py` | maintained | counts the bytes of the context a session loads; test: none |
 | `ci_chunks.py` | maintained | the test files of CI chunk i of n (gate.yml, CE-339); weights in `ci_chunk_weights.json`; test: tests/test_ci.py |
+| `ci_cleanup.py` | maintained | deletes origin's `ci/` branches already on main (ci-cleanup.yml, CE-365); test: tests/test_release_workflow.py |
 | `linux_gate.py` | maintained | CI's gate job on a commit in a Linux container; the by-hand fallback when CI cannot run (CE-339: no longer declared as a push check); test: tests/test_ci.py |
+| `release_check.py` | maintained | every check before a release is tagged (release.yml, CE-365); test: tests/test_release_workflow.py |
 | `sabotage_ce1.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce113.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |
 | `sabotage_ce126.py` | historical | the sabotage its task's commit ran; patterns pinned to that commit |

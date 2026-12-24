@@ -37,6 +37,9 @@ declared floor) are in its `CLAUDE.md`. A repo that publishes nothing keeps this
 | Before tagging: CI is green on exactly the commit to be tagged, an older commit already on `main`, never `HEAD` | a tag on an unverified commit releases it |
 | The version is new. A version already on the index is never reused, and a pushed tag is never moved | users and caches already hold what that version meant |
 | Tag that commit by hash (`git tag <name> <sha>`) and push only the tag (`git push origin <name>`), with the session still open; key the watcher on the tagged commit and the tag name, and have it follow the release run through its upload step | a release run that fails at upload can look like success from the tag |
+| Where the repo has a release workflow (optional) and a tag cannot be pushed from here, as from some hosted sessions: with the same permission, start it with the version and the full hash (`gh workflow run <file> --ref main -f <input>=<value> ...`, or the Actions web page) in place of the row above. It checks the commit, then waits for the owner's approval and creates the tag. The owner creates the environment it names, with a required reviewer, before its first run | the approval is in the environment, not the workflow file, and GitHub creates a missing environment with no protection |
+| Where the commit's workflow files differ from those at the tip of `main`: tag by hand with the two `git` commands above, from a machine that can push a tag | GitHub is reported (not proven) to refuse a tag pushed there by a workflow's own token |
+| After a tag that such a workflow made: start by hand whatever workflow publishes on a tag | a tag pushed by a job's own token starts no other workflow |
 | Confirm the version is live on the index (PyPI: `https://pypi.org/pypi/<dist>/<version>/json` returns 200) | a green run is not yet a published release |
 
 ## The fresh-user install trial
