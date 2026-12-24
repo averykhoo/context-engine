@@ -10,6 +10,7 @@ G-D12 reads the spec and the coverage maps ``[guards]`` names, and is off while 
 G-D13 reads ``[guards] reader_docs`` and the repo's id series, and is off while that list is empty.
 G-D14 (CE-269) reads every kind's ``types`` and records for the keys OKF v0.3 defines (``okf.DEFINED_KEYS``).
 G-D15 (CE-247) reads every routed doc and every record file for C0 control bytes and DEL.
+G-W15 (CE-341) reads ``[guards] todos``: a task-shaped line there names an open board item.
 G-T3 also reads the `code:` links of the ``[working] decision`` kind's current records. G-D4
 reads ``[guards] liveness`` and ``history`` (with ``liveness_given`` for docs whose opening lines
 the repo may not edit), and G-D5 reads ``[guards] numbers``; each is off while its lists are empty.
@@ -111,7 +112,7 @@ def tests_in_scope(e: Engine) -> list[Failure]:
 
 
 def lint(e: Engine) -> list[Failure]:
-    return tests_in_scope(e) + caps(e) + control_bytes(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + amendment_words(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
+    return tests_in_scope(e) + caps(e) + control_bytes(e) + ids(e) + placeholders(e) + links(e) + reader_ids(e) + supersede_links(e) + okf_keys(e) + record_refs(e) + waiver_entries(e) + spoken_entries(e) + see_entries(e) + agent_amendments(e) + amendment_words(e) + liveness(e) + numbers(e) + signals(e) + note_layers(e) + untracked_todos(e) + provenance(e) + existence(e) + tool_owned(e) + op_records(e) + mechanical_closes(e) + coverage(e) + intent(e) + stale(e)
 
 
 # -- shared reading ----------------------------------------------------------------------
@@ -1755,9 +1756,9 @@ def _board_ids(e: Engine) -> dict[str, bool]:
 
 
 def _under(rel: str, dirs: tuple[str, ...]) -> bool:
-    """``rel`` is a listed path or lies under one; `./evidence` and `evidence\\` name `evidence`."""
+    """``rel`` is a listed path or lies under one; `./evidence` and `evidence\\` name `evidence`, and `.` the whole repo."""
     norm = [PurePosixPath(d.replace("\\", "/")).as_posix() for d in dirs]
-    return any(rel == d or rel.startswith(d + "/") for d in norm)
+    return any(d == "." or rel == d or rel.startswith(d + "/") for d in norm)
 
 
 def liveness(e: Engine) -> list[Failure]:
@@ -2172,6 +2173,133 @@ def banner_cites(e: Engine) -> list[Failure]:
         Failure("G-W14", e.w.handoff, f"line {first + k - 1}: names {', '.join(f'{i} ({s})' for i, s in hits)}: a banner holds no board state", BANNER_CITE_REMEDY)
         for k, hits in banner_closed_cites(e, b.text)
     ]
+
+
+# -- G-W15 a task-shaped line outside the board names its task ----------------------------
+
+_TODO = r"(?P<mark>TODO|FIXME|XXX)\b"
+# code: the marker straight after a comment leader (or a block comment's `*`); `%` and `;` lead a comment only in
+# the languages of the file extensions below, since elsewhere they are operators
+_TODO_LEADERS = r"#|//|/\*|<!--|--|\"\"\"|\'\'\'|^\s*\*"
+TODO_LEADER_OF = {
+    "%": frozenset(".tex .sty .cls .bib .m .erl .hrl .pro .prolog".split()),
+    ";": frozenset(".asm .s .nasm .ini .cfg .inf .reg .clj .cljs .cljc .edn .el .lisp .lsp .cl .scm .ss .rkt .ahk .iss .nsi".split()),
+}
+
+
+def todo_code_re(rel: str) -> re.Pattern[str]:
+    """The marker-comment pattern for a file, by its extension."""
+    own = "".join(f"|{lead}" for lead, exts in TODO_LEADER_OF.items() if PurePosixPath(rel).suffix.lower() in exts)
+    return re.compile(rf"(?:{_TODO_LEADERS}{own})[\s*!#/\-]*{_TODO}")
+
+
+# markdown: the marker leading a line, a list item or an HTML comment, then `:` or `(`
+TODO_MD_RE = re.compile(rf"(?:^|<!--)[\s>*+\-\d.)\[\]]*{_TODO}\**\s*[:(]")
+OWED_HEAD_RE = re.compile(r"^(?:still owed|owed|to[- ]?dos?|backlog|roadmap)\b", re.IGNORECASE)
+TOP_ITEM_RE = re.compile(r"^ ?(?:[-*+]|\d+[.)])\s+(?P<text>.*)")
+NOTHING_RE = re.compile(r"^\W*(?:none|nothing)\b", re.IGNORECASE)
+OLD_ID = r"[A-Za-z]+-?[0-9]+[a-z]?"  # an id, or an alias shaped like one (`T-12`, `Q8`); a bare rank (`7`, `1h`) is not read
+TODO_REMEDY = ("file it (`task new`) and name its id on the line (`TODO(<id>): ...`), or delete the line if the work is "
+               "done or dropped: the board is the one task list")
+
+
+def owed_items(text: str) -> Iterator[tuple[int, str]]:
+    """(line, text with its wrapped lines) of each top-level list item under a heading that names owed work."""
+    level, item = 0, None
+    for n, line in prose(text, history=True):
+        if h := HEADING_RE.match(line):
+            if item:
+                yield item
+            item = None
+            if not (level and len(h[1]) > level):  # a deeper heading stays inside the owed section
+                level = len(h[1]) if OWED_HEAD_RE.match(_plain(h[2])) else 0
+        elif level:
+            if m := TOP_ITEM_RE.match(line):
+                if item:
+                    yield item
+                item = (n, m["text"])
+            elif item and line.strip():
+                item = (item[0], f"{item[1]} {line.strip()}")
+    if item:
+        yield item
+
+
+def task_lines(rel: str, text: str) -> Iterator[tuple[int, str, str]]:
+    """(line, what it is, its text) for each task-shaped line of a file."""
+    if not rel.endswith(".md"):
+        code = todo_code_re(rel)
+        for n, line in enumerate(text.split("\n"), 1):
+            if m := code.search(line):
+                yield n, f"a {m['mark']} comment", line
+        return
+    seen = set()
+    for n, item in owed_items(text):
+        seen.add(n)
+        if not NOTHING_RE.match(item):
+            yield n, "an owed item", item
+    for n, line in prose(text, history=True):
+        if n not in seen and (m := TODO_MD_RE.search(line)):
+            yield n, f"a {m['mark']} line", line
+
+
+def _carried_ids(e: Engine) -> dict[str, bool]:
+    """Every board item, baton and pause id, and each alias shaped like an id -> whether it is open.
+    Read from `state`: a finished baton or pause carries no `status: deprecated`."""
+    st = e.store
+    ids: dict[str, bool] = {}
+    for name in {k for k in (*e.w.board, e.w.baton, e.w.pause) if k}:
+        kind = st.config.kind(name)
+        for p in st._files(kind):
+            if rid := st._id_of(kind, p):
+                try:
+                    ids[rid] = okf.read_head(p).get("state") == "open"
+                except Exception:
+                    continue  # the schema check reports an unreadable record
+    own = set(ids)
+    for a, rids in st.alias_map().items():
+        hit = [r for r in rids if r in own]
+        if hit and a not in own and re.fullmatch(OLD_ID, a):
+            ids[a] = any(ids[r] for r in hit)
+    return ids
+
+
+def untracked_todos(e: Engine) -> list[Failure]:
+    """G-W15 (CE-341, DEC-459): in the paths `[guards] todos` lists, a task-shaped line names an open
+    board item, baton or pause, by id or old id: a marker comment in code; in a `.md`, a marker line or
+    a list item under an owed-work heading. A listed path holding no file git lists is red too, so
+    none is silently unchecked. Off while the list is empty.
+
+    Not checked: a directory outside git (files come from git's list); ignored files; a marker inside a
+    comment's sentence, on a bare docstring line or in lower case; `- [ ]` boxes; owed work in paragraphs
+    or under other headings; whether the named task is the right one; a rank or slug alias; another
+    repo's id that matches a local one. A code string holding a comment leader and a marker reads as a
+    comment."""
+    paths = e.store.config.guards.todos
+    if not paths:
+        return []
+    out = [Failure("G-W15", CONFIG_NAME, f"[guards] todos names {p}, which does not exist", "fix the path, or drop it from [guards] todos")
+           for p in paths if not (e.root / p).exists()]
+    try:
+        listed = GATE.files(e.root)
+    except Refusal:
+        return out
+    out += [Failure("G-W15", CONFIG_NAME, f"[guards] todos names {p}, which holds no file git lists, so nothing there is checked", "write it from the repo root (`.` is the whole repo), or drop it from [guards] todos")
+            for p in paths if (e.root / p).exists() and not any(_under(rel, (p,)) for rel in listed)]
+    ids: dict[str, bool] | None = None
+    for rel in listed:
+        if not _under(rel, paths) or not (e.root / rel).is_file():
+            continue
+        text = _text(e.root / rel)
+        if "\0" in text:
+            continue  # binary
+        for n, what, line in task_lines(rel, text):
+            if ids is None:
+                ids = _carried_ids(e)
+            named = [i for i in dict.fromkeys(re.findall(rf"(?<![\w-]){OLD_ID}(?![\w-])", line)) if i in ids]
+            if not any(ids[i] for i in named):
+                why = f"names only {', '.join(named)}, closed" if named else "names no task"
+                out.append(Failure("G-W15", rel, f"line {n}: {what} {why}", TODO_REMEDY))
+    return out
 
 
 # -- G-D9 provenance on tuned values -----------------------------------------------------

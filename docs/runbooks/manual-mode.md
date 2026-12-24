@@ -426,6 +426,8 @@ The engine makes them one commit; by hand, commit them together at the end.
    the same at the end of its reply's first line, after `WARNING:`, whoever emptied NOW; it says
    nothing when NOW is at or over its cap, when nothing but held (HOLD) items or owner questions is open, or when
    `[guards] off` names G-W5.
+   Then, where `git remote` lists one, `git rev-list --count HEAD --not --remotes`: above 0, say in the
+   digest that those commits, and the close's own, are on no remote. A warning, never a refusal; no fetch.
 8. Only when `[working] question_index` is set: publish the index again, as § context-engine
    session start step 5 does, so a question raised this session stops reading as overdue to the
    other repos. A failure here never undoes or refuses the close; the reply adds the same warning.
@@ -663,7 +665,11 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    NOW item, headed `Top item` with the body `no NOW item`, and `: rerank due (above)` after it
    when a re-rank is due);
 7. in a repo whose `[working] register` is not the engine's own `REGISTER.md`: one line,
-   `Engine register (<version>): context-engine register show --engine`.
+   `Engine register (<version>): context-engine register show --engine`;
+8. only while the installed engine's `kit/contract.md` says `-beta` on its `framework:` line: a
+   `Framework <version>: not frozen yet` part (its bytes come with parts 6 and 7's), one line: the
+   framework's contract may still change under this version; when it is frozen, this repo copies it
+   once more at its next upgrade. Nothing to do now. The rest is kit README § 4.
 
 Two parts ask the owner for what bootstrap left unfilled (their bytes come with parts 6 and 7's),
 each only when it has a line. `Templates still unfilled: ask the owner`: a line for the charter
@@ -825,7 +831,7 @@ records that were valid when written but stale now. A non-empty result is a fail
   file is invisible to every tool; a version a bundle declares that the engine does not follow is read wrongly.*
 - **G-D0**: the contract (`contract` in `[engine]` of `context.toml`, `CLAUDE.md` by default)
   exists; it has at least one line starting `framework:`; every such line's value is
-  `major.minor` or `major.minor.*` (no patch, no `-draft`; words after the value are a comment);
+  `major.minor` or `major.minor.*` (no patch, no `-beta`; words after the value are a comment);
   and that major.minor, and the version in any `<!-- context-engine kit X.Y begin -->` marker,
   equal the first two numbers of the installed engine's version (`<engine-python> -m pip show
   context-engine`, or `context_engine.__version__`). *Why: the pin says which engine the repo's
@@ -834,7 +840,8 @@ records that were valid when written but stale now. A non-empty result is a fail
   `kit/bootloader.md` block (not the inline block of a kit from before `kit/bootloader.md`, not a hand
   edit, and with its end marker), and every `@<path>` line in it names a file, resolved against
   the contract's own directory, that exists and equals the engine's `kit/contract.md` once line
-  endings are ignored (`git diff --no-index --ignore-cr-at-eol`). *Why: Claude Code loads the
+  endings are ignored (`git diff --no-index --ignore-cr-at-eol`); a copy that differs is reported
+  with both files' `framework:` values, `-beta` meaning the text may change again. *Why: Claude Code loads the
   framework's rules through that import, and the framework owns the file; a missing or edited
   copy means a session runs on rules nobody shipped.* With that kit block, and a decision kind
   (`[working] decision`) whose `decision_status` enum lists values, the enum holds `ACCEPTED`.
@@ -1025,6 +1032,14 @@ records that were valid when written but stale now. A non-empty result is a fail
   board, baton or pause kind and whose record has a `state` other than `open`. Decisions, stories, open
   items, ids of no record and ids of another repo's prefix pass. *Why: a banner line naming an item
   goes stale the moment the item closes, and orient generates the board.*
+- **G-W15**: in the paths `[guards] todos` lists (off while that list is empty), each task-shaped
+  line names an open board item, baton or pause, by id or old id: in code a `TODO`, `FIXME` or `XXX`
+  straight after a comment leader (`%` and `;` only where the file's language comments with them);
+  in a `.md` such a marker leading a line or list item and followed by `:` or `(`, or a top-level
+  list item under a heading starting `Still owed`, `Owed`, `TODO`, `To do`, `Backlog` or `Roadmap`
+  (one starting `none` or `nothing` passes). A listed path holding no file git lists is red. By hand:
+  `git grep -nE '(#|//|/\*|<!--) *(TODO|FIXME|XXX)\b' -- <paths>`, then read the items under each
+  owed heading. *Why: a task left in a second list is done twice, or never.*
 - **G-W7**: for each board item and each of `moved`, `updated`, `closed`, `last_asked`: the value
   equals the `session` of the newest op log line for that id whose `fields` lists the key; with
   no such line, the value is older than the log's first session. Every op log line parses as
@@ -1191,17 +1206,23 @@ is one no other write hands out, so the citation is right before the record exis
    (NOW 1, NEXT 5, counting open items of both kinds). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
-3. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
+3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board
+   directory, open and closed, for the two or three rarest words of the title and body, and read
+   what matches. If one is the same task, file nothing and comment on it (reopen a closed one). For
+   near matches that are other tasks, open the new item's `## Log` with `compared with <ids>
+   (--not-dup): not a duplicate`, as a dated log line. Nobody computes the score by hand. An item
+   that does not parse never blocks filing: the engine's reply names it as not compared.
+4. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a
    repo's own board keeps its number when it has one (`--id ASK-8` for an imported `Q8`), if no
    file and no `new` or `import` line of the op log ever had that id and no other session
    reserved it; it is written as the engine writes ids (no leading zeros).
-4. File: `tasks/<id>-<slug>.md`. Slug: lowercase the title; replace each run of characters other
+5. File: `tasks/<id>-<slug>.md`. Slug: lowercase the title; replace each run of characters other
    than ASCII `a-z` and `0-9` (accented letters included) with `-`; strip `-` from both ends. If
    it is over 48 characters, take the first 48 and drop everything from the last `-` on, even a
    whole word. An empty slug gives `tasks/<id>.md`. The slug never changes afterwards.
-5. Frontmatter, in order: `type`, `id`, `title`, `brief` (if any), `pri` (default LATER),
+6. Frontmatter, in order: `type`, `id`, `title`, `brief` (if any), `pri` (default LATER),
    `state: open`, `deps: [...]`, `goals: [GOAL-n, ...]` (for a task where `[guards] task_goals` names
    the kind: at least one goal of the charter, spelled as the charter spells it), `source: session <key>`,
    `created: <today>`, `moved: <key>`, `updated: <key>`. Body, unless you write your own:
@@ -1221,7 +1242,8 @@ is one no other write hands out, so the citation is right before the record exis
    ```
 
 **Why:** one file per item, with no renames, so every reference keeps working. The caps keep the
-board a ranking, not a pile (G-W5). The brief is a constraint, not a summary (FRAMEWORK §5.2).
+board a ranking, not a pile (G-W5). The brief is a constraint, not a summary (FRAMEWORK §5.2). One
+task filed twice splits its comments and is built twice.
 
 ### context-engine task import
 
@@ -1230,13 +1252,13 @@ kind>]`. Nothing is written if any check fails.
 1. The file is JSON Lines, UTF-8 (a byte-order mark is read past): each non-blank line is one
    object, `{"id": "<id>", "fields": {...}, "body": "<text>"}`, `body` optional, no other key.
    Name every line that is not one at once, and stop.
-2. The kind is a board kind. Each id is new, as § context-engine task new step 3 says for a kept
+2. The kind is a board kind. Each id is new, as § context-engine task new step 4 says for a kept
    number, and no two lines share one. Write each value as given, with nothing defaulted (no
    `moved`, `updated`, `source` or body the line lacks); a string under a key the kind types
    `date` or `int` becomes one. A value under a key the kind types `key` must be a session key
    (a date and letters): a plain date (`moved: 2026-07-29`) stops the import, naming its line and
    id; keep such a value in a key of the repo's own (`legacy_moved`), never converted.
-3. Write each file as § context-engine task new steps 4 and 5 say (its path from its title), with
+3. Write each file as § context-engine task new steps 5 and 6 say (its path from its title), with
    `type`, `id`, then the fields as given, and `status: deprecated` on one whose `state` is
    `closed` (a `status` the `state` contradicts stops the import). Each record must pass the
    kind's schema.
@@ -1527,6 +1549,20 @@ before T), then number. One line each: pri and id each padded to 7 characters, t
 
 **Why:** the board view comes from the records, never the other way round (FRAMEWORK's board size 2: one file per item). Reading
 frontmatter only keeps it cheap.
+
+### context-engine task find
+
+`task find "<words>" [--head N]` lists the board items of every board kind, open and closed, most
+like the words, best first: 10 by default, `--head 0` for all. One line each: the score, the id, the
+tier, the title, then `  (closed <key>)` on a closed one. The score is shared wording over title,
+brief and body (TF-IDF cosine, the `## Log` and record ids left out). No word in common prints
+`no matching items`. A last line names any item that does not parse, which is not compared.
+
+By hand: search the board directory, open and closed, for the two or three rarest words, and read
+the titles of the files that match.
+
+**Why:** look before filing, since one task filed twice splits its comments. The ranking finds more
+than `task new`'s refusal does. A low score never means there is no duplicate.
 
 ### context-engine task show
 
@@ -2301,7 +2337,9 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    `decision_status: SUPERSEDED`, `supersedes` or `superseded_by`: only § context-engine
    decision supersede writes those, with both links (G-W4 and G-D3 check them at rest, but this
    stop is not behind their off switches). Stop as well if a decision's `tasks` names anything
-   but a board item that exists or an id this session reserved (where `[working] board` is set). A
+   but a board item that exists or an id this session reserved (where `[working] board` is set). Stop,
+   too, if its `refs`, `creates`, `amends` or `retires` names anything but a record or criterion row
+   that exists or an id this session reserved. A
    decision's `decision_status`, when you were not given one, is the status it is born with:
    `ACCEPTED` if it is the owner's own (`actor` is `owner` or `human:<id>`, in any case, and it has
    no `ruled_by`), else `PROVISIONAL` (an agent's call, or a ruling on the owner's delegation); a
@@ -2659,6 +2697,11 @@ operation owns. Values take the kind's declared types, as in § context-engine t
   PROVISIONAL means an agent's call awaiting review;
 - the new `decision_status` is `BUILT` and the decision is an agent's call (not the owner's own): use
   `decision accept <id> --built`, which checks the review and the task and logs who reviewed it;
+- the new `decision_status` is `REJECTED` or `DEFERRED`, it is not that already, the decision is the
+  owner's own, and none of these holds: you are the owner; the owner's words are under its
+  `## Amendments` from this session (an entry that opens `- **<your key> (` and carries the
+  owner's-words lead, `record amend --speaker`); or it was imported in this session (`imported_from`,
+  and `session` is your key) and is still `BUILT`;
 - the key is `stale_after` and its value is empty, not a timestamp with its offset, or already
   passed, as in § context-engine task set (G-D4; off with it): unsetting it is taken;
 - the decision is already SUPERSEDED and the change touches `decision_status`: a superseded
@@ -2668,7 +2711,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 Re-read the file, then change only the named keys in place (a new key goes last). The body and
 `body_sha` do not change. Log one `set` line with the changed keys. **Move an owner's decision's status (to BUILT, REJECTED or
 DEFERRED) only on the owner's words, recorded first** (`record amend <id>
-"<words>"`): the engine cannot tell whether the owner said so, so this rule is the only control. A yes to a DEFERRED
+"<words>" --speaker owner`): for REJECTED and DEFERRED the engine checks that words were recorded, not
+that they say so; for BUILT this rule is the only control. A yes to a DEFERRED
 decision is not a status change: it is a new decision that supersedes it.
 
 **Why:** a decision's status, tags and `reopen_if` are not covered by `body_sha`, so they can be
@@ -2786,11 +2830,11 @@ state and the record in one logged write; lint (G-W4) fails a `PROVISIONAL` deci
 ### context-engine decision link
 
 Add `<target>` to one link field of a decision. `--rel` names the field; without it, a board
-item's id goes to `tasks` (which takes a board item only:
-refuse any other value there; § context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a decision needs
-`--rel relaxes` for one this decision narrows (which also adds this decision to the other's
-`narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is § context-engine
-decision supersede. Check the target
+item's id goes to `tasks` (which takes a board item only: refuse any other value there;
+§ context-engine decision unlink removes a wrong one) and anything with `::` or `/` to `code`; a
+decision needs `--rel relaxes` for one this decision narrows (which also adds this decision to the
+other's `narrowed_by`) or `--rel refs` for one it only relates to; one it replaces is
+§ context-engine decision supersede. Check the target
 first: a record id must exist; a criterion id must be a row (`| AC-n |`) of the criteria file
 `[working] criteria` names; any other id is refused; a `code` path must be written from the
 repo root with `/` (no `\`, no `..`, no leading `/` or drive), name a file (not a directory or
@@ -2810,8 +2854,8 @@ mistake. `<target>` need not name a record. Refuse, and write nothing, when:
 - the id names no decision;
 - `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
   field is not removed by this operation;
-- it is the only entry of `tasks` and the decision is an agent's call marked BUILT, which rests
-  on a closed task: link the task that built it first.
+- it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is
+  an agent's call marked BUILT, which rests on a closed task: link the task that built it first.
 
 Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.
 The body and `body_sha` do not change. Log one `unlink` line with fields `["tasks"]`.
@@ -2960,7 +3004,8 @@ on a branch; nothing is written if any check fails.
    `## Sub-headings kept inside entries` list (step 2); `--dry-run` prints it, ready to save, after its summary, and writes nothing to the
    repo, not even the lock file. Every entry the import set BUILT because the log gave no status is
    reviewed, and `decision set <id> --set decision_status=<status>` corrects any that was parked,
-   deferred or not built.
+   deferred or not built, in this same session (later, an owner's decision needs the owner's words
+   first, § context-engine decision set).
 
 **Why:** the import gives a homogeneous series and keeps each number, and each old id stays a
 resolvable alias, so a commit message or a docstring that cites `D-27` still finds its record;
@@ -3223,10 +3268,11 @@ passed on `git rev-parse HEAD`, and no uncommitted change in the scope: what the
 the local gate, it names `gate run --push`, which runs just what is missing (the readers alone when only they moved).
 With `[gate.ci]` (`workflow`, and `repo` or the `remote`'s GitHub URL), `--require <scope>+push` reads CI instead of the local gate: ask
 `GET https://api.github.com/repos/<owner>/<name>/actions/runs?head_sha=<full sha>` (or the repository's Actions page filtered by that
-commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is the workflow file and that are not from a fork, only the
+commit). Of the runs whose `head_sha` is exactly that commit, whose `path` is the workflow file, that are not from a fork and whose
+`event` is `push` or `workflow_dispatch` (a pull request's run tests the merge commit, not this one), only the
 newest (by `created_at`) counts: green when it is `completed` with conclusion `success`; running when it is not completed; red for any other
-conclusion. No such run, or an answer you cannot read (offline, a rate limit), is not green. Every `[gate.push]` check must also have
-passed on the commit, and, when checking HEAD, the scope has no uncommitted change; no local whole run, readers or parts are asked.
+conclusion. No such run (a pull request's alone is none), or an answer you cannot read (offline, a rate limit), is not green.
+Every `[gate.push]` check must also have passed on the commit, and, when checking HEAD, the scope has no uncommitted change; no local whole run, readers or parts are asked.
 `--rev <sha>` checks that commit instead of HEAD (the tree is then not looked at). Only `[gate.ci]` makes CI the whole gate: a workflow file alone does not, so without the table CI is never read here, `--rev` is refused, and a green CI run (a private repo with limited minutes runs CI for a few checks) is a partial check that never satisfies `+push`. A token, if one is needed, goes only in the request header.
 Detached runs (`gate run --detach`) still going, or abandoned, are listed beside it. A `--tests` line (`kind` `tests`) whose `tested` holds the `require` scope's id is read apart from the scope's coverage: it passed (the newest such line, with the command now) and covers a *commit*, never `--require`.
 
@@ -3322,7 +3368,9 @@ each one only if it is still absent) and a `CLAUDE.md` that changed since it rea
 
 Say what moving this repo's engine pin to a newer engine will ask, and write nothing in the repo
 (FRAMEWORK §8.0). The engine runs it from a clone of the new engine; by hand:
-1. Clone the engine in full (not shallow) and check out the ref to move to.
+1. Clone the engine in full (not shallow) and check out the ref to move to. Read line 3 of its
+   `src/context_engine/kit/contract.md` and say whether that framework version is a beta
+   (`-beta`: the contract may still change) or frozen.
 2. Find the pin: `commit_id` in `.context-engine/env/.../context_engine-*.dist-info/direct_url.json`;
    without one, the ref in the repo's install line or in its latest upgrade's ledger line.
 3. In the clone's `docs/framework/RELEASE-NOTES.md`, for each `**Upgrade (at <sha>):**` run

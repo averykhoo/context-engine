@@ -5,7 +5,9 @@ the notes from your pinned version on before moving the engine's pin (FRAMEWORK 
 procedure). Each line says what changed, the FRAMEWORK section that now holds the rule, and the
 decision (`DEC-n`) or, where no decision was recorded, the engine task (`CE-n`) that says why;
 both are in this repo (`context-engine why <id>`, `context-engine task show <id>`). Newest
-first. A version's notes are added on top; an earlier version's notes are not rewritten, but for
+first. A heading of the form `<version>-beta, from <date>` names a version whose contract may still
+change under it, `<version>, frozen <date>` one that cannot (plain `0.7` before the beta label was
+never frozen). A version's notes are added on top; an earlier version's notes are not rewritten, but for
 their upgrade stamps. Each upgrade step opens `**Upgrade (at <sha>):**`: `<sha>` is the engine
 commit the step is needed from (the newest, where it answers several). A pin that contains it
 (`git merge-base --is-ancestor <sha> <pin>` exits 0, in a clone of the engine) is past the step.
@@ -13,8 +15,17 @@ Select steps by that, never by a section's date: a section's date is when it ope
 landed in it later. Build status is not here: it is on the board, and `context-engine coverage` prints it for each
 component, procedure, guard and operation.
 
-## 0.7, from 2026-12-23: the contract changes
+## 0.7-beta, from 2026-12-23: the contract changes
 
+- **`task new` refuses a near-duplicate, on by default (no upgrade step).** A new task that reads like one of its kind,
+  open or closed, at `[working] dup_threshold` (0.4 where unset; `0` turns it off) is refused until `--not-dup` names
+  every match, and `task find` ranks the board by the same shared wording. A score is not meaning: a reworded duplicate
+  can pass. FRAMEWORK §5.2; CE-326.
+- **Adoption leaves one task list.** The kit README § 3 has a new sweep: every task a repo has recorded or remembered
+  goes on the board, and its source stops listing it. A new `[guards] todos` key lists paths where G-W15 fails a
+  task-shaped line that names no open board item; it is off while the list is empty. FRAMEWORK §8.4, §11.4;
+  DEC-459, CE-341. The kit README § 3 also says how to retire a file the records replace: repoint what names it, then
+  archive it, or freeze and route it as history; CE-319.
 - **The plugin ships the housekeeping agent.** `context-engine:housekeeper` runs tier 1 of housekeeping with only the
   `hk_run` and `hk_comment` tools; without it the session judges the `tier 1:` lines with the CLI. No upgrade step: it
   comes with the plugin, not the engine pin. FRAMEWORK §6.6, §6.11; CE-281.
@@ -39,6 +50,19 @@ component, procedure, guard and operation.
   holds; without it a cell naming a claiming file is now kept, and the reply names the other claimants (§8.0.2). CE-314.
 - **A decision's `tasks` takes board items only (no upgrade step).** `decision link` and `record new` refuse any other
   value, and `decision unlink <id> <target>` removes an entry linked by mistake (§6.5). CE-329.
+- **Only a run started by a push or by hand is a commit's CI run (no contract change).** A pull request's run tests
+  the merge commit, so under `[gate.ci]` it no longer counts: a commit with no other run reads `NO RUN`. FRAMEWORK
+  §8.5; CE-369.
+  **Upgrade (at c9a1f0e1):** a `[gate.ci]` workflow that runs only on pull requests gets a push trigger for the branch
+  the commit is pushed to.
+- **The close warns about commits on no remote (no upgrade step).** `session close` counts the commits of `HEAD` that no
+  remote-tracking ref holds, with local git only; it never refuses, and is quiet with no remote. FRAMEWORK §6.3; CE-366.
+- **`decision set` does not end an owner's decision on its own (no upgrade step).** REJECTED or DEFERRED on the owner's
+  own decision needs their words recorded on it in the same session (`record amend --speaker owner`), an owner actor,
+  or an import being corrected in its own session. FRAMEWORK §6.5; CE-367.
+- **`record new` checks a decision's other id links (no upgrade step).** `refs`, `creates`, `amends` and `retires` take
+  what `decision link` takes, or an id the session reserved, and `decision unlink` keeps the last closed task of an
+  agent's BUILT call. FRAMEWORK §6.5; CE-368.
 - **The owner's words may be kept apart from the stories (opt-in, no contract change, no upgrade step).** With
   `[guards] words` naming an append-only kind and the stories kind `replaced`, a words record holds one whole message of
   the owner's (actor `owner` or `human:<id>`, placeholders for secrets and personal details), and a story is an agent's
@@ -120,6 +144,11 @@ component, procedure, guard and operation.
 - **An amendment's words are bound to its op line.** `record amend` logs a hash of the entry's text, and lint (G-D10)
   fails an edited or removed one; lines logged earlier are not checked. A hand-written entry with an owner's header on
   an agent's decision is now red; lint names each and its remedy (CE-304).
+- **A framework version is a beta until it is frozen.** The kit's contract says `framework: 0.7-beta`, and its text may
+  change under that version until the owner freezes it; lint names both versions when a repo's copy differs, `orient`
+  shows a beta and `upgrade --dry-run` says which it is. The pin in `CLAUDE.md` stays `framework: 0.7`. FRAMEWORK §8.0;
+  DEC-480, CE-354.
+  **Upgrade (at cb764696):** copy the new contract (kit README § 4, step 2); `CLAUDE.md` does not change.
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

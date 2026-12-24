@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 ENVIRONMENT = "release"
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:(?:a|b|rc)[0-9]+)?")  # no .dev: a development version is not released
 SHA = re.compile(r"[0-9a-f]{40}")
-EVENTS = ("push", "workflow_dispatch")  # a pull request's run may use a workflow file that is not this commit's own
 
 
 class Refused(Exception):
@@ -62,10 +61,10 @@ def _read(what: str, path: str) -> dict:
 
 
 def check_ci(root: Path, repo: str, sha: str) -> None:
-    """The newest run on exactly this commit of the workflow `[gate.ci]` names, among those `EVENTS` started, is green."""
+    """The newest run on exactly this commit of the workflow `[gate.ci]` names, among those `ci.EVENTS` started, is green."""
     gate = tomllib.loads((root / "context.toml").read_text(encoding="utf-8"))["gate"]
     runs = _read("CI", f"{repo}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
-    seen = ci._pick([r for r in runs if r.get("event") in EVENTS], sha, ci.from_dict(gate["ci"]), repo)
+    seen = ci._pick(runs, sha, ci.from_dict(gate["ci"]), repo)
     if seen.state != ci.GREEN:
         raise Refused(f"CI is {seen.state} on {sha}: {seen.detail} {seen.url}".rstrip())
 

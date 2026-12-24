@@ -1,6 +1,6 @@
 # A context-engineering framework for agent-built repos
 
-**LIVING. Framework 0.7. Status: DRAFT.** This is the framework: what it is for, its rules,
+**LIVING. Framework 0.7-beta. Status: DRAFT.** This is the framework: what it is for, its rules,
 components, procedures and guards, written for whoever uses it, owner or agent. It is the source
 of truth for what the `context-engine` repo builds.
 
@@ -897,6 +897,13 @@ a single revertible cutover commit.
   links` lists (Not checked: how many links there are, so an empty list passes); and `## Log`,
   which `comment` and `close` append to and which is never replaced.
   Sessions keep reading the orientation note for item detail until items carry these sections.
+- **Near-duplicates:** `task new` scores the new item against every item of its kind, open and
+  closed (TF-IDF cosine similarity over title, brief and body). At `[working] dup_threshold` (0 is
+  off) or above it refuses, writing nothing, until `not_dup` names every match, which the item's
+  `## Log` records; below it, the reply names near matches. `task find` ranks the board by the same
+  score and finds more than the refusal does. An item that does not parse blocks neither: both
+  replies name it as not compared. Not checked: meaning (a reworded duplicate can score
+  low), other kinds, questions, imports, and items filed in another worktree at the same time.
 - **`## Design review`** (P17, P18), required before a task above the threshold is promoted to
   NOW. It names the affected persons; lists each foreseeable risk as *eliminated*, *reduced (how,
   at which rung of the P17 ladder)* or *residual*; and answers P18's F, A, M and E in one line each.
@@ -1157,7 +1164,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      session's end, `session.abandon` (§7.1).
 
    Every other write (a task's new, set, comment, touch, section, dep, promote and reopen; a
-   question's new, raised and later; baton done, pause resume; decision set, link, relink and
+   question's new, raised and later; baton done, pause resume; decision set, link, unlink, relink and
    import; record stamp and correct; session start; housekeeping) **stays uncommitted and goes
    into the next commit**, whoever makes it: it costs little to lose, and a commit per write
    would grow history by a commit per board edit.
@@ -1512,7 +1519,8 @@ operations; `baton.add`). The ledger entry (2) comes after the gate because the 
 carries the gate result, and after the board operations (4) because `rows:` names what they
 touched. `session.close` checks everything it would refuse (the receipts, the named tasks, the
 banner's hash and lint) before its first write, so a refused close writes nothing. The steps in order, each with its
-command and by-hand step: `procedures.md` § Clean close.
+command and by-hand step: `procedures.md` § Clean close. A close also warns, never refuses, when
+commits of HEAD are on no remote (local git only, no fetch; quiet where the repo has no remote).
 
 ### 6.4 Pause (an awkward stopping point; the work continues next session)
 
@@ -1631,7 +1639,9 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is
   owner words), so it never writes half a link or re-attributes a decision; it never marks the owner's own
-  decision PROVISIONAL; it never sets
+  decision PROVISIONAL; it marks the owner's own decision REJECTED or DEFERRED only after their
+  words are recorded on it in the same session (`record.amend` with a speaker), or to correct an
+  import in its own session; it never sets
   SUPERSEDED (`decision.supersede`) or ACCEPTED (`decision.accept`);
 - `decision.accept(ids, owners, covered_by, gap)` marks PROVISIONAL decisions reviewed, ACCEPTED, all in
   one write logged as ONE op line (`ids` and `paths` list every record): ids, aliases and ranges
@@ -1654,8 +1664,8 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   checked to exist when linked (`relaxes` writes its backlink too); `decision.relink(id, old,
   new)` moves one `code:` link of a current decision when the code moves, checked the same way;
   a superseded decision's links are history. `tasks` takes a board item only, at `link` and at
-  `record.new`, and `decision.unlink(id, target)` removes one entry of it, never the last task of an
-  agent's BUILT call;
+  `record.new`; `record.new` checks its other id links as `link` does, and `decision.unlink(id,
+  target)` removes one entry of `tasks`, never the last, or the last closed, task of an agent's BUILT call;
 - `decision.find(text, tag, status, links_to)` gives one-line rows, `decision.show(id, section)`
   one decision, `decision.import(path)` migrates a log (below), and **`why(target)`** gives, for a
   task, criterion, decision or `file::symbol`, the decisions that link it, each with the field
@@ -2257,7 +2267,8 @@ script and MCP prove insufficient.
   changed, and the decision or story that says why. Each upgrade step opens `**Upgrade (at
   <sha>):**`, naming the engine commit it is needed from (the newest, where it answers several),
   so a repo moving its engine pin selects its steps by ancestry, not by a section's date (the
-  upgrade procedure, §8.0).
+  upgrade procedure, §8.0). A version's heading says beta until the freeze, then the date and the
+  contract's hash (`release.md` § Freeze a framework version).
 - **Engine feedback:** trouble a repo has with the engine, its kit or the contract goes to the
   engine repo's public issues, not to a file in the repo. An issue holds no personal data and no
   secrets, and code details only from a repo that is already public; a private or sensitive repo
@@ -2573,8 +2584,12 @@ that does not trigger fails silently (P7), and the contract must hold in every s
 - **G-D0:** the contract's `framework: <major.minor>` equals the installed engine's
   major.minor. The framework is versioned `major.minor`; the engine is `major.minor.patch`, and
   its major.minor is the framework version it implements. An engine fix moves only the patch; a
-  framework change the engine must follow moves the minor of both. Below 1.0 is draft; there is
-  no `-draft` suffix, and `0.5.*` reads as `0.5`. Lint checks every `framework:` line of the
+  framework change the engine must follow moves the minor of both. Below 1.0 is draft, and
+  `0.5.*` reads as `0.5`. A version is a **beta** until the owner freezes it: the framework's own
+  contract then says `framework: <major.minor>-beta`, and its text may change under that version.
+  Frozen, the label is gone and any change to the contract is a new major.minor, which starts as a
+  beta. The pin in a repo's own contract file never carries the label, and the engine's version
+  never says it. Lint checks every `framework:` line of the
   contract (`contract` in `[engine]`, `CLAUDE.md` by default) and the version in its kit block's
   begin marker; a kit block of the engine's version must be the kit's block text, and the file
   it imports must equal the installed engine's `kit/contract.md`, line endings aside. A missing
@@ -2583,7 +2598,9 @@ that does not trigger fails silently (P7), and the contract must hold in every s
   an existing `context.toml`). `orient` opens with these failures,
   so a session whose contract did not load is told at once.
 - **Upgrade procedure:** `context-engine upgrade --dry-run`, run from a clone of the new engine,
-  prints what follows for this repo and writes nothing. Read every release-note step (`RELEASE-NOTES.md` beside this document)
+  prints what follows for this repo and writes nothing. It says whether the new framework version
+  is a beta; a repo on a beta copies the contract once more when it is frozen, and changes nothing
+  else for it. Read every release-note step (`RELEASE-NOTES.md` beside this document)
   whose `**Upgrade (at <sha>):**` commit the pin lacks (`git merge-base --is-ancestor <sha> <pin>`
   exits 1, in a clone of the engine), and the kit README's steps by pin; bump the engine's pinned
   ref (rebuild its environment, `.context-engine/env/`, at the new ref, §6.9 step 2, keeping the
@@ -2683,7 +2700,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Orientation | `orient()`: the §6.1 read in one capped response; `routes()`: where each component lives; `coverage()`: each component, procedure, guard and operation of this text with its build status (G-D12); `site.build(outdir)`: the records as a static HTML site in a new or empty directory outside the tracked tree, never stored (§6.5; CI publishes it) |
 | Batons and pauses | `baton.add`, `baton.done`, `pause.open`, `pause.resume` (§5.4) |
 | Banner | `banner.show`; `banner.set(text, seen)` (§5.5) |
-| Tasks | `list(state, pri, label)`, `show(id, section, head)`, `new`, `import(path, kind)`, `set`, `promote`, `dep`, `comment`, `touch`, `close(msg, body)`, `reopen`, `section(id, name, text)` |
+| Tasks | `list(state, pri, label)`, `show(id, section, head)`, `find(text, head)` (the board items most like a text, §5.2), `new` (with `not_dup`, §5.2), `import(path, kind)`, `set`, `promote`, `dep`, `comment`, `touch`, `close(msg, body)`, `reopen`, `section(id, name, text)` |
 | Owner questions | `ask.new`, `ask.raised`, `ask.later`, `ask.comment`, `ask.answer` (§5.3) |
 | Ids | `id.reserve(kind, count)`: holds the next ids of a board or append-only kind's series for the session, before a batch of records that cite each other is written; each is then written with `task.new`, `ask.new` or `record.new` `id` (P3, G-D2) |
 | Intent and record | `record.new(kind, ...)`, `record.amend`, `record.stamp`, `record.correct`, `record.waive` (for every append-only kind); `record.retire`, `record.confirm` (stories, §3.2); `decision.supersede`, `.set`, `.link`, `.unlink`, `.relink`, `.find`, `.show`, `.index` (the listing, a read), `.import`; `why(target)` (§6.5) |
@@ -3057,6 +3074,12 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   pass, and so do open items. `banner.set` and `session.close` refuse such a banner before any
   write, and so does a close that would keep one. Not checked: id ranges, aliases,
   a foreign id that matches a local one. `[guards] off` can switch it off.
+- **G-W15:** in the paths `[guards] todos` lists, a task-shaped line names an open board item, baton
+  or pause record, by id or by an old id (§11.4): in code a marker comment (`TODO`, `FIXME`, `XXX`
+  straight after a comment leader); in markdown a marker line, or a list item under a heading that
+  names owed work. A line naming only closed items fails. Off while `[guards] todos` is empty. Not
+  checked: ignored files, a marker inside a comment's sentence, `- [ ]` boxes, owed work in
+  paragraphs or under other headings, and whether the named task is the right one.
 
 ### 8.5 Verification-state guards
 - **G-V1 (run ledger):** every gate run is recorded, in a gitignored run ledger, against the
@@ -3095,7 +3118,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   run in a container on a fresh clone), is a **push check** (`[gate.push]`): it runs on `gate run --push`,
   after the local gate where no green run covers it, and is recorded against the commit it tested and that commit's content id of the `require` scope, held apart from
   the scope ids so it covers no scope; a later commit with the same `require` content is covered by it. `[gate.ci]` names the
-  workflow that is the whole gate: its newest completed run on exactly the commit, succeeded, is the whole gate
+  workflow that is the whole gate: its newest completed run on exactly the commit (started by a push or
+  by hand, never a pull request's, which tests the merge commit), succeeded, is the whole gate
   (`gate status --require <scope>+push`, `--rev <sha>` for a commit that is not HEAD), and anything else is not green;
   an unreachable CI is unknown, never green; CI is read only where `[gate.ci]` is declared, never inferred from a workflow file, so a
   repo without it keeps the local whole run as its push gate; with it the local whole run is not asked, and `gate run --push` never runs it.
@@ -3338,3 +3362,10 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
   does not take (a plain date in a session-key field) is refused, never converted: it is kept in a
   key of the repo's own. `as` is written only by the import, so `task.new --id` cannot pass a chosen
   `moved` off as history.
+- **One task list.** Every task recorded or remembered anywhere (the handoff note, task files, notes,
+  the harness's memory, scratch plans, an issue tracker, code comments) is filed on the board and
+  cleared from its source, in the session that imports the board. A code comment may stay, at the
+  agent's discretion, if it names its task's id. A kept engine feedback file is not such a list: its
+  entries go to the engine's issues (§6.12), not to the board. G-W15 checks the paths the repo
+  lists. A file the records replace is retired: living references to it are repointed, then it is
+  archived (§7.3), or frozen and routed as history.

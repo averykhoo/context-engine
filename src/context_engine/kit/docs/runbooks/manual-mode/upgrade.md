@@ -4,7 +4,9 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 Say what moving this repo's engine pin to a newer engine will ask, and write nothing in the repo
 (FRAMEWORK §8.0). The engine runs it from a clone of the new engine; by hand:
-1. Clone the engine in full (not shallow) and check out the ref to move to.
+1. Clone the engine in full (not shallow) and check out the ref to move to. Read line 3 of its
+   `src/context_engine/kit/contract.md` and say whether that framework version is a beta
+   (`-beta`: the contract may still change) or frozen.
 2. Find the pin: `commit_id` in `.context-engine/env/.../context_engine-*.dist-info/direct_url.json`;
    without one, the ref in the repo's install line or in its latest upgrade's ledger line.
 3. In the clone's `docs/framework/RELEASE-NOTES.md`, for each `**Upgrade (at <sha>):**` run

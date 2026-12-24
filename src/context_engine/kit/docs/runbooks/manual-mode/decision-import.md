@@ -78,7 +78,8 @@ on a branch; nothing is written if any check fails.
    `## Sub-headings kept inside entries` list (step 2); `--dry-run` prints it, ready to save, after its summary, and writes nothing to the
    repo, not even the lock file. Every entry the import set BUILT because the log gave no status is
    reviewed, and `decision set <id> --set decision_status=<status>` corrects any that was parked,
-   deferred or not built.
+   deferred or not built, in this same session (later, an owner's decision needs the owner's words
+   first, § context-engine decision set).
 
 **Why:** the import gives a homogeneous series and keeps each number, and each old id stays a
 resolvable alias, so a commit message or a docstring that cites `D-27` still finds its record;

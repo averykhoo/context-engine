@@ -1683,8 +1683,8 @@ CI_CFG = {"workflow": WF, "repo": "o/r"}
 REAL_GET = CI._get  # taken at import, before the conftest fixture stubs it
 
 
-def _ci_run(sha, conclusion="success", status="completed", path=WF, rid=7):
-    return {"id": rid, "head_sha": sha, "path": path, "status": status, "conclusion": conclusion, "created_at": "2026-12-22T10:00:00Z", "run_attempt": 1,
+def _ci_run(sha, conclusion="success", status="completed", path=WF, rid=7, event="push"):
+    return {"id": rid, "head_sha": sha, "path": path, "status": status, "conclusion": conclusion, "created_at": "2026-12-22T10:00:00Z", "run_attempt": 1, "event": event,
             "html_url": f"https://github.com/o/r/actions/runs/{rid}", "head_repository": {"full_name": "o/r"}}
 
 
@@ -1726,6 +1726,7 @@ def test_require_plus_push_with_ci_is_green_on_a_green_run_with_no_local_gate_ru
     (lambda sha: [_ci_run(sha, conclusion="failure")], "RED (failure)", "red gate"),
     (lambda sha: [_ci_run(sha, conclusion="cancelled")], "RED (cancelled)", "red gate"),
     (lambda sha: [_ci_run(sha, path=".github/workflows/pages.yml")], "NO RUN", "git push origin"),
+    (lambda sha: [_ci_run(sha, conclusion="failure", event="pull_request")], "NO RUN", "git push origin"),
 ])
 def test_require_plus_push_with_ci_is_red_for_every_verdict_but_green_and_names_the_step(repo, monkeypatch, runs, word, remedy):
     g = _ci_repo(repo)

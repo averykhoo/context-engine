@@ -28,6 +28,7 @@ from typing import Any, Callable, Iterable, NamedTuple
 from . import __version__
 from . import archive as A
 from . import decisions as D
+from . import dupes as DU
 from . import guards as G
 from . import ledger as L
 from . import criteria as CR
@@ -63,7 +64,6 @@ def is_hazard(doc: Any) -> bool:
 
 # G-D0 (DEC-23): the engine is major.minor.patch, the framework major.minor; `0.5.*` == `0.5`
 VERSION_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)\b")
-FRAMEWORK_LINE_RE = re.compile(r"^framework:[ \t]*(\S*)", re.MULTILINE)  # the value; words after it are a comment
 PIN_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)(?:\.\*)?")
 AMENDMENT_ENTRY_RE = re.compile(r"^- \*\*[^\n]*?\):\*\* (.*?)(?=^- \*\*|\Z)", re.MULTILINE | re.DOTALL)  # store.py::amended's entries
 CONFIRMED_RE = re.compile(r"confirmed \(by [^)]*\): (.*)")  # Engine.confirm's amendment text
@@ -693,6 +693,8 @@ class Engine:
         digest. It is a warning, never a refusal (DEC-162: a close once everything asked for is
         done is legitimate), and nothing of it is written to the entry.
 
+        Commits of HEAD on no remote are warned of the same way (``_unpushed``, CE-366): never refused.
+
         A one-off grant made this session (CE-190, DEC-248: the stub's `granted:` line) is carried
         as a `granted:` receipt, and the close is refused unless the summary, joined and
         whitespace-collapsed, holds each grant's words (whitespace-collapsed) as its `## Grant`
@@ -882,6 +884,8 @@ class Engine:
         named = ID_RE.findall(self.read_ledger().get(key).field(L.TASKS) or "")
         still = [rid for rid, state in self._task_states(named) if state != "closed"]
         out += f"; the owner's named tasks still open: {_one(still)} (the rows say how each ended; the digest should too)" if still else ""
+        if gone := self._unpushed():  # before the close's own commit, so that one is not counted (CE-366)
+            out += f"; WARNING: {gone}"
         if left := self._now_refill():  # the board as the close leaves it, after housekeeping (CE-191, DEC-162)
             out += f"; WARNING: {left}; say so in the owner digest"
         if warn := xrepo.publish(self, key):  # CE-28, FRAMEWORK §5.6: a question raised this session stops reading overdue to other repos
@@ -1330,7 +1334,7 @@ class Engine:
         if len(holders) >= cap:
             raise Refusal(f"{pri} already holds {len(holders)} of {cap} ({_one(holders)})", f"demote one with `task promote <id> LATER` first")
 
-    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True) -> Record:
+    def new(self, kind: str, title: str, *, session: str, actor: str, pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", extra: dict[str, Any] | None = None, rid: str = "", goals: list[str] | None = None, capped: bool = True, compare: Callable[[], str] | None = None) -> Record:
         """File a board item with the next free id, or with ``rid`` when an import keeps a number
         (`Q8` becomes ASK-8, FRAMEWORK §11.4): an id of the kind's series that was never used.
         An item of the `[guards] task_goals` kind names the charter goals it serves (``goals``,
@@ -1341,7 +1345,8 @@ class Engine:
 
         Refused, before the write, a body citing a record id or `<id> § <heading>` that lint G-D3 would
         fail (``guards.new_text_refs``, CE-213); off with G-D3. Not checked: `file::symbol` spans
-        (CE-307), and the `## Log`, which lint skips."""
+        (CE-307), and the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
+        the write: it may refuse, and the line it returns opens the item's `## Log` (CE-326)."""
         self._check(session, actor)
         if kind not in self._board():
             raise Refusal(f"{kind!r} is not a board kind", f"use one of {', '.join(self._board())}")
@@ -1372,8 +1377,44 @@ class Engine:
             k = self.store.config.kind(kind)
             if not k.id_re.match(rid.strip()):
                 raise Refusal(f"{rid} is not an id of the {k.name} series", f"give an id of the form {k.prefix}-n, or none for the next free one")
+            if compare:
+                self.store.check_new_id(k, rid.strip(), session)
+        if compare and (log := compare()):
+            text = self._log_line(session, actor, log)(text)
+        if rid:
             return self.store.create_many(kind, [(rid.strip(), fields, text)], session=session, actor=actor, op="new")[0]
         return self.store.new(kind, fields, text, session=session, actor=actor)
+
+    def alike(self, kinds: tuple[str, ...], title: str, brief: str = "", body: str = "") -> tuple[list[tuple[DU.Match, Record]], str]:
+        """The items of the board ``kinds`` that share a word with the text, most alike first, and
+        what a reply says of those that do not parse: one never blocks a filing (CE-326)."""
+        skipped: list[str] = []
+        recs = {r.id: r for k in kinds for r in self.store.records(k, skipped)}
+        texts = {i: DU.terms(str(r.doc.get("title") or ""), str(r.doc.get("brief") or ""), r.doc.body) for i, r in recs.items()}
+        said = f"not compared (does not parse): {', '.join(skipped)}" if skipped else ""
+        return [(m, recs[m.id]) for m in DU.rank(DU.terms(title, brief, body), texts)], said
+
+    def dup_check(self, kind: str, title: str, brief: str, body: str, not_dup: list[str]) -> tuple[str, str]:
+        """Refuse a new board item that reads like one of its kind (US-37, CE-326), before any write.
+        Returns the Log line for the matches ``not_dup`` names, and what the reply says of near and
+        of unreadable ones.
+
+        Not checked: meaning (a reworded duplicate can score low), and other kinds."""
+        for rid in not_dup:
+            self.store.find(rid)
+        log = f"compared with {', '.join(not_dup)} (--not-dup): not a duplicate" if not_dup else ""
+        limit = self.w.dup_threshold
+        if not limit:
+            return log, ""
+        ranked, unread = self.alike((kind,), title, brief, body)
+        found = [(m, r) for m, r in ranked if m.id not in not_dup]
+        if dups := [(m, r) for m, r in found if DU.is_dup(m, limit)]:
+            ids = ",".join([*not_dup, *(m.id for m, _ in dups)])
+            raise Refusal("the new item reads like " + "; ".join(f"{m.id} ({m.score:.2f}, {r.doc.get('state')}: {r.doc.get('title')})" for m, r in dups),
+                          f"read each: if one is the same task, file nothing and `task comment` it (`task reopen` a closed one); if none is, rerun with `--not-dup {ids}`, which the item's Log records (the score is shared wording, not meaning: [working] dup_threshold)")
+        near = [f"{m.id} {m.score:.2f}" for m, _ in found[:3] if m.score >= DU.NEAR]
+        said = f"; reads like {', '.join(near)}: if it is one of them, comment there and close this" if near else ""
+        return log, said + (f"; {unread}" if unread else "")
 
     def import_board(self, path: str, *, kind: str = "task", session: str, actor: str) -> str:
         """Import a legacy board from a JSON Lines file (FRAMEWORK §11.4, CE-178): one object per
@@ -3291,6 +3332,10 @@ class Engine:
             self._born_checks(fields)
         if kind == self.w.decision and self.w.board and D.as_list(fields.get("tasks")):
             fields["tasks"] = self._task_links(fields["tasks"], session)
+        if kind == self.w.decision:
+            for field in ("refs", "creates", "amends", "retires"):
+                if D.as_list(fields.get(field)):
+                    fields[field] = self._id_links(field, fields[field], session)
         if amends := G.amendments_in_new_text(body):  # every append-only kind, whatever `[guards] off` says (CE-147, DEC-125)
             raise Refusal(f"the {kind} {amends}", f"record the {kind}'s text without that line; once it exists, a later note goes in with `record amend <id> \"<text>\"`")
         self._cites_known(body, kind, session, own=rid.strip())  # G-D3's twin (CE-183)
@@ -3828,7 +3873,7 @@ class Engine:
         """Set or unset a decision's own frontmatter (`decision.set`, CE-32): `decision_status`
         (never to or from SUPERSEDED; never PROVISIONAL on the owner's own, CE-353), `reopen_if` (a REJECTED decision only), `tags`, `title`,
         `description` and keys no operation owns. Links, provenance and `answers` belong to other
-        operations."""
+        operations. An owner's own decision goes to REJECTED or DEFERRED only as ``_may_end`` allows (CE-367)."""
         self._check(session, actor)
         self._is_decision(rid)
         owned = [k for k in (*raw, *unset) if k in DECISION_OWNED]
@@ -3856,6 +3901,12 @@ class Engine:
             if was == "SUPERSEDED" and (D.STATUS_KEY in changes or D.STATUS_KEY in unset):
                 later = ", ".join(D.superseded_ids(rec.doc.get("superseded_by"))) or "<DEC>"
                 raise Refusal(f"{rid} is SUPERSEDED by {later}, so its status is kept as history and does not change", f"a superseded decision stays superseded; to bring it back, record a new decision and `decision supersede {later} <new>`")
+            now = str(changes.get(D.STATUS_KEY))
+            if now in ("REJECTED", "DEFERRED") and now != was and D.owners_own(rec.doc) and not self._may_end(rec, was, session, actor):
+                raise Refusal(f"{rid} is the owner's own decision, and nothing recorded this session says the owner ended it, so it is not marked {now}",
+                              f"if the owner said so, record their words first: `record amend {rid} \"<their words>\" --speaker owner`, then run this again; "
+                              f"if they decided something else instead, `record new decision \"<title>\" --file <words.md> --set actor=owner` (or `ask answer`), "
+                              f"then `decision supersede {rid} <new>`; if they said neither, {rid} stands: ask them (`ask new`)")
             if "reopen_if" in changes or D.STATUS_KEY in changes or D.STATUS_KEY in unset:
                 status = None if D.STATUS_KEY in unset else changes.get(D.STATUS_KEY, rec.doc.get(D.STATUS_KEY))
                 reopen = None if "reopen_if" in unset else changes.get("reopen_if", rec.doc.get("reopen_if"))
@@ -3866,6 +3917,17 @@ class Engine:
 
         self.store.set(rid, changes, session=session, actor=actor, unset=unset, check=check)
         return f"{rid}: set {_one([*raw, *unset])}"
+
+    def _may_end(self, rec: Record, was: str, session: str, actor: str) -> bool:
+        """Whether an owner's own decision may be marked REJECTED or DEFERRED (CE-367): an owner actor, owner
+        words recorded on it this session, or an import of this session still BUILT.
+
+        Not checked: that the words really end the decision."""
+        if D.owners_own({"actor": actor}):
+            return True
+        if any(rid == rec.id for rid, _, _ in self._spoken_this_session(session)):
+            return True
+        return bool(rec.doc.get("imported_from")) and str(rec.doc.get("session")) == session and was == D.BUILT
 
     def decision_accept(self, ids: list[str], *, owners: bool = False, covered_by: str = "", gap: bool = False, built: bool = False, session: str, actor: str) -> str:
         """Mark PROVISIONAL decisions reviewed: each becomes ACCEPTED (`decision.accept`, CE-187,
@@ -4211,6 +4273,18 @@ class Engine:
             out.append(rid)
         return list(dict.fromkeys(out))
 
+    def _id_links(self, field: str, value: Any, session: str) -> list[str]:
+        """A new decision's ``field`` as stored: each what `decision link` takes, or an id this session reserved (CE-368)."""
+        out: list[str] = []
+        for ref in D.as_list(value):
+            rid, _ = self._resolve_target(str(ref))
+            if rid not in self._cite_allow(session):
+                if not ID_RE.fullmatch(rid):
+                    raise Refusal(f"{rid!r} is not an id", f"`{field}` takes a list of ids like CE-3, US-2 or AC-7 (`--set {field}=[CE-3]`)")
+                self._link_known(rid)
+            out.append(rid)
+        return list(dict.fromkeys(out))
+
     def _code_exists(self, target: str) -> None:
         """A `file` or `file::symbol` link names code: a repo file inside the root, case-exact, that
         names each part of the symbol (guards.py::code_link_problem, the rule G-T3 applies)."""
@@ -4484,22 +4558,11 @@ class Engine:
         elif not ID_RE.fullmatch(target):
             raise Refusal(f"{target!r} is not an id", f"--rel {rel} links an id like CE-3, US-2 or AC-7")
         else:
-            try:
-                kind = self.store.config.kind_for_id(target)
-            except Refusal:
-                kind = None
             if rel == "relaxes":
                 self._is_decision(target)
                 if target == rid:
                     raise Refusal(f"{rid} cannot relax itself", "name the decision it narrows")
-            if kind is not None:
-                self.store.find(target)  # refuses an id that is not a record
-            elif target not in self._criteria():
-                crit = f" or a criterion in {self.w.criteria}" if self.w.criteria else " (no `[working] criteria` file is set, so no criterion id can be checked)"
-                unread = self._criteria_read()[1]
-                hint = f"; lint cannot read part of {self.w.criteria} ({unread[0][0]})" if unread else ""
-                series = ", ".join(k.prefix + "-n" for k in self.store.config.kinds.values())
-                raise Refusal(f"{target} is not a record{crit}{hint}", f"link an id that exists: a record ({series}) or a criterion row of the criteria file")
+            self._link_known(target)
         ids = [rid, target] if rel == "relaxes" else [rid]
 
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
@@ -4518,6 +4581,21 @@ class Engine:
         self.store.update(ids, mutate, session=session, actor=actor, op="link")
         via = "".join(f" ({a} is an alias of {i})" for a, i in ((was, rid), (was_t, target)) if a)
         return f"{rid}: {rel} + {target}" + (f"; {target}: narrowed_by + {rid}" if rel == "relaxes" else "") + via
+
+    def _link_known(self, target: str) -> None:
+        """Refuse an id that is neither a record nor a criterion row, as `decision link` and `record new` take it."""
+        try:
+            kind = self.store.config.kind_for_id(target)
+        except Refusal:
+            kind = None
+        if kind is not None:
+            self.store.find(target)  # refuses an id that is not a record
+        elif target not in self._criteria():
+            crit = f" or a criterion in {self.w.criteria}" if self.w.criteria else " (no `[working] criteria` file is set, so no criterion id can be checked)"
+            unread = self._criteria_read()[1]
+            hint = f"; lint cannot read part of {self.w.criteria} ({unread[0][0]})" if unread else ""
+            series = ", ".join(k.prefix + "-n" for k in self.store.config.kinds.values())
+            raise Refusal(f"{target} is not a record{crit}{hint}", f"link an id that exists: a record ({series}) or a criterion row of the criteria file")
 
     def unlink(self, rid: str, target: str, *, session: str, actor: str) -> str:
         """Remove one entry of a decision's `tasks` (`decision.unlink`), whether or not it names a record.
@@ -4538,8 +4616,10 @@ class Engine:
                     raise Refusal(f"{rid} links {gone} in `{field}`, not `tasks`", "only a `tasks` link is removed; a `code:` link moves with `decision relink`, and any other link stays as history")
                 raise Refusal(f"{rid} has no `tasks` link {target!r}", f"name one of its `tasks` ({', '.join(have) or 'it has none'})")
             left = [v for v in have if v != gone]
-            if not left and str(d.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(d):
-                raise Refusal(f"{gone} is the only task of {rid}, an agent's call marked {D.BUILT}, which rests on a closed task (DEC-388)", f"link the task that built it first: `decision link {rid} <task>`")
+            if str(d.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(d):
+                which = "only task" if not left else "only closed task" if self._closed_task(gone) and not any(map(self._closed_task, left)) else ""
+                if which:
+                    raise Refusal(f"{gone} is the {which} of {rid}, an agent's call marked {D.BUILT}, which rests on a closed task (DEC-388)", f"link the task that built it first: `decision link {rid} <task>`")
             if left:
                 d.set("tasks", left)
             else:
@@ -4548,6 +4628,13 @@ class Engine:
 
         self.store.update([rid], mutate, session=session, actor=actor, op="unlink")
         return f"{rid}: tasks - {gone}" + (f" ({was} is an alias of {rid})" if was else "")
+
+    def _closed_task(self, ref: str) -> bool:
+        """``ref`` names a board item that is closed (CE-368)."""
+        try:
+            return str(self.store.get(self.store.resolve(ref, strict=False)[0]).doc.get("state")) == "closed"
+        except Refusal:
+            return False
 
     def _resolve_target(self, target: str) -> tuple[str, str | None]:
         """A link or `why` target with an alias resolved to its record. A `file::symbol`, a path
@@ -5297,6 +5384,9 @@ class Engine:
         pointer = self._engine_register_line()
         if pointer:
             sections.append(Part("Engine register", pointer, "`context-engine register show --engine`", rank=2))
+        if (beta := K.framework()).endswith(K.BETA):  # DEC-480: said until the version is frozen
+            body = "the framework's contract may still change under this version; when it is frozen, this repo copies it once more at its next upgrade. Nothing to do now"
+            sections.append(Part(f"Framework {beta}: not frozen yet", body, "kit README § 4", rank=2))
         # G-D0 first (CE-38): run by the SessionStart hook, orient is where a missing or stale
         # contract import is said out loud: what Claude Code does with a missing import is not
         # documented (docs/evidence/claude-code-hooks-2026-10-13.md), so nothing else may say it
@@ -5548,6 +5638,20 @@ class Engine:
                 end[str(o.get("id"))] = at
         return [(s, end.get(k)) for k, s in start.items()]
 
+    def _unpushed(self) -> str:
+        """The close's warning that commits of HEAD are on no remote-tracking ref, or "" (CE-366). Local
+        git only, never the network; quiet with no git, no commit or no remote.
+
+        Not checked: other branches; a push this clone keeps no remote-tracking ref for (by URL, or in a
+        single-branch clone), which still counts; the close's own commit when everything else is pushed."""
+        if not (L._git(self.root, "remote") or "").strip():
+            return ""
+        n = (L._git(self.root, "rev-list", "--count", "HEAD", "--not", "--remotes") or "").strip()
+        if n in ("", "0"):
+            return ""
+        are = "1 commit of HEAD is" if n == "1" else f"{n} commits of HEAD are"
+        return f"{are} on no remote (as this clone last saw it), and neither is this close's own: push the branch, or say so in the owner digest"
+
     def upstream_lines(self) -> list[str]:
         """HEAD against its upstream branch, and the upstream's last push: its commit and time
         (CE-195: the push state, which the banner no longer carries by hand), and whether it came
@@ -5711,7 +5815,8 @@ class Engine:
         """G-D0 (DEC-23): every `framework:` line in the contract, and the version in its kit
         block's begin marker, equal the installed engine's major.minor. `0.5.*` is a synonym of
         `0.5`. A missing contract, a contract with no `framework:` line, or a value that is not
-        `major.minor` fails too: the pin is what says which engine the repo's rules assume.
+        `major.minor` fails too: the pin is what says which engine the repo's rules assume. The `-beta`
+        label (DEC-480) is the kit contract's alone, never part of this pin.
 
         The kit block (CE-38): a kit block of the engine's version holds exactly the text of the
         kit's `kit/bootloader.md` (a block from before it that inlines the rules, or a hand edit, is
@@ -5733,13 +5838,13 @@ class Engine:
         except UnicodeDecodeError as e:
             return [Failure("G-D0", rel, f"is not UTF-8 ({e.reason} at byte {e.start}), so its pin cannot be read", "save it as UTF-8")]
         out: list[Failure] = []
-        pins = FRAMEWORK_LINE_RE.findall(text)
+        pins = K.FRAMEWORK_LINE_RE.findall(text)
         if not pins:
             out.append(Failure("G-D0", rel, "has no `framework:` line, so nothing says which framework version its rules assume", f"add `framework: {want}` on a line of its own (the installed engine is {version})"))
         for value in pins:
             v = PIN_RE.fullmatch(value)
             if not v:
-                out.append(Failure("G-D0", rel, f"`framework: {value}` is not a major.minor version", f"write it as `framework: {want}` (or `{want}.*`): the framework has no patch number and no `-draft` suffix (DEC-23)"))
+                out.append(Failure("G-D0", rel, f"`framework: {value}` is not a major.minor version", f"write it as `framework: {want}` (or `{want}.*`): the framework has no patch number (DEC-23), and only its own contract carries a `-beta` label (DEC-480)"))
             elif (have := f"{v['major']}.{v['minor']}") != want:
                 out.append(Failure("G-D0", rel, f"`framework: {value}` does not match the installed engine {version} (framework {want})", f"if the repo has moved to framework {want}, follow the upgrade procedure (FRAMEWORK §8.0; kit README § Upgrade) and set `framework: {want}`; otherwise run an engine {have}.x"))
         for marker in ANY_BEGIN.findall(text):
@@ -5828,7 +5933,10 @@ class Engine:
             except UnicodeDecodeError:
                 have = None  # not UTF-8, so not the kit's text: the red below
             if have != want_text:
-                out.append(Failure("G-D0", shown, "is not the installed engine's kit/contract.md, and the framework owns this file", f"copy the engine's kit/contract.md over it (an upgrade replaces it whole); this repo's own rules go in {rel}, outside the kit markers"))
+                new = K.framework()
+                state = "a beta, so the text may change again" if new.endswith(K.BETA) else "frozen"
+                which = f"its framework version is {K.framework(have or '') or 'none'}, the engine's is {new}: {state}"
+                out.append(Failure("G-D0", shown, f"is not the installed engine's kit/contract.md, and the framework owns this file ({which})", f"copy the engine's kit/contract.md over it (an upgrade replaces it whole); this repo's own rules go in {rel}, outside the kit markers"))
         return out
 
     @staticmethod

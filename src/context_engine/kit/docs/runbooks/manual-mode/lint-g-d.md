@@ -17,7 +17,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   file is invisible to every tool; a version a bundle declares that the engine does not follow is read wrongly.*
 - **G-D0**: the contract (`contract` in `[engine]` of `context.toml`, `CLAUDE.md` by default)
   exists; it has at least one line starting `framework:`; every such line's value is
-  `major.minor` or `major.minor.*` (no patch, no `-draft`; words after the value are a comment);
+  `major.minor` or `major.minor.*` (no patch, no `-beta`; words after the value are a comment);
   and that major.minor, and the version in any `<!-- context-engine kit X.Y begin -->` marker,
   equal the first two numbers of the installed engine's version (`<engine-python> -m pip show
   context-engine`, or `context_engine.__version__`). *Why: the pin says which engine the repo's
@@ -26,7 +26,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   `kit/bootloader.md` block (not the inline block of a kit from before `kit/bootloader.md`, not a hand
   edit, and with its end marker), and every `@<path>` line in it names a file, resolved against
   the contract's own directory, that exists and equals the engine's `kit/contract.md` once line
-  endings are ignored (`git diff --no-index --ignore-cr-at-eol`). *Why: Claude Code loads the
+  endings are ignored (`git diff --no-index --ignore-cr-at-eol`); a copy that differs is reported
+  with both files' `framework:` values, `-beta` meaning the text may change again. *Why: Claude Code loads the
   framework's rules through that import, and the framework owns the file; a missing or edited
   copy means a session runs on rules nobody shipped.* With that kit block, and a decision kind
   (`[working] decision`) whose `decision_status` enum lists values, the enum holds `ACCEPTED`.

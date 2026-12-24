@@ -89,6 +89,7 @@ archive = "docs/archive"                    # `doc archive` with no --to (FRAMEW
 review_triggers = ["record-kind", "guard", "write-op", "git-loss", "long-lived", "shipped"]  # FRAMEWORK §5.2's threshold, one value per clause
 gate_receipt = '(?i)\d+ passed|passed \d+|^\s*not run\b|\bgate\b[^;,.]*?\bnot run\b|gate status'   # a close's `guards:` receipt names the gate's pass count, says the gate was not run (opening it, or of the gate: CE-165), or quotes `gate status` (CE-123; the baseline is read from it, gate.md)
 whole_gate_every = 5         # code closes (`targeted`, `red`, `partial`) since the last `whole` one before every close and orient nag that the whole gate is owed; nothing is refused (CE-309, DEC-443); 0 is off; a green CI verdict (`session close --ci`, checked against CI) stops the count at the pushing close where [gate.ci] is set (CE-339); provenance: JUDGEMENT, CE-309 design §3 and DEC-443 (nag, never refuse); wrong if it nags on routine small-task days, or a red first seen at a push traces past five closes
+dup_threshold = 0.4          # `task new` refuses a board item at least this like one of its kind, until --not-dup names it; 0 is off; provenance: MEASURED 2026-12-23, the engine repo's 426 filings replayed: 6.8% refused, 5 of 14 paraphrases caught; wrong if agents pass --not-dup without reading, or a real duplicate scores below it
 
 # The scoped gate (FRAMEWORK §8.5 G-V1, CE-78): `context-engine gate run` runs the gate and records
 # its result against each scope's content id; `context-engine commit` refuses a path in `require`'s
@@ -195,6 +196,7 @@ readers = [
     "tests/test_runbook.py::test_the_orient_section_names_the_parts_in_the_order_orient_shows_them",
     "tests/test_trailers.py::test_no_documented_commit_message_puts_session_outside_the_last_paragraph",
     "tests/test_version.py::test_the_spec_names_the_framework_version_the_engine_implements",
+    "tests/test_version.py::test_a_frozen_contract_is_the_text_that_was_frozen",
     "tests/test_working.py::test_the_runbook_pause_commit_carries_the_same_trailer",
     # the engine's register, outside `code` since CE-297: each test below opens it or lists src/context_engine/
     "tests/test_config.py::test_every_guard_id_a_lint_failure_carries_is_in_lint_ids",  # lists src/context_engine/
@@ -450,6 +452,7 @@ max_writes = 0   # no cap; provenance: JUDGEMENT, the engine default (DEC-136: o
 # what its guard reads; `off` names guards lint does not report (none here).
 [guards]
 off = []
+todos = ["src", "tests", "tools", "plugin", "HANDOFF.md"]  # G-W15 (CE-341): a TODO or owed line here names an open board item
 links = ["CLAUDE.md", "HANDOFF.md", "README.md", "docs/framework/FRAMEWORK.md", "docs/framework/principles-why.md", "docs/framework/RELEASE-NOTES.md", "docs/engine.md", "docs/feedback-issues.md", "docs/runbooks", "docs/charter.md", "docs/criteria.md", "src/context_engine/REGISTER.md", "src/context_engine/kit", "tasks"]  # G-D3; closed tasks are skipped (status: deprecated)
 paths = ["CLAUDE.md", "README.md", "docs/charter.md", "docs/engine.md", "docs/feedback-issues.md", "docs/framework/RELEASE-NOTES.md"]  # G-D3 (CE-142): docs whose every backticked file name or path points into this repo; FRAMEWORK, the runbooks, the kit and tasks cite example and other repos' paths, so they are not listed
 reader_docs = ["README.md"]  # G-D13 (CE-233, DEC-338): the page a code host shows a stranger orients them in its own words and cites no record id; what is built and next is the board's

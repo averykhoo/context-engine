@@ -167,7 +167,7 @@ def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") 
 @op(write=True)
 def session_close(e: Engine, c: Caller, rows: str, summary: list[str], guards: str, read: str, asked: str = "", pushed: str = "", ci: str = "", owed: list[str] | None = None,
                   banner: str = "", seen: str = "", housekeeping: bool = True) -> tuple[int, str]:
-    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines. Without `banner` the banner is kept, and the entry says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while tasks not at HOLD stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it."""
+    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines. Without `banner` the banner is kept, and the entry says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while tasks not at HOLD stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. Commits of HEAD on no remote are warned of the same way (local git only, quiet with no remote). `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it."""
     receipts = {"guards": guards, "read": read, "asked": asked, "pushed": pushed, "ci": ci}
     return 0, e.session_close(c.session, actor=c.actor, rows=rows, summary=summary, receipts=receipts, owed=owed or [], banner=banner or "", seen=seen or "", housekeeping=housekeeping)
 
@@ -244,10 +244,17 @@ def plan_check(e: Engine, c: Caller, path: str) -> tuple[int, str]:
 
 
 @op(write=True)
-def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None) -> tuple[int, str]:
-    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind."""
-    rec = e.new(kind, title, pri=pri, brief=brief, deps=deps or [], body=body, rid=id, goals=goals or [], **c.kw)
-    return 0, f"{rec.id}: created at {pri} ({_rel(e, rec.path)})"
+def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None, not_dup: list[str] | None = None) -> tuple[int, str]:
+    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind. An item that reads like one of its kind, open or closed, is refused (`[working] dup_threshold`): `not_dup` names every match read and found to be a different task."""
+    near = []
+
+    def compare() -> str:
+        log, said = e.dup_check(kind, title, brief, body, not_dup or [])
+        near.append(said)
+        return log
+
+    rec = e.new(kind, title, pri=pri, brief=brief, deps=deps or [], body=body, rid=id, goals=goals or [], compare=compare, **c.kw)
+    return 0, f"{rec.id}: created at {pri} ({_rel(e, rec.path)}){''.join(near)}"
 
 
 @op(write=True)
@@ -309,6 +316,17 @@ def task_list(e: Engine, c: Caller, state: str = "open", pri: str | None = None,
     """The board, one line per item, by tier then id. `state` is open, closed or all."""
     rows = e.list(state=None if state == "all" else state, pri=pri, label=label)
     return 0, "\n".join(rows) or "no matching items"
+
+
+@op(write=False, rest="give a smaller head, or more specific words")
+def task_find(e: Engine, c: Caller, text: str, head: int = 10) -> tuple[int, str]:
+    """Board items most like `text`, best first, by shared wording: look before `task_new`. A low score never means there is no duplicate."""
+    if not text.strip():
+        raise Refusal("`task find` got no text", "give the words to look for, e.g. the title you mean to file")
+    found, unread = e.alike(e._board(), text)
+    rows = [f"{m.score:.2f}  {r.id:<7} {r.doc.get('pri')!s:<7} {r.doc.get('title')}" + (f"  (closed {r.doc.get('closed')})" if r.doc.get("state") == "closed" else "")
+            for m, r in found[: head if head > 0 else None]]
+    return 0, "\n".join([*(rows or ["no matching items"]), *([unread] if unread else [])])
 
 
 @op(write=False, rest="ask for one `section`, or a smaller `head`")
@@ -494,7 +512,7 @@ def decision_supersede(e: Engine, c: Caller, old: str, new: str) -> tuple[int, s
 
 @op(write=True)
 def decision_set(e: Engine, c: Caller, id: str, fields: dict[str, str] | None = None, unset: list[str] | None = None) -> tuple[int, str]:
-    """Set or unset a decision's own frontmatter: decision_status (not SUPERSEDED: decision_supersede), reopen_if (REJECTED only), tags, title, description. Links, provenance (actor, decided, session, attribution, imported_from, generated, ruled_by, verified), accepted_by, covered_by and answers are refused."""
+    """Set or unset a decision's own frontmatter: decision_status (not SUPERSEDED: decision_supersede), reopen_if (REJECTED only), tags, title, description. REJECTED or DEFERRED on the owner's own decision needs their words recorded this session (record_amend with speaker). Links, provenance (actor, decided, session, attribution, imported_from, generated, ruled_by, verified), accepted_by, covered_by and answers are refused."""
     return 0, e.decision_set(id, fields or {}, unset=tuple(unset or ()), **c.kw)
 
 
