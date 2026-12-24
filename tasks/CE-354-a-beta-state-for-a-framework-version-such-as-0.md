@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-12-22d
 created: 2026-12-23
 moved: 2026-12-22d
-updated: 2026-12-22d
+updated: 2026-12-24b
 ---
 
 The owner, 2026-12-23: "Maybe we need a way to have 0.7 beta or something like that". An idea to design, not yet a ruling.
@@ -30,3 +30,5 @@ Done when the owner has picked a form and a version can be told apart as beta or
 - FRAMEWORK §8.0 (upgrade), `docs/framework/RELEASE-NOTES.md`
 
 ## Log
+
+- 2026-12-24b (claude-code/opus-5.6): Owner said okay, 2026-12-24 (the newest decision linked here), to this, as put to them: 0.7 is labelled beta until it is frozen, as 0.7-beta. The rest of the sketch above stays the agent's, PROVISIONAL, for the planner to settle.
