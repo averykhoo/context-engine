@@ -58,6 +58,11 @@ def repo(tmp_path):
     return tmp_path
 
 
+def automating(root, *ids: str) -> None:
+    """An open board item naming ``ids``, which G-T8 asks of a `manual` criterion."""
+    write(root, "tasks/CE-1-x.md", f"---\ntype: Task\nid: CE-1\ntitle: t\npri: LATER\nstate: open\nstatus: draft\n---\n\nautomate {' and '.join(ids)}\n")
+
+
 def crit(root) -> bytes:
     return (root / "docs/criteria.md").read_bytes()
 
@@ -216,6 +221,7 @@ def test_tested_or_manual_is_refused_unless_g_t2_finds_a_claim(repo):
     assert msg == "AC-2 cannot be `tested`: no test or driver under tests claims it (G-T2)", msg
     assert "no test or driver" in refused(repo, e.criterion_new, "z", "US-1", status="manual", under="Core", **W)
     write(repo, "tests/test_b.py", f"# {CRIT}: AC-2\ndef drive():\n    pass\n")
+    automating(repo, "AC-2")
     assert e.criterion_set("AC-2", status="manual", **W) == "AC-2: status planned -> manual (docs/criteria.md line 10)"
     write(repo, "context.toml", _toml(config({"tests": []})))  # G-T2 off: so is its twin, and the reply says so
     line = Engine(repo).criterion_set("AC-3", status="tested", **W)
@@ -339,6 +345,7 @@ def claimed(root, status="planned", cell="") -> Engine:
     """The kit's table with one AC-1 row, claimed by both test files."""
     write(root, "docs/criteria.md", KIT_HEAD + ROW.format(status, cell))
     write(root, B, TEST)
+    automating(root, "AC-1")
     return Engine(root)
 
 
@@ -415,3 +422,23 @@ def test_claimed_by_is_taken_unchecked_where_no_tests_are_named(repo):
     write(repo, "context.toml", _toml(config({"tests": []})))
     out = claimed(repo, "tested").criterion_set("AC-1", claimed_by="drivers/x.py", **W)
     assert row(repo) == ROW.format("tested", "drivers/x.py") and "claim not checked" in out, out
+
+
+# -- a `manual` criterion needs an open board item (CE-206, G-T8) -----------------------------
+
+
+def test_manual_is_refused_until_an_open_board_item_names_the_criterion(repo):
+    write(repo, "tests/test_b.py", f"# {CRIT}: AC-2\ndef drive():\n    pass\n# {CRIT}: AC-4\n")
+    e = Engine(repo)
+    msg = refused(repo, e.criterion_set, "AC-2", status="manual", **W)
+    assert msg == "AC-2 cannot be `manual`: no open board item names it (G-T8)", msg
+    assert "(G-T8)" in refused(repo, e.criterion_new, "z", "US-1", status="manual", under="Core", rid="AC-4", **W)
+    automating(repo, "AC-2", "AC-4")
+    assert "-> manual" in e.criterion_set("AC-2", status="manual", **W)
+    assert e.criterion_new("z", "US-1", status="manual", under="Core", rid="AC-4", **W).startswith("AC-4: manual row")
+
+
+def test_no_manual_refusal_with_g_t8_off(repo):
+    write(repo, "context.toml", _toml(config({"off": ["G-T8"]})))
+    write(repo, "tests/test_b.py", f"# {CRIT}: AC-2\ndef drive():\n    pass\n")
+    assert "-> manual" in Engine(repo).criterion_set("AC-2", status="manual", **W)

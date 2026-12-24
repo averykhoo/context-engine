@@ -21,6 +21,10 @@ a change is a new amendment. A line with no `sha` is not checked. On an agent's 
 is `owner` or `human:<id>` also needs its `amend` op line, or lint fails it. Not bound: entries `record retire`,
 `record confirm` and `decision import` write, lines logged without a `sha`, and a forged op line.
 
+After amending a decision (`--speaker` and `--see` too), search the open board items for its id
+(title, brief and body above `## Log`, outside inline code and fences) and re-read each that cites
+it. Nothing is refused: an amendment often leaves a brief right.
+
 **Why:** owner intent changes by addition, so the original words and every change stay readable
 in order, and the hash above the heading still holds.
 

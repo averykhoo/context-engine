@@ -21,6 +21,7 @@ The correctness chain (G-I1, G-I2, G-T1, G-T2, G-T6; CE-25) reads ``[guards] cha
 ``tests`` and ``claim`` with ``[working] criteria``: a guard is off while a source it needs is unset,
 and red when a set path is missing or a source yields nothing (no goal row, no criterion row, no
 claim), so a reworded table or a pattern that does not fit cannot pass by finding nothing.
+G-T8 (CE-206) reads ``[working] criteria`` and ``board``: a `manual` criterion is named by an open board item.
 G-I3 (CE-113) reads the ``[working] decision`` kind's current records: a ruling made on the owner's
 delegation names who ruled (`ruled_by`) and keeps the owner's words apart from it. G-I4 (CE-189)
 reads them too: no two current decisions share a title.
@@ -234,6 +235,20 @@ class Files:
             names = self.named(rel)
             hit = self.root / names[0] if names else None
         return hit
+
+    def case_twin(self, rel: str, base: Path | None = None) -> str | None:
+        """The repo-relative path that differs from ``rel`` (under ``base``, else the root) only
+        in the case of some part, or None: the same answer on every file system (CE-236)."""
+        here, off = base or self.root, False
+        for part in Path(rel).parts:
+            if part == "..":
+                return None
+            names = os.listdir(here) if here.is_dir() else []
+            twin = part if part in names else next((n for n in sorted(names) if n.casefold() == part.casefold()), None)
+            if twin is None:
+                return None
+            here, off = here / twin, off or twin != part
+        return here.relative_to(self.root).as_posix() if off else None
 
     def differing(self, name: str) -> list[str]:
         """The repo paths a bare file name ``name`` matches when it is not at the repo root, matches
@@ -673,6 +688,37 @@ def _ops(e: Engine) -> list[tuple[int, object]]:
 # -- G-D3 links and `file::symbol` -------------------------------------------------------
 
 
+def without_log(lines: Iterable[tuple[int, str]]) -> Iterator[tuple[int, str]]:
+    """``prose``'s (number, line) pairs less a `## Log` section: a board item's Log is never edited (CE-307)."""
+    log = False
+    for n, line in lines:
+        if line.startswith("## "):
+            log = bool(LOG_HEAD_RE.match(line))
+        if not log:
+            yield n, line
+
+
+def code_refs(files: Files, lines: Iterable[tuple[int, str]], new_mark: bool = False) -> Iterator[tuple[int, str, bool]]:
+    """(line, problem, dead) for each backticked `file::symbol` of ``lines`` that fails
+    (``code_ref_verdict``). ``new_mark``: a span followed by ` (new)` is one still to be created,
+    and is not checked (a board item's, CE-307)."""
+    for n, line in lines:
+        for s in SPAN_RE.finditer(line):
+            m = CODE_REF_RE.match(s.group(1).strip())
+            if m and not (new_mark and NEW_MARK_RE.match(line, s.end())) and (v := code_ref_verdict(files, m["file"], m["symbol"])):
+                yield n, v[0], v[1]
+
+
+def board_code_refs(e: Engine, rel: str, body: str) -> list[str]:
+    """The write-time twin of ``links``' `file::symbol` half for a board item at ``rel`` whose body
+    will be ``body`` (CE-307), numbered as ``_body_refs`` numbers it; empty when `[guards] links`
+    does not list that file."""
+    if not _listed(rel, e.store.config.guards.links):
+        return []
+    lines = ((n - 3, line) for n, line in prose(CITE_STUB + body.replace("\r\n", "\n")))
+    return [f"line {n}: {p}" for n, p, _ in code_refs(Files(e.root), without_log(lines), new_mark=True)]
+
+
 def links(e: Engine) -> list[Failure]:
     """G-D3: in each doc `[guards] links` lists, every relative markdown link (and its `#anchor`)
     and every backticked `file::symbol` resolves, case-exact. A bare file name in a
@@ -685,9 +731,11 @@ def links(e: Engine) -> list[Failure]:
 
     Not checked: URLs (anything with a scheme), fenced code, an anchor into a file that is not
     markdown, which definition a symbol word is (a grep, not an import), and records no longer
-    current (`status: deprecated`: a closed task or a superseded decision is history)."""
+    current (`status: deprecated`: a closed task or a superseded decision is history). In a board
+    item the `## Log` is not read, and a `file::symbol` marked ` (new)` is not checked (CE-307)."""
     out: list[Failure] = []
     files = Files(e.root)
+    board = {e.store._rel(p) for k in e.w.board for p in e.store._files(e.store.config.kind(k))}
     texts: dict[Path, set[str]] = {}
 
     def anchors_of(p: Path) -> set[str]:
@@ -704,12 +752,10 @@ def links(e: Engine) -> list[Failure]:
             continue
         bad: list[str] = []
         unsure: list[str] = []
-        for n, line in prose(text):
-            code = SPAN_RE.findall(line)
-            for span in code:
-                m = CODE_REF_RE.match(span.strip())
-                if m and (v := code_ref_verdict(files, m["file"], m["symbol"])):
-                    (bad if v[1] else unsure).append(f"line {n}: {v[0]}")
+        lines = list(without_log(prose(text)) if rel in board else prose(text))
+        for n, line in lines:
+            for _, problem, dead in code_refs(files, [(n, line)], new_mark=rel in board):
+                (bad if dead else unsure).append(f"line {n}: {problem}")
             bare = SPAN_RE.sub("", line)
             targets = [m.group(1) for m in LINK_RE.finditer(bare)]
             rd = REF_DEF_RE.match(bare)
@@ -827,12 +873,19 @@ def plan_problems(files: Files, text: str, here: Path | None = None) -> tuple[in
     new: its mark exempts nothing, and is itself a problem (`marked (new) but exists`), since a
     plan that adds to a file marks each new `file::symbol`, and one that believes an existing
     file is new may have the builder overwrite it (CE-225 verify-1, DEC-341's amendment).
+    Likewise a path differing only in case from an existing one is not new on any platform, and a
+    new path does not exempt a `file::symbol` cited by a bare name the repo has (CE-236).
     Returns (citations checked, citations exempt as new, ``line <n>: <problem>`` for each that
     names nothing, names files whose texts differ, or is a path marked new that exists, in order).
 
     Not checked: spans that are no citation by G-D3's shapes (globs, placeholders, spaces, URLs,
     a leading `.` or `/`), anything outside backticks, a `file::symbol` marked new that already
     exists, and which definition a symbol word is (a grep, as G-D3's)."""
+    def twin(path: str) -> str | None:
+        if path_exists(files, path, here):
+            return None
+        return files.case_twin(path) or (files.case_twin(path, here) if here else None)
+
     lines = list(prose(text))
     paths: set[str] = set()
     refs: set[tuple[str, str]] = set()
@@ -841,15 +894,17 @@ def plan_problems(files: Files, text: str, here: Path | None = None) -> tuple[in
             if NEW_MARK_RE.match(line, m.end()):
                 span = m.group(1).strip()
                 if r := CODE_REF_RE.match(span):
-                    refs.add((r["file"], r["symbol"]))
-                elif is_pointer(span) and not path_exists(files, span, here):
+                    if not twin(r["file"]):
+                        refs.add((r["file"], r["symbol"]))
+                elif is_pointer(span) and not path_exists(files, span, here) and not twin(span):
                     paths.add(span)
     cited, new, problems = 0, 0, []
     for n, line in lines:
         for m in SPAN_RE.finditer(line):
             span = m.group(1).strip()
             if r := CODE_REF_RE.match(span):
-                if any(_covered(d, r["file"]) for d in paths) or any(
+                old = "/" not in r["file"] and files.find(r["file"]) is not None  # a new path never stands for a bare name the repo has
+                if not old and any(_covered(d, r["file"]) for d in paths) or any(
                         _covered(f, r["file"]) and (r["symbol"] == s or r["symbol"].startswith(s + ".")) for f, s in refs):
                     new += 1
                     continue
@@ -861,6 +916,8 @@ def plan_problems(files: Files, text: str, here: Path | None = None) -> tuple[in
                 v = path_verdict(files, span, here)
                 if not v and NEW_MARK_RE.match(line, m.end()):
                     v = (f"`{span}` is marked (new) but exists: mark the new symbols (or files) in it instead", True)
+                elif v and NEW_MARK_RE.match(line, m.end()) and (existing := twin(span)):
+                    v = (f"`{span}` is marked (new) but differs only in case from `{existing}`", True)
             else:
                 continue
             cited += 1
@@ -1130,7 +1187,7 @@ def key_order_id(rid: str) -> tuple[str, int]:
     return (prefix, int(num) if num.isdigit() else 0)
 
 
-SECTION_REF_RE = re.compile(r"(?<![\w-])(?P<id>[A-Z]+-[0-9]+)\s*§\s*(?P<rest>.+)")  # `DEC-5 § The method to try`
+SECTION_REF_RE = re.compile(r"(?<![\w-])(?P<id>[A-Z]+-[0-9]+)\s*§\s*(?=.)")  # `DEC-5 § The method to try`, up to the section
 QUOTED_HEAD_RE = re.compile(r"""^(?:"([^"\n]+)"|'([^'\n]+)'|“([^”\n]+)”|‘([^’\n]+)’)""")
 LOG_HEAD_RE = re.compile(r"^##\s+Log\s*$")
 # a numbered section that is not a `#` heading (CE-238): a paragraph led at column 0 by a bold span that opens
@@ -1185,7 +1242,8 @@ def record_refs(e: Engine) -> list[Failure]:
     configured series names a record (or an alias of one), so an id cited before it was allocated, or
     mistyped, is red, and so are ids run together (CE-312); and a `<id> § <heading>` citation names a section that record has (a `#`
     heading, a numbered bold paragraph lead or a top-level ordered item, ``_headings``; a quoted
-    name exactly; an unquoted one by the section it starts with, or by its number). A text a valid
+    name exactly; an unquoted one by the section it starts with, or by its number). Every such citation on
+    a line is read, but in an append-only record only the first, so stamped text stays green (CE-248). A text a valid
     `waived:` entry of that same append-only record signs off (``record_waivers``, DEC-347) is dropped from each
     line up to the entry's own, and from no line below it.
 
@@ -1223,7 +1281,7 @@ def _append_only_paths(e: Engine) -> set[Path]:
 def _record_cites(rid: str, path: Path, text: str, ops, ctx) -> list[str]:
     known, aliases, series, heads, appendonly = ctx
     waived = record_waivers(rid, text, ops)[0].get("G-D3", []) if path in appendonly else []
-    return cite_problems(prose(text, history=True), known, aliases, series, heads, waived=waived)
+    return cite_problems(prose(text, history=True), known, aliases, series, heads, waived=waived, every=path not in appendonly)
 
 
 def one_record_cites(e: Engine, rid: str, text: str, ops) -> list[str]:
@@ -1524,11 +1582,11 @@ def id_problems(line: str, known, aliases, series: re.Pattern[str], allow: froze
 
 
 def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], aliases, series: re.Pattern[str],
-                  heads: dict[str, list[str]], allow: frozenset[str] = frozenset(), waived: Sequence[tuple[str, int]] = ()) -> list[str]:
+                  heads: dict[str, list[str]], allow: frozenset[str] = frozenset(), waived: Sequence[tuple[str, int]] = (), every: bool = True) -> list[str]:
     """G-D3's record citations in ``lines`` (``prose(text, history=True)``'s (number, line)
     pairs): each id of ``series`` that is neither in ``known``, nor an alias, nor in ``allow``,
     ids run together (``id_problems``, CE-312), and each `<id> § <heading>` whose target in ``known`` has no such heading (``heads`` caches
-    the targets' sections). A task's `## Log` is skipped, and so is inline code. ``waived``: (text, line) of the
+    the targets' sections; every citation on a line unless ``every`` is false, then the first, CE-248). A task's `## Log` is skipped, and so is inline code. ``waived``: (text, line) of the
     waivers of this record (DEC-347): a text one signs off is dropped from each line up to the waiver's own
     (which echoes it), and from no line below it."""
     bad: list[str] = []
@@ -1543,14 +1601,19 @@ def cite_problems(lines: Iterable[tuple[int, str]], known: dict[str, Path], alia
                 line = line.replace(t, " ")  # a space, not "": the text either side cannot join into a new id
         bad += [f"line {n}: {p}" for p in id_problems(line, known, aliases, series, allow)]
         bare = SPAN_RE.sub("", line)
-        for m in SECTION_REF_RE.finditer(bare):
+        at = 0
+        while m := SECTION_REF_RE.search(bare, at):
+            rest = bare[m.end():]
+            quoted = QUOTED_HEAD_RE.match(rest.lstrip())  # a citation inside a quoted section name is part of the name
+            at = m.end() + (len(rest) - len(rest.lstrip()) + quoted.end() if quoted else 0)
             target = known.get(m["id"])
-            if target is None:
-                continue  # reported above as an id that is no record, or allowed with no text yet
-            if m["id"] not in heads:
-                heads[m["id"]] = _headings(_text(target))
-            if not _cites_heading(m["rest"], heads[m["id"]]):
-                bad.append(f"line {n}: `{m['id']} § {m['rest'].strip()[:40]}` names no heading of {m['id']}")
+            if target is not None:  # else reported above as an id that is no record, or allowed with no text yet
+                if m["id"] not in heads:
+                    heads[m["id"]] = _headings(_text(target))
+                if not _cites_heading(rest, heads[m["id"]]):
+                    bad.append(f"line {n}: `{m['id']} § {rest.strip()[:40]}` names no heading of {m['id']}")
+            if not every:
+                break
     return bad
 
 
@@ -1574,6 +1637,30 @@ def _body_refs(text: str, known: dict[str, Path], aliases, series: re.Pattern[st
     return cite_problems(lines, known, aliases, series, {}, allow)
 
 
+LINE_AT_RE = re.compile(r"^line \d+: ")  # how every G-D3 message opens (``links``, ``path_pointers``)
+
+
+def fresh(before: list[str], after: list[str]) -> list[str]:
+    """The problems of ``after`` that ``before`` does not account for: exact matches go first, then
+    the rest are matched as a multiset with the line number blanked, since text above may have moved."""
+    old = collections.Counter(before)
+    rest = []
+    for p in after:
+        if old[p] > 0:
+            old[p] -= 1
+        else:
+            rest.append(p)
+    left = collections.Counter(LINE_AT_RE.sub("", p) for p in old.elements())
+    out = []
+    for p in rest:
+        key = LINE_AT_RE.sub("", p)
+        if left[key] > 0:
+            left[key] -= 1
+        else:
+            out.append(p)
+    return out
+
+
 def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = frozenset(), first: int = 1) -> list[str]:
     """The write-time twin of ``record_refs`` for a write to a stored record's body (CE-183): what
     G-D3 would fail in ``after``, the body as the write leaves it, that it does not already fail
@@ -1581,13 +1668,11 @@ def added_refs(e: Engine, before: str, after: str, allow: frozenset[str] = froze
     makes it exact: an amendment's first line follows its `- **<key> (<actor>):** ` prefix and its
     other lines are indented (store.py::amended), so a `>`, a fence or a `## Log` that would hide an
     id in the bare text hides nothing there; and `record correct` echoes its anchor and its text into
-    a `corrected:` entry (okf.py::correction_entry) as well as inserting the text in place. An
-    amendment or a correction never moves a line above it, so what the body already fails keeps its
-    line number and is left out (an old red is lint's, not this write's). Line numbers count from
-    line ``first`` of ``after``."""
+    a `corrected:` entry (okf.py::correction_entry) as well as inserting the text in place. What
+    the body already fails is left out, wherever a section write moved it (``fresh``): an old red is
+    lint's, not this write's. Line numbers count from line ``first`` of ``after``."""
     known, aliases, series = record_ids(e), e.store.alias_map(), id_series(e)
-    old = set(_body_refs(before, known, aliases, series, allow, first))
-    return [p for p in _body_refs(after, known, aliases, series, allow, first) if p not in old]
+    return fresh(_body_refs(before, known, aliases, series, allow, first), _body_refs(after, known, aliases, series, allow, first))
 
 
 def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -> list[str]:
@@ -3934,5 +4019,29 @@ def source_problems(cid: str, source: str, known: set[str], names: str) -> list[
     return [(f"{cid} comes from {ref}, which is neither a story nor a decision", f"name a {names} that exists") for ref in refs if ref not in known]
 
 
+def unnamed_on_board(e: Engine, ids: list[str]) -> list[str]:
+    """The ids of ``ids`` no open board item names as a whole word: what G-T8 and the criterion
+    writes share."""
+    board = _board_open(e)
+    return [i for i in ids if not any(re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", t) for t in board)]
+
+
+def unautomated(e: Engine) -> list[Failure]:
+    """G-T8: every `manual` criterion is named by an open board item, the task to automate its
+    driver (FRAMEWORK P19, CE-206). Off while `[working] criteria` or `[working] board` is unset.
+
+    Not checked: whether the item that names it is that task or a passing mention, and closing the
+    last one (refused by nothing; lint reports it next). A missing or empty criteria file is G-T1's
+    and G-T2's to report."""
+    rel = e.w.criteria
+    if not (rel and e.w.board and (e.root / rel).is_file()):
+        return []
+    manual = [r for r in criteria_rows(_text(e.root / rel))[0] if r.status == "manual"]
+    unnamed = set(unnamed_on_board(e, [r.id for r in manual])) if manual else set()
+    return [Failure("G-T8", rel, f"line {r.line}: {r.id} is manual and no open board item names it",
+                    f"`task new` the work that automates its driver and name {r.id} in it, or name {r.id} in a comment on the open task that will")
+            for r in manual if r.id in unnamed]
+
+
 def intent(e: Engine) -> list[Failure]:
-    return goals(e) + story_fields(e) + delegated_rulings(e) + decision_titles(e) + specified(e) + claims(e) + sources(e)
+    return goals(e) + story_fields(e) + delegated_rulings(e) + decision_titles(e) + specified(e) + claims(e) + sources(e) + unautomated(e)

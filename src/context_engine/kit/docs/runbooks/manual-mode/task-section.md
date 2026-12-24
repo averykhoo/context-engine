@@ -11,7 +11,9 @@ item and run again). On a question, never `## Grant`: it holds owner words that 
 answer's one-off permission writes (comment instead). The text may add no citation that lint G-D3
 would fail (a record id or `<id> § <heading>` that names nothing, or ids run together; a closed
 item's section aside);
-another repo's id goes in backticks.
+another repo's id goes in backticks. The same holds, where `[guards] links` lists the board's
+directory, for a backticked `path::Name` the new text adds (` (new)` after one the item will
+create); what the item already fails, wherever it moves, is lint's.
 
 **Why:** the `## Traps` and `## Read first` sections are replaced as they get better. The Log is history, so it is only
 ever appended to.

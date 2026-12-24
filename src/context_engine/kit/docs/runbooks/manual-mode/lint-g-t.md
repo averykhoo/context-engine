@@ -48,3 +48,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   its source's). *Why: the chain from goal to test is what makes correctness checkable; a link that
   points at nothing looks traced and is not, and a criterion marked tested whose test was deleted
   keeps reading as tested.*
+- **G-T8**: every criterion whose status is `manual` has its id as a whole word in an open board
+  item. Off while `[working] criteria` or `[working] board` is unset; a missing or empty criteria
+  file is left to G-T1 and G-T2. *Why: a check only a human runs is a gap in the gate (P19), and
+  without an open item nobody is closing it.*

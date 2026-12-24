@@ -11,6 +11,10 @@ whose `aliases` lists it, and first print `<alias> is an alias of <id>`. `decisi
 alias the same way (a criterion id, a path or a `file::symbol` is taken as given). Other writes
 take only the record's own id.
 
+On an open item, after the deps lines, print `superseded since: <old> (by <new>)` for each
+superseded decision its title, brief or body above `## Log` cites (outside inline code and fences),
+unless the text cites the replacement too.
+
 **Why:** read-only and bounded. The Log grows without limit, and the newest entries are the ones
 that matter. An old id in a commit message or a docstring still finds its record, and the reply
 names the record, so nobody mistakes which one answered.

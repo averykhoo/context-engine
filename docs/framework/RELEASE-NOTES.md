@@ -27,6 +27,26 @@ component, procedure, guard and operation.
   path on the one line of this clone's gitignored test-python file, beside engine-python; without one the run is refused.
   Every machine on the repo needs this engine before the word is used (an older one fails to start the command, never a
   false green). No upgrade step. FRAMEWORK §8.5; CE-316.
+- **`file::symbol` in a board item (no upgrade step).** Lint no longer reads a board item's `## Log` for links or
+  `file::symbol`, and skips one marked ` (new)`; `task new` and `task section` refuse one lint would fail, judged only
+  by what the write adds, where `[guards] links` lists the board. FRAMEWORK §8.3; CE-307.
+- **G-D3 reads every section citation on a line (no contract change).** A second `<id> § <section>` on a line was
+  never checked; now it is, when written and in an editable record. An append-only record at rest keeps the first only.
+  FRAMEWORK §8.3; CE-248.
+  **Upgrade (at 841f2a0a):** run `context-engine lint`, and fix a second citation it now fails on a line of a task, a
+  question or another editable record.
+- **Open items that cite a changed decision are named (no upgrade step).** `record amend` on a decision and `decision
+  supersede` end with the open board items citing it, and `task show` names a cited decision superseded since. Neither
+  refuses. FRAMEWORK §6.5; CE-245.
+- **`plan check` closes two gaps in ` (new)` (no upgrade step).** A new path no longer exempts a `file::symbol` cited
+  by a bare name the repo already has, and a path differing only in case from an existing one is not new on any
+  platform. FRAMEWORK §6.6; CE-236.
+- **`hk run start` lists records added with no op line (no contract change, no upgrade step).** A record file or
+  criterion row added in the session's commit range that no `new`, `import` or `criterion.new` line creates is listed
+  as not done, once, by the session that reconciles that range. It writes nothing. FRAMEWORK §6.11; CE-234.
+- **A `manual` criterion needs an open board item (no contract change).** New guard G-T8 fails a `manual` row no open
+  item names, and `criterion new` and `criterion set` refuse the status until one does. FRAMEWORK §8.2; CE-206.
+  **Upgrade (at ab278d03):** run `context-engine lint`, then file one task naming each `manual` criterion G-T8 fails.
 - **`task new` refuses a near-duplicate, on by default (no upgrade step).** A new task that reads like one of its kind,
   open or closed, at `[working] dup_threshold` (0.4 where unset; `0` turns it off) is refused until `--not-dup` names
   every match, and `task find` ranks the board by the same shared wording. A score is not meaning: a reworded duplicate

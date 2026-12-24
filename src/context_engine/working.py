@@ -207,6 +207,9 @@ WHOLE_GATE_OWED = "whole gate owed"
 BOARD_CITES_REMEDY = ("lint G-D3 would fail it, and the next milestone would commit it red: put an id of another repo in backticks "
                       "(`` `ASK-32` ``) saying which repo, or in a blockquote; cite an id of this repo only once it exists or this session "
                       "reserved it (`id reserve`, then `--id`). Nothing was written")
+BOARD_CODE_REMEDY = ("lint G-D3 would fail it, and the next milestone would commit it red: cite a file and symbol that exist (grep "
+                     "it first), put ` (new)` after the span of one this item will create, or write another repo's without "
+                     "backticks. Nothing was written")
 
 # The remedy of the write-time twin of G-D3's record citations (CE-183, DEC-205 to DEC-209)
 CITES_REMEDY = ("the text is stamped and never edited, so lint G-D3 would fail it for good: put an id of another repo in backticks "
@@ -464,6 +467,51 @@ class Engine:
 
     def _open_board(self) -> list[Record]:
         return [r for r in self.board_heads() if r.doc.get("state") == "open"]
+
+    def _decisions_cited(self, rec: Record) -> list[str]:
+        """The decision ids an item's title, brief and body above `## Log` name outside fences and
+        inline code, each once, in order: what "cites" means to `_citers_note` and `task show` (CE-245)."""
+        if not self.w.decision:
+            return []
+        prefix = self.store.config.kind(self.w.decision).prefix + "-"
+        lines = [str(rec.doc.get("title") or ""), str(rec.doc.get("brief") or "")]
+        for _, line in G.prose(rec.doc.body.replace("\r\n", "\n")):
+            if G.LOG_HEAD_RE.match(line):
+                break
+            lines.append(line)
+        series = G.id_series(self)
+        return list(dict.fromkeys(i for line in lines for i in series.findall(G.SPAN_RE.sub(" ", line)) if i.startswith(prefix)))
+
+    def _citers_note(self, rid: str) -> str:
+        """The tail of a reply that changed decision ``rid``: the open board items citing it, or "".
+        It never raises, since the write is done: an item that cannot be read is passed over (CE-245)."""
+        citers: list[str] = []
+        with self.store.skipping_unreadable():
+            for head in self._open_board():
+                try:
+                    if rid in self._decisions_cited(Record(head.id, head.kind, head.path, self.store.read(head.path))):
+                        citers.append(head.id)
+                except (Refusal, OSError):
+                    continue
+        if not citers:
+            return ""
+        citers.sort(key=G.key_order_id)
+        more = f", +{len(citers) - 8} more" if len(citers) > 8 else ""
+        return f"; open items that cite {rid}: {', '.join(citers[:8])}{more}: re-read them"
+
+    def _superseded_cites(self, rec: Record) -> list[str]:
+        """``DEC-a (by DEC-b)`` for each superseded decision the item cites without also citing
+        its replacement (CE-245)."""
+        cited = self._decisions_cited(rec)
+        out: list[str] = []
+        for rid in cited:
+            try:
+                new = D.superseded_ids(self.store.get(rid).doc.get("superseded_by"))
+            except (Refusal, OSError):
+                continue
+            if new and not set(new) & set(cited):
+                out.append(f"{rid} (by {', '.join(new)})")
+        return out
 
     def _age(self, led: L.Ledger, key: str | None) -> int:
         """Sessions closed or paused after the session ``key``."""
@@ -1428,8 +1476,9 @@ class Engine:
         CE-111): it never holds a place in its tier.
 
         Refused, before the write, a body citing a record id or `<id> § <heading>` that lint G-D3 would
-        fail (``guards.new_text_refs``, CE-213); off with G-D3. Not checked: `file::symbol` spans
-        (CE-307), and the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
+        fail (``guards.new_text_refs``, CE-213), and where `[guards] links` reads the item a
+        `file::symbol` it would fail (``guards.board_code_refs``, CE-307); off with G-D3. Not
+        checked: the `## Log`, which lint skips. ``compare`` runs after the checks above, just before
         the write: it may refuse, and the line it returns opens the item's `## Log` (CE-326)."""
         self._check(session, actor)
         self._no_scratch([("title", title), ("brief", brief), ("body", body)])
@@ -1460,6 +1509,7 @@ class Engine:
             k = self.store.config.kind(kind)
             own = rid.strip() or f"{k.prefix}-{max(self.store.ids_in_use(k) | self.store._numbers(k, self.store.reserved_ids(k)), default=0) + 1}"  # the id `store.new` will take
             self._board_cites_refuse(f"{kind} body", G.new_text_refs(self, text, self._cite_allow(session, own)))
+            self._board_cites_refuse(f"{kind} body", G.board_code_refs(self, f"{k.dir}/{own}.md", text), BOARD_CODE_REMEDY)
         if rid:
             k = self.store.config.kind(kind)
             if not k.id_re.match(rid.strip()):
@@ -1715,8 +1765,8 @@ class Engine:
 
     def comment(self, rid: str, text: str, *, session: str, actor: str, mechanical: bool = False) -> str:
         """Append a dated entry to ``## Log``, refusing an id with no record or ids run together unless
-        ``mechanical`` (CE-312). Not checked: `file::symbol` spans, which `[guards] links` reads in the
-        Log too (CE-307)."""
+        ``mechanical`` (CE-312). Not checked: `file::symbol` spans, since lint does not read a
+        board item's Log (CE-307)."""
         self._check(session, actor)
         if not mechanical:
             self._no_scratch([("comment", text)])
@@ -2550,6 +2600,43 @@ class Engine:
         return (f"{key}: foreign entry for {len(shorts)} commit{'s' if len(shorts) != 1 else ''} ({', '.join(shorts)}); still yours: "
                 "a task or a comment for what they made stale, and a record of any intent they state (procedures.md § Reconciling foreign commits)")
 
+    def _hk_unlogged(self, *, session: str, actor: str, dry: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
+        """The records and criterion rows added in this session's commit range (``_hk_comment_range``)
+        that no `new`, `import` or `criterion.new` op line creates, as notes; writes nothing, and with
+        no baseline commit lists nothing. Ranges partition HEAD, so history is never listed (CE-234)."""
+        base, end = self._hk_comment_range(session, "")
+        if not base:
+            return [], []
+        logged = {str(op["id"]) for _, op in G._ops(self) if isinstance(op, dict) and op.get("op") in ("new", "import", "criterion.new") and op.get("id")}
+
+        def records(rev: str) -> dict[str, str]:
+            """id -> path of each record file at ``rev``."""
+            found: dict[str, str] = {}
+            for kind in self.store.config.kinds.values():
+                dirs = [kind.dir, *kind.extra_dirs]
+                for path in (L._git(self.root, "ls-tree", "-r", "-z", "--name-only", rev, "--", *dirs) or "").split("\0"):
+                    rid = self.store._id_of(kind, Path(path)) if path.endswith(".md") else None
+                    if rid:
+                        found[rid] = path
+            return found
+
+        def rows(rev: str) -> set[str]:
+            text = L._git(self.root, "show", f"{rev}:./{self.w.criteria}") if self.w.criteria else None
+            return {r.id for r in G.criteria_rows((text or "").replace("\r\n", "\n"))[0]}
+
+        try:
+            before = records(base)
+            added = [(rid, path) for rid, path in records(end).items() if rid not in before]
+            added += [(cid, self.w.criteria) for cid in rows(end) - rows(base)]
+        except UnicodeError:
+            return [], []
+        unlogged = sorted(((rid, path) for rid, path in added if rid not in logged), key=lambda x: G.key_order_id(x[0]))
+        notes = [f"{rid} ({path}) was added with no op line that creates it: append the line by hand as "
+                 "docs/runbooks/manual-mode/write-oplog.md says, with the session that wrote it" for rid, path in unlogged[:20]]
+        if len(unlogged) > 20:
+            notes.append(f"and {len(unlogged) - 20} more added with no op line")
+        return [], notes
+
     # -- hk run: tier-0 housekeeping in one entry point (FRAMEWORK §6.11, CE-6, DEC-136) ----------
 
     def _hk_steps(self, phase: str) -> list[tuple[str, Callable[..., tuple[list[tuple[str, str]], list[str]]]]]:
@@ -2558,14 +2645,16 @@ class Engine:
         if phase == "start":
             return [("session abandon --stale", self._hk_abandon_stale),
                     *([("hk stamp", self._hk_stamp)] if self.w.question else []),
-                    ("hk comment --scan", self._hk_comment_scan)]
+                    ("hk comment --scan", self._hk_comment_scan),
+                    ("unlogged records", self._hk_unlogged)]
         if phase == "close":
             return [("baton expire", self._hk_expire), ("hk close --scan", self._hk_close_scan), ("gitkeep", self._hk_gitkeep)]
         raise Refusal(f"no housekeeping phase {phase!r}", "`hk run start` (after `session start`) or `hk run close` (before `session close`)")
 
     def hk_run(self, phase: str, *, check: bool = False, anyway: bool = False, session: str, actor: str) -> str:
         """Tier-0 housekeeping in one call (FRAMEWORK §6.11, CE-6, DEC-136): `start`, after `session
-        start`, runs `session abandon --stale`, `hk stamp` and `hk comment --scan`; `close`, before
+        start`, runs `session abandon --stale`, `hk stamp` and `hk comment --scan`, then lists the records
+        and criterion rows of the session's commit range that no op line creates; `close`, before
         `session close`, runs `baton expire`, `hk close --scan` and the `.gitkeep` sweep, which has no
         command of its own (no decision index since CE-185: none is stored). Each other one is what its command runs,
         with its actor (the caller's, else `process:housekeep`) and its marks (an abandon is not
@@ -2646,8 +2735,8 @@ class Engine:
 
     def section(self, rid: str, name: str, text: str, *, session: str, actor: str) -> str:
         """Replace one named body section (`section.set`, FRAMEWORK §8.0.2). Refused: a citation the
-        new text adds that lint G-D3 would fail (``guards.added_refs``, CE-213), unless G-D3 is off
-        or the item is closed (lint skips it). Not checked: `file::symbol` spans (CE-307)."""
+        new text adds that lint G-D3 would fail (``guards.added_refs``, CE-213; a `file::symbol` by
+        ``guards.board_code_refs``, CE-307), unless G-D3 is off or the item is closed (lint skips it)."""
         self._check(session, actor)
         if name == "Log":
             raise Refusal("## Log is appended to, never replaced", "use `comment`")
@@ -2667,6 +2756,8 @@ class Engine:
             self._review_ready_at_now(rec, after, rec.doc.get("review"))
             if "G-D3" not in self.store.config.guards.off and rec.doc.get("status") != "deprecated":  # CE-213; lint skips a closed item
                 self._board_cites_refuse(f"`## {name}` of {rid}", G.added_refs(self, rec.doc.body, after, self._cite_allow(session)))
+                at = self.store._rel(rec.path)
+                self._board_cites_refuse(f"`## {name}` of {rid}", G.fresh(G.board_code_refs(self, at, rec.doc.body), G.board_code_refs(self, at, after)), BOARD_CODE_REMEDY)
 
         self._board_set(rid, {}, session=session, actor=actor, body=lambda b: okf.set_section(b, name, text), check=check, op="section")
         return f"{rid}: ## {name} replaced"
@@ -2714,6 +2805,8 @@ class Engine:
         closed_deps = [str(x) for x in D.as_list(d.get("deps")) if str(x) not in open_deps]
         if closed_deps:
             top += f"closed deps: {', '.join(closed_deps)}\n"
+        if d.get("state") == "open" and (old := self._superseded_cites(rec)):
+            top += f"superseded since: {', '.join(old)}\n"
         body = d.body.replace("\r\n", "\n")
         if section:
             text = okf.get_section(body, section)
@@ -3587,10 +3680,10 @@ class Engine:
         return frozenset(allow)
 
     @staticmethod
-    def _board_cites_refuse(what: str, bad: list[str]) -> None:
+    def _board_cites_refuse(what: str, bad: list[str], remedy: str = BOARD_CITES_REMEDY) -> None:
         """The refusal of a board item's citation lint G-D3 would fail (CE-213); the item is not stamped, so it says so."""
         if bad:
-            raise Refusal(f"the {what} cites {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), BOARD_CITES_REMEDY)
+            raise Refusal(f"the {what} cites {bad[0]}" + (f" (and {len(bad) - 1} more)" if len(bad) > 1 else ""), remedy)
 
     @staticmethod
     def _cites_refuse(what: str, bad: list[str]) -> None:
@@ -3731,7 +3824,7 @@ class Engine:
             if rid not in D.link_ids(self.store.get(sid).doc, "refs"):
                 raise Refusal(f"{sid} does not ref {rid}", f"`--see {sid}` points {rid} at a decision whose `refs` include it: record the call as a new decision with `--set refs=[{rid}]` first")
             self.store.amend(rid, okf.see_text(sid), session=session, actor=actor, see=sid, check=self._entry_cites_known(f"amendment to {rid}", session, actor))
-            return f"{rid}: pointer to {sid} added under ## Amendments"
+            return f"{rid}: pointer to {sid} added under ## Amendments" + self._citers_note(rec.id)
         text = text or ""
         if okf.SPOKEN_LEAD_RE.match(text.lstrip()):
             raise Refusal("the text opens with the engine's owner's-words lead", "`--speaker` writes that lead itself; pass the words without it (and never write it by hand: lint fails an entry with no op line)")
@@ -3747,7 +3840,8 @@ class Engine:
             raise Refusal(f"`speaker: {speaker}` is neither `owner` nor `human:<id>`",
                           "--speaker says whose words the amendment is: `owner` or `human:<id>`, with their words verbatim; an agent's own call is amended without --speaker (or recorded as its own decision), never under the owner's name")
         self.store.amend(rid, text, session=session, actor=actor, speaker=speaker, check=self._entry_cites_known(f"amendment to {rid}", session, actor))  # G-D3's twin (CE-183)
-        return f"{rid}: amendment added under ## Amendments" + (f" (the words of {speaker}; the close digest quotes them)" if speaker else "")
+        said = f" (the words of {speaker}; the close digest quotes them)" if speaker else ""
+        return f"{rid}: amendment added under ## Amendments" + said + self._citers_note(rec.id)  # "" for a record that is no decision
 
     def correct(self, rid: str, after: str, text: str, *, session: str, actor: str) -> str:
         """A bracketed insertion into an append-only record (DEC-13): insert-only and logged; the
@@ -3998,7 +4092,7 @@ class Engine:
 
         self.store.update([old, new], mutate, session=session, actor=actor, op="supersede")
         via = "".join(f" ({a} is an alias of {i})" for a, i in ((was_old, old), (was_new, new)) if a)
-        return f"{old}: SUPERSEDED by {new} (status: deprecated); {new} supersedes {old}{via}"
+        return f"{old}: SUPERSEDED by {new} (status: deprecated); {new} supersedes {old}{via}" + self._citers_note(old)
 
     MIGRATIONS = ("superseded_by",)
 
@@ -4523,7 +4617,8 @@ class Engine:
         claim scan finds claimed (``guards.claim_lines``); a source naming a story or decision
         (G-T6, ``guards.source_problems``). A twin whose guard is off is skipped as the guard is:
         with `[guards] tests` unset no claim is looked for, and with `[guards] stories` unset the
-        source need only name an id (DEC-119). Returns (a note for the reply on what went unchecked, or '';
+        source need only name an id (DEC-119). `manual` also needs an open board item naming the id
+        (G-T8, CE-206). Returns (a note for the reply on what went unchecked, or '';
         the files claiming the id, each once, or [])."""
         g = self.store.config.guards
         note, files = "", []
@@ -4539,6 +4634,9 @@ class Engine:
                         raise Refusal(f"{cid} cannot be `{status}`: no test or driver under {', '.join(g.tests)} claims it (G-T2)",
                                       f"claim it in the test that checks it (the [guards] claim pattern; in pytest `@pytest.mark.criterion(\"{cid}\")`) once that test has been seen red with the behaviour broken (P7), then run this again; until then leave it `planned`")
                     files = list(dict.fromkeys(path for path, _ in found[cid]))
+            if status == "manual" and "G-T8" not in g.off and self.w.board and G.unnamed_on_board(self, [cid]):
+                raise Refusal(f"{cid} cannot be `manual`: no open board item names it (G-T8)",
+                              f"`task new` the work that automates its driver and name {cid} in it, or name {cid} in a comment on the open task that will, then run this again")
         if source is not None:
             if not g.stories:
                 if not G.ID_RE.search(source):
@@ -4621,8 +4719,8 @@ class Engine:
         a clash after the merge). Refused, writing nothing: no criteria table led by an `id`
         column there (a heading or a table header is written by hand), several tables and no
         ``under``, a cell that would break the table, a source that is not a story or decision
-        (G-T6), a status outside the vocabulary, `tested` or `manual` with no claim G-T2 finds, an
-        id already used or in a record series, a row that would not read back as one, and what
+        (G-T6), a status outside the vocabulary, `tested` or `manual` with no claim G-T2 finds, `manual`
+        with no open board item naming the id (G-T8), an id already used or in a record series, a row that would not read back as one, and what
         G-D1, G-D5 or G-D8 would fail. Not a milestone: the next commit carries it (DEC-116).
 
         Not checked: that the criterion follows from its source (judgement, at intake); that a
@@ -6428,9 +6526,6 @@ def _line_span(lines: str, rel: str) -> tuple[int, int]:
     return first, last
 
 
-LINE_AT_RE = re.compile(r"^line \d+: ")  # how every G-D3 message opens (guards.py::links, ::path_pointers)
-
-
 def _new_reds(before: list[tuple[str, str]], after: list[tuple[str, str]], moved: set[str]) -> list[tuple[str, str]]:
     """The G-D3 failures of ``after`` (as (doc, message)) that ``before`` does not account for,
     sorted (CE-154, DEC-224). Matched as a multiset, by doc and by message with its leading
@@ -6439,7 +6534,7 @@ def _new_reds(before: list[tuple[str, str]], after: list[tuple[str, str]], moved
     lines between them."""
 
     def key(f: tuple[str, str]) -> tuple[str | None, str]:
-        return (None if f[0] in moved else f[0], LINE_AT_RE.sub("", f[1]))
+        return (None if f[0] in moved else f[0], G.LINE_AT_RE.sub("", f[1]))
 
     had = collections.Counter(key(f) for f in before)
     out = []

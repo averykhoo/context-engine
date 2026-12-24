@@ -883,7 +883,8 @@ records that were valid when written but stale now. A non-empty result is a fail
   and `[x]: path` names a file that exists with exactly that case, relative to the doc, and its
   anchor is a heading there (GitHub's slug: lower case, punctuation dropped, spaces to hyphens);
   every backticked `path::Name.attr` names a file that exists case-exact (a bare file name may be
-  anywhere in the repo) whose text has each dotted part as a word. In each file `[guards] paths`
+  anywhere in the repo) whose text has each dotted part as a word. In a board item, skip its
+  `## Log` for both, and skip a `path::Name` followed by ` (new)`. In each file `[guards] paths`
   lists, also every backticked file name or path (as G-T3 reads them, history notes skipped)
   names a file or directory that exists case-exact, from the repo root or the doc's directory
   (a bare name anywhere). A bare name not at the repo root that matches two or more files whose
@@ -897,7 +898,9 @@ records that were valid when written but stale now. A non-empty result is a fail
   (a `§` before it allowed: `**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`: a list's first item, or one
   after a blank line, a heading, another item or an indented line); quoted, its text exactly
   (markup dropped, case ignored); unquoted, the section it starts with, or its number (`§ 5` for
-  `5. ...`). Nothing indented, and no number or bold span inside a prose line, is a section.
+  `5. ...`). Nothing indented, and no number or bold span inside a prose line, is a section. Check every
+  `<id> § <section>` on a line (one inside a quoted section name is part of the name), except in an
+  append-only record already written, where only the first on each line is read.
   A text a valid `waived:` entry of that record names (§ context-engine record waive) is skipped
   for G-D3 on every line up to the entry's own, and on no line below it.
   *Why: a dead reference sends
@@ -1121,6 +1124,10 @@ records that were valid when written but stale now. A non-empty result is a fail
   its source's). *Why: the chain from goal to test is what makes correctness checkable; a link that
   points at nothing looks traced and is not, and a criterion marked tested whose test was deleted
   keeps reading as tested.*
+- **G-T8**: every criterion whose status is `manual` has its id as a whole word in an open board
+  item. Off while `[working] criteria` or `[working] board` is unset; a missing or empty criteria
+  file is left to G-T1 and G-T2. *Why: a check only a human runs is a gap in the gate (P19), and
+  without an open item nobody is closing it.*
 
 #### G-I: Intent guards
 
@@ -1178,7 +1185,10 @@ one the plan creates: skip it, and every other citation of that path, of a path 
 its bare name, or of that `path::Name` and the names under it (`Name.attr`), wherever it stands
 in the plan. That holds only while the path does not exist: a marked path that exists (a bare
 name: any file of that name) is not new, so its mark skips nothing and fails as `marked (new) but
-exists`; a plan that adds to a file marks each new `path::Name`, not the file. Write each failing
+exists`; a plan that adds to a file marks each new `path::Name`, not the file. A marked path that
+differs only in case from an existing one is not new on any platform: its mark skips nothing and
+fails as `differs only in case from`. A marked path never skips a `path::Name` cited by a bare file
+name that some file of the repo already has: check that one against the existing file. Write each failing
 span as `line <n>: <problem>`. Any failure, or a plan with no
 citation at all (none checked and none marked new), fails the check (exit 1), and the plan goes
 back to its planner.
@@ -1222,6 +1232,8 @@ is one no other write hands out, so the citation is right before the record exis
    items, 5 of each). Otherwise, demote something first
    (`task promote <id> LATER`). The body may cite no record id or `<id> § <heading>` that lint G-D3
    would fail, or ids run together (outside the `## Log`, a blockquote and inline code); another repo's id goes in backticks.
+   Where `[guards] links` lists the board's directory, nor a backticked `path::Name` that lint G-D3
+   would fail (outside the `## Log` and fenced code); put ` (new)` after one the item will create.
 3. Where `[working] dup_threshold` is above 0, look for the same item first: search the board
    directory, open and closed, for the two or three rarest words of the title and body, and read
    what matches. If one is the same task, file nothing and comment on it (reopen a closed one). For
@@ -1397,7 +1409,8 @@ spaces). The section is written as heading, blank line, entries. Never edit an e
 Stop first, unless `[guards] off` names G-D3, if the text, outside inline code, fenced code,
 blockquotes and `*HISTORY —*` lines, cites an id of a configured series that no record or alias has
 (one this session reserved passes), or runs ids together (`PRJ-1PRJ-2`). A mechanical comment, such
-as one quoting commit subjects in housekeeping, is not checked.
+as one quoting commit subjects in housekeeping, is not checked. A `path::Name` is not checked
+either: lint does not read a board item's Log.
 
 **Why:** the log is the item's history in place. Being only ever appended to keeps it trustworthy.
 
@@ -1557,7 +1570,9 @@ item and run again). On a question, never `## Grant`: it holds owner words that 
 answer's one-off permission writes (comment instead). The text may add no citation that lint G-D3
 would fail (a record id or `<id> § <heading>` that names nothing, or ids run together; a closed
 item's section aside);
-another repo's id goes in backticks.
+another repo's id goes in backticks. The same holds, where `[guards] links` lists the board's
+directory, for a backticked `path::Name` the new text adds (` (new)` after one the item will
+create); what the item already fails, wherever it moves, is lint's.
 
 **Why:** the `## Traps` and `## Read first` sections are replaced as they get better. The Log is history, so it is only
 ever appended to.
@@ -1596,6 +1611,10 @@ whose `aliases` lists it, and first print `<alias> is an alias of <id>`. `decisi
 `decision find --links-to` and the ids `decision link` and `decision supersede` take resolve an
 alias the same way (a criterion id, a path or a `file::symbol` is taken as given). Other writes
 take only the record's own id.
+
+On an open item, after the deps lines, print `superseded since: <old> (by <new>)` for each
+superseded decision its title, brief or body above `## Log` cites (outside inline code and fences),
+unless the text cites the replacement too.
 
 **Why:** read-only and bounded. The Log grows without limit, and the newest entries are the ones
 that matter. An old id in a commit message or a docstring still finds its record, and the reply
@@ -2019,8 +2038,12 @@ anyway)`; `--check` lists the plan and writes nothing; `--anyway` runs a plan bi
 `[housekeeping] max_writes`, on the owner's word, step 5). By hand, do the rows of
 procedures.md § Housekeeping in order:
 
-1. **start:** § context-engine session abandon with `--stale`, § context-engine hk stamp, then §
-   context-engine hk comment with `--scan`.
+1. **start:** § context-engine session abandon with `--stale`, § context-engine hk stamp, § context-engine
+   hk comment with `--scan`, then list the records added with no op line. `git diff --name-only
+   --diff-filter=A <base> <start head> -- <record directories>` gives the files (`<base>` is the start
+   head of the session before yours), and `git diff <base> <start head> -- <criteria file>` the rows;
+   each id that no `new`, `import` or `criterion.new` line of the op log carries gets its line by hand
+   (§ The op log line), with the session that wrote it.
 2. **close:** § context-engine baton expire, then § context-engine hk close with `--scan`, then,
    in each directory that `init` made with a `.gitkeep` (§ context-engine init, step 5), delete
    that file when it is empty and committed and `git ls-tree -r --name-only HEAD -- <dir>` names
@@ -2326,6 +2349,7 @@ it. Neither is a milestone: the next commit carries the file and the op line.
    decision that exists (G-T6). Its status is `planned`, `tested`, `manual`, `deviates` or `retired`.
    `tested` or `manual` only once a test or driver claims the id under `[guards] tests` (the
    `[guards] claim` pattern; G-T2), and that test has been seen red with the behaviour broken (P7).
+   `manual` also needs an open board item naming the id (G-T8): the task to automate its driver.
    Each cell is one line, with no `|` unless escaped as `\|`, and no trailing backslash.
 4. Add the row directly after the table's last row, in that row's line ending, as
    `| <id> | <criterion> | <from> | <status> |` in the table's own column order, every other cell
@@ -2346,7 +2370,8 @@ Rows only, because where a new section goes and what it is called are choices fo
    trailing spaces stay after it); every other cell keeps its bytes (spacing, emphasis, an escaped `\|`, a missing
    closing pipe), and the row keeps its line ending. A status is compared as lint reads it
    (`**Planned**` is already `planned`), so nothing is rewritten just to drop formatting.
-3. Make the checks of § criterion new step 3 on the values that change. Moving a row to `tested`
+3. Make the checks of § criterion new step 3 on the values that change (`manual` needs an open
+   board item naming the id, G-T8). Moving a row to `tested`
    or `manual` fills a `Claimed by` column: a cell already naming a claiming file is kept, else
    it takes the first claiming file in name order. You may instead choose any file that claims the
    id (`--claimed-by <file>`, also alone on a `tested` or `manual` row); refuse any other file. When
@@ -2467,6 +2492,10 @@ Lint (G-D10) fails a record with no entry of that session, actor and hash, so an
 a change is a new amendment. A line with no `sha` is not checked. On an agent's decision, an entry whose header actor
 is `owner` or `human:<id>` also needs its `amend` op line, or lint fails it. Not bound: entries `record retire`,
 `record confirm` and `decision import` write, lines logged without a `sha`, and a forged op line.
+
+After amending a decision (`--speaker` and `--see` too), search the open board items for its id
+(title, brief and body above `## Log`, outside inline code and fences) and re-read each that cites
+it. Nothing is refused: an amendment often leaves a brief right.
 
 **Why:** owner intent changes by addition, so the original words and every change stay readable
 in order, and the hash above the heading still holds.
@@ -2710,6 +2739,8 @@ delegation (`ruled_by`, with their delegating words above `## Ruling`): record t
 with that, or leave `<old>` standing. Refuse when `<old>` is newer than `<new>` (a higher id number: the arguments look swapped); the remedy names the swapped order, and a supersede already made is undone by the general rollback, not a new operation. Re-read both files, then in one change:
 on `<old>` set `decision_status: SUPERSEDED`, `status: deprecated` and `superseded_by` to `<new>`'s
 file name (its path relative to `<old>`'s directory); on `<new>` add `<old>` to `supersedes`. Log one `supersede` line per file.
+Then search the open board items for `<old>` (title, brief and body above `## Log`, outside inline
+code and fences) and re-read each that cites it.
 
 **Why:** an agent's call must not stop the owner's own words counting. A link written in one direction only is a half-truth, and the engine writes both under
 one lock. `status: deprecated` is OKF's word for "kept for history, no longer current" (§9.3).

@@ -688,7 +688,7 @@ A `manual` criterion whose driver is re-run by date carries that date in an opti
 `stale_after` column of its table, as an absolute instant; G-D4 is red once it passes (§9.3).
 
 A `manual` criterion is a gap in the gate (P19): a board item to automate its driver stays open
-while the criterion is `manual`.
+while the criterion is `manual` (G-T8, §8.2).
 
 **Owner sign-off** is separate from test status:
 - `verified:` in OKF terms, naming `human:owner` and when (its shape is not settled, §9.3);
@@ -1643,7 +1643,9 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
 - `decision.supersede(old, new)` sets both directions under one lock and derives OKF `status`; it refuses to
   replace an owner's own decision with an agent's: the replacement is the owner's own newer words, or a ruling on
   their delegation (`ruled_by`, with their delegating words). This is the operation's refusal; lint does not check
-  links written by hand or imported. A DEFERRED replacement is refused for a decision that stands;
+  links written by hand or imported. A DEFERRED replacement is refused for a decision that stands.
+  Its reply, and `record amend`'s on a decision, names the open board items that cite it, and
+  `task show` on such an item names a cited decision superseded since; neither refuses;
 - `decision.set(id, fields, unset)` changes a decision's own keys (`decision_status`,
   `reopen_if`, `tags`, `title`, `description`) and refuses the rest: a link, the derived
   `status`, provenance (`actor`, `decided`, `ruled_by`, ...) and `verified` (an endorsement is
@@ -2229,10 +2231,11 @@ the session approves the batch.
 - **Just before close: carry out** what this session recorded but did not finish (§6.3 step
   6a): `hk run close`.
 - `hk run <phase>` runs that phase's tier-0 operations in order (start: `session abandon
-  --stale`, `hk.stamp_asked`, `hk.comment` with `scan`; close: `hk.expire_batons`, `hk.close`
-  with `scan`, then removing an empty `.gitkeep` whose directory holds other files), each with the
-  `hk_` actor rule (the caller's actor, else `process:housekeep`), lists every operation, and ends
-  with those still owed that it does not do; `--check`
+  --stale`, `hk.stamp_asked`, `hk.comment` with `scan`, then a list, writing nothing, of the
+  records and criterion rows added in the session's commit range that no op line creates; close:
+  `hk.expire_batons`, `hk.close` with `scan`, then removing an empty `.gitkeep` whose directory
+  holds other files), each with the `hk_` actor rule (the caller's actor, else
+  `process:housekeep`), lists every operation, and ends with those still owed that it does not do; `--check`
   lists the plan and writes nothing. The gate only checks, through lint (G-W3, G-W9, G-W11),
   and never writes.
 
@@ -2814,6 +2817,10 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   A criterion's actor is its source's (§3.3), so resolving the source is the whole check.
 - **G-T7:** every `deviates` criterion references a deviation-register entry; every `retired`
   one references a decision. It comes with the deviation register (§3.5).
+- **G-T8:** every `manual` criterion is named by an open board item, the task to automate its
+  driver (§3.3, P19); `criterion new` and `criterion set` refuse `manual` on the same test. The
+  guard counts any mention. It reads the criteria file and the board, and is off while either is
+  unset.
 
 ### 8.3 Doc guards
 - **G-D1:** per-component caps (lines, bytes, line width), set in config with provenance:
@@ -2833,7 +2840,10 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   `[guards] links` lists, and checks relative links with their `#anchor`s and backticked
   `file::symbol` spans; a bare file name resolves to any file of that name that git does not
   ignore (outside a git work tree, any file outside `build/` and `dist/`), and a record no longer
-  current (`status: deprecated`) is history and is skipped. In the docs `[guards] paths` lists,
+  current (`status: deprecated`) is history and is skipped. In a board item the `## Log` is not
+  read (it is never edited), and a `file::symbol` followed by ` (new)` is one the item will create;
+  `task new` and `task section` refuse, where `links` reads the item, a `file::symbol` they add
+  that would fail. In the docs `[guards] paths` lists,
   every backticked file name or repo path (G-T3's shape) resolves too, from the root or the
   doc's directory. Not checked: backticked paths in a doc not listed there. Syntax cannot tell a
   pointer from an example (a runbook's `docs/invariants.md` is an adopter's file), so only docs
@@ -2847,7 +2857,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   paragraph led at column 0 by a bold span opening with a number, a `§` before it allowed
   (`**5. Title.** ...`, `**§5 Title**`), or a top-level ordered item (`5. Title`, where it starts a list or follows a blank line, a heading,
   another item or an indented line), by its text or its number; nothing indented, and no number or bold span
-  inside a prose line, is a section; inline code, fences,
+  inside a prose line, is a section. Every such citation on a line is checked, at the write and in an
+  editable record; an append-only record at rest is read for the first on each line only, so no upgrade
+  turns stamped text red. Inline code, fences,
   blockquotes, history notes and a task's `## Log` are not read. A stamped text is never edited,
   so every operation that writes append-only text refuses such a citation before writing it,
   read as it will stand in the record (an amendment below its entry's prefix, a correction in

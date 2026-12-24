@@ -8,8 +8,12 @@ anyway)`; `--check` lists the plan and writes nothing; `--anyway` runs a plan bi
 `[housekeeping] max_writes`, on the owner's word, step 5). By hand, do the rows of
 procedures.md § Housekeeping in order:
 
-1. **start:** § context-engine session abandon with `--stale`, § context-engine hk stamp, then §
-   context-engine hk comment with `--scan`.
+1. **start:** § context-engine session abandon with `--stale`, § context-engine hk stamp, § context-engine
+   hk comment with `--scan`, then list the records added with no op line. `git diff --name-only
+   --diff-filter=A <base> <start head> -- <record directories>` gives the files (`<base>` is the start
+   head of the session before yours), and `git diff <base> <start head> -- <criteria file>` the rows;
+   each id that no `new`, `import` or `criterion.new` line of the op log carries gets its line by hand
+   (§ The op log line), with the session that wrote it.
 2. **close:** § context-engine baton expire, then § context-engine hk close with `--scan`, then,
    in each directory that `init` made with a `.gitkeep` (§ context-engine init, step 5), delete
    that file when it is empty and committed and `git ls-tree -r --name-only HEAD -- <dir>` names
