@@ -53,10 +53,10 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-295 | `task new` refuses a near-duplicate of its kind at `[working] dup_threshold`, writing nothing, until `--not-dup` names every match, which the item's Log records; a bad, used or reserved `--id` is reported first | US-37 | tested |
 | AC-296 | `task find` ranks the items of every board kind by the same score, and names those that do not parse | US-37 | tested |
 | AC-298 | `session close` warns, never refuses, when commits of HEAD are on no remote-tracking ref; it is quiet with no remote or when only its own commit is unpushed, and makes no network call | US-25 | tested |
-| AC-303 | `task new --label` stores the labels cleaned, refusing a malformed one, and board lines, `task show` and `task list --label` show and match them | US-30, DEC-501 | planned |
-| AC-304 | Below NOW, owner questions and other items each count against a tier's cap, NOW counting both; orient shows each open question exactly once | DEC-501 | planned |
-| AC-306 | `session close` refuses naming every missing piece at once, each shared remedy once, writing nothing | US-3, DEC-501 | planned |
-| AC-307 | An agent's write that cites a file in a scratch folder is refused, writing nothing; owner words, mechanical writes, close read receipts, paths a section already held and a tracked directory of that name are not | DEC-501 | planned |
+| AC-303 | `task new --label` stores the labels cleaned, refusing a malformed one, and board lines, `task show` and `task list --label` show and match them | US-30, DEC-501 | tested |
+| AC-304 | Below NOW, owner questions and other items each count against a tier's cap, NOW counting both; orient shows each open question exactly once | DEC-501 | tested |
+| AC-306 | `session close` refuses naming every missing piece at once, each shared remedy once, writing nothing | US-3, DEC-501 | tested |
+| AC-307 | An agent's write that cites a file in a scratch folder is refused, writing nothing; owner words, mechanical writes, close read receipts, paths a section already held and a tracked directory of that name are not | DEC-501 | tested |
 
 ## MCP (CE-3)
 
@@ -151,7 +151,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-290 | a decision's `tasks` names board items only: `decision link` and `record new` refuse any other value, writing nothing; `decision unlink <id> <target>` removes one entry, whether or not it names a record, logs `unlink`, leaves the body and `body_sha` untouched, and refuses a link in another field and the last, or the last closed, task of an agent's BUILT call; `record new` checks `refs`, `creates`, `amends` and `retires` as `decision link` does, or takes an id the session reserved | US-7, DEC-485 | tested |
 | AC-292 | Both refusals on an owner's DEFERRED decision name the new-decision-then-supersede route, and `decision set` never makes the owner's own decision PROVISIONAL | US-7, DEC-489 | tested |
 | AC-293 | An `amend` op line carries the hash of its entry's text, and G-D10 fails a record whose entry no longer matches, or an owner-headed entry on an agent's decision with no op line | US-7, DEC-490 | tested |
-| AC-300 | `record amend` on a decision and `decision supersede` end their reply with the open board items that cite it, and `task show` on an open item names a cited decision superseded since; nothing is refused | DEC-500 | planned |
+| AC-300 | `record amend` on a decision and `decision supersede` end their reply with the open board items that cite it, and `task show` on an open item names a cited decision superseded since; nothing is refused | DEC-500 | tested |
 
 ## Guard catalogue (CE-14)
 
@@ -193,9 +193,9 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-248 | The `Co-Authored-By` model name derived from an actor is the same for the API id and its committed form (claude-code/claude-opus-5-5 and claude-code/opus-5.5 both name Opus 5.5) (CE-216) | DEC-324, DEC-171 | tested |
 | AC-249 | Lint and the guards accept an agent actor and a `ruled_by` in either the API-id form or the committed form, so records already written keep their ids and are never rewritten (CE-216) | DEC-324 | tested |
 | AC-294 | Lint names each task-shaped line in the paths `[guards] todos` lists that names no open board item, baton or pause, and each listed path that holds no file git lists; the kit's adoption steps file every recorded task on the board and clear its source | DEC-459 | tested |
-| AC-299 | Lint (G-T8) names a `manual` criterion that no open board item names, and `criterion new` and `criterion set` refuse the status until one does | DEC-309, DEC-500 | planned |
-| AC-301 | G-D3 checks every `<id> § <section>` citation on a line when it is written and in an editable record, the first only in a stamped one; a correction is not refused for a citation the body already carried, and is refused if it leaves a bad later citation first on its line | DEC-500 | planned |
-| AC-302 | `task new` and `task section` refuse, writing nothing, a `file::symbol` lint would fail, judged only by what the write adds | DEC-500 | planned |
+| AC-299 | Lint (G-T8) names a `manual` criterion that no open board item names, and `criterion new` and `criterion set` refuse the status until one does | DEC-309, DEC-500 | tested |
+| AC-301 | G-D3 checks every `<id> § <section>` citation on a line when it is written and in an editable record, the first only in a stamped one; a correction is not refused for a citation the body already carried, and is refused if it leaves a bad later citation first on its line | DEC-500 | tested |
+| AC-302 | `task new` and `task section` refuse, writing nothing, a `file::symbol` lint would fail, judged only by what the write adds | DEC-500 | tested |
 
 ## Correctness chain (CE-25)
 
@@ -321,7 +321,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-202 | Given a commit with a `Session:` line whose title names an open task other than among its leading ids, when `hk comment --scan` runs, then it lists one `tier 1:` line for that task with the `hk comment <id> --commit <sha> --text` remedy and writes nothing for it, and `hk run start` shows that line as not done; a commit with no `Session:` line, one whose `Closes:` names the task, an id-shaped word that is no open task, or a hash the task's log already cites gets no such line; `hk comment <id> --commit <sha> --text <words>` logs `<short sha>: <words>` unless the words already cite the hash, so a second scan drops the line | DEC-303, DEC-304 | tested |
 | AC-203 | The plugin's tier-1 housekeeping agent, `plugin/agents/housekeeper.md` (of which this repo's `.claude/agents/housekeeper.md` is a byte-equal copy), has frontmatter keys exactly name, description, tools and model, is named `housekeeper` on `haiku`, and its non-empty `tools` names only the plugin server's `mcp__plugin_context-engine_engine__hk_<op>` tools (CE-265) whose `hk_<op>` is an existing operation, `hk_comment` among them | DEC-302, DEC-483 | tested |
 | AC-213 | The plugin's default subagent type, `plugin/agents/worker.md` (listed as `context-engine:worker`), has frontmatter keys exactly name, description, disallowedTools and model, its model sonnet, is named `worker`, its `disallowedTools` is exactly the Remote Control bridge's tools (`mcp__claude-code-remote`, `Artifact`, `ArtifactComments`, `ArtifactData`, `SendUserFile`), it carries none of this repo's ids or paths, the plugin's agents are exactly it, the five role types (reader, builder, verifier, watcher, lead) and the housekeeper, and this repo's `.claude/agents/worker.md` is byte-equal to it | DEC-357, DEC-358, DEC-361, DEC-369 | tested |
-| AC-305 | `hk reconcile` writes a `kind: foreign` ledger entry naming the foreign commits owed, or those named, refusing any other, and never names a commit twice | US-3, DEC-501 | planned |
+| AC-305 | `hk reconcile` writes a `kind: foreign` ledger entry naming the foreign commits owed, or those named, refusing any other, and never names a commit twice | US-3, DEC-501 | tested |
 
 ## Drafted for live stories that had no criteria (CE-25, DEC-33)
 

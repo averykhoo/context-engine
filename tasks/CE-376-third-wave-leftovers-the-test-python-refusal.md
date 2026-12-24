@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-376
+title: 'Third wave leftovers: the test-python refusal and two close gaps'
+pri: LATER
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-12-24b
+created: 2026-12-24
+moved: 2026-12-24b
+updated: 2026-12-24b
+---
+
+Small gaps left from the third wave.
+
+- CE-316: `gate run` refuses when only a `[gate.push]` check uses `{test-python}` and the clone has no file, though that run (also `--part`, `--readers`) would not use the word. A named interpreter that does not exist, and whether the file is gitignored, are not checked.
+- CE-358: a close refused at the banner still costs a second try; the close's race between two sessions has no test.
+
+## Traps
+
+- Check each against the code first: later commits may have closed it.
+- The stricter refusal of CE-316 was the plan's deliberate choice.
+
+## Read first
+
+- DEC-499, DEC-501
+
+## Log

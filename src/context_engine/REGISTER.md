@@ -1669,12 +1669,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** individual: context-engine decision accept after owner review
 - **from:** CE-12, session 2026-11-07e
 
-## INV-237: The §3.3 rule (an open board item for every manual criterion) is not enforced until CE-206 is built; the repo has 0 manual criteria today
+## INV-237: (retired 2026-12-24b: G-T8 now enforces it, CE-206) The §3.3 rule (an open board item for every manual criterion) is not enforced until CE-206 is built; the repo has 0 manual criteria today
 
 - **affects:** agents writing manual criteria before CE-206
 - **why not eliminated:** enforcement is a lint and refusal that is its own task
 - **control:** individual: CE-206 (manual-criterion lint and refusal)
 - **from:** CE-194, session 2026-11-07e
+- **retired:** session 2026-12-24b (claude-code/sonnet-5.6): G-T8 now enforces it, CE-206; kept so its id is never reused
 
 ## INV-238: CE-194's title still says 'beside P7' while P19 went at the end of §1
 
@@ -1846,12 +1847,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** reduce: the backup ~/.claude/CLAUDE.md.2026-11-14-pre-trim.bak restores the full text
 - **from:** CE-40, session 2026-11-14b
 
-## INV-262: SECTION_REF_RE reads only the first id-section ref on a line, so later refs on that line go unchecked (verifier O3; predates CE-238)
+## INV-262: (retired 2026-12-24b: every citation on a line is now checked, a stamped record at rest excepted, CE-248) SECTION_REF_RE reads only the first id-section ref on a line, so later refs on that line go unchecked (verifier O3; predates CE-238)
 
 - **affects:** readers following a later section citation on a line
 - **why not eliminated:** out of CE-238's scope; widening it may surface new reds in adopters
 - **control:** reduce: filed as a task; the first ref per line is still checked
 - **from:** CE-238, session 2026-11-17b
+- **retired:** session 2026-12-24b (claude-code/sonnet-5.6): every citation on a line is now checked, a stamped record at rest excepted, CE-248; kept so its id is never reused
 
 ## INV-263: (retired 2026-11-17b: FRAMEWORK §8.3 G-D3 now names the indented line as guards.py and manual-mode do, CE-240) FRAMEWORK's G-D3 ordered-item clause omits 'or an indented line', which LIST_LINE_RE and manual-mode carry (verifier O2)
 
