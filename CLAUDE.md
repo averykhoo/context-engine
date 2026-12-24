@@ -117,8 +117,8 @@ This repo's values for those steps:
   line names, and for a `code` path only on a green `gate status --require code`); never `git add -A`, never `git stash`.
 - **Commits** (DEC-22): commit whenever progress is made, on a green gate unless a really huge
   change cannot be split. One task per commit, its id leading the title (`CE-n: what changed`);
-  a commit serving no task has a plain title. Small tasks may be done together: gate green over
-  all, then one commit per task by path (a shared file goes with whichever task
+  a commit serving no task has a plain title. Small tasks may go together: gate green over
+  all, then one commit per task by path (a shared file goes with whichever
   fits best). Every agent commit ends in one trailer paragraph, `Session: <key>` and `Co-Authored-By:`
   with no blank line between (CE-64). `Closes: CE-n` goes on `task close`'s commit, after the work's (CE-45).
 - Re-run `git status` and `git log -3` right before editing HANDOFF or the ledger and before

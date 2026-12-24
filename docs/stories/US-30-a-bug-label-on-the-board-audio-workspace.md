@@ -1,12 +1,12 @@
 ---
 type: Story
 id: US-30
-title: A bug label on the board (audio-workspace feedback 18, owner 2026-12-11)
-actor: owner
+title: The board has a bug label
+actor: agent (claude-code/opus-5.6)
 story_status: live
 goals: [G-6]
 date: 2026-12-11
-body_sha: sha256:e852a8289a16bfce827818e3bc857c95508355ebedaff1eacf1a25e070612b9d
+words: [SAID-30]
 ---
 
-Put into the context engine feedback that we probably need a bug label
+A task on the board can be marked as a bug.
