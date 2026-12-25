@@ -1539,6 +1539,11 @@ def test_g_d15_flags_exactly_the_c0_bytes_and_del_less_tab_lf_cr():
         ("delete `.scratch/`, .scratch/x/ and .scratch/<sha>/a.md, or `.scratch/*.md`", []),
         ("docs/scratch/a.md and my.scratch/a.md and the word scratchpad", []),
         ("```\ncat .scratch/a.md\n```\n\n> said of .scratch/a.md\n", []),
+        ("see .scratch/a.md- now", [".scratch/a.md"]),  # CE-376: what trails a path does not hide it
+        ("see .scratch/a.md\u2014see below", [".scratch/a.md"]),
+        ("see _.scratch/a.md_ now", [".scratch/a.md"]),
+        ("in .scratch/v0.6 and .scratch/v0.6-notes, and my.scratch/a.md", []),  # CE-376: a dotted directory is no file
+        ("read .scratch/v1-final.md", [".scratch/v1-final.md"]),
     ],
 )
 def test_scratch_cites_finds_files_not_directories(text, expect):

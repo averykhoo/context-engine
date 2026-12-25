@@ -1804,6 +1804,38 @@ def test_ids_run_together_are_refused_and_lint_red_at_rest(eng, text, token):
     assert any(m.startswith("line ") and said in m for m in g_d3()), g_d3()
 
 
+@pytest.mark.parametrize("banner,seen,said", [("Durable.", "stale-hash", "the banner changed since you read it"), ("", "", "has not been written since orient generates")])
+def test_a_close_names_the_banners_refusal_with_the_rest(eng, banner, seen, said):
+    """CE-376: one refusal, not a second try for the banner."""
+    key = started(eng)
+    if not banner:  # no close has cut the banner: an old entry that says nothing of it
+        (eng.root / "ledger.md").write_text((eng.root / "ledger.md").read_text(encoding="utf-8").replace("  - banner: set\n", ""), encoding="utf-8")
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal) as r:
+        eng.session_close(key, actor=ACTOR, rows="", summary=["built it"], receipts=receipts(), banner=banner, seen=seen)
+    assert "2 things are missing or wrong" in r.value.message and "the close has no rows" in r.value.message and said in r.value.message, r.value.message
+    assert _bytes(eng.root) == before
+
+
+def test_a_close_checks_its_questions_again_as_it_writes(eng, monkeypatch):
+    """CE-376: what turned up after the first check still refuses the close, and the stub stays open."""
+    key = started(eng)
+    real = eng._no_scratch
+    filed: list[str] = []
+
+    def filing(texts):
+        if not filed:
+            filed.append("")
+            filed[0] = eng.ask_new("Late?", body=ASK_BODY, pri="NEXT", **kw(key)).id
+        real(texts)
+
+    monkeypatch.setattr(eng, "_no_scratch", filing)
+    with pytest.raises(Refusal, match="which sit at NOW or NEXT") as r:
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    assert filed[0] in r.value.message
+    assert eng.read_ledger().get(key).kind == "open"
+
+
 @pytest.mark.criterion("AC-255")
 @pytest.mark.parametrize("field,named", [("rows", "close's rows"), ("summary", "close's summary line 2"), ("owed", "close's Still owed line 1")])
 @pytest.mark.parametrize("bad,said", [("ASK-99", "names ASK-99"), ("CE-1CE-2", "runs ids together: CE-1CE-2")])
@@ -5002,6 +5034,9 @@ SCRATCH_WRITES = {
     "task new title": lambda e, k, i: task(e, k, title=SCRATCH),
     "task new brief": lambda e, k, i: task(e, k, brief=SCRATCH),
     "task new body": lambda e, k, i: task(e, k, body=SCRATCH),
+    "task set title": lambda e, k, i: e.set(i, {"title": SCRATCH}, **kw(k)),
+    "task set brief": lambda e, k, i: e.set(i, {"brief": SCRATCH}, **kw(k)),
+    "task reopen": lambda e, k, i: (e.close(i, "done", **kw(k)), e.reopen(i, SCRATCH, **kw(k))),
     "comment": lambda e, k, i: e.comment(i, SCRATCH, **kw(k)),
     "section": lambda e, k, i: e.section(i, "Traps", SCRATCH, **kw(k)),
     "close message": lambda e, k, i: e.close(i, SCRATCH, **kw(k)),
@@ -5055,6 +5090,15 @@ def test_a_repo_directory_called_scratchpad_may_be_cited_once_git_tracks_it(eng)
     for local in ("/tmp/scratchpad/util.py", f"{eng.root.as_posix()}/tools/scratchpad/util.py"):  # opens on this machine only
         with pytest.raises(Refusal, match=re.escape(f"cites a scratch file, {local}")):
             eng.comment(rid, f"see {local}", **kw(key))
+
+
+def test_a_pause_may_name_a_scratch_file(eng):
+    """CE-376: a pause describes this machine's own tree, where the file is."""
+    for args in (["init", "-q"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"], ["add", "-A"], ["commit", "-qm", "init"]):
+        _git(eng.root, *args)
+    key = started(eng)
+    out = eng.pause_open(SCRATCH, SCRATCH, **kw(key))
+    assert [r.doc.get("resume_step") for r in eng.store.records("pause")] == [SCRATCH], out
 
 
 @pytest.mark.criterion("AC-307")

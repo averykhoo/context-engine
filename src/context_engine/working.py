@@ -843,8 +843,9 @@ class Engine:
         An id with no record, or ids run together, in the rows, a summary line or a Still owed line
         refuses the close, naming the field (CE-312, AC-255).
 
-        Every missing or wrong piece above is refused at once, numbered (CE-358). Not checked: the
-        banner's refusals and the entry's prose come after, so they can cost a second try.
+        Every missing or wrong piece above is refused at once, numbered (CE-358, CE-376), the banner's
+        among them. Not checked: the entry's prose (G-D1, G-D5, G-D8), which needs a finished entry,
+        so it can cost a second try.
 
         Its one commit takes every lane of the session (CE-126): what a subagent working under
         this key left uncommitted, a dead one's included, goes in with the close."""
@@ -959,34 +960,38 @@ class Engine:
         _gather(wrong, count_accepts)
         _gather(wrong, count_spoken)
         _gather(wrong, check, self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
+        banner = banner.strip()
+
+        def check_banner() -> None:  # CE-376: the banner's refusals join the list above
+            if banner:
+                if not self.w.handoff:
+                    raise Refusal("a banner was given, but [working] handoff names no orientation note", f"close without --banner, or set [working] handoff in {CONFIG_NAME}")
+                if not seen.strip():
+                    raise Refusal("a banner was given without the hash of the one it replaces", f"read it with `banner show` and pass its hash as --seen (`{L.NO_BANNER}` for the first banner)")
+                self._banner_note(banner, seen, key)  # refuses a stale hash or a banner lint would fail, before any write
+                receipts["banner"] = L.BANNER_SET
+            elif self.w.handoff:
+                b = self.banner()
+                if b is None:
+                    raise Refusal(f"{self.w.handoff} has no banner yet, and the first close writes it (G-W1)",
+                                  f"pass the banner's durable lines: `session close ... --banner-file <banner.md> --seen {L.NO_BANNER}`")
+                self._refuse_banner_cites(b.text, "the banner kept by this close", f"pass the banner without those lines: `session close ... --banner-file <banner.md> --seen {b.sha}`")  # G-W14 (CE-324): a close writes no entry lint then fails
+                if b.key == key:  # written this session, by `banner set` before the close
+                    receipts["banner"] = L.BANNER_SET
+                elif not self._banner_cut([e for e in self.read_ledger().entries if e.kind == "close"], b.key):
+                    raise Refusal(f"the banner ({b.key}) has not been written since orient generates the board, push and close lines (CE-195): no close says `banner: set`, so it may still hold lines that are no longer true",
+                                  f"cut it to its durable lines and pass them: `session close ... --banner-file <banner.md> --seen <its hash, from banner show>`; or `banner set` first, then close")
+                else:
+                    receipts["banner"] = f"{L.BANNER_KEPT} {b.key}"
+
         _gather(wrong, self._log_ids_known, [("close's rows", rows),
                                              *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
                                              *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
         _gather(wrong, self._no_scratch, [("close's rows", rows), *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
                                           *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))])
+        _gather(wrong, check_banner)
         if wrong:
             raise _all_of(wrong)
-        banner = banner.strip()
-        if banner:
-            if not self.w.handoff:
-                raise Refusal("a banner was given, but [working] handoff names no orientation note", f"close without --banner, or set [working] handoff in {CONFIG_NAME}")
-            if not seen.strip():
-                raise Refusal("a banner was given without the hash of the one it replaces", f"read it with `banner show` and pass its hash as --seen (`{L.NO_BANNER}` for the first banner)")
-            self._banner_note(banner, seen, key)  # refuses a stale hash or a banner lint would fail, before any write
-            receipts["banner"] = L.BANNER_SET
-        elif self.w.handoff:
-            b = self.banner()
-            if b is None:
-                raise Refusal(f"{self.w.handoff} has no banner yet, and the first close writes it (G-W1)",
-                              f"pass the banner's durable lines: `session close ... --banner-file <banner.md> --seen {L.NO_BANNER}`")
-            self._refuse_banner_cites(b.text, "the banner kept by this close", f"pass the banner without those lines: `session close ... --banner-file <banner.md> --seen {b.sha}`")  # G-W14 (CE-324): a close writes no entry lint then fails
-            if b.key == key:  # written this session, by `banner set` before the close
-                receipts["banner"] = L.BANNER_SET
-            elif not self._banner_cut([e for e in self.read_ledger().entries if e.kind == "close"], b.key):
-                raise Refusal(f"the banner ({b.key}) has not been written since orient generates the board, push and close lines (CE-195): no close says `banner: set`, so it may still hold lines that are no longer true",
-                              f"cut it to its durable lines and pass them: `session close ... --banner-file <banner.md> --seen <its hash, from banner show>`; or `banner set` first, then close")
-            else:
-                receipts["banner"] = f"{L.BANNER_KEPT} {b.key}"
         render = lambda e: L.render_close(key, rows, receipts, summary, owed or [], e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES))  # noqa: E731
         if housekeeping:  # CE-63 before housekeeping writes: the entry as it will be, with a stand-in receipt
             receipts["housekeeping"] = HK_RECEIPT_STANDIN
@@ -1689,6 +1694,8 @@ class Engine:
             raise Refusal(f"`{owned[0]}` is changed by an operation", f"use {BOARD_OWNED[owned[0]]}")
         if "brief" in raw and len(raw["brief"]) > BRIEF_MAX:
             raise _brief_refusal(raw["brief"])
+        if not mechanical:
+            self._no_scratch([(name, raw[name]) for name in ("title", "brief") if name in raw])
         kind = self.store.config.kind_for_id(rid)
         changes = {k: coerce(kind, k, v) for k, v in raw.items()}
         self._stale_after_check(changes, can_unset=True)
@@ -2223,6 +2230,7 @@ class Engine:
         self._check(session, actor)
         if not msg or not msg.strip():
             raise Refusal(f"reopening {rid} without a message", "say why it is open again")
+        self._no_scratch([("reopen's message", msg)])
 
         def check(rec: Record) -> None:
             if rec.doc.get("state") != "closed":
@@ -3858,7 +3866,9 @@ class Engine:
     def _no_scratch(self, texts: list[tuple[str, str]]) -> None:
         """Refuse, before anything is written, a (what, text) pair an agent writes that cites a
         scratch file (``guards.scratch_cites``): a record cites what every clone holds, a repo
-        directory called `scratchpad` with a tracked file in it included (CE-370)."""
+        directory called `scratchpad` with a tracked file in it included (CE-370). A pause's in-flight
+        text, resume step, deferred steps and rows are not read: a pause describes this machine's
+        own tree, where the file is, and a refusal there can cost the pause (CE-376)."""
         for what, text in texts:
             if paths := [p for p in G.scratch_cites(text or "") if not self._tracked_scratchpad(p)]:
                 raise Refusal(f"the {what} cites a scratch file, {paths[0]}" + (f" (and {len(paths) - 1} more)" if len(paths) > 1 else ""), SCRATCH_REMEDY)

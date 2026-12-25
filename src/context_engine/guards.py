@@ -1720,20 +1720,20 @@ def log_id_problems(e: Engine, text: str, allow: frozenset[str] = frozenset()) -
     return run(e.store.alias_map()) if run(()) else []  # alias_map opens every record: only when an id failed
 
 
-SCRATCH_RE = re.compile(r"(?<![\w.-])(?:\.scratch|[^\s`'\"()]*[/\\]scratchpad)[/\\][^\s`'\"(),;<>*{}|\[\]]*")  # a path under `.scratch/` or a harness's own scratch folder
+SCRATCH_RE = re.compile(r"(?<![^\W_])(?<![.-])(?:\.scratch|[^\s`'\"()]*[/\\]scratchpad)[/\\][^\s`'\"(),;<>*{}|\[\]]*")  # a path under `.scratch/` or a harness's own scratch folder
 
 
 WEB_URL_RE = re.compile(r"\bhttps?://[^\s`'\"()<>]*")
-CITED_FILE_RE = re.compile(r"(.*?\w\.[A-Za-z0-9]{1,8})(?:[:#].*)?")  # a path's last part, and the `:<line>` or `#<anchor>` after it
+CITED_FILE_RE = re.compile(r"([^:#]*\w\.[A-Za-z][A-Za-z0-9]{0,7})(?:[:#–—].*|[-_*]+)?")  # a path's last part, and what may trail it
 
 
 def scratch_cites(text: str) -> list[str]:
     """The scratch files ``text`` cites: paths into a scratch folder whose last part has an
-    extension, without a `:<line>` or `#<anchor>` after it, read as ``log_id_problems`` reads a
-    text, inline code included. A directory named without a file, and a web address, are not
+    extension that starts with a letter, without what trails it (a `:<line>`, a `#<anchor>`, a long
+    dash, dashes or underscores), read as ``log_id_problems`` reads a text, inline code included. A directory named without a file, and a web address, are not
     citations (CE-370).
 
-    Not checked: a scratch path with no extension, other temporary folders, and files git ignores
+    Not checked: a scratch path with no extension or one that starts with a digit (`.7z`), other temporary folders, and files git ignores
     elsewhere."""
     out: list[str] = []
     for _, line in prose("\n" + "\n".join(text.strip().splitlines()), history=True):

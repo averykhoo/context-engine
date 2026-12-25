@@ -223,6 +223,9 @@ component, procedure, guard and operation.
 - One `ask answer` call takes several question ids with one title each, checked together and
   written all or none; `--accepts-recommendation` copies each question's Recommendation into its
   decision, outside the owner's quote (CE-209; no upgrade step).
+- A gate run asks for `{test-python}` only for the commands it runs, and refuses a path that is no
+  program; a close names the banner's refusals with the rest; a task's new title or brief and a
+  reopen's message may not cite a scratch file (CE-376; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
