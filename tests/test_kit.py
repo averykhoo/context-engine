@@ -872,8 +872,9 @@ def _keys(cls, drop=()) -> set[str]:
 def test_the_config_template_names_every_key_the_engine_reads_and_parses():
     raw = tomllib.loads((B.KIT / B.TEMPLATE).read_text(encoding="utf-8"))
     cfg = C.from_dict(raw)
-    assert _keys(C.Config, ("kinds", "working", "routes", "guards", "gate", "housekeeping")) <= set(raw["engine"])
+    assert _keys(C.Config, ("kinds", "working", "routes", "guards", "gate", "housekeeping", "ask_files")) <= set(raw["engine"])
     assert _keys(C.Housekeeping) <= set(raw["housekeeping"]) and cfg.housekeeping.max_writes == 0, "the kit's cap is off (G-W10)"
+    assert raw["ask_files"] == {"enabled": False} and _keys(C.AskFiles) == set(raw["ask_files"]), "the kit ships ask-files off (CE-361)"
     assert _keys(GATE.Gate, ("skip", "parts", "push", "ci")) <= set(raw["gate"]) and _keys(GATE.Scope, ("name",)) <= set(raw["gate"]["scopes"]["all"])
     assert cfg.gate.scopes and not cfg.gate.command and not cfg.gate.require, "the kit's gate is off until a repo sets its command"
     # [gate.parts] is a commented example (a live table would turn the gate on): uncommented, it

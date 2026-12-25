@@ -8,6 +8,7 @@ import pytest
 
 import context_engine
 from context_engine.config import LINT_IDS, from_dict
+from context_engine.errors import Refusal
 
 from test_working import CONFIG
 
@@ -31,3 +32,11 @@ def test_every_guard_id_a_lint_failure_carries_is_in_lint_ids():
     assert not missing, f"lint can report {missing}, which config.LINT_IDS lacks: `[guards] off` cannot name them and coverage misreads them"
     for gid in found:
         assert from_dict({**CONFIG, "guards": {"off": [gid]}}).guards.off == (gid,)  # `[guards] off` takes each one
+
+
+def test_ask_files_is_off_by_default_and_refuses_a_typo():
+    assert from_dict(CONFIG).ask_files.enabled is False
+    assert from_dict({**CONFIG, "ask_files": {"enabled": True}}).ask_files.enabled is True
+    for bad in ({"enabled": "yes"}, {"enable": True}):
+        with pytest.raises(Refusal, match=r"\[ask_files\]"):
+            from_dict({**CONFIG, "ask_files": bad})

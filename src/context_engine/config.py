@@ -167,6 +167,14 @@ class Housekeeping:
 
 
 @dataclass(frozen=True)
+class AskFiles:
+    """``[ask_files]``: whether `python -m context_engine.ask_files` may send this repo's files to a
+    model. Off unless the owner turns it on (CE-361)."""
+
+    enabled: bool = False
+
+
+@dataclass(frozen=True)
 class Config:
     kinds: dict[str, Kind]
     oplog: str = "docs/ledger/ops.jsonl"
@@ -180,6 +188,7 @@ class Config:
     guards: Guards = field(default_factory=Guards)
     gate: G.Gate = field(default_factory=G.Gate)  # [gate]: the gate command, its run ledger and scopes (FRAMEWORK §8.5 G-V1, CE-78)
     housekeeping: Housekeeping = field(default_factory=Housekeeping)  # [housekeeping]: G-W10's optional cap (CE-6)
+    ask_files: AskFiles = field(default_factory=AskFiles)  # [ask_files]: off by default (CE-361)
 
     def kind_for_id(self, record_id: str) -> Kind:
         for k in self.kinds.values():
@@ -221,7 +230,7 @@ def _typed(table: str, got: dict, spec: dict[str, type | tuple[type, ...]]) -> N
             raise Refusal(f"{table} `{key}` is {type(v).__name__} {v!r}, not {names}", "fix its type (the kit's context.toml.template shows each)")
 
 
-TOP_KEYS = ("engine", "kinds", "working", "routes", "guards", "gate", "housekeeping")
+TOP_KEYS = ("engine", "kinds", "working", "routes", "guards", "gate", "housekeeping", "ask_files")
 ENGINE_KEYS = ("oplog", "lockfile", "bundles", "lock_timeout", "contract", "commit")
 ENGINE_TYPES = {"oplog": str, "lockfile": str, "bundles": list, "lock_timeout": (int, float), "contract": str, "commit": (str, bool)}
 # FRAMEWORK §5.5 rule 4 (DEC-36): commit at milestones (task close, batons and pauses, session
@@ -359,6 +368,9 @@ def from_dict(raw: dict) -> Config:
     _typed("[housekeeping]", h, {"max_writes": int})
     if h.get("max_writes", 0) < 0:
         raise Refusal(f"[housekeeping] `max_writes` is {h['max_writes']}", "give the cap as a count of operations, or 0 for no cap (G-W10)")
+    a = raw.get("ask_files", {})
+    _known("[ask_files]", a, AskFiles.__dataclass_fields__)
+    _typed("[ask_files]", a, {"enabled": bool})
     commit = engine.get("commit", Config.commit)
     commit = COMMIT_BOOLS.get(commit, commit) if isinstance(commit, bool) else commit
     if commit not in COMMIT_POLICIES:
@@ -376,6 +388,7 @@ def from_dict(raw: dict) -> Config:
         guards=guards,
         gate=replace(G.from_dict(raw.get("gate", {})), skip=(engine.get("lockfile", Config.lockfile),)),
         housekeeping=Housekeeping(**h),
+        ask_files=AskFiles(**a),
     )
 
 

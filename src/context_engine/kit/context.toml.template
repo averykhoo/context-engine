@@ -140,6 +140,10 @@ NEXT = 5                     # provenance: JUDGEMENT, engine default; wrong if N
 [housekeeping]
 max_writes = 0               # the most operations one `hk run` may make before it refuses and asks (`--anyway` on the word of the owner); 0 is no cap; provenance: JUDGEMENT, engine default (G-W10: change sizes vary by session, so no budget by default); wrong if the writes of a run go unread because there are too many
 
+# -- questions about files: `<engine-python> -m context_engine.ask_files "<question>" <paths>` --
+[ask_files]
+enabled = false              # true lets it send the tracked files named to a cheap model through `claude -p`; it finds places, it does not answer: read the lines it names. The owner turns it on
+
 # -- guards (FRAMEWORK §8): which guards lint reports, and what the doc guards read ----------
 # A doc guard whose list is empty checks nothing; a listed path that does not exist fails.
 [guards]
