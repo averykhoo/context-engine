@@ -24,9 +24,11 @@ start`. The last three are `store.py::Store.flush_waiting`: one commit for each 
 its own key, so words are never committed under another's name. Lint and the gate check only what a
 commit's paths bring, so a waiting record they would fail does not refuse the session's commit of paths; one whose
 frontmatter does not parse does, since the commit carries it. A record file deleted by hand is never
-deleted at HEAD by a commit of paths or a flush that nobody told to (`commit.py::_choose`): its lines, and what
-cannot go in without it, wait, and the reply gives the remedy. A removal cannot be the remedy, since the op line stands and
-G-W7 fails without its file. A commit of only some lines also takes the
+deleted at HEAD by a commit nobody told to, a close or a pause included (`commit.py::_choose`): its lines, and what
+cannot go in without it, wait, and the reply and orient (`working.py::Engine.gone_lines`) give the remedy. A pause's own record goes in
+whatever it cites, since one left uncommitted can be lost. A removal cannot be the remedy, since the op line stands and
+G-W7 fails without its file. Nor can a second `record amend`: the first line stands too, and G-D10 wants an entry for each. So
+the reply says of each lost line whether to run its operation again (`commit.py::AGAIN`) or to put its change back by hand. A commit of only some lines also takes the
 new records its records cite (`commit.py::_needs`), or a clean checkout of it fails G-D3. The hook commits
 in the project and in the linked worktree of it the turn ended in (`hook.py::checkouts`), never in another
 repository, which may pin another engine.

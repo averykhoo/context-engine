@@ -56,9 +56,11 @@ component, procedure, guard and operation.
   **Upgrade (at cda4d290):** replace the contract and runbooks with the kit's; `context.toml` does not change. Without the
   plugin, end a turn that recorded owner words with `context-engine commit -m "<what>"`. Sessions that share a checkout
   should run the same engine. A repo that wants a commit per write sets `commit = "every-write"`.
-- **No commit deletes a record nobody named (no upgrade step).** When a record's file was deleted by hand, a commit of
-  paths, a task's close and the commits of waiting words leave its op lines and what needs it waiting, commit the rest,
-  and name the file and how to bring it back. FRAMEWORK §5.5; CE-363.
+- **No commit deletes a record nobody named (no upgrade step).** When a record's file was deleted by hand, every
+  commit the engine makes, a session's close, a pause and `commit = "every-write"` included, leaves its op lines and what
+  needs it waiting and commits the rest. The reply and `orient` name the file and how to bring it back: HEAD's copy, then,
+  for each lost line, the operation again or its change typed back by hand. An amendment is typed back, never amended
+  twice, or G-D10 stays red. Only a commit given the file's own path takes its removal. FRAMEWORK §5.5; CE-363.
 - **The plugin commits waiting owner words when a turn ends.** Its `Stop`, `StopFailure` and `Interrupt` hooks do nothing
   when none waits and never block. When a commit failed, `Stop` tells the user; Claude Code drops what the other two
   say. FRAMEWORK §6.9; DEC-481, CE-363.

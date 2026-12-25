@@ -870,7 +870,7 @@ class Store:
             co = commit_mod.co_author(actor, strict=False)  # a bad CE_CO_AUTHOR cannot refuse a write already made
             self.last_commit = commit_mod.commit(self.root, self.config.oplog, session, title=title, lead=tuple(lead), body=body,
                                                  trailers=tuple(trailers), co_author=co, lane=commit_mod.EVERY_LANE if every else self.lane,
-                                                 handoff=self._handoff(), only=only)
+                                                 handoff=self._handoff(), only=only, wrote=wrote)
         except Exception as exc:  # a commit never undoes, or hides, the write it follows
             self.last_commit = commit_mod.Outcome(note=f"the commit raised {type(exc).__name__}: {exc}; commit the op log and the paths its uncommitted lines name by hand")
         if always and not self.last_commit.sha:

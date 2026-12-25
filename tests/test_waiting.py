@@ -7,6 +7,7 @@ import copy
 import datetime as dt
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -611,13 +612,15 @@ def test_no_commit_deletes_an_amended_decision_whose_file_is_gone(mrepo, tmp_pat
     else:
         said = run(mrepo, "baton_add", c, step="Run the gate", why="no time")[1]
     back = f"git checkout HEAD -- {gone}"
-    assert f"{gone} is gone (deleted by hand?)" in said and f"`{back}`, then do again what its uncommitted op lines record (amend DEC-1)" in said, said
+    assert f"{gone} is gone (deleted by hand?)" in said and f"`{back}`, then type back by hand" in said, said
+    assert how != "flush" or "left uncommitted: DEC-2 (" in said, "only what went in is called committed"
     assert how == "flush" or "left uncommitted: 1 op line of this session" in said, "the start's line alone: a held one is not for `commit -m`"
     assert holds(mrepo, gone) and waiting(mrepo) == ["DEC-1"] and "new DEC-2" in [f"{o['op']} {o['id']}" for o in added(mrepo)]
     assert lint_at(mrepo, tmp_path, "HEAD") == []
     git(mrepo, *back.split()[1:])
-    run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
-    assert "WARNING" not in flush(mrepo) and waiting(mrepo) == [] and "wider" in git(mrepo, "show", f"HEAD:{gone}")
+    f = mrepo / gone
+    f.write_text(f.read_text(encoding="utf-8") + f"\n## Amendments\n\n- **{c.session} ({ACTOR}):** owner's words (by owner): wider\n", encoding="utf-8", newline="\n")
+    assert "WARNING" not in flush(mrepo) and waiting(mrepo) == [] and lint_at(mrepo, tmp_path, head(mrepo)) == []
 
 
 @pytest.mark.parametrize("how", ["commit", "flush"])
@@ -658,17 +661,18 @@ def test_words_alone_that_need_a_deleted_file_make_no_commit_and_say_why(mrepo):
     assert count(mrepo) == n and "go on waiting: DEC-1 (tasks/CE-1-work.md is gone" in said, said
 
 
-def test_both_halves_of_a_supersession_wait_when_one_is_gone(mrepo, tmp_path):
+@pytest.mark.parametrize("lost, other", [("DEC-1", "decisions/DEC-2-new.md"), ("DEC-2", "decisions/DEC-1-old.md")])
+def test_both_halves_of_a_supersession_wait_when_one_is_gone(mrepo, lost, other):
     c = start(mrepo)
     words(mrepo, c, "Old")
     flush(mrepo)
     words(mrepo, c, "New")
     flush(mrepo)
     run(mrepo, "decision_supersede", c, old="DEC-1", new="DEC-2")
-    gone = rel(mrepo, "decisions", "DEC-1")
+    gone = rel(mrepo, "decisions", lost)
     (mrepo / gone).unlink()
     n, said = count(mrepo), flush(mrepo)
-    assert count(mrepo) == n and "nor is what needs it (decisions/DEC-2-new.md)" in said and holds(mrepo, gone), said
+    assert count(mrepo) == n and f"nor is what needs it ({other})" in said and holds(mrepo, gone), said
 
 
 def test_a_path_asked_for_that_needs_a_deleted_file_is_refused(mrepo):
@@ -761,10 +765,9 @@ def test_a_removal_goes_in_only_when_the_caller_names_the_file(mrepo):
     run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
     gone = rel(mrepo, "decisions", "DEC-1")
     (mrepo / gone).unlink()
-    for kw in ({"paths": [gone]}, {"paths": []}):
-        with pytest.raises(Refusal) as r:
-            run(mrepo, "commit", c, message="gone", **kw)
-        assert "G-W7" in r.value.message and f"`git checkout HEAD -- {gone}`, then do again what its uncommitted op lines record (amend DEC-1)" in r.value.remedy, r.value
+    with pytest.raises(Refusal) as r:
+        run(mrepo, "commit", c, paths=[gone], message="gone")
+    assert "G-W7" in r.value.message and f"`git checkout HEAD -- {gone}`, then type back by hand" in r.value.remedy, r.value
     assert Store(mrepo).commit_paths("gone", [gone], c.session).sha and not holds(mrepo, gone)
 
 
@@ -791,6 +794,242 @@ def test_the_file_an_operation_moves_away_still_goes(mrepo, how):
         said = run(mrepo, "commit", c, paths=["docs"] if how == "directory" else ["docs/evidence/old.md", moved], message="Archive the old doc")[1]
         assert "is gone" not in said, said
     assert not holds(mrepo, "docs/evidence/old.md")
+
+
+ENDS = {
+    "session_close": {"rows": "none", "summary": ["ok"], "guards": "gate 3 passed", "read": "board"},
+    "session_pause": {"rows": "none", "deferred": "the gate"},
+    "pause_open": {"in_flight": "half", "resume": "finish"},
+    "commit": {"message": "all of it"},
+    "sweep": {"message": "all of it", "sweep": True},
+    "every-write": {"title": "Board"},
+}
+
+
+@pytest.mark.parametrize("how", ENDS)
+def test_a_commit_of_every_line_leaves_a_deleted_record_and_orient_keeps_it_in_sight(mrepo, tmp_path, how):
+    """A close, a pause, a commit with no paths or `every-write`: done, with the file still at HEAD and the way back
+    said, now and at the next orient, until it is taken."""
+    c = start(mrepo)
+    words(mrepo, c, "One")
+    run(mrepo, "task_new", c, title="Work")
+    run(mrepo, "task_new", c, title="Parser")  # the newest id's file stays
+    run(mrepo, "commit", c, message="Board")
+    if how == "every-write":
+        f = mrepo / "context.toml"
+        f.write_text(f.read_text(encoding="utf-8").replace("[engine]\n", '[engine]\ncommit = "off"\n', 1), encoding="utf-8")
+        assert 'commit = "off"' in f.read_text(encoding="utf-8")
+        git(mrepo, "commit", "-q", "-m", "policy", "context.toml")
+    run(mrepo, "task_comment", c, id="CE-2", text="a note")
+    if how != "session_pause":  # that one commits a pause first
+        run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
+        run(mrepo, "task_section", c, id="CE-1", name="Plan", text="Do it.")
+    if how == "every-write":
+        f.write_text(f.read_text(encoding="utf-8").replace('"off"', '"every-write"'), encoding="utf-8")
+        git(mrepo, "commit", "-q", "-m", "policy", "context.toml")
+    if how == "session_pause":
+        run(mrepo, "pause_open", c, **ENDS["pause_open"])
+        run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
+        run(mrepo, "task_section", c, id="CE-1", name="Plan", text="Do it.")
+    gone = [rel(mrepo, "decisions", "DEC-1"), rel(mrepo, "tasks", "CE-1")]
+    for g in gone:
+        (mrepo / g).unlink()
+    n = count(mrepo)
+    said = run(mrepo, {"sweep": "commit", "every-write": "task_new"}.get(how, how), c, **ENDS[how])[1]
+    assert count(mrepo) == n + 1 and all(holds(mrepo, g) for g in gone), said
+    assert f"{gone[0]}, {gone[1]} are gone (deleted by hand?)" in said and f"git checkout HEAD -- {gone[0]}" in said, said
+    assert not {"DEC-1", "CE-1"} & {o["id"] for o in added(mrepo)} and lint_at(mrepo, tmp_path, "HEAD") == []
+    if how == "pause_open":
+        assert f"uncommitted: [{', '.join(gone)}]" in (mrepo / rel(mrepo, "working", "PAU-1")).read_text(encoding="utf-8")
+    seen = Engine(mrepo).orient().split("## Files deleted by hand: their op lines are not committed\n", 1)[1].split("\n## ", 1)[0]
+    assert all(g in seen for g in gone) and "type back by hand" in seen and "(section CE-1)" in seen, seen
+    git(mrepo, "checkout", "HEAD", "--", *gone)
+    f = mrepo / gone[0]
+    f.write_text(f.read_text(encoding="utf-8") + f"\n## Amendments\n\n- **{c.session} ({ACTOR}):** owner's words (by owner): wider\n", encoding="utf-8", newline="\n")
+    d = start(mrepo)
+    run(mrepo, "task_section", d, id="CE-1", name="Plan", text="Do it.")
+    run(mrepo, "commit", d, paths=gone, message="Back")
+    assert lint_at(mrepo, tmp_path, head(mrepo)) == [] and "wider" in git(mrepo, "show", f"HEAD:{gone[0]}")
+    assert "Files deleted by hand" not in Engine(mrepo).orient()
+
+
+@pytest.mark.parametrize("how", ["pause_open", "every-write"])
+def test_only_a_pause_goes_in_whatever_it_cites(mrepo, how):
+    """A pause left uncommitted can be lost, so a red citation is the lesser harm; any other write waits with what it cites."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    run(mrepo, "task_new", c, title="Parser", body="After CE-1.")
+    (mrepo / rel(mrepo, "tasks", "CE-1")).unlink()
+    if how == "pause_open":
+        said = run(mrepo, how, c, in_flight="CE-1, half done", resume="finish CE-1")[1]
+        assert holds(mrepo, rel(mrepo, "working", "PAU-1")) and "tasks/CE-1-work.md is gone" in said, said
+        assert "CE-1" not in {o["id"] for o in added(mrepo)}
+        return
+    f = mrepo / "context.toml"
+    f.write_text(f.read_text(encoding="utf-8").replace("[engine]\n", '[engine]\ncommit = "every-write"\n', 1), encoding="utf-8")
+    git(mrepo, "commit", "-q", "-m", "policy", "context.toml")
+    n, said = count(mrepo), run(mrepo, "task_comment", c, id="CE-2", text="a note")[1]
+    assert count(mrepo) == n and "tasks/CE-2-parser.md cannot go in alone: tasks/CE-1-work.md is gone" in said, said
+
+
+def test_sessions_whose_files_are_gone_never_use_up_the_tries_of_a_flush(mrepo):
+    """``FLUSH_FAILS`` counts what git refused: a missing file stops nobody else's words."""
+    stuck = [start(mrepo) for _ in range(ST.FLUSH_FAILS + 1)]
+    for i, c in enumerate(stuck, 1):
+        run(mrepo, "task_new", c, title=f"Work {'abcde'[i] * 9}")
+        run(mrepo, "record_new", c, kind="decision", title=f"Order {i}", body=f"CE-{i} first.", fields=OWNER)
+    for i in range(1, len(stuck) + 1):
+        (mrepo / rel(mrepo, "tasks", f"CE-{i}")).unlink()
+    words(mrepo, start(mrepo), "Good")
+    said = flush(mrepo)
+    assert waiting(mrepo) == ["DEC-1", "DEC-2", "DEC-3", "DEC-4"] and "more sessions" not in said, said
+
+
+def test_only_the_newest_line_says_whether_an_operation_took_a_file_away(tmp_path):
+    line = lambda op, *fields: json.dumps({"op": op, "id": "docs/x.md", "path": "docs/x.md", "fields": list(fields)})  # noqa: E731
+    moved, wrote = line("doc.archive", "moved"), line("doc.freeze", "liveness")
+    assert list(C._gone(tmp_path, [wrote, moved])) == [] and list(C._gone(tmp_path, [moved, wrote])) == ["docs/x.md"]
+    assert list(C._gone(tmp_path, [line("doc.archive", "pruned")])) == ["docs/x.md"]
+
+
+# -- the way back, followed to the letter, for every operation it can name ---------------------
+
+
+@pytest.fixture(scope="module")
+def _full(tmp_path_factory):
+    """A milestone repo with stories too, holding one record of each kind at HEAD."""
+    root = tmp_path_factory.mktemp("full") / "repo"
+    config = copy.deepcopy(MILESTONE_CONFIG)
+    config["kinds"]["story"]["types"] = {"date": "date", "goals": "list"}
+    dec = config["kinds"]["decision"]
+    dec["enums"]["decision_status"] += ["REJECTED", "DEFERRED"]
+    dec["types"] = {**dec["types"], **dict.fromkeys(("refs", "relaxes", "narrowed_by", "tasks", "code", "supersedes", "tags"), "list")}
+    config["guards"] = {**config["guards"], "charter": "charter.md", "stories": "story"}
+    _write_target(root, config)
+    (root / "charter.md").write_text("# Charter\n\n## Goals\n\n| # | Goal |\n|---|---|\n| G-1 | one |\n", encoding="utf-8")
+    (root / "a.py").write_text("def f(): ...\n\n\ndef g(): ...\n", encoding="utf-8")
+    _init(root)
+    c = start(root)
+    for t in ("Board", "Parser", "Closed"):
+        run(root, "task_new", c, title=t, body="## Gone\n\ntext\n")
+    for t in ("One", "Two"):
+        run(root, "record_new", c, kind="decision", title=t, body="The call.", fields=OWNER)
+    run(root, "record_new", c, kind="decision", title="Mine", body="A call, on DEC-1.", fields={"actor": "agent", "refs": "DEC-1", "tasks": "CE-2", "code": "a.py::f"})
+    run(root, "record_new", c, kind="decision", title="Citing", body="As CE-1 § Gone says.", fields=OWNER)
+    run(root, "record_new", c, kind="decision", title="Reviewed", body="A call.", fields={"actor": "agent"})
+    run(root, "decision_accept", c, ids=["DEC-5"], gap=True)
+    run(root, "record_new", c, kind="decision", title="Unstamped", body="A call.", fields={"actor": "agent"})
+    run(root, "record_new", c, kind="story", title="Rebuilt", body="A wish.", fields={"actor": "agent (claude-x, reconstructed from the PRD)", "date": "2026-10-08", "story_status": "unconfirmed", "goals": "G-1"})
+    run(root, "record_new", c, kind="story", title="Said", body="A wish.", fields={"actor": "owner", "date": "2026-10-08", "story_status": "live", "goals": "G-1"})
+    run(root, "record_new", c, kind="story", title="Said again", body="A wish.", fields={"actor": "owner", "date": "2026-10-08", "story_status": "live", "goals": "G-1"})
+    run(root, "task_close", c, id="CE-3", msg="done")
+    for t in ("Which way?", "May I push?", "Which colour?"):
+        run(root, "ask_new", c, title=t, body=ASK_BODY)
+    run(root, "baton_add", c, step="Run it", why="no time")
+    run(root, "pause_open", c, in_flight="half", resume="finish")
+    f = root / rel(root, "tasks", "CE-1")  # so G-D3 fails DEC-4's citation, and there is a text to waive
+    f.write_text(f.read_text(encoding="utf-8").replace("## Gone\n\ntext\n", ""), encoding="utf-8")
+    f = root / rel(root, "decisions", "DEC-6")
+    f.write_text("".join(ln for ln in f.read_text(encoding="utf-8").splitlines(True) if not ln.startswith("body_sha")), encoding="utf-8")
+    git(root, "commit", "-q", "-a", "-m", "by hand")
+    assert git(root, "status", "--porcelain").strip() == ""
+    return root, c, red_at(root, tmp_path_factory.mktemp("clones"), "HEAD")
+
+
+@pytest.fixture
+def full(tmp_path, _full):
+    """A copy of ``_full``, its session, and what lint finds in a clean checkout of it."""
+    shutil.copytree(_full[0], tmp_path / "repo")
+    return tmp_path / "repo", *_full[1:]
+
+
+def red_at(root, tmp_path, rev: str) -> set[str]:
+    clone = tmp_path / f"full-{len(list(tmp_path.iterdir()))}"
+    git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(root), str(clone))
+    git(clone, "checkout", "-q", rev)
+    return {f"{f.guard} {f.path} {f.message}" for f in Engine(clone, today=lambda: TODAY).lint()}
+
+
+def log_lines(root) -> list[str]:
+    return (root / "ops.jsonl").read_text(encoding="utf-8").splitlines()
+
+
+def commit_all(root, c) -> str:
+    """What `commit` with no paths says, of a commit or of there being nothing it can take."""
+    try:
+        return run(root, "commit", c, message="The rest")[1]
+    except Refusal as r:
+        return str(r)
+
+
+GONE_OPS = [  # the operation, its arguments, the file deleted after it, how the reply puts its line back
+    ("record_amend", {"id": "DEC-1", "text": "wider\n\nand longer", "speaker": "owner"}, "DEC-1", "words"),
+    ("record_amend", {"id": "DEC-3", "text": "narrower"}, "DEC-3", "words"),
+    ("record_amend", {"id": "DEC-1", "see": "DEC-3"}, "DEC-1", "words"),
+    ("record_amend", {"id": "US-2", "text": "wider", "speaker": "owner"}, "US-2", "words"),
+    ("record_correct", {"id": "DEC-1", "after": "The call", "text": "sic"}, "DEC-1", "again"),
+    ("record_waive", {"id": "DEC-4", "guard": "G-D3", "text": "CE-1 § Gone", "reason": "it never had one"}, "DEC-4", "again"),
+    ("record_confirm", {"id": "US-1", "words": "yes, that"}, "US-1", "hand"),
+    ("record_retire", {"id": "US-2", "why": "no longer", "by": "owner"}, "US-2", "hand"),
+    ("record_retire", {"id": "US-2", "why": "said again", "by": "owner", "superseded_by": "US-3"}, "US-2", "hand"),
+    ("record_retire", {"id": "US-2", "why": "said again", "by": "owner", "superseded_by": "US-3"}, "US-3", "hand"),
+    ("decision_set", {"id": "DEC-3", "fields": {"tags": "a, b"}}, "DEC-3", "again"),
+    ("decision_accept", {"ids": ["DEC-3"], "gap": True}, "DEC-3", "again"),
+    ("decision_link", {"id": "DEC-3", "target": "DEC-2", "rel": "relaxes"}, "DEC-3", "hand"),
+    ("decision_link", {"id": "DEC-3", "target": "DEC-2", "rel": "relaxes"}, "DEC-2", "hand"),
+    ("decision_link", {"id": "DEC-3", "target": "a.py::g"}, "DEC-3", "hand"),
+    ("decision_unlink", {"id": "DEC-3", "target": "CE-2"}, "DEC-3", "again"),
+    ("decision_relink", {"id": "DEC-3", "old": "a.py::f", "new": "a.py::g"}, "DEC-3", "again"),
+    ("decision_unaccept", {"ids": ["DEC-5"]}, "DEC-5", "again"),
+    ("record_stamp", {"ids": ["DEC-6"]}, "DEC-6", "again"),
+    ("decision_supersede", {"old": "DEC-1", "new": "DEC-2"}, "DEC-1", "hand"),
+    ("decision_supersede", {"old": "DEC-1", "new": "DEC-2"}, "DEC-2", "hand"),
+    ("task_set", {"id": "CE-1", "fields": {"brief": "short"}}, "CE-1", "again"),
+    ("task_promote", {"id": "CE-1", "pri": "NEXT"}, "CE-1", "again"),
+    ("task_dep", {"id": "CE-1", "add": ["CE-2"]}, "CE-1", "again"),
+    ("task_comment", {"id": "CE-1", "text": "a note"}, "CE-1", "again"),
+    ("task_touch", {"id": "CE-1"}, "CE-1", "again"),
+    ("task_section", {"id": "CE-1", "name": "Plan", "text": "Do it."}, "CE-1", "again"),
+    ("task_close", {"id": "CE-1", "msg": "done"}, "CE-1", "again"),
+    ("task_reopen", {"id": "CE-3", "msg": "not done"}, "CE-3", "again"),
+    ("ask_later", {"id": "ASK-1"}, "ASK-1", "again"),
+    ("ask_raised", {"ids": ["ASK-1"]}, "ASK-1", "again"),
+    ("ask_comment", {"id": "ASK-1", "words": "hm, later"}, "ASK-1", "hand"),
+    ("ask_answer", {"id": "ASK-1", "words": "this way", "title": "This way"}, "ASK-1", "hand"),
+    ("ask_answer", {"id": "ASK-2", "words": "yes, once", "grant": True}, "ASK-2", "hand"),
+    ("ask_decide", {"id": "ASK-3", "why": "cheap to undo", "title": "Blue", "sources": ["DEC-1"], "opinion": "agreed", "opinion_by": "claude-x"}, "ASK-3", "hand"),
+    ("baton_done", {"id": "BTN-1", "evidence": "ran"}, "BTN-1", "again"),
+    ("pause_resume", {"id": "PAU-1"}, "PAU-1", "again"),
+]
+
+
+@pytest.mark.parametrize("name, kw, rid, how", GONE_OPS, ids=[f"{n}-{r}-{i}" for i, (n, _, r, _) in enumerate(GONE_OPS)])
+def test_the_way_back_the_reply_gives_ends_green(full, tmp_path, name, kw, rid, how):
+    """Checkout, then exactly what the reply says of the lost line: a clean checkout is as green as had the
+    file never been deleted. A change made by hand is the one the operation made, and logs nothing."""
+    root, c, red = full
+    (root / ".git" / "MERGE_HEAD").write_text(git(root, "rev-parse", "HEAD"), encoding="utf-8")  # a milestone's own commit waits too
+    run(root, name, c, **kw)
+    (root / ".git" / "MERGE_HEAD").unlink()
+    gone, n = next(root.glob(f"*/{rid}-*.md")), len(log_lines(root))
+    made, where, base = gone.read_bytes(), gone.relative_to(root).as_posix(), head(root)
+    gone.unlink()
+    said = commit_all(root, c)
+    assert f"{where} is gone" in said and holds(root, where) and (head(root) == base or red_at(root, tmp_path, "HEAD") <= red), said
+    git(root, "checkout", "HEAD", "--", where)
+    assert ("then do again what its uncommitted" in said, "then type back by hand" in said, "logging nothing" in said) == (how == "again", how == "words", how == "hand"), said
+    if how == "again":
+        run(root, name, c, **kw)
+    elif how == "words":
+        entry = said.split("the words against it), `", 1)[1].split("`", 1)[0].replace("<the same words>", kw.get("text", "").replace("\n\n", "\n\n  "))
+        text = gone.read_text(encoding="utf-8")
+        gone.write_text(text + ("" if "## Amendments" in text else "\n## Amendments\n") + f"\n{entry}\n", encoding="utf-8", newline="\n")
+        assert gone.read_bytes() == made
+    else:
+        gone.write_bytes(made)
+    assert how == "again" or len(log_lines(root)) == n
+    commit_all(root, c)
+    assert git(root, "status", "--porcelain").strip() == "" and red_at(root, tmp_path, "HEAD") <= red
 
 
 # -- what a commit's own lint reads --------------------------------------------------------------

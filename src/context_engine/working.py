@@ -5655,6 +5655,16 @@ class Engine:
             out.append(f"- none of these can commit now: {why}")
         return out
 
+    def gone_lines(self) -> list[str]:
+        """The files that uncommitted op lines of any session name and the tree lacks, with what waits for them and
+        the way back (``commit.gone_note``): every commit leaves them, so they stay in sight here."""
+        log = self.root / self.store.config.oplog
+        if not log.is_file() or not C._gone(self.root, log.read_bytes().decode("utf-8", errors="replace").splitlines()):
+            return []  # no git process while every file is there
+        pick = C.chosen(self.root, self.store.config.oplog, "", sweep=True)
+        note = C.gone_note(C._Git(self.root), "HEAD", pick)
+        return [f"- {note}; then `context-engine commit <each file named here> -m \"...\"` takes their op lines, whoever wrote them"] if note else []
+
     def orient(self, session: str | None = None) -> str:
         """The session-start read in one response, never over ``orient_max_bytes`` (AC-17)."""
         led = self.read_ledger()
@@ -5666,6 +5676,9 @@ class Engine:
         sections: list[Part] = []
         sections.append(Part(f"Banner ({b.key})" if b else "Banner", b.text if b else "no banner", BANNER_REST, rank=BANNER_RANK))
         sections.append(Part("Batons and pauses: do these first", "\n".join(self.carried_lines(session)) or "none", "`context-engine baton list`", rank=0))
+
+        if gone := self.gone_lines():  # CE-363: no commit takes these until the file is back
+            sections.append(Part("Files deleted by hand: their op lines are not committed", "\n".join(gone), "`git diff HEAD -- " + self.store.config.oplog + "`", rank=0))
 
         waiting = self.waiting_lines()
         if waiting:  # CE-363

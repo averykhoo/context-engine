@@ -20,6 +20,9 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
 2. open batons and pauses (`docs/working/`, `state: open`), headed `Batons and pauses: do these
    first`: your own session's first, then pauses before batons, each pause with its resume step
    and branch; say `none` when there are none;
+   then, only when an uncommitted op line, whoever wrote it, names a file that is gone and that no operation
+   took away, a `Files deleted by hand: their op lines are not committed` part: each such file, what waits
+   with it and how to bring it back (§ Committing a write);
    then, only when an op line with `"waits": true` is uncommitted (`git diff HEAD -- <op log>`), an
    `Owner words not committed yet` part (its bytes come with parts 0, 2, 3 and 5's): one line with how
    many records, their ids, whose, how long the oldest has waited, and what commits them (§ Committing a
