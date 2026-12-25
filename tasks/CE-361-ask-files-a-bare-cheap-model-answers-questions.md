@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-22d
 created: 2026-12-23
 moved: 2026-12-24b
-updated: 2026-12-24b
+updated: 2026-12-25a
 ---
 
 The owner asked about Spotify's `shunt` plugin (https://github.com/spotify/portal-ai-plugins/blob/main/plugins/shunt/README.md, README read 2026-12-23, code not read). It blocks whole-file reads over 350 lines and sends the files and a question to a cheap model. It needs Spotify's Portal, so only the idea is taken. The owner's yes and their condition (not if the answer is misleading or wrong) are in the decision this task's Log names. Provisional: it stays on only if the trial below holds up.
@@ -44,3 +44,4 @@ Done when:
 ## Log
 
 - 2026-12-22d (claude-code/opus-5.6): Filed from DEC-476 (owner). Provisional; not started: DEC-472 holds new work until the move to the other machine.
+- 2026-12-25a (claude-code/opus-5.6): Survey of Spotify's shunt code (read, not run), to check this build against before it merges. Its hook passes offset 0 as a targeted read, checks only the first file, lets sed, awk, compound commands and anything with a pipe or redirect through, blocks head -100, and allows silently when jq is missing. Its worker is told to cite line numbers but is sent none. Its benchmarks measure size only, never correct answers or the worker's cost. Ideas to keep: stderr apart from the JSON, unparseable or empty output is a failure, the answer is dropped if the requested model was not the one used, a size ceiling, tests against a stubbed CLI.
