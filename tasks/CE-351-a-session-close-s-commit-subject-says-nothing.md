@@ -4,13 +4,15 @@ id: CE-351
 title: Engine-written commit subjects say little in a commit or pipeline list
 brief: 'Owner: suboptimal, look into it later; pushes end on the close commit, so its subject titles the pipeline'
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-22d
 created: 2026-12-22
-moved: 2026-12-22d
-updated: 2026-12-22d
+moved: 2026-12-24b
+updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 The owner, 2026-12-22, with a screenshot of a GitLab pipelines page in an adopting repo:
@@ -32,3 +34,6 @@ Not investigated yet, at the owner's request.
 - 2026-12-22d (claude-code/opus-5.6): DEC-468 (owner): the other repos are busy, so do not message xt-10e7c603f78f-cuddly-clock until the owner says they are free.
 - 2026-12-22d (claude-code/opus-5.6): Owner, 2026-12-22: "Cuddly clock has been renamed to dsai containers". So the session to ask is the one now named that (was xt-10e7c603f78f-cuddly-clock); take the exact spelling from ListAgents. Still not before the owner says the other repos are free (DEC-468).
 - 2026-12-22d (claude-code/opus-5.6): The session (now Dsai container) answered 2026-12-23: engine 0.6.0.dev0. 'engine: session.close <key>' carries only the key: suggests adding the first --rows item or summary. 'engine: new ASK-7, ask.answer ASK-7, ask.answer <key> (+1 more)' lists op names, not meaning: suggests the record's title. The odd 'ask.answer <key>' part was not explained.
+- 2026-12-24b (claude-code/sonnet-5.6): The odd subject 'ask.answer <session key>' is no data bug: working.py::Engine._stub_granted logs the stub's granted line as op ask.answer with the session key as its id. Subjects now skip that line unless it is the only one, and the log line stays. The step of asking the other repo's session is dropped (DEC-468).
+- 2026-12-24b (claude-code/sonnet-5.6): closed: an engine commit's subject says what changed (adfe3892, DEC-502)
+  residual risk: none
