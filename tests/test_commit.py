@@ -2256,6 +2256,7 @@ def _stale(root, base: str) -> str:
     return head(root)
 
 
+@pytest.mark.criterion("AC-315")
 @pytest.mark.parametrize("after", ["again", "meant"])
 def test_a_plain_commit_that_undid_ours_after_the_reply_is_named_by_orient_until_the_work_is_back(repo, tmp_path, after):
     """Real processes: a plain commit started from our post-commit hook reads the index before it is reset, and lands after we answered."""
@@ -2286,6 +2287,7 @@ def test_a_plain_commit_that_undid_ours_after_the_reply_is_named_by_orient_until
     assert _undid(repo, a) == ""
 
 
+@pytest.mark.criterion("AC-315")
 @pytest.mark.parametrize("how", ["git revert", "an old version by hand", "git revert of an engine write", "git rm --cached and an ignore line", "a new version staged and never written"])
 def test_a_deliberate_revert_is_never_named(repo, how):
     c = start(repo)
@@ -2316,6 +2318,7 @@ def test_a_deliberate_revert_is_never_named(repo, how):
     assert _undid(repo, c) == ""
 
 
+@pytest.mark.criterion("AC-315")
 def test_a_banner_a_stale_commit_undid_is_named(mrepo):
     """The orientation note is committed as HEAD's plus the banner, so no commit holds the file the tree has."""
     b = _opened(mrepo)
@@ -2327,6 +2330,7 @@ def test_a_banner_a_stale_commit_undid_is_named(mrepo):
     assert f"- {stale} stale put back older versions of HANDOFF.md," in part, part
 
 
+@pytest.mark.criterion("AC-315")
 def test_a_record_a_stale_commit_undid_is_named_though_it_was_edited_since(mrepo):
     c = _opened(mrepo)
     run(mrepo, "task_new", c, title="Mine")
@@ -2340,6 +2344,7 @@ def test_a_record_a_stale_commit_undid_is_named_though_it_was_edited_since(mrepo
     assert f"- {stale} stale put back older versions of tasks/CE-1-mine.md," in part, part
 
 
+@pytest.mark.criterion("AC-315")
 def test_a_file_the_undone_commit_added_or_removed_is_named_below_the_top_of_the_work_tree(tmp_path):
     top = tmp_path / "top"
     root = top / "sub"
@@ -2385,6 +2390,7 @@ def _to_conflict(repo, op: str):
     return a, args
 
 
+@pytest.mark.criterion("AC-316")
 @pytest.mark.parametrize("op", ["cherry-pick", "revert"])
 def test_a_cherry_pick_or_revert_begun_before_our_commit_refuses_it(repo, monkeypatch, op):
     a, args = _to_conflict(repo, op)
@@ -2399,6 +2405,7 @@ def test_a_cherry_pick_or_revert_begun_before_our_commit_refuses_it(repo, monkey
     assert _commit(repo, a, "a.py").startswith(f"committed {head(repo)}:") and head(repo) != before
 
 
+@pytest.mark.criterion("AC-316")
 @pytest.mark.parametrize("paths", [("a.py",), ("a.py", "c.txt")])
 @pytest.mark.parametrize("when", ["before git commit", "in a pre-commit hook"])
 @pytest.mark.parametrize("op", ["cherry-pick", "revert"])
@@ -2424,6 +2431,7 @@ def test_a_cherry_pick_or_revert_our_commit_ended_is_named(repo, monkeypatch, op
     assert git(repo, "show", "HEAD:c.txt") == "resolved\n" and git(repo, "show", "HEAD:a.py") == "2\n"
 
 
+@pytest.mark.criterion("AC-316")
 def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo):
     a, _ = _to_conflict(repo, "revert")
     (repo / "c.txt").write_text("stashed\n", encoding="utf-8")
@@ -2436,6 +2444,7 @@ def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo):
     assert line.startswith(f"committed {head(repo)}:") and "WARNING" not in line, line
 
 
+@pytest.mark.criterion("AC-317")
 def test_a_new_tasks_body_may_cite_the_id_it_gets_after_a_deletion(repo):
     """CE-377: the citation check names the id the store hands out, though a newer record's file is gone."""
     c = start(repo)
@@ -2455,6 +2464,7 @@ def _work(root) -> None:
     (root / "test_a.py").write_text("def test_a(): ...\n", encoding="utf-8")
 
 
+@pytest.mark.criterion("AC-318")
 @pytest.mark.parametrize("case", ["alone", "another session's lines left", "from a lane"])
 def test_a_close_with_paths_is_one_commit_of_the_work_and_the_close(mrepo, tmp_path, case):
     c = start(mrepo)
@@ -2496,6 +2506,7 @@ REFUSED = {
 }
 
 
+@pytest.mark.criterion("AC-318")
 @pytest.mark.parametrize("case", REFUSED)
 def test_a_close_with_paths_refuses_before_it_writes(mrepo, case):
     c = start(mrepo)
@@ -2538,6 +2549,7 @@ def test_a_close_with_paths_refuses_before_it_writes(mrepo, case):
     assert (_state(mrepo) if git_there else _tree(mrepo)) == before
 
 
+@pytest.mark.criterion("AC-318")
 def test_a_close_whose_commit_a_hook_refuses_says_how_to_finish(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Build")
@@ -2556,6 +2568,7 @@ def test_a_close_whose_commit_a_hook_refuses_says_how_to_finish(mrepo):
     assert git(mrepo, "status", "--porcelain", "--", "a.py", "test_a.py", "tasks") == ""
 
 
+@pytest.mark.criterion("AC-318")
 @pytest.mark.parametrize("policy", ["off", "every-write"])
 def test_a_close_with_paths_commits_under_every_policy(mrepo, policy):
     c = start(mrepo)
@@ -2585,6 +2598,7 @@ def test_the_cli_and_mcp_both_give_a_close_its_paths(mrepo, monkeypatch, capsys,
     assert git(mrepo, "log", "-1", "--format=%s").strip() == "CE-1: done" and {"a.py", "test_a.py"} <= set(files_at(mrepo))
 
 
+@pytest.mark.criterion("AC-318")
 def test_a_close_with_paths_refused_after_its_write_commits_the_write_alone(mrepo, monkeypatch):
     """The paths and `Closes:` join only a close that was written whole."""
     c = start(mrepo)

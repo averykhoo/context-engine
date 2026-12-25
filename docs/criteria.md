@@ -55,8 +55,12 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-298 | `session close` warns, never refuses, when commits of HEAD are on no remote-tracking ref; it is quiet with no remote or when only its own commit is unpushed, and makes no network call | US-25 | tested |
 | AC-303 | `task new --label` stores the labels cleaned, refusing a malformed one, and board lines, `task show` and `task list --label` show and match them | US-30, DEC-501 | tested |
 | AC-304 | Below NOW, owner questions and other items each count against a tier's cap, NOW counting both; orient shows each open question exactly once | DEC-501 | tested |
-| AC-306 | `session close` refuses naming every missing or wrong piece down to the banner at once, each shared remedy once, writing nothing | US-3, DEC-501 | tested |
-| AC-307 | An agent's write that cites a file in a scratch folder is refused, writing nothing; owner words, mechanical writes, close read receipts, paths a section already held and a tracked directory of that name are not | DEC-501 | tested |
+| AC-306 | `session close` refuses naming every missing or wrong piece at once, the banner's included,, each shared remedy once, writing nothing | US-3, DEC-501, DEC-505 | tested |
+| AC-307 | An agent's write that cites a file in a scratch folder is refused, writing nothing; owner words, mechanical writes, a pause's in-flight text and steps, close read receipts, paths a section already held and a tracked directory of that name are not | DEC-501, DEC-505 | tested |
+| AC-317 | An id whose record's file is gone is never handed out again | DEC-504 | planned |
+| AC-319 | `ask answer` over several ids with one title each records one decision per question, all or nothing; a batch takes no grant, delegated ruling or agent-decided question | DEC-505 | planned |
+| AC-320 | `ask answer --accepts-recommendation` copies each question's Recommendation under its own heading, outside the owner's quote, and refuses a question that recommends none | DEC-505 | planned |
+| AC-321 | The rollback runbook and FRAMEWORK undo files, then run the gate, then undo records; a commit is marked pushed or tagged only where a remote or tag holds it; a rename restores both paths; what is not shown to be the session's is left and listed, and the tree checked again | US-13, DEC-505 | planned |
 
 ## MCP (CE-3)
 
@@ -241,8 +245,11 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-310 | The plugin's end-of-turn hook never blocks the turn: what it cannot commit is named to the user and goes on waiting | DEC-481, DEC-502 | tested |
 | AC-311 | A task close takes its own call's op lines, the waiting ones and any line on the same files, never another task's half-done records; the session's close takes the rest | DEC-481, DEC-502 | tested |
 | AC-312 | An engine commit's subject says what changed in one short line, naming the committing session's records, and falls back to the operation list where no title can be read | DEC-481, DEC-502 | tested |
-| AC-313 | A flush, or a commit narrowed to paths or to its own call, takes the new records and criterion sources its records cite, so it lints clean on a clean checkout | DEC-481, DEC-502 | tested |
+| AC-313 | Every commit but the `--sweep` one takes the new records and criterion sources its records cite, another session's too, so it lints clean on a clean checkout; where a cited file is gone or does not parse, a close or pause says so and any other commit holds the words or refuses | DEC-481, DEC-502, DEC-504 | tested |
 | AC-314 | No commit deletes a record nobody named: a file deleted by hand is left out and named, what needs it waits, the way back the reply gives ends green, and a removal goes in only where the caller names the file or an operation made it | DEC-481, DEC-502 | tested |
+| AC-315 | `orient` names a commit among HEAD's newest 200 first-parent commits that put older versions back while the tree holds the newer, and never a deliberate revert | DEC-504 | planned |
+| AC-316 | An engine commit built from its own index refuses a cherry-pick or revert seen begun before its `git commit`, warns of one it ended, and restores nothing | DEC-504 | planned |
+| AC-318 | `task close --paths` makes one commit of the work and the close, titled with the item's id and carrying `Closes:`, under every commit policy, with every check before any write | DEC-504 | planned |
 
 ## CI parity (CE-67)
 
@@ -357,7 +364,7 @@ back through the digest (FRAMEWORK §3.3).
 | AC-254 | A board item can carry a bug label: task new takes --label, and orient and task list show it on the item's line (CE-311) | US-30 | planned |
 | AC-255 | An id-shaped token that resolves to no record, or ids run together, in a session close, task comment, record new or ask answer text is refused before it is written, naming the token (CE-312) | US-31 | tested |
 | AC-256 | Session close and session start leave a repo's own gate fresh: the engine checks receipts and id shapes itself, so a repo need not run its docs checks over the engine's record commits (CE-313) | US-32 | tested |
-| AC-257 | The kit's long-jobs rule states the harness's 2-hour cap on a background command and says to launch longer jobs detached (CE-220) | US-29 | planned |
+| AC-257 | The kit's long-jobs rule says to launch a long job detached as one script, states the harness's 2-hour cap on a background command, and says to cap workers, stop by process group and pin each tool whose output is committed (CE-220) | US-29, DEC-505 | planned |
 | AC-258 | context-engine upgrade moves an adopting repo to a newer engine ref: it shows what will change first (the dry run), refuses on a dirty tree, replaces the kit files, runs lint and the gate, and rolls back the pin and env when they go red | US-34 | planned |
 | AC-259 | Lint names every banner line that cites a closed task, ask, pause or baton, and the kit says the banner carries no board state | US-35 | tested |
 | AC-266 | A by-hand fallback for one engine operation reads one per-operation runbook file and a short common part, not the whole manual-mode runbook; the stitched manual-mode.md is generated and a gate test keeps it equal | US-36 | tested |

@@ -217,12 +217,14 @@ def _rename(repo: Repo) -> str:
     return git(repo.root, "rev-parse", "--short", "HEAD").stdout.strip()
 
 
+@pytest.mark.criterion("AC-321")
 def test_a_rename_reads_as_one_row_with_both_paths(repo):
     c = _rename(repo)
     rows = [ln.split("\t") for ln in run(repo.root, RENAMES, c=c).stdout.decode().splitlines()]
     assert [(r[0][0], r[1:]) for r in rows] == [("R", ["a.txt", "b.txt"])]
 
 
+@pytest.mark.criterion("AC-321")
 def test_restoring_both_paths_of_a_rename_brings_the_old_file_back(repo):
     c = _rename(repo)
     for path in ("a.txt", "b.txt"):
@@ -232,6 +234,7 @@ def test_restoring_both_paths_of_a_rename_brings_the_old_file_back(repo):
     assert repo.staged() == ["keep.txt"]
 
 
+@pytest.mark.criterion("AC-321")
 def test_a_commit_is_marked_pushed_or_tagged_only_where_a_remote_or_tag_holds_it(repo, tmp_path):
     git(tmp_path, "init", "-q", "--bare", "remote.git")
     git(repo.root, "remote", "add", "origin", str(tmp_path / "remote.git"))
@@ -243,6 +246,7 @@ def test_a_commit_is_marked_pushed_or_tagged_only_where_a_remote_or_tag_holds_it
     assert run(repo.root, TAGGED, c=repo.c3).stdout.decode() == ""
 
 
+@pytest.mark.criterion("AC-321")
 def test_the_rollback_undoes_files_then_runs_the_gate_then_undoes_records():
     rows = {r[0]: " | ".join(r) for r in table_rows(_section())}
     for step, needle in (("2", "context-engine baton add"), ("3", RESTORE), ("4", "context-engine gate run"),
@@ -250,6 +254,7 @@ def test_the_rollback_undoes_files_then_runs_the_gate_then_undoes_records():
         assert needle in rows[step], (step, needle)
 
 
+@pytest.mark.criterion("AC-321")
 def test_framework_6_13_gives_the_same_order():
     spec = (PROCEDURES.parents[1] / "framework" / "FRAMEWORK.md").read_text(encoding="utf-8").replace("\r\n", "\n")
     spec = spec[spec.index("### 6.13 Rollback and close") : spec.index("**Scope.** The session's own work")]
@@ -257,6 +262,7 @@ def test_framework_6_13_gives_the_same_order():
     assert "files" in heads["3"] and "gate" in heads["4"] and "records" in heads["5"], heads
 
 
+@pytest.mark.criterion("AC-321")
 def test_the_rollback_leaves_what_is_not_shown_to_be_the_sessions_and_checks_again():
     rows = {r[0]: " ".join(" | ".join(r).split()) for r in table_rows(_section())}
     assert "every other uncommitted or untracked change is left and listed" in rows["3"]

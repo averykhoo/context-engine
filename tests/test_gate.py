@@ -1933,6 +1933,7 @@ def test_a_test_interpreter_that_is_no_program_is_refused_before_the_run(repo, m
     assert not (repo / ".context").exists()
 
 
+@pytest.mark.criterion("AC-318")
 def test_a_close_with_paths_needs_the_gate_as_a_commit_does_and_writes_nothing_without_it(repo):
     """CE-375: refused before the item or the op log is touched; a green `--tests` run lets the one commit in."""
     e, key, g = _targeted(repo)

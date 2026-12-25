@@ -197,6 +197,7 @@ def test_fan_out_build_rounds_keep_the_coordinators_bookkeeping_out_of_a_run(whe
     assert "The whole gate runs once, on the final tree" in rounds
 
 
+@pytest.mark.criterion("AC-257")
 @pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"], ids=["repo", "kit"])
 def test_fan_out_says_how_to_run_a_long_job(where):
     fan = " ".join((where / "fan-out.md").read_text(encoding="utf-8").split())
@@ -208,6 +209,7 @@ def test_fan_out_says_how_to_run_a_long_job(where):
     assert fan.index("## Watchers") < fan.index("### Long jobs")
 
 
+@pytest.mark.criterion("AC-257")
 def test_framework_6_6_holds_the_long_jobs_rule():
     spec = " ".join(_section((REPO / "docs" / "framework" / "FRAMEWORK.md").read_text(encoding="utf-8"), "### 6.6", "\n### ").split())
     assert "**Long jobs.**" in spec and "2 hours at most" in spec

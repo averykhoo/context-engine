@@ -1804,6 +1804,7 @@ def test_ids_run_together_are_refused_and_lint_red_at_rest(eng, text, token):
     assert any(m.startswith("line ") and said in m for m in g_d3()), g_d3()
 
 
+@pytest.mark.criterion("AC-306")
 @pytest.mark.parametrize("banner,seen,said", [("Durable.", "stale-hash", "the banner changed since you read it"), ("", "", "has not been written since orient generates")])
 def test_a_close_names_the_banners_refusal_with_the_rest(eng, banner, seen, said):
     """CE-376: one refusal, not a second try for the banner."""
@@ -1817,6 +1818,7 @@ def test_a_close_names_the_banners_refusal_with_the_rest(eng, banner, seen, said
     assert _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-306")
 def test_a_close_checks_its_questions_again_as_it_writes(eng, monkeypatch):
     """CE-376: what turned up after the first check still refuses the close, and the stub stays open."""
     key = started(eng)
@@ -2078,6 +2080,7 @@ def _decisions_by_answer(eng):
     return {r.doc.get("answers"): r for r in eng.store.records("decision")}
 
 
+@pytest.mark.criterion("AC-319")
 def test_one_reply_answers_several_questions_with_one_decision_each(eng):
     key = started(eng)
     a, b, c = _asked(eng, key)
@@ -2110,6 +2113,7 @@ def _third(kind, eng, key):
     return q.id
 
 
+@pytest.mark.criterion("AC-319")
 @pytest.mark.parametrize("kind,said", [("closed", "is already closed"), ("answered", "was already answered"), ("a task", "is not an owner question"),
                                        ("unknown", "ASK-99"), ("agent", "was decided by an agent")])
 def test_a_batch_with_one_bad_id_writes_nothing(eng, kind, said):
@@ -2122,6 +2126,7 @@ def test_a_batch_with_one_bad_id_writes_nothing(eng, kind, said):
     assert _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-319")
 def test_a_batch_names_every_bad_id_in_one_refusal(eng):
     key = started(eng)
     a = _asked(eng, key, 1)[0]
@@ -2131,6 +2136,7 @@ def test_a_batch_names_every_bad_id_in_one_refusal(eng):
     assert r.value.message.startswith("2 things are missing or wrong") and t.id in r.value.message and "ASK-99" in r.value.message
 
 
+@pytest.mark.criterion("AC-319")
 def test_a_write_that_fails_on_the_second_question_leaves_nothing(eng, monkeypatch):
     key = started(eng)
     a, b = _asked(eng, key, 2)
@@ -2148,6 +2154,7 @@ def test_a_write_that_fails_on_the_second_question_leaves_nothing(eng, monkeypat
     assert _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-319")
 @pytest.mark.parametrize("ids,over,said", [
     ("{a},{b},{c}", {"title": ["A", "B"]}, "2 titles for 3 questions"),
     ("{a},{b},{a}", {"title": ["A", "B", "C"]}, "named twice"),
@@ -2164,6 +2171,7 @@ def test_a_batch_that_is_put_wrongly_writes_nothing(eng, ids, over, said):
     assert _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-319")
 def test_question_ids_are_not_taken_for_the_owners_words(eng):
     """An unquoted `ASK-1, ASK-2` in a shell makes the second id the words."""
     key = started(eng)
@@ -2174,6 +2182,7 @@ def test_question_ids_are_not_taken_for_the_owners_words(eng):
     assert _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-320")
 def test_an_accepted_recommendation_is_copied_outside_the_owners_quote(eng):
     key = started(eng)
     a, b = _asked(eng, key, 2)
@@ -2186,6 +2195,7 @@ def test_an_accepted_recommendation_is_copied_outside_the_owners_quote(eng):
     assert [f for f in eng.lint() if f.guard in ("G-I3", "G-D10")] == []
 
 
+@pytest.mark.criterion("AC-320")
 def test_a_recommendation_holding_headings_is_copied_quoted(eng):
     key = started(eng)
     body = ("# Context\n\nTwo parsers disagree.\n\n# Options\n\n- A. this way\n- B. that way\n\n# Recommendation\n\n"
@@ -2197,6 +2207,7 @@ def test_a_recommendation_holding_headings_is_copied_quoted(eng):
     assert [f for f in eng.lint() if f.guard in ("G-I3", "G-D10")] == []
 
 
+@pytest.mark.criterion("AC-320")
 @pytest.mark.parametrize("over,rec,said", [
     ({}, "none (needs human judgement): only the owner knows", "has no recommendation to accept"),
     ({"grant": True, "title": ""}, None, "a grant mints no decision"),
@@ -2211,6 +2222,7 @@ def test_accepting_a_recommendation_is_refused_where_there_is_none_to_accept(eng
     assert _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-320")
 def test_owner_words_holding_the_accepted_heading_are_refused(eng):
     key = started(eng)
     q = _asked(eng, key, 1)[0]
@@ -2220,6 +2232,7 @@ def test_owner_words_holding_the_accepted_heading_are_refused(eng):
     assert _bytes(eng.root) == before
 
 
+@pytest.mark.criterion("AC-319")
 def test_a_plan_naming_both_questions_refuses_the_pair_and_neither_alone(eng):
     (eng.root / "context.toml").write_text(_toml({**CONFIG, "guards": {"off": ["G-D9"], "liveness": ["PLAN.md"]}}), encoding="utf-8")
     eng = Engine(eng.root, today=lambda: TODAY)
@@ -2233,6 +2246,7 @@ def test_a_plan_naming_both_questions_refuses_the_pair_and_neither_alone(eng):
     eng.ask_answer(a.id, "okay", title="A", **kw(key))
 
 
+@pytest.mark.criterion("AC-319")
 def test_a_batch_unblocks_once_and_says_now_is_short(eng):
     key = started(eng)
     a = eng.ask_new("At NOW?", body=ASK_BODY, pri="NOW", **kw(key))
@@ -5092,6 +5106,7 @@ def test_a_repo_directory_called_scratchpad_may_be_cited_once_git_tracks_it(eng)
             eng.comment(rid, f"see {local}", **kw(key))
 
 
+@pytest.mark.criterion("AC-307")
 def test_a_pause_may_name_a_scratch_file(eng):
     """CE-376: a pause describes this machine's own tree, where the file is."""
     for args in (["init", "-q"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"], ["add", "-A"], ["commit", "-qm", "init"]):

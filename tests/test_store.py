@@ -304,6 +304,7 @@ def test_ids_in_use_reads_id_keys_from_the_frontmatter_without_parsing_yaml(repo
     assert repo.ids_in_use(kind) == {12, 14, 15, 16}
 
 
+@pytest.mark.criterion("AC-317")
 @pytest.mark.parametrize("how", ["decision", "task", "reserve"])
 def test_a_deleted_newest_record_never_gives_its_id_away(repo, how):
     """CE-377: the op log shows the id created, so it stays taken while the file is gone."""
@@ -318,6 +319,7 @@ def test_a_deleted_newest_record_never_gives_its_id_away(repo, how):
     assert [f for f in repo.lint() if f.guard == "G-D2"] == []
 
 
+@pytest.mark.criterion("AC-319")
 def test_new_and_set_skips_a_reserved_id_and_numbers_two_new_ones_in_a_row(repo):
     old, other = new_task(repo, "one"), new_task(repo, "two")
     repo.reserve("task", 1, **KW)

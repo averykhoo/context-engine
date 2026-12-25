@@ -79,6 +79,7 @@ def test_the_next_commit_of_a_path_takes_the_words_and_no_board_line(mrepo):
     assert "?? tasks/" in git(mrepo, "status", "--porcelain")
 
 
+@pytest.mark.criterion("AC-319")
 def test_one_commit_takes_every_record_of_a_reply_over_several_questions(mrepo, tmp_path):
     c = start(mrepo)
     for t in ("Which way?", "Which colour?", "Which day?"):
@@ -808,6 +809,7 @@ def test_a_removal_goes_in_only_when_the_caller_names_the_file(mrepo):
     assert Store(mrepo).commit_paths("gone", [gone], c.session).sha and not holds(mrepo, gone)
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("given", ["named", "directory"])
 @pytest.mark.parametrize("how", ["remove", "rename"])
 def test_a_hand_removal_or_rename_of_a_record_is_refused_with_no_waiting_line(mrepo, how, given):
@@ -950,6 +952,7 @@ def _cites_theirs(mrepo, how):
     return a, b
 
 
+@pytest.mark.criterion("AC-313")
 @pytest.mark.parametrize("how", ["session_close", "session_pause", "commit"])
 def test_a_commit_of_the_whole_lane_takes_the_record_another_session_wrote_that_its_words_cite(mrepo, tmp_path, how):
     """CE-377: without it HEAD fails G-D3 and the reply said nothing."""
@@ -970,6 +973,7 @@ def test_words_that_cite_another_sessions_gone_record_wait_and_the_reply_names_i
     assert lint_at(mrepo, tmp_path, "HEAD") == []
 
 
+@pytest.mark.criterion("AC-313")
 def test_a_close_is_never_held_by_another_sessions_half_edited_record(mrepo):
     """A decision, which the close's housekeeping does not read as it does the board."""
     a, b = start(mrepo), start(mrepo)
