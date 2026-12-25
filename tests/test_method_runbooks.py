@@ -195,3 +195,20 @@ def test_fan_out_build_rounds_keep_the_coordinators_bookkeeping_out_of_a_run(whe
     assert "Never pass gitignored `.scratch` paths to it" in rounds
     assert "From round 2 a verifier re-checks only the fix" in rounds
     assert "The whole gate runs once, on the final tree" in rounds
+
+
+@pytest.mark.parametrize("where", [REPO / "docs" / "runbooks", Path(B.__file__).parent / "kit" / "docs" / "runbooks"], ids=["repo", "kit"])
+def test_fan_out_says_how_to_run_a_long_job(where):
+    fan = " ".join((where / "fan-out.md").read_text(encoding="utf-8").split())
+    jobs = _section(fan, "### Long jobs", "## Long gates")
+    for phrase in ("Launch it detached, as one script", "2 hours at most", "Cap its workers at launch",
+                   "Stop it by process group", "Pin each tool whose output is committed"):
+        assert phrase in jobs, phrase
+    assert "wait again" in _section(fan, "## Long gates", "## Escalating a doubt")
+    assert fan.index("## Watchers") < fan.index("### Long jobs")
+
+
+def test_framework_6_6_holds_the_long_jobs_rule():
+    spec = " ".join(_section((REPO / "docs" / "framework" / "FRAMEWORK.md").read_text(encoding="utf-8"), "### 6.6", "\n### ").split())
+    assert "**Long jobs.**" in spec and "2 hours at most" in spec
+

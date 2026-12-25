@@ -74,6 +74,18 @@ verdict to return per run, and its persist file; the CI watcher's brief is in
 - **A session that starts a long-lived process** (a dev server, a watcher, a background job, a
   container) stops it before it ends, and names by name anything it leaves up.
 
+### Long jobs
+
+- **Launch it detached, as one script** with its output in a log, never a background `&&` chain:
+  the harness stops a background command at its timeout, 2 hours at most. Wait for the job with
+  a background waiter shorter than that, started again until the job has ended.
+- **Cap its workers at launch,** with the job's own option: `ulimit -u` caps nothing in Git Bash.
+- **Stop it by process group:** start the script with `setsid` and have it write `$$`, its group's
+  id, to a file; `kill -- -<id>`, then check with `ps` that every process is gone (`taskkill /T`
+  misses Git Bash workers).
+- **Pin each tool whose output is committed,** by path or version, and record which one ran: a
+  detached or login shell can find another one first on PATH.
+
 ## Long gates
 
 An agent never waits on a gate: a subagent that blocks on a long run (Monitor, sleep) is made to
@@ -86,7 +98,7 @@ pays for its whole context again.
   the whole gate); its job ends at `started, run <id>`, never another way, never a wrapper script.
 - **The coordinator waits,** with `context-engine gate wait <id>` as its `run_in_background`
   command: it costs no tokens while it waits and re-invokes the session once, when the run ends.
-  It may start the run itself the same way. A verifier reads `gate status --require <scope>`
+  A run that outlives the wait goes on: wait again. A verifier reads `gate status --require <scope>`
   (`+push` before a push), never a report's claim.
 - **A killed or abandoned run writes no row and never reads green** (`gate status` says
   ABANDONED): start it again. One run holds a tree's lock at a time.
@@ -103,8 +115,7 @@ records first: not having looked is not doubt.
 - One agent per step, never a fan-out; `fable` is one capped reader on the narrowest prompt, briefed
   with the question and the evidence alone.
 - Log each step as a comment on the task that starts `escalated: <from>-><to>`.
-- Record its ruling PROVISIONAL with `ruled_by`. A doubt the last reader could not settle goes to
-  the owner as a question, with the options and the reader's recommendation.
+- Record its ruling PROVISIONAL with `ruled_by`; what it cannot settle is a question to the owner.
 
 ## Build rounds
 
@@ -147,32 +158,21 @@ call that is the owner's becomes a question, not a ruling.
 ## Worktrees for parallel builders
 
 - One worktree and one branch per builder; the task agent merges and a verifier checks the merge.
-- **Create each worktree from current main,** not `origin/main`, which can be many commits behind
-  the last push; a stale base is rebased before any edit.
+- **Create each worktree from current main,** not `origin/main`, which can be far behind it.
 - **Gitignored inputs (models, data, fixtures) are absent in a worktree:** point the env vars that
   name them at the main tree, or expect skipped tests and say which in the report.
 - **A builder's Write tool can be confined to its worktree:** it persists its report in the
   worktree's `.scratch/`, copied out after each append, since a copy goes stale after a restart.
   Each worktree's `.scratch/` needs its own sweep before the worktree goes.
-- The gate in a worktree imports that worktree's code, and the worktree is checked out with the
-  line endings the byte checks expect ([gate.md](gate.md)).
+- How the gate runs in a worktree: [gate.md](gate.md).
 - Board, ledger and other working-state writes stay with the session, in the main tree.
 - A builder whose text cites a record not written yet gets that id from the session, which
-  reserves it in the main tree (`context-engine id reserve`) and writes the record with `--id`
-  ([manual-mode § context-engine id reserve](manual-mode/id-reserve.md)); never a
-  placeholder such as `DEC-<NEW>`, nor a guessed number.
-- Commit by path; never `git stash`: in a shared tree it swallows another session's work (P12).
-- A builder's commit carries the session's key like any agent commit: its message ends in one
-  trailer paragraph, `Session: <key>` and `Co-Authored-By:` together with no blank line between
-  them ([manual-mode § context-engine commit](manual-mode/commit.md) gives the
-  template). Git reads trailers only from the last paragraph, so a blank line inside it makes the
-  commit read as foreign once it is merged.
+  reserves it in the main tree ([§ id reserve](manual-mode/id-reserve.md)), never a guess.
+- A builder commits by path, with the session's trailers ([§ commit](manual-mode/commit.md)).
 
 ## Workflows
 
 - A workflow script is a tracked file, so a run can be repeated and reviewed (FRAMEWORK §6.6).
-- Every agent in it persists its own output, as above; a fan-out that dies at its last agent is
-  otherwise paid for twice.
 - A workflow cannot express a dependency on another run, or on a board item's `deps`. The
   coordinator sequences runs: it launches the dependent one only after the earlier is reviewed and
   committed, and passes the output by file.

@@ -226,6 +226,9 @@ component, procedure, guard and operation.
 - A gate run asks for `{test-python}` only for the commands it runs, and refuses a path that is no
   program; a close names the banner's refusals with the rest; a task's new title or brief and a
   reopen's message may not cite a scratch file (CE-376; no upgrade step).
+- The fan-out runbook says how to run a long job: detached as one script, workers capped, stopped
+  by process group, committed-output tools pinned, waited for in bounded turns (CE-220; no upgrade
+  step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

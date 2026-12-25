@@ -1919,6 +1919,11 @@ raises the rest to the owner.
 No `git stash`. Workflows are tracked files. How to run each step, and how to delegate,
 persist and watch: `docs/runbooks/fan-out.md` (§7.5).
 
+**Long jobs.** A job that may outlive its command is launched detached, as one script, with its
+workers capped, and is stopped by process group and checked gone. The harness stops a background
+command at its timeout, 2 hours at most, so a waiter is shorter than that and is started again.
+Every tool whose output is committed is pinned, and the one that ran is recorded.
+
 **Model choice** is per-repo config (§8.0), with one rule that applies everywhere:
 - **Do not use `fable` subagents unless the owner asks for them or they are really necessary.**
   Never fan out with fable: it wastes tokens.

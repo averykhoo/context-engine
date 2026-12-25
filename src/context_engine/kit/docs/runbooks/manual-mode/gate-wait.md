@@ -7,7 +7,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 lines (`run` = the id) and the run's process (a process listing); the run is over when its process
 is gone. Exit 0 only when the lines it appended passed; a process gone with no line is abandoned
 (nonzero: run the gate again). Run under the harness's background run, it costs no tokens while
-it waits and re-invokes the caller once, when it ends.
+it waits and re-invokes the caller once, when it ends. The harness stops a background command at its
+timeout, 2 hours at most: the detached run goes on, so start the wait again.
 
 **Why:** the caller's job ends at "started, run id X"; a deterministic waiter, not a model polling,
 is what an agent's turn cannot afford.
