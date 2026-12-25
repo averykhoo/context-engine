@@ -79,6 +79,19 @@ def test_the_next_commit_of_a_path_takes_the_words_and_no_board_line(mrepo):
     assert "?? tasks/" in git(mrepo, "status", "--porcelain")
 
 
+def test_one_commit_takes_every_record_of_a_reply_over_several_questions(mrepo, tmp_path):
+    c = start(mrepo)
+    for t in ("Which way?", "Which colour?", "Which day?"):
+        run(mrepo, "ask_new", c, title=t, body=ASK_BODY)
+    n = count(mrepo)
+    said = run(mrepo, "ask_answer", c, id="ASK-1,ASK-2,ASK-3", words="okay to all", title=["A", "B", "C"])[1]
+    assert said.endswith(C.WAITS) and count(mrepo) == n
+    run(mrepo, "commit", c, message="Answers")
+    assert count(mrepo) == n + 1 and waiting(mrepo) == []
+    assert sorted(f.split("-")[1] for f in files_at(mrepo) if f.startswith("decisions/")) == ["1", "2", "3"]
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+
+
 def test_a_task_close_takes_the_words_in_its_one_commit(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Work")

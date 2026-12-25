@@ -1028,6 +1028,12 @@ into the flat directory once the schema carries `state` (§11.4).
   place of a decision id, which G-W4 checks at rest; the session's ledger stub gets a `granted:`
   line, and `session close` refuses a summary that does not quote each grant's words, so they
   reach the owner digest too.
+- **One reply may answer several questions.** `ask.answer` takes their ids together, one title
+  each, checks every one before any write and writes all or none, one decision per question, each
+  holding the whole quote and naming the others. Where the owner said yes to what was recommended,
+  it copies each question's Recommendation into its decision under `## Accepted recommendation`:
+  the agent's text, quoted line by line outside the owner's quote, so the record says what the
+  words approved. A question with no recommendation is refused.
 - **An answered question never reopens:** `task reopen` refuses a question carrying `answered:`
   and never clears it; the answer changes through its decision (amend or supersede), and a
   follow-up is a new question citing both. A question closed without an answer may reopen,
@@ -1617,7 +1623,9 @@ reported a problem and the agent decided the fix).
   it is provenance. A decision without `ruled_by` has no `## Ruling` section. `ask.answer` writes
   this shape when given a ruling and who made it; `record.new` refuses a decision that breaks it,
   and so does lint (G-I3, §8.1). A delegated ruling stamped `actor: owner`, or quoted as the
-  owner's words, would become frozen owner intent that no amendment can take back.
+  owner's words, would become frozen owner intent that no amendment can take back. An accepted
+  recommendation (§5.3) is the agent's text too, so it is kept under its own heading, outside the
+  owner's quote.
 - **A triage decision** (§5.3) is the agent's own call: `actor: agent (<model>)`,
   `decision_status: PROVISIONAL`, and never `owner asked`, since a standing instruction to
   triage is not a delegation of this ruling, so it has no `ruled_by`. Its text holds the call and

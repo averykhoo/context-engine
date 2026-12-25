@@ -1047,22 +1047,68 @@ class Store:
         `status: deprecated`, and one whose `status` contradicts its `state` is refused (CE-179)."""
         self._check_caller(session, actor)
         kind = self.config.kind(kind_name)
-        clash = [k for k in TOOL_OWNED if k in fields]
-        if clash:
-            raise Refusal(f"`{clash[0]}` is set by the engine", f"drop `{clash[0]}` from the fields")
         with self._lock():
             used = self.ids_in_use(kind) | self._numbers(kind, self.reserved_ids(kind))  # a reserved id is never handed out again
             rid = f"{kind.prefix}-{max(used, default=0) + 1}"
-            fields = self._board_status(kind, fields, rid)
-            path = self.root / kind.dir / self.file_name(rid, fields)
-            doc = okf.new_document({"type": kind.type, "id": rid, **fields}, body)
-            if kind.mode == "append-only":
-                doc.set("body_sha", okf.body_sha(doc.body))
-            self._validate(kind, doc, path, aliases=True)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            self._write(path, doc)
-            self._log("new", rid, path, session, actor, list(doc.data.keys()), mechanical)
+            rec = self._draft(kind, rid, fields, body)
+            rec.path.parent.mkdir(parents=True, exist_ok=True)
+            self._write(rec.path, rec.doc)
+            self._log("new", rid, rec.path, session, actor, list(rec.doc.data.keys()), mechanical)
+        return rec
+
+    def _draft(self, kind: Kind, rid: str, fields: dict[str, Any], body: str) -> Record:
+        """The record ``new`` writes under ``rid``, checked and not yet written."""
+        clash = [k for k in TOOL_OWNED if k in fields]
+        if clash:
+            raise Refusal(f"`{clash[0]}` is set by the engine", f"drop `{clash[0]}` from the fields")
+        fields = self._board_status(kind, fields, rid)
+        path = self.root / kind.dir / self.file_name(rid, fields)
+        doc = okf.new_document({"type": kind.type, "id": rid, **fields}, body)
+        if kind.mode == "append-only":
+            doc.set("body_sha", okf.body_sha(doc.body))
+        self._validate(kind, doc, path, aliases=True)
         return Record(rid, kind, path, doc)
+
+    def new_and_set(
+        self,
+        kind_name: str,
+        items: list[tuple[dict[str, Any], str, str, Callable[[str, Record], tuple[dict[str, Any], Callable[[str], str]]]]],
+        *,
+        session: str,
+        actor: str,
+        op: str,
+    ) -> list[Record]:
+        """For each (fields, body, other id, link): create a record and change the other one, whose
+        changes and body edit ``link(new id, other)`` gives. All land or none (CE-209): every record
+        is checked before the first write, and ``_write_all`` puts back what a failed write left."""
+        self._check_caller(session, actor)
+        kind = self.config.kind(kind_name)
+        with self._lock():
+            used = self.ids_in_use(kind) | self._numbers(kind, self.reserved_ids(kind))
+            new: list[Record] = []
+            recs: list[Record] = []
+            logs: dict[Path, tuple[str, str, list[str]]] = {}
+            for n, (fields, body, other_id, link) in enumerate(items, max(used, default=0) + 1):
+                rec = self._draft(kind, f"{kind.prefix}-{n}", fields, body)
+                other = self.get(other_id)
+                changes, edit = link(rec.id, other)
+                other.doc.set_body(edit(other.doc.body.replace("\r\n", "\n")))
+                for key, value in changes.items():
+                    other.doc.set(key, value)
+                self._validate(other.kind, other.doc, other.path)
+                new.append(rec)
+                recs += [rec, other]
+                logs[rec.path] = ("new", rec.id, list(rec.doc.data.keys()))
+                logs[other.path] = (op, other.id, [*changes, "body"])
+            for rec in new:
+                rec.path.parent.mkdir(parents=True, exist_ok=True)
+
+            def log(r: Record) -> None:
+                name, rid, keys = logs[r.path]
+                self._log(name, rid, r.path, session, actor, keys, False)
+
+            self._write_all(recs, log)
+        return new
 
     def set(
         self,

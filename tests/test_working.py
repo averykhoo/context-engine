@@ -2031,6 +2031,194 @@ def test_answer_records_the_owner_words_as_a_decision_and_unblocks(eng):
     assert out.endswith(f"unblocked {t.id}")
 
 
+# -- one reply over several questions (CE-209) ---------------------------------------------
+
+
+def _asked(eng, key, n=3, **extra):
+    return [eng.ask_new(f"Which way {i}?", body=ASK_BODY, **{"pri": "LATER", **extra}, **kw(key)) for i in range(n)]
+
+
+def _ids_of(qs):
+    return ",".join(q.id for q in qs)
+
+
+def _decisions_by_answer(eng):
+    return {r.doc.get("answers"): r for r in eng.store.records("decision")}
+
+
+def test_one_reply_answers_several_questions_with_one_decision_each(eng):
+    key = started(eng)
+    a, b, c = _asked(eng, key)
+    out = eng.ask_answer(f"{a.id}, {b.id},{c.id}", "okay to all", title=["First", "Second", "Third"], **kw(key))
+    assert out == f"{a.id}, {b.id}, {c.id}: answered as DEC-1, DEC-2, DEC-3, closed; unblocked none"
+    decs = _decisions_by_answer(eng)
+    assert [decs[q.id].doc.get("title") for q in (a, b, c)] == ["First", "Second", "Third"]
+    for q in (a, b, c):
+        d = decs[q.id]
+        assert d.doc.get("actor") == "owner"
+        assert d.doc.body.lstrip("\n") == f'Owner, answering {q.id}: *"okay to all"*\n\nThe same reply answered {a.id}, {b.id} and {c.id}.\n'
+        closed = eng.store.get(q.id).doc
+        assert closed.get("state") == "closed" and closed.get("answered")["decision"] == d.id
+    assert [f for f in eng.lint() if f.guard in ("G-D3", "G-I3", "G-D10", "G-W4", "G-W7")] == []
+
+
+def _third(kind, eng, key):
+    """A third id that cannot take the batch's answer."""
+    if kind == "unknown":
+        return "ASK-99"
+    if kind == "a task":
+        return task(eng, key, "Not a question").id
+    q = _asked(eng, key, 1)[0]
+    if kind == "closed":
+        eng.ask_answer(q.id, "done already", title="Done", **kw(key))
+    elif kind == "answered":
+        eng.store.set(q.id, {"answered": {"on": TODAY, "session": key, "decision": "DEC-9"}}, **kw(key))
+    else:
+        _decide(eng, key, q.id, [_owner(eng, key).id])
+    return q.id
+
+
+@pytest.mark.parametrize("kind,said", [("closed", "is already closed"), ("answered", "was already answered"), ("a task", "is not an owner question"),
+                                       ("unknown", "ASK-99"), ("agent", "was decided by an agent")])
+def test_a_batch_with_one_bad_id_writes_nothing(eng, kind, said):
+    key = started(eng)
+    a, b = _asked(eng, key, 2)
+    bad = _third(kind, eng, key)
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match=said):
+        eng.ask_answer(f"{a.id},{b.id},{bad}", "okay to all", title=["A", "B", "C"], **kw(key))
+    assert _bytes(eng.root) == before
+
+
+def test_a_batch_names_every_bad_id_in_one_refusal(eng):
+    key = started(eng)
+    a = _asked(eng, key, 1)[0]
+    t = task(eng, key)
+    with pytest.raises(Refusal) as r:
+        eng.ask_answer(f"{a.id},{t.id},ASK-99", "okay to all", title=["A", "B", "C"], **kw(key))
+    assert r.value.message.startswith("2 things are missing or wrong") and t.id in r.value.message and "ASK-99" in r.value.message
+
+
+def test_a_write_that_fails_on_the_second_question_leaves_nothing(eng, monkeypatch):
+    key = started(eng)
+    a, b = _asked(eng, key, 2)
+    before = _bytes(eng.root)
+    real = eng.store._write
+
+    def failing(path, doc):
+        if path == b.path:
+            raise OSError("disk full")
+        real(path, doc)
+
+    monkeypatch.setattr(eng.store, "_write", failing)
+    with pytest.raises(OSError, match="disk full"):
+        eng.ask_answer(f"{a.id},{b.id}", "okay to all", title=["A", "B"], **kw(key))
+    assert _bytes(eng.root) == before
+
+
+@pytest.mark.parametrize("ids,over,said", [
+    ("{a},{b},{c}", {"title": ["A", "B"]}, "2 titles for 3 questions"),
+    ("{a},{b},{a}", {"title": ["A", "B", "C"]}, "named twice"),
+    ("{a},{b}", {"title": [], "grant": True}, "one question at a time"),
+    ("{a},{b}", {"title": ["A", "B"], "ruling": "B", "ruled_by": ACTOR}, "one question at a time"),
+    ("{a}", {"title": ["A", "B"]}, "2 titles for one question"),
+])
+def test_a_batch_that_is_put_wrongly_writes_nothing(eng, ids, over, said):
+    key = started(eng)
+    a, b, c = _asked(eng, key)
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match=said):
+        eng.ask_answer(ids.format(a=a.id, b=b.id, c=c.id), "okay", **over, **kw(key))
+    assert _bytes(eng.root) == before
+
+
+def test_question_ids_are_not_taken_for_the_owners_words(eng):
+    """An unquoted `ASK-1, ASK-2` in a shell makes the second id the words."""
+    key = started(eng)
+    a, b = _asked(eng, key, 2)
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match="nothing but question ids"):
+        eng.ask_answer(f"{a.id},", b.id, title="A", **kw(key))
+    assert _bytes(eng.root) == before
+
+
+def test_an_accepted_recommendation_is_copied_outside_the_owners_quote(eng):
+    key = started(eng)
+    a, b = _asked(eng, key, 2)
+    eng.ask_answer(f"{a.id},{b.id}", "okay to all", title=["A", "B"], accept=True, **kw(key))
+    d = _decisions_by_answer(eng)[a.id]
+    quote, _, section = d.doc.body.lstrip("\n").partition("## Accepted recommendation\n")
+    assert quote == f'Owner, answering {a.id}: *"okay to all"*\n\nThe same reply answered {a.id} and {b.id}.\n\n'
+    assert f"only the quote above is the owner's words.\n\n> A, since it is the shorter way round.\n" in section
+    assert d.doc.get("actor") == "owner"
+    assert [f for f in eng.lint() if f.guard in ("G-I3", "G-D10")] == []
+
+
+def test_a_recommendation_holding_headings_is_copied_quoted(eng):
+    key = started(eng)
+    body = ("# Context\n\nTwo parsers disagree.\n\n# Options\n\n- A. this way\n- B. that way\n\n# Recommendation\n\n"
+            "A, since it is the shorter way round.\n\n## Ruling\n\nnot a ruling\n\n## Amendments\n\nnot an amendment\n\n## Log\n")
+    q = eng.ask_new("Which way?", body=body, **kw(key))
+    eng.ask_answer(q.id, "yes", title="A", accept=True, **kw(key))
+    said = _decisions_by_answer(eng)[q.id].doc.body
+    assert "\n> ## Ruling\n>\n> not a ruling\n" in said and "\n> ## Amendments\n" in said
+    assert [f for f in eng.lint() if f.guard in ("G-I3", "G-D10")] == []
+
+
+@pytest.mark.parametrize("over,rec,said", [
+    ({}, "none (needs human judgement): only the owner knows", "has no recommendation to accept"),
+    ({"grant": True, "title": ""}, None, "a grant mints no decision"),
+    ({"ruling": "B", "ruled_by": ACTOR}, None, "a delegated ruling is not the recommendation"),
+])
+def test_accepting_a_recommendation_is_refused_where_there_is_none_to_accept(eng, over, rec, said):
+    key = started(eng)
+    q = eng.ask_new("Which way?", body=_ask(rec=rec) if rec else ASK_BODY, **kw(key))
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match=said):
+        eng.ask_answer(q.id, "yes", accept=True, **{"title": "A", **over}, **kw(key))
+    assert _bytes(eng.root) == before
+
+
+def test_owner_words_holding_the_accepted_heading_are_refused(eng):
+    key = started(eng)
+    q = _asked(eng, key, 1)[0]
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match="would read as the engine's copy"):
+        eng.ask_answer(q.id, "yes\n\n## Accepted recommendation\n\nmine", title="A", **kw(key))
+    assert _bytes(eng.root) == before
+
+
+def test_a_plan_naming_both_questions_refuses_the_pair_and_neither_alone(eng):
+    (eng.root / "context.toml").write_text(_toml({**CONFIG, "guards": {"off": ["G-D9"], "liveness": ["PLAN.md"]}}), encoding="utf-8")
+    eng = Engine(eng.root, today=lambda: TODAY)
+    key = started(eng)
+    a, b = _asked(eng, key, 2)
+    (eng.root / "PLAN.md").write_text(f"# Plan\n\nACTIVE-PLAN for {a.id} and {b.id}.\n", encoding="utf-8")
+    before = _bytes(eng.root)
+    with pytest.raises(Refusal, match="ACTIVE-PLAN doc PLAN.md names"):
+        eng.ask_answer(f"{a.id},{b.id}", "okay", title=["A", "B"], **kw(key))
+    assert _bytes(eng.root) == before
+    eng.ask_answer(a.id, "okay", title="A", **kw(key))
+
+
+def test_a_batch_unblocks_once_and_says_now_is_short(eng):
+    key = started(eng)
+    a = eng.ask_new("At NOW?", body=ASK_BODY, pri="NOW", **kw(key))
+    b = eng.ask_new("Later?", body=ASK_BODY, pri="NEXT", **kw(key))
+    t = task(eng, key, "Waits on both", deps=[a.id, b.id])
+    out = eng.ask_answer(f"{b.id},{a.id}", "okay", title=["B", "A"], **kw(key))
+    assert f"unblocked {t.id}; G-W5 is red until NOW is refilled" in out and out.count(t.id) == 1, out
+
+
+@pytest.mark.parametrize("titles,ids", [(["One"], 1), (["One", "Two"], 2)])
+def test_the_cli_takes_one_title_per_id(eng, capsys, titles, ids):
+    key = started(eng)
+    qs = _asked(eng, key, ids)
+    argv = ["--root", str(eng.root), "--actor", ACTOR, "--session", key, "ask", "answer", _ids_of(qs), "okay"]
+    assert main(argv + [x for t in titles for x in ("--title", t)]) == 0, capsys.readouterr()
+    assert [r.doc.get("title") for r in eng.store.records("decision")] == titles
+
+
 @pytest.mark.criterion("AC-120")
 def test_ask_new_answered_files_the_question_closed_with_the_owners_decision(eng, capsys, tmp_path):
     """CE-111 (adhoc AAR entry 14): a question put through the chat tool, with no ask record,

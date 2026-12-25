@@ -220,6 +220,9 @@ component, procedure, guard and operation.
 - A record an agent writes may no longer cite a scratch file (`.scratch/...` or a harness's scratch
   folder, with a file extension): the write is refused with the remedy; an owner's words are never
   refused, and nothing already stored turns lint red (CE-370; no upgrade step).
+- One `ask answer` call takes several question ids with one title each, checked together and
+  written all or none; `--accepts-recommendation` copies each question's Recommendation into its
+  decision, outside the owner's quote (CE-209; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
