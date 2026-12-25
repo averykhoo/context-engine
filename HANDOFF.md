@@ -9,8 +9,8 @@ no session history here (that is `docs/ledger/session-log.md`). The banner carri
   record engine (§8.0) runs this repo's own records, and the repo dogfoods the framework as it is built (DEC-35).
 - **This banner holds durable lines only** (DEC-163): orient generates the board, the asks, the open sessions, the
   push state and the last close's digest. A close keeps the banner unless one of these lines changes.
-- **Token stats:** kept in the owner's private Google Drive, in the sheet "Claude Code token stats" (find it by title). When
-  the owner asks for an update, append rows as CE-380's Log says; never copy its contents into this public repo.
+- **Token stats:** before a cloud session ends (its logs go with the container), run `tools/token_days.py` and append the rows
+  to "Daily log" in the owner's private Google sheet "Claude Code token stats" (CE-380's Log); no numbers in this public repo.
 - **Records site:** https://averykhoo.github.io/context-engine/, built by `.github/workflows/pages.yml` (`site build`, DEC-159).
 - **The MCP server runs stale code after an engine change:** use the CLI, and ask the owner to restart Claude Code.
 - **Lesson (2026-11-02a..2026-12-01b):** a task runs as one workflow: an opus planner, a sonnet builder, an independent
