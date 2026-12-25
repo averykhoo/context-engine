@@ -28,7 +28,7 @@ deleted at HEAD by a commit nobody told to, a close or a pause included (`commit
 cannot go in without it, wait, and the reply and orient (`working.py::Engine.gone_lines`) give the remedy. A pause's own record goes in
 whatever it cites, since one left uncommitted can be lost. A removal cannot be the remedy, since the op line stands and
 G-W7 fails without its file. Nor can a second `record amend`: the first line stands too, and G-D10 wants an entry for each. So
-the reply says of each lost line whether to run its operation again (`commit.py::AGAIN`) or to put its change back by hand. A commit of only some lines also takes the
+the reply says of each lost line whether to run its operation again (`commit.py::AGAIN`) or to put its change back by hand. A commit also takes the
 new records its records cite (`commit.py::_needs`), or a clean checkout of it fails G-D3. The hook commits
 in the project and in the linked worktree of it the turn ended in (`hook.py::checkouts`), never in another
 repository, which may pin another engine.
@@ -68,13 +68,17 @@ and would undo it, so the engine refuses (`not committed: another commit landed 
 again), taking ours back by compare-and-swap if it had already landed. When yet another commit is on
 top by then, ours stays and the reply's WARNING names the paths it undid. A `git merge` begun in the
 same moment is ended by ours without its content: ours stays, and a WARNING names the commits git now
-counts as merged and the commands that bring the content back. A cherry-pick or revert begun then is
-ended too, and nothing says so: its changes stay in the tree.
+counts as merged and the commands that bring the content back. A cherry-pick or revert is looked for
+again just before git commits, and refused; one begun later is ended by ours, and a WARNING names the
+conflicts it left in the index. It is never restored; one that left no conflict is not seen (CE-372).
 
 **The limit:** the other way round is not closed. Until the real index is reset, just after our commit
 lands, it holds our paths as they were; a plain `git commit` (after `git add`) that reads it by then
 undoes our commit, and only one that lands before the engine's last look at HEAD is named in a
-WARNING. So in a shared tree commit with `git commit -o <paths>` or `context-engine commit`, never a
+WARNING. `orient` names one that lands later (`commit.py::undone`). It reads the state, with no lock
+and no stored mark: a stale commit never touches the tree, so the tree still holds exactly what it
+replaced, while a revert leaves the tree equal to HEAD; so the name goes once the work is committed
+again. So in a shared tree commit with `git commit -o <paths>` or `context-engine commit`, never a
 plain `git commit`. `git commit --only` needs none of this: git builds it on the
 HEAD it lands on.
 

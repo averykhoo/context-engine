@@ -11,7 +11,7 @@ A commit carries **op log lines that HEAD lacks, every file those lines name, an
 itself**: with paths given (CE-335), the lines, any session's or lane's, that name a path it carries
 (to a fixed point over the paths they name, and over the new records those files cite, ``_needs``) and the session's own that wait, so its other lines wait for a commit with no
 paths or the close; at a milestone but the session's close or pause (CE-343), its own call's lines, the session's
-that wait, and any line on the same files; with no path, the session's own lines of its lane. So the op log at HEAD never runs ahead of, or behind, the records
+that wait, and any line on the same files; with no path, the session's own lines of its lane, and what they cite (CE-377). So the op log at HEAD never runs ahead of, or behind, the records
 it names, and a clean checkout of any commit passes G-W7 on its own. With no paths, another session's
 uncommitted lines (it is still working, its commit failed, it died, or it ran by hand or on an
 older engine) stay out by default (CE-125, superseding CE-45's sweep for the default): with two live sessions on one tree, a sweep commits one session's half-done work
@@ -135,6 +135,9 @@ GIT_TIMEOUT = 120
 LOCK_RETRIES = 10  # git's own index.lock or HEAD ref lock, held for a moment by a session's own git command
 BUSY = ("index.lock", "cannot lock ref")
 STATUS_CHUNK = 200  # paths per `git status` call: it has no --pathspec-from-file, and Windows caps a command line
+# Commits of HEAD that `undone` looks back over (CE-371). Provenance: JUDGEMENT. Wrong if more than this land
+# between the undoing commit and the next orient.
+UNDONE_SCAN = 200
 CONFIG = "context.toml"
 # Set by git for a hook, or by hand: a commit would use that repo or index, not this tree's.
 GIT_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
@@ -304,11 +307,11 @@ def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: b
 
     With ``only`` (CE-363) it takes its own lines for which ``only(line, parsed)`` holds, and to the
     same fixed point every line naming a file one of them names; a line that does not parse stays.
-    ``needs`` (``_needs``) names the files a carried one cannot do without; both forms take their lines too, and
-    no form takes a line naming a ``held`` path (``_choose``).
+    ``needs`` (``_needs``) names the files a carried one cannot do without; every form but the sweep takes
+    their lines too (CE-377), and no form takes a line naming a ``held`` path (``_choose``).
 
-    With no ``given`` path (CE-125) it takes its own lines; another session's line naming a path
-    one of its own lines names, since that file holds the write; and a line that does not parse,
+    With no ``given`` path (CE-125) it takes its own lines; to the same fixed point another session's
+    line naming a path a taken line names, since that file holds the write; and a line that does not parse,
     unless its text names another session (``session_of``), whose line it is then (CE-128).
     With ``sweep``, every line.
 
@@ -341,28 +344,24 @@ def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: b
     if sweep:
         return [ln for ln, x in zip(lines, out) if not x], [ln for ln, x in zip(lines, out) if x]
     under = tuple(g.rstrip("/") + "/" for g in given)
-    if given or only:  # a path commit (CE-335) or a narrowed one (CE-363): from its seeds to a fixed point over the paths
+    if given or only:  # a path commit (CE-335) or a narrowed one (CE-363) starts from its seeds
         seed = only or (waits if waiting else lambda ln, o: False)
         took = [o is not None and not x and own(o) and seed(ln, o) for ln, o, x in zip(lines, parsed, out)]
-        paths = set(given) | {p for ps, t in zip(at, took) if t for p in ps}
-        grew, asked = True, set()
-        while grew:
-            grew = False
-            while needs and (new := paths - asked):
-                asked |= new
-                paths |= {q for p in new for q in needs(p)}
-            for i, ps in enumerate(at):
-                if not took[i] and not out[i] and any(p in paths or p.startswith(under) for p in ps):
-                    took[i] = True
-                    paths |= set(ps)
-                    grew = True
-        return [ln for ln, t in zip(lines, took) if t], [ln for ln, t in zip(lines, took) if not t]
-    paths = {p for o, x in zip(parsed, out) if o is not None and not x and own(o) for p in op_paths(o)}
-    carried = lambda ps: any(p in paths or p.startswith(under) for p in ps)
-    taken, left = [], []
-    for ln, o, ps, k, x in zip(lines, parsed, at, keys, out):
-        (taken if not x and (own(o, k, ln) or carried(ps)) else left).append(ln)
-    return taken, left
+    else:
+        took = [not x and own(o, k, ln) for ln, o, k, x in zip(lines, parsed, keys, out)]
+    paths = set(given) | {p for ps, t in zip(at, took) if t for p in ps}
+    grew, asked = True, set()
+    while grew:  # to a fixed point over the paths the taken lines name, and the records those files cite
+        grew = False
+        while needs and (new := paths - asked):
+            asked |= new
+            paths |= {q for p in new for q in needs(p)}
+        for i, ps in enumerate(at):
+            if not took[i] and not out[i] and any(p in paths or p.startswith(under) for p in ps):
+                took[i] = True
+                paths |= set(ps)
+                grew = True
+    return [ln for ln, t in zip(lines, took) if t], [ln for ln, t in zip(lines, took) if not t]
 
 
 SESSION_FIELD = re.compile(r'"session"\s*:\s*"([^"\\]+)"')
@@ -429,6 +428,7 @@ class _Git:
     def __init__(self, root: Path):
         self.root = root
         self.env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        self.gitdir: Path | None = None  # set by ``commit``
 
     def run(self, *args: str, stdin: bytes = b"") -> subprocess.CompletedProcess:
         """Git with ``stdin`` (none by default) and its output in temporary files. A pipe held open by a
@@ -454,6 +454,16 @@ class _Git:
                 return p
             time.sleep(0.05 * (attempt + 1))
         return p
+
+
+def _in_progress(gitdir: Path) -> str:
+    """The merge, rebase, cherry-pick, revert or bisect under way in ``gitdir``, or ""."""
+    return next((what for name, what in IN_PROGRESS if (gitdir / name).exists()), "")
+
+
+def _unmerged(git: _Git) -> set[str]:
+    """The conflicted paths of the real index, from the top of the work tree."""
+    return {e.split("\t", 1)[1] for e in git.run("ls-files", "-u", "-z", "--full-name", "--", ":/").stdout.split("\0") if e}
 
 
 def _first_error(p: subprocess.CompletedProcess) -> str:
@@ -712,7 +722,7 @@ def _others(lines: list[dict], session: str, lane: str | None = None) -> tuple[s
 def commit(root: Path, oplog: str, session: str, *, title: str | None = None, lead: tuple[str, ...] = (), body: str = "",
            trailers: tuple[str, ...] = (), text: str | None = None, paths: tuple[str, ...] = (), sweep: bool = False,
            co_author: str | None = None, lane: str | None = None, handoff: str | None = None,
-           only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset()) -> Outcome:
+           only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False) -> Outcome:
     """Commit ``session``'s uncommitted op lines of ``lane`` (``select``: None is the
     coordinator's, ``EVERY_LANE`` every lane; with ``sweep``, every line) with the files they
     name; with ``only``, those of them it holds for (``select``). ``wrote``: the lines of the operation this
@@ -724,7 +734,8 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     says why, since a commit was asked for. ``co_author`` is the resolved ``Co-Authored-By:``
     value (``co_author()``), None for none. ``handoff`` is the orientation note's path
     (``[working] handoff``): carried for ``banner.set`` lines alone, it goes with its banner only
-    (``_banner_grafts``, CE-175)."""
+    (``_banner_grafts``, CE-175). With ``check`` it writes nothing and returns no ``sha``: an empty
+    ``note`` means the commit may run, as far as can be told before the write (CE-375)."""
     asked = text is not None
     remedy = (f"commit by hand: `git commit -o {oplog} <the paths its uncommitted lines name>` with a "
               f"last trailer paragraph of `Session: {session}` and, for an agent, its `Co-Authored-By:` "
@@ -748,16 +759,16 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
         return Outcome(note=f"git refuses this repo ({_first_error(p)}); {remedy}")
     gitdir, prefix = (p.stdout.splitlines() + ["", ""])[:2]
     gitdir = Path(gitdir.strip())
-    for name, what in IN_PROGRESS:
-        if (gitdir / name).exists():
-            return Outcome(note=f"{what} is in progress; when it is done, {remedy}")
+    if what := _in_progress(gitdir):
+        return Outcome(note=f"{what} is in progress; when it is done, {remedy}")
+    git.gitdir = gitdir
     if _detached(git, gitdir):
         return Outcome(note=f"HEAD is detached, so a commit would belong to no branch; on a branch, {remedy}")
     started = time.time()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:  # a killed hook may still hold a file
         try:
             how = dict(title=title, lead=tuple(lead), body=body, trailers=tuple(trailers), co_author=co_author, lane=lane, title_of=lambda p: _title(root / p))
-            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff, only, wrote)
+            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff, only, wrote, check)
         except subprocess.TimeoutExpired:
             lock = gitdir / "index.lock"
             left = f"; it left {lock} behind: remove it once no git command is running" if lock.exists() and lock.stat().st_mtime >= started - 1 else ""
@@ -942,6 +953,7 @@ class Choice:
     gone: dict[str, list[dict]] = field(default_factory=dict)  # the files this commit would have deleted unasked (``_gone``)
     held: set[str] = field(default_factory=set)  # those, and every path that cannot go in without them
     stuck: tuple[str, ...] = ()  # the held paths this commit was asked for: it commits nothing
+    unmet: tuple[str, ...] = ()  # a close's or a pause's: files its records cite that it does not carry (CE-377)
 
     def leaves(self, rel: str) -> bool:
         """Whether a line left uncommitted names ``rel``."""
@@ -958,21 +970,25 @@ def _choose(git: _Git, root: Path, head: str, oplog: str, session: str, fresh: l
     """``select`` for a commit built on ``head``, which never carries the deletion of a file its caller did not
     name: a file ``_gone`` or lost ``_below`` is held, with its lines and all that needs it, and the rest goes
     in. When what was asked for (a file ``given``, a line this operation ``wrote``) is held too, it is ``stuck``;
-    a close's or a pause's own lines go in whatever they cite, since that commit is never put off."""
+    a close's or a pause's own lines go in whatever they cite, since that commit is never put off. Every commit
+    but the sweep takes the records its files cite (``_needs``); a close or pause leaves out a cited file it
+    cannot carry, gone or not parsing, and names it in ``unmet`` (CE-377)."""
     asked, lost, twins = given, {}, set()
     absent = {p: ops for p, ops in _gone(root, fresh).items() if p not in asked}
     if given:
         given, lost, twins = _below(git, root, head, given, oplog, fresh, absent)
     narrow = bool(asked or only)
-    if not narrow and not absent:
+    if sweep and not narrow and not absent:
         return Choice(*select(fresh, session, (), sweep, lane))
-    needs = _needs(git, root, head, fresh, absent.keys())
+    needs = cites = _needs(git, root, head, fresh, absent.keys())
+    if lane == EVERY_LANE:  # another session's half-edited record is left out, never a reason for no close
+        needs = lambda rel: {q for q in cites(rel) if not (root / q).is_file() or _reads(root / q)}
     keep = {p for ln in wrote for p in _paths_of(ln)} - set(absent) if lane == EVERY_LANE else set()
 
     def pick(held: set[str]) -> tuple[list[str], list[str]]:
         if asked and not given and not sweep:
             return [], fresh
-        return select(fresh, session, given, sweep, lane, only, waiting, needs if narrow else None, held)
+        return select(fresh, session, given, sweep, lane, only, waiting, needs, held)
 
     taken, left = pick(set())
     lost |= {p: absent[p] for ln in taken for p in _paths_of(ln) if p in absent}
@@ -990,7 +1006,20 @@ def _choose(git: _Git, root: Path, head: str, oplog: str, session: str, fresh: l
     stuck = {p for p in asked if p in held}
     if held and lane != EVERY_LANE:
         stuck |= {p for ln in left if ln in wrote and not held.isdisjoint(ps := _paths_of(ln)) for p in ps}
-    return Choice(taken, left, given, lost, held, tuple(sorted(stuck)))
+    unmet: set[str] = set()
+    if lane == EVERY_LANE and not sweep:
+        carried = {*given, *(p for ln in taken for p in _paths_of(ln))}
+        unmet = {q for p in carried for q in cites(p)} - carried
+    return Choice(taken, left, given, lost, held, tuple(sorted(stuck)), tuple(sorted(unmet)))
+
+
+def _reads(path: Path) -> bool:
+    """Whether the file's frontmatter parses, as a commit that carries it requires."""
+    try:
+        okf.read_head(path)
+    except Exception:  # a Refusal from the YAML, or bytes that are not UTF-8
+        return False
+    return True
 
 
 def chosen(root: Path, oplog: str, session: str, given: tuple[str, ...] = (), sweep: bool = False, lane: str | None = None,
@@ -1080,9 +1109,8 @@ def blocked(root: Path) -> str:
         if p.returncode != 0:
             return f"git refuses this repo ({_first_error(p)})"
         gitdir = Path(p.stdout.strip())
-        for name, what in IN_PROGRESS:
-            if (gitdir / name).exists():
-                return f"{what} is in progress"
+        if what := _in_progress(gitdir):
+            return f"{what} is in progress"
         return "HEAD is detached, so a commit would belong to no branch" if _detached(git, gitdir) else ""
     except (OSError, subprocess.TimeoutExpired) as exc:
         return f"git does not answer ({type(exc).__name__})"
@@ -1114,6 +1142,92 @@ def waiting(root: Path, oplog: str) -> list[dict]:
             continue
         if isinstance(o, dict) and waits(ln, o) and isinstance(o.get("session"), str):
             out.append(o)
+    return out
+
+
+def undone(root: Path, oplog: str) -> list[tuple[str, str, list[str]]]:
+    """(short hash, subject, paths) of each commit among HEAD's newest ``UNDONE_SCAN`` that put older
+    versions back while the tree still holds the newer, as a plain commit of a stale index does,
+    newest first (CE-371). Read from the state alone: a revert makes the tree match HEAD, so it is
+    not named, and the name goes once the work is committed again or the files match HEAD.
+
+    A commit of one parent is certain when, for a file, it is the newest change, it put back what an
+    earlier one replaced, and the tree holds exactly what it replaced; or, for the op log, when lines
+    it took out are missing at HEAD and still here. Not named: one that undid only op lines naming no
+    file, a file no op line names that was edited again since, and one older than the scan. Any
+    failure of git reads as nothing to name."""
+    if not _in_git_tree(root):
+        return []
+    try:
+        return _undone(_Git(root), root, oplog)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+
+def _undone(git: _Git, root: Path, oplog: str) -> list[tuple[str, str, list[str]]]:
+    p = git.run("log", "--first-parent", "-m", "-n", str(UNDONE_SCAN), "--raw", "--no-abbrev", "--no-renames", "--relative", "-z",
+                "--format=%x01%H%x1f%P%x1f%s")
+    if p.returncode != 0:
+        return []
+    commits: list[tuple[str, str, str]] = []  # hash, parents, subject; newest first
+    changes: dict[str, list[tuple[int, str, str]]] = {}  # path: (commit, blob before, blob after), newest first
+    for entry in p.stdout.split("\x01")[1:]:
+        head, *rest = [f.lstrip("\n") for f in entry.split("\0")]
+        commits.append(tuple(head.split("\x1f", 2)))
+        for meta, path in zip(rest[::2], rest[1::2]):
+            _, _, before, after, _ = meta.split()
+            changes.setdefault(path, []).append((len(commits) - 1, before, after))
+
+    def put_back(path: str, k: int) -> bool:
+        """Change ``k`` of ``path``, by a commit of one parent, gave it what an older change replaced."""
+        c, before, after = changes[path][k]
+        return len(commits[c][1].split()) == 1 and before != after and any(o[1] == after for o in changes[path][k + 1:])
+
+    back = [path for path in changes if path != oplog and put_back(path, 0)]
+    logged = [k for k in range(len(changes.get(oplog, ()))) if put_back(oplog, k)]
+    if not back and not logged:
+        return []
+    top = git.run("rev-parse", "--show-prefix")
+    if top.returncode != 0:
+        return []
+    prefix, changed = top.stdout.strip(), set()
+    asked = back + ([oplog] if logged else [])
+    for i in range(0, len(asked), STATUS_CHUNK):
+        st = git.run("--literal-pathspecs", "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--", *asked[i:i + STATUS_CHUNK])
+        if st.returncode != 0:
+            return []
+        changed |= {e[3:][len(prefix):] for e in st.stdout.split("\0") if len(e) > 3}
+    back = [path for path in back if path in changed]
+    certain = set()
+    files = [path for path in back if (root / path).is_file() and not (root / path).is_symlink()]
+    for i in range(0, len(files), STATUS_CHUNK):  # as arguments, so the path's filters apply below the top too
+        h = git.run("hash-object", "--", *files[i:i + STATUS_CHUNK])
+        if h.returncode != 0:
+            return []
+        for path, blob in zip(files[i:i + STATUS_CHUNK], h.stdout.split()):
+            c, before, _ = changes[path][0]
+            if blob == before:
+                certain.add(c)
+    for path in back:
+        c, before, _ = changes[path][0]
+        if not before.strip("0") and not (root / path).exists() and not (root / path).is_symlink():
+            certain.add(c)
+    log = root / oplog
+    if logged and log.is_file():
+        here = log.read_bytes().decode("utf-8", errors="replace")
+        at_head_text = _head_oplog(git, oplog) or ""
+        for k in logged:
+            c, before, _ = changes[oplog][k]
+            if before.strip("0"):
+                lost = new_lines(git.run("cat-file", "blob", before).stdout, at_head_text)
+                if lost and not new_lines("\n".join(lost), here):
+                    certain.add(c)
+    out = []
+    for c in sorted(certain):
+        paths = sorted(path for path in back if changes[path][0][0] == c)
+        if paths:
+            short = git.run("rev-parse", "--short", commits[c][0]).stdout.strip()
+            out.append((short or commits[c][0], commits[c][2], paths))
     return out
 
 
@@ -1160,7 +1274,7 @@ def _detached(git: _Git, gitdir: Path) -> bool:
 
 def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: Path, remedy: str, how: dict,
             text: str | None, given: tuple[str, ...], sweep: bool = False, handoff: str | None = None,
-            only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset()) -> Outcome:
+            only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False) -> Outcome:
     lane = how.get("lane")
     log = root / oplog
     fresh: list[str] = []
@@ -1259,6 +1373,8 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
     why, by_hand = _unasked(git, root, tmp, from_tree, untracked, before)
     if why:
         return Outcome(note=f"{why}; {by_hand or remedy}", paths=tuple(paths), left=whose)
+    if check:
+        return Outcome(paths=tuple(paths))
     try:
         if partial:  # another session's lines, or hand edits beside a banner, stay out: a temporary index
             c = _commit_partial(git, tmp, prefix, oplog, head_text, fresh, paths, msg, base, grafts)
@@ -1291,6 +1407,10 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
     m = SHA_RE.search(c.stdout)
     sha = m.group(1) if m else git.run("rev-parse", "--short", "HEAD").stdout.strip()
     warn = c.stderr if c.args == "landed" else ""
+    if pick.unmet:
+        said = (f"it cites what it leaves out ({', '.join(pick.unmet)}: gone, or a hand edit that does not parse), "
+                "so lint at this commit fails G-D3 until a commit carries it")
+        warn = f"{warn}; {said}" if warn else said
     if text is not None:  # the session's own commit reports what git committed, not what it was given
         shown = git.run("show", "--name-only", "-z", "--format=", sha).stdout
         paths = [x.strip("\n") for x in shown.split("\0") if x.strip("\n")]
@@ -1396,10 +1516,13 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
     parent is taken back by compare-and-swap, which cannot drop anyone else's, and refused. Not
     guaranteed: once another commit is on top ours stays, and the reply's WARNING names what it undid; a
     hook's tag or push of ours stays, and is named. A merge begun as git starts is ended by ours without
-    its content: ours stays, with a WARNING; a cherry-pick or revert is ended unnamed.
+    its content: ours stays, with a WARNING. A cherry-pick or revert is looked for again just before git
+    commits, and refused; one begun later is ended by ours, and named when it left new conflicts in the
+    real index, never restored (CE-372). Not seen: one with no conflicts left, or one ended by a commit
+    of ours that was then taken back.
     The real index is stale for our paths until ``_reset``: a plain ``git commit`` that reads it before
-    then undoes ours, named only when it lands before our last look at HEAD, so others in the tree
-    commit with ``git commit -o <paths>`` or the engine. ``_reset`` unstages what others staged on
+    then undoes ours, named in the reply when it lands before our last look at HEAD, else by orient
+    (``undone``, CE-371), so others in the tree commit with ``git commit -o <paths>`` or the engine. ``_reset`` unstages what others staged on
     these same paths meanwhile (the tree keeps it), and what a hook itself commits or adds through
     our index stays stale in the real one."""
     alt = _Git(git.root)
@@ -1432,6 +1555,9 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         if u.returncode != 0:
             return Outcome(note=f"`git update-index` failed ({_first_error(u)})")
     warn = []
+    before = _unmerged(git)  # read ahead of the look for an operation, so a conflict between the two is refused
+    if what := _in_progress(git.gitdir):
+        return Outcome(note=f"{what} began while this commit was being made, so nothing was committed: when it is done, run it again")
     try:
         c = alt.write("commit", "-F", str(msg), base=base)
         if c.args == "head-moved":
@@ -1468,6 +1594,8 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         warn.append(f"it landed on {parent[:12]}, a commit made meanwhile, and could not be taken back, so it undid that commit's work in: "
                     f"{lost}; compare each with `git diff {parent[:12]} -- <path>` and commit it again" if lost else
                     "it did not land on the commit it was built on (HEAD was switched, or an empty commit was made, meanwhile), but undid nothing: check `git log -3 --all`")
+    if len(parents) <= 1 and (ended := _unmerged(git) - before) and not _in_progress(git.gitdir):  # before `_reset` clears ours
+        warn.append(_ended(git, ours, ended))
     r = _reset(git, tmp, prefix, [oplog, *rest, *grafts])
     if r:
         warn.append(r)
@@ -1477,6 +1605,17 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         warn.append(f"HEAD has moved on to {now[:12]}, which holds these otherwise than this commit: {', '.join(gone)}; "
                     "compare each with `git diff HEAD -- <path>`, and commit it again if its work is missing")
     return subprocess.CompletedProcess("landed", 0, f"[{found}]", "; ".join(warn))
+
+
+def _ended(git: _Git, ours: str, conflicted: set[str]) -> str:
+    """The warning for a cherry-pick, revert or merge that our commit ended, its conflicts left behind."""
+    said = (f"a cherry-pick, revert or merge begun at the same moment was ended by this commit: git no longer knows of it, and its conflicts are still in "
+            f"{', '.join(sorted(conflicted))} (the conflict markers name the commit it was applying). Resolve them, `git add` them and commit; "
+            "if more commits were to follow, then run its `--continue`")
+    author = git.run("log", "-1", "--format=%an <%ae>", ours).stdout.strip() if ours else ""
+    if author and not git.run("var", "GIT_AUTHOR_IDENT").stdout.startswith(f"{author} "):
+        said += f"; this commit carries that commit's author, {author}"
+    return said
 
 
 def _late() -> str:

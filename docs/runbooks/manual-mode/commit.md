@@ -61,7 +61,8 @@ staged or committed. By hand, compare `git ls-files -s -- <paths>` before the co
 Before committing it runs lint and refuses when a failure sits on a path the commit would
 carry (a given path, a file under a given directory, the op log, a path a taken op line names),
 naming the failure and its remedy; a failure on any other path is not this commit's, and the
-gate still reports it. By hand: run `context-engine lint` and check no failure names one of your
+gate still reports it. A record removed or renamed by hand is such a failure when you name it, or it lies under a directory you name and is
+not left out as above. By hand: run `context-engine lint` and check no failure names one of your
 paths.
 
 It writes no op line: it changes no record. It commits whatever `[engine] commit` says, and
@@ -96,7 +97,7 @@ Co-Authored-By: <name> <email>
 ```
 
 Through `context-engine commit`, leave `Session:` and `Co-Authored-By:` out: the engine adds
-both to that paragraph, and so does every commit it makes of its own writes. A work commit has
+both to that paragraph, and so does every commit it makes of its own writes. A work commit made this way has
 no `Closes:`, so its message ends in the `Sabotage:` lines; the engine reads a last paragraph
 with no `Session:`, `Closes:` or `<who>-by:` trailer (`Co-Authored-By:`, `Signed-off-by:`) as
 body, and puts its two lines in a paragraph of their own after it, so the `Sabotage:` lines

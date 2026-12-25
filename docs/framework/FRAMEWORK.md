@@ -1159,7 +1159,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
    reach HEAD at once:
    - **a task's close** (`task.close`): its commit is titled `<id>: close; <message>` and
      carries `Closes: <id>` (§6.10) and the close's optional message body, which holds the
-     `Sabotage:` and receipt lines a finished task's commit carries;
+     `Sabotage:` and receipt lines a finished task's commit carries. Given the work's paths, the one commit
+     holds them too, is titled `<id>: <message>`, and is checked in full before anything is written;
    - **a hand-off:** a baton (`baton.add`) or a pause (`pause.open`), which the next session
      must find whatever happens to this one;
    - **the session's end:** `session.close` or `session.pause`, and `banner.set`, which a
@@ -1196,12 +1197,13 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      op log itself. A task's close, a baton, an abandon and the banner take the lines of their own
      call, the session's that wait, and any line on the same files, so one task's close never
      carries another's half-done records; the session's close and pause, and a `commit` with no
-     paths, take all the session's lines. A commit of only some lines also takes each new record
+     paths, take all the session's lines. A commit also takes each new record
      its records cite, and what those cite, so that a clean checkout passes G-D3; one of a criteria file takes the new source its rows cite,
      and the records naming a criterion that is newly `manual` (G-T8). It never carries the deletion of a
      record, or of a file an op line names, that the caller did not name and no operation made: that file's lines
      wait, with what cannot go in without it, the rest is committed, and the reply, then `orient`, name the file and
-     how to bring it back; when what was asked for needs it, nothing is committed. A close and a pause complete all
+     how to bring it back; when what was asked for needs it, nothing is committed. `orient` also names a commit that put
+     older versions of files back while the tree still holds the newer, as a plain commit of a stale index does. A close and a pause complete all
      the same, and their own record goes in. Lint reads the op log and the records together
      (G-W7), so a record committed without the line that wrote it fails on a clean checkout of
      that commit, and a line committed without its record claims a write the commit does not
@@ -2184,7 +2186,7 @@ procedures. The agent sessions absorb the cost:
    tree is the cheapest place to resume from. One task per commit, its
    id leading the title (`<id>: what changed`, the prefix the repo's own `[kinds.task]
    prefix`). The task's close carries `Closes: <id>` in its own commit
-   (§5.5 rule 4), not its work commits; a commit made outside the engine that finishes a task
+   (§5.5 rule 4), or, given the work's paths, in the one commit of both; no other work commit carries it; a commit made outside the engine that finishes a task
    carries it instead, and housekeeping closes the item (§6.11). Small tasks may share a session: the gate goes green over all of
    them, then each is committed by path (`context-engine commit`, §5.5 rule 4). The engine's
    own commits carry the trailer too; a task's close leads its title with the id, and every

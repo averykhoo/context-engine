@@ -13,6 +13,7 @@ import dataclasses
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -23,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from context_engine import commit as C
-from context_engine import mcp, ops
+from context_engine import cli, mcp, ops
 from context_engine.config import load
 from context_engine.errors import Refusal
 from context_engine.lock import FileLock
@@ -2233,3 +2234,369 @@ def test_a_partial_commit_is_built_from_one_reading_of_head(mrepo, monkeypatch):
     assert "; committed" in line and "its banner only" in line, line
     built = calls[:next(i for i, c in enumerate(calls) if c[1] == "commit")]
     assert [c[2] for c in built if c[1] in ("show", "read-tree")] == [f"{base}:./ops.jsonl", f"{base}:./HANDOFF.md", base]
+
+
+# -- a commit that put older versions back is named afterwards (CE-371) ------------------------
+
+UNDID = "## Commits that undid others' work"
+
+
+def _undid(root, c) -> str:
+    """Orient's part on commits that undid others' work, or "" when there is none."""
+    said = eng(root).orient(c.session)
+    return said.split(UNDID, 1)[1].split("\n## ", 1)[0] if UNDID in said else ""
+
+
+def _stale(root, base: str) -> str:
+    """A plain commit of an index read at ``base``, as one begun before the index was reset makes; the tree is not touched."""
+    env = {**os.environ, "GIT_INDEX_FILE": str(root / ".git" / "stale-index")}
+    for args in (("read-tree", base), ("commit", "-q", "-m", "stale")):
+        subprocess.run(["git", *args], cwd=root, env=env, check=True, capture_output=True)
+    git(root, "reset", "-q")
+    return head(root)
+
+
+@pytest.mark.parametrize("after", ["again", "meant"])
+def test_a_plain_commit_that_undid_ours_after_the_reply_is_named_by_orient_until_the_work_is_back(repo, tmp_path, after):
+    """Real processes: a plain commit started from our post-commit hook reads the index before it is reset, and lands after we answered."""
+    a = _shared(repo)
+    wait = "n=0; while [ ! -e .git/{} ] && [ $n -lt 600 ]; do sleep 0.05; n=$((n+1)); done"
+    _hook(repo, "[ -e .git/once ] && exit 0\ntouch .git/once\n"
+                "( unset GIT_INDEX_FILE GIT_DIR GIT_PREFIX; git commit -q -m plain >.git/plain.log 2>&1 ) &\n" + wait.format("started"), "post-commit")
+    _hook(repo, 'grep -q plain "$1" || exit 0\ntouch .git/started\n' + wait.format("go"), "commit-msg")
+    line = _commit(repo, a, "a.py")
+    ours = head(repo)
+    assert line.startswith(f"committed {ours}:") and "WARNING" not in line, line
+    (repo / ".git" / "go").touch()
+    end = time.time() + 20
+    while git(repo, "log", "-1", "--format=%s").strip() != "plain" or (repo / ".git" / "index.lock").exists():
+        assert time.time() < end, (repo / ".git" / "plain.log").read_text()
+        time.sleep(0.05)
+    assert git(repo, "show", "HEAD:a.py") == "1\n" and (repo / "a.py").read_text() == "2\n"
+    part = _undid(repo, a)
+    assert f"- {head(repo)} plain put back older versions of a.py," in part and "`context-engine commit a.py -m" in part, part
+    if after == "again":
+        _commit(repo, a, "a.py")
+        assert git(repo, "show", "HEAD:a.py") == "2\n"
+        clone = tmp_path / "clone"
+        git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(repo), str(clone))
+        assert [str(f) for f in eng(clone).lint() if f.guard in ("G-W7", "G-D3")] == []
+    else:
+        (repo / "a.py").write_text("1\n", encoding="utf-8")
+    assert _undid(repo, a) == ""
+
+
+@pytest.mark.parametrize("how", ["git revert", "an old version by hand", "git revert of an engine write", "git rm --cached and an ignore line", "a new version staged and never written"])
+def test_a_deliberate_revert_is_never_named(repo, how):
+    c = start(repo)
+    for text in ("1\n", "2\n"):
+        (repo / "a.py").write_text(text, encoding="utf-8")
+        git(repo, "add", "a.py")
+        git(repo, "commit", "-q", "-m", text.strip())
+    if how == "git revert":
+        git(repo, "revert", "--no-edit", "HEAD")
+    elif how == "an old version by hand":
+        (repo / "a.py").write_text("1\n", encoding="utf-8")
+        git(repo, "commit", "-q", "-m", "back", "-o", "a.py")
+    elif how == "git revert of an engine write":
+        run(repo, "task_new", c, title="Undone on purpose")
+        git(repo, "revert", "--no-edit", "HEAD")
+    elif how == "a new version staged and never written":  # the tree still holds what it replaced, but nothing was put back
+        (repo / "a.py").write_text("3\n", encoding="utf-8")
+        git(repo, "add", "a.py")
+        (repo / "a.py").write_text("2\n", encoding="utf-8")
+        git(repo, "commit", "-q", "-m", "three")
+    else:
+        git(repo, "rm", "-q", "--cached", "a.py")
+        (repo / ".git" / "info").mkdir(exist_ok=True)
+        (repo / ".git" / "info" / "exclude").write_text("a.py\n", encoding="utf-8")
+        git(repo, "commit", "-q", "-m", "out of git")
+    assert _undid(repo, c) == ""
+    (repo / "later.txt").write_text("3\n", encoding="utf-8")
+    assert _undid(repo, c) == ""
+
+
+def test_a_banner_a_stale_commit_undid_is_named(mrepo):
+    """The orientation note is committed as HEAD's plus the banner, so no commit holds the file the tree has."""
+    b = _opened(mrepo)
+    _hand_edit(mrepo)
+    base = git(mrepo, "rev-parse", "HEAD").strip()
+    _banner(mrepo, b)
+    stale = _stale(mrepo, base)
+    part = _undid(mrepo, b)
+    assert f"- {stale} stale put back older versions of HANDOFF.md," in part, part
+
+
+def test_a_record_a_stale_commit_undid_is_named_though_it_was_edited_since(mrepo):
+    c = _opened(mrepo)
+    run(mrepo, "task_new", c, title="Mine")
+    run(mrepo, "commit", c, message="new")
+    base = git(mrepo, "rev-parse", "HEAD").strip()
+    run(mrepo, "task_comment", c, id="CE-1", text="first")
+    run(mrepo, "commit", c, message="first")
+    stale = _stale(mrepo, base)
+    run(mrepo, "task_comment", c, id="CE-1", text="second")
+    part = _undid(mrepo, c)
+    assert f"- {stale} stale put back older versions of tasks/CE-1-mine.md," in part, part
+
+
+def test_a_file_the_undone_commit_added_or_removed_is_named_below_the_top_of_the_work_tree(tmp_path):
+    top = tmp_path / "top"
+    root = top / "sub"
+    _write_target(root)
+    (root / "gone file.py").write_text("r\n", encoding="utf-8")
+    _init(top)
+    base = git(top, "rev-parse", "HEAD").strip()
+    (root / "new.py").write_text("n\n", encoding="utf-8")
+    git(root, "rm", "-q", "gone file.py")
+    git(root, "add", "new.py")
+    git(root, "commit", "-q", "-m", "work")
+    stale = _stale(top, base)
+    assert C.undone(root, "ops.jsonl") == [(stale, "stale", ["gone file.py", "new.py"])]
+    assert "`git diff HEAD -- 'gone file.py' new.py`" in eng(root).undone_lines()[0]
+
+
+# -- a cherry-pick or revert begun while we commit is refused, or named (CE-372) ----------------
+
+SIDE_AUTHOR = "Someone <someone@example.com>"
+
+
+def _to_conflict(repo, op: str):
+    """``_shared`` with nothing staged, and the git command ``op`` that conflicts in ``c.txt``."""
+    def put(text, *how):
+        (repo / "c.txt").write_text(text, encoding="utf-8")
+        git(repo, "add", "c.txt")
+        git(repo, "commit", "-q", "-m", text.strip(), *how)
+
+    put("1\n")
+    if op == "cherry-pick":
+        git(repo, "checkout", "-q", "-b", "side")
+        put("side\n", "--author", SIDE_AUTHOR)
+        git(repo, "checkout", "-q", "main")
+        put("2\n")
+        args = ["cherry-pick", "side"]
+    else:
+        put("2\n", "--author", SIDE_AUTHOR)
+        second = head(repo)
+        put("3\n")
+        args = ["revert", "--no-edit", second]
+    a = _shared(repo)
+    git(repo, "reset", "-q", "--", "staged.txt")
+    return a, args
+
+
+@pytest.mark.parametrize("op", ["cherry-pick", "revert"])
+def test_a_cherry_pick_or_revert_begun_before_our_commit_refuses_it(repo, monkeypatch, op):
+    a, args = _to_conflict(repo, op)
+    before = head(repo)
+    with monkeypatch.context() as m:
+        _around(m, "read-tree", after=lambda: git(repo, *args, check=False))
+        with pytest.raises(Refusal, match=f"a {op} began while this commit was being made, so nothing was committed"):
+            _commit(repo, a, "a.py")
+    marker = repo / ".git" / f"{op.upper().replace('-', '_')}_HEAD"
+    assert head(repo) == before and marker.exists() and "UU c.txt" in git(repo, "status", "--porcelain")
+    git(repo, op, "--abort")
+    assert _commit(repo, a, "a.py").startswith(f"committed {head(repo)}:") and head(repo) != before
+
+
+@pytest.mark.parametrize("paths", [("a.py",), ("a.py", "c.txt")])
+@pytest.mark.parametrize("when", ["before git commit", "in a pre-commit hook"])
+@pytest.mark.parametrize("op", ["cherry-pick", "revert"])
+def test_a_cherry_pick_or_revert_our_commit_ended_is_named(repo, monkeypatch, op, when, paths):
+    """Also where the conflict is on a path we commit, which the index reset then clears."""
+    a, args = _to_conflict(repo, op)
+    before = head(repo)
+    with monkeypatch.context() as m:
+        if when == "before git commit":
+            _around(m, "commit", before=lambda: git(repo, *args, check=False))
+        else:
+            _hook(repo, f"[ -e .git/once ] && exit 0\ntouch .git/once\n( unset GIT_INDEX_FILE GIT_DIR GIT_PREFIX; git {' '.join(args)} ) >.git/op.log 2>&1\nexit 0")
+        line = _commit(repo, a, *paths)
+    assert head(repo) != before and line.startswith(f"committed {head(repo)}:") and line.count("WARNING") == 1, line
+    assert not (repo / ".git" / f"{op.upper().replace('-', '_')}_HEAD").exists()
+    assert "its conflicts are still in c.txt (" in line, line
+    theirs = op == "cherry-pick" and when == "before git commit"
+    assert (f"this commit carries that commit's author, {SIDE_AUTHOR}" in line) == theirs, line
+    assert ("that commit's author" in line) == theirs, line
+    (repo / "c.txt").write_text("resolved\n", encoding="utf-8")
+    git(repo, "add", "c.txt")
+    git(repo, "commit", "-q", "-m", "resolved")
+    assert git(repo, "show", "HEAD:c.txt") == "resolved\n" and git(repo, "show", "HEAD:a.py") == "2\n"
+
+
+def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo):
+    a, _ = _to_conflict(repo, "revert")
+    (repo / "c.txt").write_text("stashed\n", encoding="utf-8")
+    git(repo, "stash", "push", "-q", "--", "c.txt")
+    (repo / "c.txt").write_text("moved\n", encoding="utf-8")
+    git(repo, "commit", "-q", "-m", "moved", "-o", "c.txt")
+    git(repo, "stash", "pop", "-q", check=False)
+    assert "UU c.txt" in git(repo, "status", "--porcelain")
+    line = _commit(repo, a, "a.py")
+    assert line.startswith(f"committed {head(repo)}:") and "WARNING" not in line, line
+
+
+def test_a_new_tasks_body_may_cite_the_id_it_gets_after_a_deletion(repo):
+    """CE-377: the citation check names the id the store hands out, though a newer record's file is gone."""
+    c = start(repo)
+    run(repo, "task_new", c, title="One")
+    run(repo, "task_new", c, title="Two")
+    next((repo / "tasks").glob("CE-2-*.md")).unlink()
+    run(repo, "task_new", c, title="Three", body="CE-3 does this.")
+    assert list((repo / "tasks").glob("CE-3-*.md"))
+
+
+# -- a close given the work's paths makes one commit of both (CE-375) --------------------------
+
+
+def _work(root) -> None:
+    """A code file changed and one not yet in git."""
+    (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+    (root / "test_a.py").write_text("def test_a(): ...\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("case", ["alone", "another session's lines left", "from a lane"])
+def test_a_close_with_paths_is_one_commit_of_the_work_and_the_close(mrepo, tmp_path, case):
+    c = start(mrepo)
+    if case == "from a lane":
+        c.lane = "CE-1"
+    run(mrepo, "task_new", c, title="Build")
+    theirs = ""
+    if case == "another session's lines left":
+        d = start(mrepo)
+        run(mrepo, "task_new", d, title="Theirs")
+        theirs = "tasks/CE-2-theirs.md"
+    run(mrepo, "record_new", c, kind="decision", title="Order", body="CE-1 first.", fields={"actor": "owner", "decision_status": "BUILT"})
+    _work(mrepo)
+    n = count(mrepo)
+    _, line = run(mrepo, "task_close", c, id="CE-1", msg="the parser", paths=["a.py", "test_a.py"])
+    assert count(mrepo) == n + 1 and f"; committed {head(mrepo)}" in line, line
+    msg = git(mrepo, "log", "-1", "--format=%B")
+    assert msg.splitlines()[0] == "CE-1: the parser", msg
+    assert trailers(mrepo) == ["Closes: CE-1", f"Session: {c.session}", f"Co-Authored-By: {CLAUDE}"], msg
+    files = files_at(mrepo)
+    assert {"a.py", "test_a.py", "ops.jsonl", "tasks/CE-1-build.md"} <= set(files) and any("DEC-1" in f for f in files), files
+    assert theirs not in files and git(mrepo, "status", "--porcelain", "--", "a.py", "test_a.py", "tasks/CE-1-build.md") == ""
+    clone = tmp_path / "clone"
+    git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(mrepo), str(clone))
+    assert [str(f) for f in Engine(clone, today=lambda: TODAY).lint() if f.guard in ("G-W7", "G-D3")] == []
+
+
+REFUSED = {
+    "an unchanged path": "no path given has a change",
+    "an ignored path": "is gitignored",
+    "a record lint fails": "lint fails on what this commit carries",
+    "a merge in progress": "a merge is in progress",
+    "a detached HEAD": "HEAD is detached",
+    "a binary git would change": "would change the bytes of binary files",
+    "a closed item": "CE-1 is already closed",
+    "a path outside the root": "is outside this repo's root",
+    "no git work tree": "is not inside a git work tree",
+    "no path": "--paths with no path",
+}
+
+
+@pytest.mark.parametrize("case", REFUSED)
+def test_a_close_with_paths_refuses_before_it_writes(mrepo, case):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    _work(mrepo)
+    paths = ["a.py"]
+    if case == "an unchanged path":
+        paths = ["context.toml"]
+    elif case == "an ignored path":
+        (mrepo / ".git" / "info").mkdir(exist_ok=True)
+        (mrepo / ".git" / "info" / "exclude").write_text("a.py\n", encoding="utf-8")
+    elif case == "a record lint fails":
+        run(mrepo, "task_new", c, title="Other")
+        run(mrepo, "commit", c, message="Board")
+        f = mrepo / "tasks" / "CE-2-other.md"
+        f.write_text(f.read_text(encoding="utf-8").replace("pri: LATER", "pri: SOON"), encoding="utf-8")
+        paths = ["a.py", "tasks/CE-2-other.md"]
+    elif case == "a merge in progress":
+        (mrepo / ".git" / "MERGE_HEAD").write_text(git(mrepo, "rev-parse", "HEAD"), encoding="utf-8")
+    elif case == "a detached HEAD":
+        git(mrepo, "checkout", "-q", "--detach")
+    elif case == "a binary git would change":
+        (mrepo / ".gitattributes").write_bytes(b"* text\n")
+        (mrepo / "a.bin").write_bytes(b"\x00\x01\r\n\x02")
+        paths = ["a.bin"]
+    elif case == "a closed item":
+        run(mrepo, "task_close", c, id="CE-1", msg="done")
+    elif case == "a path outside the root":
+        paths = ["../out.py"]
+    elif case == "no git work tree":
+        shutil.move(mrepo / ".git", mrepo.parent / "git-gone")
+    elif case == "no path":
+        paths = []
+    git_there = (mrepo / ".git").exists()
+    before = _state(mrepo) if git_there else _tree(mrepo)
+    with pytest.raises(Refusal) as r:
+        run(mrepo, "task_close", c, id="CE-1", msg="done", paths=paths)
+    assert r.value.message.startswith("CE-1 is not closed: ") and REFUSED[case] in str(r.value), r.value
+    assert "nothing was written" in r.value.remedy, r.value
+    assert (_state(mrepo) if git_there else _tree(mrepo)) == before
+
+
+def test_a_close_whose_commit_a_hook_refuses_says_how_to_finish(mrepo):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    _work(mrepo)
+    _hook(mrepo, "exit 1")
+    n = count(mrepo)
+    _, line = run(mrepo, "task_close", c, id="CE-1", msg="the parser", paths=["a.py", "test_a.py"])
+    assert count(mrepo) == n and "the close is written but not committed" in line, line
+    said = shlex.split(line.split("`context-engine commit ", 1)[1].split("` commits both", 1)[0])
+    at = said.index("-m")
+    (mrepo / ".git" / "hooks" / "pre-commit").unlink()
+    run(mrepo, "commit", c, paths=said[:at], message="\n\n".join(said[at + 1::2]))
+    assert count(mrepo) == n + 1 and git(mrepo, "log", "-1", "--format=%s").strip() == "CE-1: the parser"
+    assert trailers(mrepo)[:2] == ["Closes: CE-1", f"Session: {c.session}"]
+    assert {"a.py", "test_a.py", "tasks/CE-1-build.md"} <= set(files_at(mrepo))
+    assert git(mrepo, "status", "--porcelain", "--", "a.py", "test_a.py", "tasks") == ""
+
+
+@pytest.mark.parametrize("policy", ["off", "every-write"])
+def test_a_close_with_paths_commits_under_every_policy(mrepo, policy):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    run(mrepo, "commit", c, message="Board")
+    f = mrepo / "context.toml"
+    f.write_text(f.read_text(encoding="utf-8").replace("[engine]\n", f'[engine]\ncommit = "{policy}"\n', 1), encoding="utf-8")
+    git(mrepo, "commit", "-q", "-m", "policy", "context.toml")
+    _work(mrepo)
+    n = count(mrepo)
+    _, line = run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py"])
+    assert count(mrepo) == n + 1 and {"a.py", "tasks/CE-1-build.md"} <= set(files_at(mrepo)), line
+
+
+@pytest.mark.parametrize("front", ["cli", "mcp"])
+def test_the_cli_and_mcp_both_give_a_close_its_paths(mrepo, monkeypatch, capsys, front):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    _work(mrepo)
+    if front == "cli":
+        monkeypatch.setenv("CE_ACTOR", ACTOR)
+        monkeypatch.setenv("CE_SESSION", c.session)
+        assert cli.main(["--root", str(mrepo), "task", "close", "CE-1", "-m", "done", "--paths", "a.py", "test_a.py"]) == 0, capsys.readouterr()
+    else:
+        state = ops.Caller(actor=ACTOR, session=c.session)
+        mcp.make_tool(ops.OPS["task_close"], mrepo, state)(id="CE-1", msg="done", paths=["a.py", "test_a.py"])
+    assert git(mrepo, "log", "-1", "--format=%s").strip() == "CE-1: done" and {"a.py", "test_a.py"} <= set(files_at(mrepo))
+
+
+def test_a_close_with_paths_refused_after_its_write_commits_the_write_alone(mrepo, monkeypatch):
+    """The paths and `Closes:` join only a close that was written whole."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Half")
+    _work(mrepo)
+    real = Engine._board_set
+
+    def writes_then_refuses(self, *a, **kw):
+        real(self, *a, **kw)
+        raise Refusal("after the write", "retry")
+
+    monkeypatch.setattr(Engine, "_board_set", writes_then_refuses)
+    with pytest.raises(Refusal, match="what it wrote before the refusal was committed"):
+        run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py"])
+    assert "a.py" not in files_at(mrepo) and not [t for t in trailers(mrepo) if t.startswith("Closes:")]

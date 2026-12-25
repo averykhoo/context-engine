@@ -20,6 +20,7 @@ import functools
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -1531,7 +1532,7 @@ class Engine:
         text = body if body.strip() else TASK_BODY.format(summary=title + ".")
         if "G-D3" not in self.store.config.guards.off:  # CE-213: what lint G-D3 would fail in the body, refused before the write
             k = self.store.config.kind(kind)
-            own = rid.strip() or f"{k.prefix}-{max(self.store.ids_in_use(k) | self.store._numbers(k, self.store.reserved_ids(k)), default=0) + 1}"  # the id `store.new` will take
+            own = rid.strip() or f"{k.prefix}-{self.store.next_number(k)}"  # the id `store.new` will take
             self._board_cites_refuse(f"{kind} body", G.new_text_refs(self, text, self._cite_allow(session, own)))
             self._board_cites_refuse(f"{kind} body", G.board_code_refs(self, f"{k.dir}/{own}.md", text), BOARD_CODE_REMEDY)
         if rid:
@@ -1808,7 +1809,7 @@ class Engine:
         return f"{rid}: {'updated' if mechanical else 'moved'} {session}"
 
     @_milestone
-    def close(self, rid: str, msg: str, *, session: str, actor: str, body: str = "", residuals: list[str] | None = None, verdict: str = "", mechanical: bool = False) -> str:
+    def close(self, rid: str, msg: str, *, session: str, actor: str, body: str = "", residuals: list[str] | None = None, verdict: str = "", mechanical: bool = False, paths: list[str] | None = None) -> str:
         """``state: closed`` and the derived OKF ``status: deprecated``, in place (AC-12). A
         milestone: its commit is titled ``<id>: close; <msg>`` and carries ``Closes: <id>``
         (DEC-22), and ``body`` goes in its message (the `Sabotage:` and receipt lines, DEC-11).
@@ -1830,7 +1831,11 @@ class Engine:
         mechanical close gets no exemption: housekeeping never resolves a hazard.
 
         ``mechanical`` is housekeeping's close (``hk_close``, CE-6), which has checked its
-        evidence first; G-W9 re-checks every mechanical close in the stored files."""
+        evidence first; G-W9 re-checks every mechanical close in the stored files.
+
+        ``paths`` is the work's (CE-375): the close's commit carries them, titled ``<id>: <msg>``,
+        under every commit policy, and every check of that commit runs before anything is written
+        (``_may_join``)."""
         self._check(session, actor)
         if not mechanical:
             self._no_scratch([("close's message", msg or ""), ("close's verdict", verdict or ""), *(("close's residual", r) for r in residuals or [])])
@@ -1847,6 +1852,8 @@ class Engine:
                 f"{rid} is an owner question, which closes only on the owner's answer (FRAMEWORK §5.3)",
                 f"record the owner's words with `ask answer {rid} \"<owner words>\" --title \"<decision title>\"`; if the owner said later, `ask later {rid}`",
             )
+
+        rels = None if paths is None else self._may_join(rid, paths, bool(stated), session)
 
         filed: list[str] = []
         before: list[str] = []
@@ -1888,15 +1895,46 @@ class Engine:
         self._board_set(rid, changes, session=session, actor=actor, check=check, body=log, op="close", mechanical=mechanical)
         # set after the write, so a close refused partway never commits a `Closes:` (the batch of
         # `_milestone` commits when the operation ends)
-        title = f"{rid}: close; " + _short(msg, C.TITLE_MAX - len(rid) - 9)
+        lead = f"{rid}: " if rels else f"{rid}: close; "  # with the work, it is the work's commit
+        title = lead + _short(msg, C.TITLE_MAX - len(lead))
         whole = msg.strip()
         said = "\n\n".join(x for x in (whole if len(whole.splitlines()) > 1 or whole.splitlines()[0].strip() not in title else "", f"Verdict: {verdict} (against {rid}'s ## {KILL_BAR})" if verdict else "", body.strip()) if x)
         self._close_message(rid, title, said)
+        if rels:
+            self.store.commit_given = tuple(rels)  # only here: a close refused partway commits its write alone
         moved =f"; residuals filed as {', '.join(filed)}" if filed else ""
         if not none and not stated and self.w.register and not self.store.get(rid).doc.get("review"):
             moved = f"; residual risk not stated: say `--residual none` at a close, or file each risk with `--residual \"{RESIDUAL_FORM}\"` (one missed now goes in by hand, docs/runbooks/manual-mode/task-close.md)"
         judged = f"; verdict {verdict.split(':')[0]} against its {KILL_BAR.lower()}" if verdict else ""
         return f"{rid}: closed ({msg.strip().splitlines()[0][:80]}){judged}{moved}{self._now_left(was)}"
+
+    def _may_join(self, rid: str, paths: list[str], stated: bool, session: str) -> list[str]:
+        """``paths``, ready to join the close's commit, or a refusal before anything is written (CE-375):
+        a change to commit, an open item, the gate, lint, and all the commit itself refuses for. It
+        cannot foresee a hook's refusal, a missing git identity, or a change made while the hooks run."""
+        try:
+            if not paths:
+                raise Refusal("--paths with no path", "name the work's paths, or leave --paths out")
+            rels = [self._commit_path(x) for x in paths]
+            if not C._in_git_tree(self.root):
+                raise Refusal(f"{self.root} is not inside a git work tree, so there is nothing to commit", "close without --paths")
+            if not self._git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *rels).strip():
+                raise Refusal("no path given has a change: its work is committed already", "close without --paths")
+            rec = self.store.get(rid)
+            if rec.doc.get("state") == "closed":
+                raise Refusal(f"{rid} is already closed", "nothing to do; `reopen` it if it is not done")
+            also = [rec.path.relative_to(self.root).as_posix()]
+            if (stated or rec.doc.get("review")) and self.w.register and (self.root / self.w.register).is_file():
+                also.append(self.w.register)
+            oplog, lane = self.store.config.oplog, self.store.lane
+            named = C.named_paths(self.root, oplog, session, tuple(rels), False, lane)
+            GATE.check_commit(self.root, self.store.config.gate, rels, tuple(self.store.config.guards.tests), named=named)
+            self._lint_carried([*rels, *also], session, False, lane)
+            if note := self.store.check_commit([*rels, *also], session):
+                raise Refusal(f"the commit would be refused: {note}", "fix what it names and close again")
+        except Refusal as r:
+            raise Refusal(f"{rid} is not closed: {r.message}", f"{r.remedy}; nothing was written") from r
+        return rels
 
     def _close_message(self, rid: str, title: str, body: str) -> None:
         """Set the batch's commit message for a close of ``rid``. One close titles the commit
@@ -3491,11 +3529,14 @@ class Engine:
         pick = C.chosen(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False)  # owner words that wait never refuse a commit of paths (CE-363)
         carried = {*pick.given, *pick.named(oplog)}
         dirs = tuple(r.rstrip("/") + "/" for r in rels)
-        bad = [f for f in self.lint() if f.path in carried or f.path.startswith(dirs) and f.path not in pick.held]
+        takes = lambda p: p in carried or p.startswith(dirs) and p not in pick.held
+        fails = self.lint()
         git = C._Git(self.root)
-        gone = {f: m[1] for f in bad if f.path == oplog and (m := _GONE_FILE.search(f.message))}
+        gone = {f: m[1] for f in fails if f.path == oplog and (m := _GONE_FILE.search(f.message))}
+        # a hand removal or rename it carries is a failure of the commit even with no line of its own to take (CE-377)
+        bad = [f for f in fails if takes(f.path) or f in gone and takes(gone[f])]
         # a missing file whose removal this commit does not carry is no failure of the commit, unless HEAD lacks it already
-        bad = [f for f in bad if f not in gone or gone[f] in carried or not pick.leaves(gone[f]) and not C.at_head(git, gone[f])]
+        bad = [f for f in bad if f not in gone or takes(gone[f]) or not pick.leaves(gone[f]) and not C.at_head(git, gone[f])]
         if any(_unparseable_oplog(f, oplog) for f in bad):
             # G-W7's parse failure is for the working op log; the commit leaves out another
             # session's broken line, so refuse only for one it would take, and name it (CE-128)
@@ -5665,6 +5706,18 @@ class Engine:
         note = C.gone_note(C._Git(self.root), "HEAD", pick)
         return [f"- {note}; then `context-engine commit <each file named here> -m \"...\"` takes their op lines, whoever wrote them"] if note else []
 
+    def undone_lines(self) -> list[str]:
+        """The commits that put older versions back while the tree holds the newer, with the files and the way back (``commit.undone``, CE-371)."""
+        out = []
+        for sha, title, paths in C.undone(self.root, self.store.config.oplog):
+            shown, more = paths[:8], len(paths) - 8
+            names = shlex.join(shown)
+            rest = f" and {more} more (`git show --stat {sha}` lists them)" if more > 0 else ""
+            out.append(f"- {sha} {_short(title, 60)} put back older versions of {', '.join(shown)}{rest}, while the files here still hold the newer ones "
+                       f"(a plain commit made from a stale index?): compare with `git diff HEAD -- {names}`; `context-engine commit {names} -m \"...\"` "
+                       f"commits the work again; if it was meant, make these files match HEAD")
+        return out
+
     def orient(self, session: str | None = None) -> str:
         """The session-start read in one response, never over ``orient_max_bytes`` (AC-17)."""
         led = self.read_ledger()
@@ -5679,6 +5732,9 @@ class Engine:
 
         if gone := self.gone_lines():  # CE-363: no commit takes these until the file is back
             sections.append(Part("Files deleted by hand: their op lines are not committed", "\n".join(gone), "`git diff HEAD -- " + self.store.config.oplog + "`", rank=0))
+
+        if undone := self.undone_lines():  # CE-371
+            sections.append(Part("Commits that undid others' work", "\n".join(undone), "`git show --stat <the commit>`", rank=0))
 
         waiting = self.waiting_lines()
         if waiting:  # CE-363

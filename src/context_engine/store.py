@@ -23,6 +23,7 @@ import datetime as dt
 import json
 import os
 import re
+import shlex
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -214,6 +215,13 @@ def log_line(session: str, actor: str, text: str) -> str:
     return f"- {session} ({actor}): {lines[0]}" + "".join(f"\n  {ln}" for ln in lines[1:])
 
 
+def _finish_by_hand(given: tuple[str, ...], wrote: set[str] | frozenset[str], title: str | None, trailers: list[str]) -> str:
+    """The command that commits a close written but refused by its commit, with the work's paths (CE-375)."""
+    paths = dict.fromkeys([*given, *(p for ln in wrote for p in commit_mod._paths_of(ln))])
+    said = " ".join(f"-m {shlex.quote(x)}" for x in (title or "work and close", *trailers))
+    return f"the close is written but not committed: when that is fixed, `context-engine commit {shlex.join(sorted(paths))} {said}` commits both"
+
+
 class Store:
     def __init__(self, root: Path | str, config: Config | None = None):
         self.root = Path(root).resolve()
@@ -230,6 +238,7 @@ class Store:
         self.commit_milestone = False  # the next commit is a milestone's (`milestone()`)
         self.commit_body = ""  # the next commit's message body, when an operation gives one (a task close's)
         self.commit_trailers: list[str] = []  # the next commit's trailers before `Session:` (a task close's `Closes:`)
+        self.commit_given: tuple[str, ...] = ()  # paths the next commit carries beside the op lines' (a close given its work's, CE-375)
         self._batch_lines: set[str] = set()  # the op lines logged since the last commit point, as text: what a milestone takes (CE-343)
         self._lead: list[str] = []  # `<op> <id>` of the lines logged since the last commit point: this operation's
         self.lock_wait: float | None = None  # seconds to wait for the lock in all, for a caller that must not be held up (the end of a turn)
@@ -442,6 +451,8 @@ class Store:
             return set()
         out = set()
         for line in path.read_bytes().decode("utf-8", errors="replace").splitlines():
+            if '"new"' not in line and '"import"' not in line:  # cheap: allocation reads this under the lock (CE-88)
+                continue
             try:
                 op = json.loads(line)
             except ValueError:
@@ -476,6 +487,12 @@ class Store:
     def _numbers(self, kind: Kind, ids) -> set[int]:
         return {int(m.group(1)) for rid in ids if (m := kind.id_re.match(rid))}
 
+    def next_number(self, kind: Kind) -> int:
+        """The number the engine hands out next in ``kind``'s series: above every id a file or `id:` key holds,
+        every id the op log shows created, its file gone or not (CE-377), and every reserved one (CE-105)."""
+        logged = self._numbers(kind, self.created_ids()) | self._numbers(kind, self.reserved_ids(kind))
+        return max(self.ids_in_use(kind) | logged, default=0) + 1
+
     def reserve(self, kind_name: str, count: int, *, session: str, actor: str) -> list[str]:
         """Hold the next ``count`` ids of a kind's series for ``session`` (CE-105, CE-119): above
         every id a file or `id:` key holds, every id the op log shows created (`new`, `import`),
@@ -486,9 +503,8 @@ class Store:
         if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= RESERVE_MAX:
             raise Refusal(f"a count of {count!r}", f"reserve from 1 to {RESERVE_MAX} ids at a time: the ids of one batch of records that cite each other")
         with self._lock():
-            taken = self.ids_in_use(kind) | self._numbers(kind, self.created_ids()) | self._numbers(kind, self.reserved_ids(kind))
-            top = max(taken, default=0)
-            ids = [f"{kind.prefix}-{top + i}" for i in range(1, count + 1)]
+            first = self.next_number(kind)
+            ids = [f"{kind.prefix}-{first + i}" for i in range(count)]
             for rid in ids:
                 self._log(RESERVE_OP, rid, None, session, actor, [], False)
         return ids
@@ -850,6 +866,7 @@ class Store:
         milestone, self.commit_milestone = self.commit_milestone, False
         body, self.commit_body = self.commit_body, ""
         trailers, self.commit_trailers = self.commit_trailers, []
+        given, self.commit_given = self.commit_given, ()
         lead, self._lead = self._lead, []
         wrote, self._batch_lines = self._batch_lines, set()
         waited, self._waited = self._waited, False
@@ -857,7 +874,7 @@ class Store:
         if not session:
             return
         policy = self.config.commit
-        if not (always or policy == "every-write" or (milestone and policy == "milestones")):
+        if not (given or always or policy == "every-write" or (milestone and policy == "milestones")):  # paths ask for a commit (CE-375)
             took = [] if flushed else self.flush_waiting(WAIT_MAX)
             self._flushed = False
             mine = lambda o: (o["session"], commit_mod._lane(o)) == (session, self.lane)  # noqa: E731
@@ -865,19 +882,29 @@ class Store:
             self.last_commit = commit_mod.Outcome(waits=waits, note=commit_mod.blocked(self.root) if waits else "")
             return
         # a milestone but the session's end takes its own lines and those that wait, not every line of its lane (CE-343)
-        only = (lambda ln, o: ln in wrote or commit_mod.waits(ln, o)) if policy == "milestones" and milestone and not (every or always) else None
+        narrow = (given or policy == "milestones" and milestone) and not (every or always)
+        only = (lambda ln, o: ln in wrote or commit_mod.waits(ln, o)) if narrow else None
         try:
             co = commit_mod.co_author(actor, strict=False)  # a bad CE_CO_AUTHOR cannot refuse a write already made
             self.last_commit = commit_mod.commit(self.root, self.config.oplog, session, title=title, lead=tuple(lead), body=body,
                                                  trailers=tuple(trailers), co_author=co, lane=commit_mod.EVERY_LANE if every else self.lane,
-                                                 handoff=self._handoff(), only=only, wrote=wrote)
+                                                 handoff=self._handoff(), only=only, wrote=wrote, paths=given)
         except Exception as exc:  # a commit never undoes, or hides, the write it follows
             self.last_commit = commit_mod.Outcome(note=f"the commit raised {type(exc).__name__}: {exc}; commit the op log and the paths its uncommitted lines name by hand")
+        if given and not self.last_commit.sha:
+            self.last_commit.note += f"; {_finish_by_hand(given, wrote, title, trailers)}"
         if always and not self.last_commit.sha:
             self._missed = self.last_commit
         if policy == "milestones" and not flushed:
             self.flush_waiting(WAIT_MAX)  # another session's: this commit took its own
             self._flushed = False
+
+    def check_commit(self, paths: list[str], session: str) -> str:
+        """Why the commit of ``paths`` with a close's writes would be refused, or "" (CE-375): every check of
+        the commit itself, before anything is written."""
+        with self._lock():
+            return commit_mod.commit(self.root, self.config.oplog, session, text="check", paths=tuple(paths), lane=self.lane,
+                                     handoff=self._handoff(), only=commit_mod.waits, check=True).note
 
     def _handoff(self) -> str | None:
         """The orientation note's path as op lines name it, or None when none is set: a commit
@@ -1051,8 +1078,7 @@ class Store:
         if clash:
             raise Refusal(f"`{clash[0]}` is set by the engine", f"drop `{clash[0]}` from the fields")
         with self._lock():
-            used = self.ids_in_use(kind) | self._numbers(kind, self.reserved_ids(kind))  # a reserved id is never handed out again
-            rid = f"{kind.prefix}-{max(used, default=0) + 1}"
+            rid = f"{kind.prefix}-{self.next_number(kind)}"
             fields = self._board_status(kind, fields, rid)
             path = self.root / kind.dir / self.file_name(rid, fields)
             doc = okf.new_document({"type": kind.type, "id": rid, **fields}, body)

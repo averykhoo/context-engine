@@ -17,6 +17,18 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A task's work and its close can be one commit.** `task close <id> --paths <files>` commits them together, after
+  every check of that commit has passed and before anything is written. The two-step way works as before. No upgrade
+  step. FRAMEWORK §6.10; CE-375.
+- **An id is never handed out again, and commits keep what records need.** A deleted record's id stays taken; a commit
+  with no paths, a close and a pause also take the new records their records cite, and say which they could not; a
+  commit of a record removed or renamed by hand is refused. No upgrade step. FRAMEWORK §5.5; CE-377.
+- **A cherry-pick or revert begun during an engine commit is refused or named.** Seen before git commits, the commit is
+  refused and the operation left as it is; one that our commit ends is named with the conflicts it left. No upgrade
+  step. FRAMEWORK §5.5; CE-372.
+- **Orient names a commit that undid another's work.** When a recent commit put older versions of files back while the
+  tree still holds the newer (a plain commit made from a stale index does this), `orient` names the commit, the files
+  and the way back. A revert, which leaves the tree matching HEAD, is not named. No upgrade step. FRAMEWORK §5.5; CE-371.
 - **The close removes the .gitkeep files `init` wrote.** `hk run close`, which `session close` runs, deletes an empty,
   committed .gitkeep once its directory holds another committed file; a directory with nothing else keeps it. No
   upgrade step. FRAMEWORK §6.11; CE-357.
