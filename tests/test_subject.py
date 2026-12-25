@@ -27,6 +27,7 @@ def said(*ops, titles=lambda p: f"About {p[:-3]}", **kw):
 REPLACED, SUCCESSOR = ("decision_status", "status", "superseded_by"), ("supersedes",)
 
 
+@pytest.mark.criterion("AC-312")
 @pytest.mark.parametrize("ops, want", [
     ([op("new", "DEC-481")], "Record DEC-481: About DEC-481"),
     ([op("amend", "DEC-470")], "Amend DEC-470: About DEC-470"),
@@ -56,12 +57,14 @@ def test_a_subject_says_what_changed(ops, want):
         assert all(f"{o['op']} {o['id']}" in msg for o in ops) or "more)" in msg, msg  # what the title leaves out, `Ops:` names
 
 
+@pytest.mark.criterion("AC-312")
 @pytest.mark.parametrize("title", ["word " * 40, "x" * 200, "two\nlines\x1b[1m and a \ttab " + "and more " * 9])
 def test_a_long_or_odd_title_stays_one_short_line(title):
     got = SUB.subject([op("new", "DEC-1")], lambda p: title, C.TITLE_MAX)
     assert got.startswith("Record DEC-1: ") and got.endswith("...") and len(got) <= C.TITLE_MAX and got.isprintable(), got
 
 
+@pytest.mark.criterion("AC-312")
 def test_the_subject_names_this_sessions_records_and_the_body_whose_else(mrepo):
     theirs = {**op("new", "DEC-8"), "session": "2026-12-24a"}
     msg = said(theirs, op("new", "DEC-9"))
@@ -81,6 +84,7 @@ def close(root, c, first="filed the parser task", **kw):
     return run(root, "session_close", c, **{"rows": "none", "summary": [first, "and more"], "guards": "gate 3 passed", "read": "board", **kw})
 
 
+@pytest.mark.criterion("AC-312")
 def test_the_engines_own_commits_are_titled_from_what_they_hold(mrepo):
     c = start(mrepo)
     run(mrepo, "record_new", c, kind="decision", title="Keep the parser", body="Owner words.", fields={"actor": "owner", "decision_status": "BUILT"})
@@ -103,6 +107,7 @@ def test_the_engines_own_commits_are_titled_from_what_they_hold(mrepo):
     assert body.startswith(f"Ops: session.close {c.session}"), body  # `_ci_green_stop` finds the close's commit by it
 
 
+@pytest.mark.criterion("AC-312")
 def test_a_pause_is_titled_by_what_it_deferred(mrepo):
     c = start(mrepo)
     run(mrepo, "pause_open", c, in_flight="half done", resume="finish it")
@@ -110,6 +115,7 @@ def test_a_pause_is_titled_by_what_it_deferred(mrepo):
     assert last(mrepo) == f"Pause {c.session}: the gate" and f"session.pause {c.session}" in last(mrepo, "%b")
 
 
+@pytest.mark.criterion("AC-312")
 def test_a_refused_close_titles_nothing_after_it(mrepo):
     c = start(mrepo)
     run(mrepo, "ask_new", c, title="Which way?", body=ASK_BODY)
@@ -125,6 +131,7 @@ def test_a_refused_close_titles_nothing_after_it(mrepo):
     assert last(mrepo) == "Record DEC-1: Kept"
 
 
+@pytest.mark.criterion("AC-312")
 def test_a_title_that_cannot_be_read_falls_back_to_the_list(tmp_path):
     (tmp_path / "bad.md").write_text("---\nid: [\n---\n", encoding="utf-8")
     (tmp_path / "none.md").write_text("---\nid: DEC-1\n---\n", encoding="utf-8")

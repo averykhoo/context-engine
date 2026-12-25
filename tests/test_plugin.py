@@ -612,6 +612,7 @@ def _end_turn(root: Path, cwd: Path, event: str = "Stop", data: bytes | None = N
     return subprocess.run(_argv(_turn_hook(event), root), cwd=cwd, input=data, env=_env(**env), capture_output=True, timeout=300)
 
 
+@pytest.mark.criterion("AC-308")
 @pytest.mark.parametrize("event", TURN_ENDS)
 def test_the_end_of_a_turn_commits_the_words_that_wait_under_their_sessions_key(tmp_path, event):
     root, key = _waiting_repo(tmp_path / "repo")
@@ -636,6 +637,7 @@ def test_the_end_of_a_turn_with_nothing_waiting_does_nothing_and_loads_no_engine
     assert p.stdout.strip() == "['context_engine', 'context_engine.hook']", p
 
 
+@pytest.mark.criterion("AC-310")
 def test_words_the_end_of_a_turn_cannot_commit_are_named_to_the_user_and_never_block(tmp_path):
     root, _ = _waiting_repo(tmp_path / "repo")
     (root / ".git" / "MERGE_HEAD").write_text(_git(root, "rev-parse", "HEAD"), encoding="utf-8")
@@ -647,6 +649,7 @@ def test_words_the_end_of_a_turn_cannot_commit_are_named_to_the_user_and_never_b
     assert _end_turn(root, tmp_path).stdout == b"" and _git(root, "log", "-1", "--format=%s").strip() == "Record DEC-1: Kept"
 
 
+@pytest.mark.criterion("AC-308")
 def test_the_end_of_a_turn_in_a_linked_worktree_commits_its_words_and_leaves_another_repo_alone(tmp_path):
     """The event's `cwd` picks a worktree of the project beside it; another repository may pin another engine."""
     root, key = _waiting_repo(tmp_path / "repo")
@@ -667,6 +670,7 @@ def test_the_end_of_a_turn_in_a_linked_worktree_commits_its_words_and_leaves_ano
     assert _git(tree, "log", "-1", "--format=%s").strip() == "Record DEC-1: In the tree"
 
 
+@pytest.mark.criterion("AC-310")
 def test_the_end_of_a_turn_waits_about_two_seconds_for_the_lock_and_speaks_only_past_the_cap(tmp_path):
     root, _ = _waiting_repo(tmp_path / "repo")
     before = _git(root, "rev-parse", "HEAD")
@@ -683,6 +687,7 @@ def test_the_end_of_a_turn_waits_about_two_seconds_for_the_lock_and_speaks_only_
     assert _end_turn(root, tmp_path).stdout == b"" and _git(root, "rev-parse", "HEAD") != before
 
 
+@pytest.mark.criterion("AC-310")
 def test_the_end_of_turn_hook_never_blocks_whatever_fails(tmp_path, capsysbinary, monkeypatch):
     root, _ = _waiting_repo(tmp_path / "repo")
     before = _git(root, "rev-parse", "HEAD")

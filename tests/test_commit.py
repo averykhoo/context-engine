@@ -755,6 +755,7 @@ def _crit_repo(root):
     return _opened(root)
 
 
+@pytest.mark.criterion("AC-311")
 def test_a_task_close_leaves_another_tasks_records_and_the_session_close_takes_them(mrepo):
     """CE-343: a close takes its own call's lines, never a criterion or a board edit of other work."""
     c = _crit_repo(mrepo)
@@ -769,6 +770,7 @@ def test_a_task_close_leaves_another_tasks_records_and_the_session_close_takes_t
     assert "criteria.md" in files_at(mrepo) and git(mrepo, "status", "--porcelain") == ""
 
 
+@pytest.mark.criterion("AC-311")
 def test_a_close_that_writes_a_shared_file_takes_every_line_on_it(mrepo, tmp_path):
     """CE-343: a file goes whole, so the lines of other work on a file the close writes go with it, or G-W7 is red at HEAD."""
     c = _crit_repo(mrepo)
@@ -785,6 +787,7 @@ def test_a_close_that_writes_a_shared_file_takes_every_line_on_it(mrepo, tmp_pat
     assert [str(f) for f in Engine(clone, today=lambda: TODAY).lint() if f.guard == "G-W7"] == []
 
 
+@pytest.mark.criterion("AC-311")
 def test_a_batch_of_closes_goes_in_whole_and_leaves_other_work(mrepo):
     """CE-343: one commit point takes every line its batch logged, and nothing the batch before it did."""
     c = _crit_repo(mrepo)
@@ -826,6 +829,7 @@ def test_a_long_close_message_is_cut_in_the_title_and_kept_whole_in_the_body(mre
     assert words in msg
 
 
+@pytest.mark.criterion("AC-311")
 @pytest.mark.criterion("AC-77")
 def test_a_close_refused_after_its_write_commits_the_write_without_closes(mrepo, monkeypatch):
     """`Closes:` is set after the close's write: a close that refuses partway still commits what

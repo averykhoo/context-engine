@@ -63,6 +63,7 @@ def lint_at(root, tmp_path, rev: str) -> list[str]:
 # -- the session's own next commit takes them -------------------------------------------------
 
 
+@pytest.mark.criterion("AC-308")
 def test_the_next_commit_of_a_path_takes_the_words_and_no_board_line(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Board")
@@ -88,6 +89,7 @@ def test_a_task_close_takes_the_words_in_its_one_commit(mrepo):
     assert waiting(mrepo) == []
 
 
+@pytest.mark.criterion("AC-308")
 @pytest.mark.parametrize("end", ["close", "pause"])
 def test_a_close_and_a_pause_leave_nothing_waiting(mrepo, end):
     c = start(mrepo)
@@ -119,6 +121,7 @@ def test_the_cli_alone_leaves_a_clean_tree_with_one_commit(mrepo, capsys):
     assert count(mrepo) == n + 1 and git(mrepo, "status", "--porcelain").strip() == "" and waiting(mrepo) == []
 
 
+@pytest.mark.criterion("AC-308")
 def test_every_line_of_a_call_waits_and_goes_in_together(mrepo):
     c = start(mrepo)
     run(mrepo, "ask_new", c, title="Push?", answered="yes, this once", grant=True)
@@ -135,6 +138,7 @@ def test_every_line_of_a_call_waits_and_goes_in_together(mrepo):
 # -- the flush: each session's under its own key ------------------------------------------------
 
 
+@pytest.mark.criterion("AC-309")
 def test_a_flush_commits_each_session_and_lane_apart_under_its_own_key(mrepo, tmp_path):
     a, b = start(mrepo), start(mrepo)
     b.actor = "claude-code/claude-opus-5-5"
@@ -159,6 +163,7 @@ def test_a_flush_commits_each_session_and_lane_apart_under_its_own_key(mrepo, tm
     assert "?? tasks/" in git(mrepo, "status", "--porcelain"), "a board line does not wait: it stays for the session's own commit"
 
 
+@pytest.mark.criterion("AC-309")
 def test_a_flush_takes_every_line_on_a_file_it_carries(mrepo, tmp_path):
     """A question's board line rides with the owner's words on the same file, or G-W7 is red at HEAD."""
     c = start(mrepo)
@@ -246,6 +251,7 @@ def test_a_flush_stops_trying_after_three_sessions_fail_and_counts_the_rest(mrep
     assert tried == [c.session for c in who[:3]] and said.endswith("; those of 2 more sessions or lanes go on waiting"), said
 
 
+@pytest.mark.criterion("AC-314")
 def test_a_waiting_record_deleted_by_hand_is_named_and_neither_deleted_nor_claimed_at_head(mrepo):
     """Its line goes on waiting, the other words go in, and a record HEAD holds is not removed there."""
     c = start(mrepo)
@@ -265,6 +271,7 @@ def test_a_waiting_record_deleted_by_hand_is_named_and_neither_deleted_nor_claim
     assert "is gone" not in flush(mrepo)
 
 
+@pytest.mark.criterion("AC-309")
 def test_a_flush_is_signed_by_the_newest_words_actor(mrepo):
     c = start(mrepo)
     words(mrepo, ops.Caller(c.session, "claude-code/claude-opus-5-5"), "One")
@@ -284,6 +291,7 @@ def test_a_refused_operation_says_what_it_flushed_first(mrepo):
 # -- a clean checkout of any commit lints ----------------------------------------------------
 
 
+@pytest.mark.criterion("AC-313")
 @pytest.mark.parametrize("how", ["flush", "baton", "task_close", "commit a.py", "commit the item"])
 def test_a_commit_takes_the_new_records_its_records_cite_and_no_more(mrepo, tmp_path, how):
     """A decision cites an item filed a moment ago, whose body cites another: without both, G-D3 is red on a clean checkout."""
@@ -313,6 +321,7 @@ def test_a_commit_takes_the_new_records_its_records_cite_and_no_more(mrepo, tmp_
     assert lint_at(mrepo, tmp_path, "HEAD") == []
 
 
+@pytest.mark.criterion("AC-313")
 def test_a_commit_takes_the_section_its_words_cite(mrepo, tmp_path):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Work")
@@ -323,6 +332,7 @@ def test_a_commit_takes_the_section_its_words_cite(mrepo, tmp_path):
     assert any("CE-1-" in f for f in files_at(mrepo)) and lint_at(mrepo, tmp_path, "HEAD") == []
 
 
+@pytest.mark.criterion("AC-313")
 @pytest.mark.parametrize("path", ["criteria.md", "a.py"])
 def test_a_commit_of_a_criterion_takes_the_item_that_names_it_and_the_source_it_cites(tmp_path, path):
     """A `manual` row needs an open item naming it (G-T8, CE-206) and a source that exists: a clean checkout has both."""
@@ -448,6 +458,7 @@ def test_a_write_no_commit_can_take_now_says_why(mrepo, state, why):
 # -- the cap -------------------------------------------------------------------------------------
 
 
+@pytest.mark.criterion("AC-308")
 @pytest.mark.parametrize("minutes, taken", [(29, False), (31, True), (-5, True)])  # a line from the future: a clock that moved
 def test_an_engine_write_commits_words_that_waited_too_long(mrepo, monkeypatch, minutes, taken):
     c = start(mrepo)
@@ -459,6 +470,7 @@ def test_an_engine_write_commits_words_that_waited_too_long(mrepo, monkeypatch, 
     assert ("; committed owner words" in lines[0]) is taken and lines[0].endswith(C.WAITS) is not taken, lines
 
 
+@pytest.mark.criterion("AC-308")
 @pytest.mark.parametrize("how", ["task_new", "task_close", "commit"])
 def test_any_sessions_write_commits_another_sessions_old_words(mrepo, monkeypatch, how):
     a, b = start(mrepo), start(mrepo)
@@ -474,6 +486,7 @@ def test_any_sessions_write_commits_another_sessions_old_words(mrepo, monkeypatc
     assert f"Session: {a.session}" in trailers(mrepo) and {o["session"] for o in added(mrepo) if o["id"] == "DEC-1"} == {a.session}
 
 
+@pytest.mark.criterion("AC-308")
 def test_the_cap_goes_by_the_oldest_words_whatever_came_after(mrepo, monkeypatch):
     c = start(mrepo)
     now = dt.datetime.now().astimezone()
@@ -500,6 +513,7 @@ def test_an_impatient_waiter_gives_up_though_the_lock_changes_hands(tmp_path, mo
 # -- session start -------------------------------------------------------------------------------
 
 
+@pytest.mark.criterion("AC-308")
 def test_session_start_commits_what_a_dead_session_left_and_starts_from_it(mrepo):
     dead = start(mrepo)
     words(mrepo, dead, "One")
@@ -594,6 +608,7 @@ def code(root, c, *paths, text="x = 1\n") -> str:
     return run(root, "commit", c, paths=["a.py", *paths], message="CE-9: the code")[1]
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("how", ["commit", "flush", "baton_add"])
 def test_no_commit_deletes_an_amended_decision_whose_file_is_gone(mrepo, tmp_path, how):
     """The commit names it, leaves its line waiting and takes the rest; the remedy it gives ends the wait."""
@@ -623,6 +638,7 @@ def test_no_commit_deletes_an_amended_decision_whose_file_is_gone(mrepo, tmp_pat
     assert "WARNING" not in flush(mrepo) and waiting(mrepo) == [] and lint_at(mrepo, tmp_path, head(mrepo)) == []
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("how", ["commit", "flush"])
 @pytest.mark.parametrize("at_head", [True, False])
 def test_a_deleted_task_holds_back_the_words_that_need_it_and_nothing_else(mrepo, tmp_path, how, at_head):
@@ -652,6 +668,7 @@ def test_a_deleted_task_holds_back_the_words_that_need_it_and_nothing_else(mrepo
     assert "WARNING" not in flush(mrepo) and waiting(mrepo) == [] and holds(mrepo, gone) and lint_at(mrepo, tmp_path, head(mrepo)) == []
 
 
+@pytest.mark.criterion("AC-314")
 def test_words_alone_that_need_a_deleted_file_make_no_commit_and_say_why(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Work")
@@ -661,6 +678,7 @@ def test_words_alone_that_need_a_deleted_file_make_no_commit_and_say_why(mrepo):
     assert count(mrepo) == n and "go on waiting: DEC-1 (tasks/CE-1-work.md is gone" in said, said
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("lost, other", [("DEC-1", "decisions/DEC-2-new.md"), ("DEC-2", "decisions/DEC-1-old.md")])
 def test_both_halves_of_a_supersession_wait_when_one_is_gone(mrepo, lost, other):
     c = start(mrepo)
@@ -675,6 +693,7 @@ def test_both_halves_of_a_supersession_wait_when_one_is_gone(mrepo, lost, other)
     assert count(mrepo) == n and f"nor is what needs it ({other})" in said and holds(mrepo, gone), said
 
 
+@pytest.mark.criterion("AC-314")
 def test_a_path_asked_for_that_needs_a_deleted_file_is_refused(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Work")
@@ -694,6 +713,7 @@ def test_a_path_asked_for_that_needs_a_deleted_file_is_refused(mrepo):
     assert kept in files_at(mrepo) and "tasks/CE-1-work.md" in files_at(mrepo)
 
 
+@pytest.mark.criterion("AC-314")
 def test_a_record_that_shares_an_op_line_with_a_deleted_one_waits_with_it(mrepo):
     """One `decision accept` line stands for both: it cannot go in with half of what it wrote."""
     c = start(mrepo)
@@ -707,6 +727,7 @@ def test_a_record_that_shares_an_op_line_with_a_deleted_one_waits_with_it(mrepo)
     assert not out.sha and out.note.startswith(f"{kept} cannot go in alone: {gone} is gone") and count(mrepo) == n and holds(mrepo, gone), out
 
 
+@pytest.mark.criterion("AC-314")
 def test_a_milestone_whose_own_record_needs_a_deleted_file_commits_nothing(mrepo):
     """Its title and trailers speak of that record, so the rest never goes in under them."""
     c = start(mrepo)
@@ -718,6 +739,7 @@ def test_a_milestone_whose_own_record_needs_a_deleted_file_commits_nothing(mrepo
     assert count(mrepo) == n and "cannot go in alone: tasks/CE-1-work.md is gone" in said and waiting(mrepo) == ["DEC-1"], said
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("logged", [True, False])
 def test_a_commit_of_a_directory_leaves_the_records_deleted_below_it(mrepo, tmp_path, logged):
     c = start(mrepo)
@@ -742,6 +764,7 @@ def test_a_commit_of_a_directory_leaves_the_records_deleted_below_it(mrepo, tmp_
     assert lint_at(mrepo, tmp_path, "HEAD") == []
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("renamed", [False, True])
 def test_a_directory_leaves_a_record_no_commit_holds_and_what_cites_it(mrepo, tmp_path, renamed):
     c = start(mrepo)
@@ -757,6 +780,7 @@ def test_a_directory_leaves_a_record_no_commit_holds_and_what_cites_it(mrepo, tm
     assert [f for f in files_at(mrepo) if "/" in f] == ["tasks/CE-3-three.md"] and lint_at(mrepo, tmp_path, "HEAD") == []
 
 
+@pytest.mark.criterion("AC-314")
 def test_a_removal_goes_in_only_when_the_caller_names_the_file(mrepo):
     """Lint refuses it all the same while an op line names the file (G-W7), with a remedy that works."""
     c = start(mrepo)
@@ -771,6 +795,7 @@ def test_a_removal_goes_in_only_when_the_caller_names_the_file(mrepo):
     assert Store(mrepo).commit_paths("gone", [gone], c.session).sha and not holds(mrepo, gone)
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("how", ["path", "directory", "close"])
 def test_the_file_an_operation_moves_away_still_goes(mrepo, how):
     """`doc archive` and the `.gitkeep` sweep remove files themselves: their removal is committed."""
@@ -806,6 +831,7 @@ ENDS = {
 }
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("how", ENDS)
 def test_a_commit_of_every_line_leaves_a_deleted_record_and_orient_keeps_it_in_sight(mrepo, tmp_path, how):
     """A close, a pause, a commit with no paths or `every-write`: done, with the file still at HEAD and the way back
@@ -885,6 +911,7 @@ def test_sessions_whose_files_are_gone_never_use_up_the_tries_of_a_flush(mrepo):
     assert waiting(mrepo) == ["DEC-1", "DEC-2", "DEC-3", "DEC-4"] and "more sessions" not in said, said
 
 
+@pytest.mark.criterion("AC-314")
 def test_only_the_newest_line_says_whether_an_operation_took_a_file_away(tmp_path):
     line = lambda op, *fields: json.dumps({"op": op, "id": "docs/x.md", "path": "docs/x.md", "fields": list(fields)})  # noqa: E731
     moved, wrote = line("doc.archive", "moved"), line("doc.freeze", "liveness")
@@ -1003,6 +1030,7 @@ GONE_OPS = [  # the operation, its arguments, the file deleted after it, how the
 ]
 
 
+@pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("name, kw, rid, how", GONE_OPS, ids=[f"{n}-{r}-{i}" for i, (n, _, r, _) in enumerate(GONE_OPS)])
 def test_the_way_back_the_reply_gives_ends_green(full, tmp_path, name, kw, rid, how):
     """Checkout, then exactly what the reply says of the lost line: a clean checkout is as green as had the
@@ -1047,6 +1075,7 @@ def test_words_that_cite_a_task_head_holds_leave_its_uncommitted_lines(mrepo, tm
     assert lint_at(mrepo, tmp_path, "HEAD") == []
 
 
+@pytest.mark.criterion("AC-313")
 def test_a_commit_is_refused_for_a_red_record_it_takes_because_another_cites_it(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="Cited")
@@ -1060,6 +1089,7 @@ def test_a_commit_is_refused_for_a_red_record_it_takes_because_another_cites_it(
     assert count(mrepo) == n
 
 
+@pytest.mark.criterion("AC-312")
 def test_a_flush_is_titled_by_the_words_and_not_by_the_task_they_cite(mrepo):
     c = start(mrepo)
     run(mrepo, "task_new", c, title="The cited task")
@@ -1097,6 +1127,7 @@ for i in range(n):
 """
 
 
+@pytest.mark.criterion("AC-309")
 def test_sessions_and_lanes_at_work_at_once_never_commit_each_others_lines(mrepo):
     a, b = start(mrepo), start(mrepo)
     run(mrepo, "commit", a, message="the stubs", sweep=True)
