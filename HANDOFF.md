@@ -3,7 +3,7 @@
 LIVING. Orientation note (FRAMEWORK §5.1). The banner holds durable lines only, replaced when one changes;
 no session history here (that is `docs/ledger/session-log.md`). The banner carries exactly one session key.
 
-## Banner (2026-12-22d)
+## Banner (2026-12-25a)
 
 - **This repo builds the whole framework** (`docs/framework/FRAMEWORK.md`) to deploy across the owner's repos (DEC-10); the
   record engine (§8.0) runs this repo's own records, and the repo dogfoods the framework as it is built (DEC-35).
@@ -30,6 +30,8 @@ no session history here (that is `docs/ledger/session-log.md`). The banner carri
   push a branch without asking (DEC-470); ask before `main`, a tag or a release, on a green gate** (DEC-22). Close
   eagerly, in the turn the last task finishes; after the owner replies, start the next session with
   `session start --continues <key>` (DEC-31, DEC-163; --continues is DEC-166).
+- **Token stats:** kept in the owner's private Google Drive, in the sheet "Claude Code token stats" (find it by title). When
+  the owner asks for an update, append rows as CE-380's Log says; never copy its contents into this public repo.
 
 ## Open batons and pause records
 
