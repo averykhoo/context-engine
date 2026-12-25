@@ -2145,3 +2145,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** a pause must complete whatever it cites
 - **control:** individual: lint names it and orient names the deleted file
 - **from:** CE-363, session 2026-12-24b
+
+## INV-304: A scratch path with no extension, or in another temporary folder, passes the refusal
+
+- **affects:** readers on another machine
+- **why not eliminated:** only a file with an extension in a scratch folder can be told from a directory
+- **control:** individual: the rule in the by-hand page
+- **from:** CE-370, session 2026-12-24b
