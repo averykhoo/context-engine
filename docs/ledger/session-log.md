@@ -7,12 +7,38 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-25a · kind: open
+## 2026-12-25a · kind: close
 
-- **opened:** 2026-12-25T05:33:04+00:00 by claude-code/opus-5.6
 - **continues:** 2026-12-24b
-- **start head:** 8e0263596dbb438b37fa9758177bb2eb9fce5929
 - **tasks:** CE-361, CE-209, CE-220, CE-291, CE-371, CE-372, CE-375, CE-376, CE-377
+- **rows:** CE-371 (closed); CE-372 (closed); CE-377 (closed); CE-375 (closed); CE-209 (closed);
+  CE-376 (closed); CE-220 (closed); CE-291 (closed); CE-361 (open, waits for the owner); CE-365
+  (open); CE-378 (filed); CE-379 (filed); CE-380 (open); CE-381 (filed); CE-382 (filed); CE-383
+  (filed); CE-384 (filed); CE-385 (filed)
+- **receipts:**
+  - guards: targeted: 1130 passed; CI is the whole gate and is green on 6f1b42c7; lint: clean; whole
+    gate last green at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, the board, the wave plans and verifier reports
+  - banner: set
+  - ci: 8e026359: green, run 51727162667
+- **summary** (the owner digest):
+  - Eight tasks closed: orient names a commit that undid another's work, deleted ids are never
+    reused, a task's work and close can be one commit, several questions are answered in one call,
+    and the long-job and rollback steps are clearer.
+  - CE-361: the cheap-model file reader failed its trial (Haiku 8 of 20 right, Sonnet 16 of 20 with
+    2 misleading); recommended to drop, waiting for the owner's word.
+  - Token stats: every session logs per day and model to the owner's private sheet;
+    tools/token_days.py makes the rows and the banner tells cloud sessions to do it before they end
+    (CE-380).
+  - CI splits tests by measured time: one Windows chunk had passed its 15-minute limit twice.
+  - PROVISIONAL for review: DEC-503 (quotes as proof), DEC-504 to DEC-506 (the calls of this batch).
+  - Filed: CE-378 and CE-379 (from the Spotify survey), CE-381 (release workflow for other repos),
+    CE-382 (init asks how long to keep transcripts), CE-383 to CE-385 (verifier leftovers).
+- **Still owed:**
+  - the owner's yes or no on dropping CE-361
+  - the owner's yes to push main
+  - the owner's release environment settings (CE-365)
+- **start head:** 8e0263596dbb438b37fa9758177bb2eb9fce5929
 
 ---
 
