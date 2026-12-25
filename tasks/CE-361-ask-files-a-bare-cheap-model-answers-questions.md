@@ -4,13 +4,15 @@ id: CE-361
 title: 'ask-files: a bare cheap model answers questions about files with checked line ranges, and a hook stops big whole-file reads'
 brief: 'Provisional: kept only if the trial shows its answers are not misleading'
 pri: NOW
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-22d
 created: 2026-12-23
-moved: 2026-12-24b
-updated: 2026-12-25a
+moved: 2026-12-25b
+updated: 2026-12-25b
+status: deprecated
+closed: 2026-12-25b
 ---
 
 The owner asked about Spotify's `shunt` plugin (https://github.com/spotify/portal-ai-plugins/blob/main/plugins/shunt/README.md, README read 2026-12-23, code not read). It blocks whole-file reads over 350 lines and sends the files and a question to a cheap model. It needs Spotify's Portal, so only the idea is taken. The owner's yes and their condition (not if the answer is misleading or wrong) are in the decision this task's Log names. Provisional: it stays on only if the trial below holds up.
@@ -46,3 +48,6 @@ Done when:
 - 2026-12-22d (claude-code/opus-5.6): Filed from DEC-476 (owner). Provisional; not started: DEC-472 holds new work until the move to the other machine.
 - 2026-12-25a (claude-code/opus-5.6): Survey of Spotify's shunt code (read, not run), to check this build against before it merges. Its hook passes offset 0 as a targeted read, checks only the first file, lets sed, awk, compound commands and anything with a pipe or redirect through, blocks head -100, and allows silently when jq is missing. Its worker is told to cite line numbers but is sent none. Its benchmarks measure size only, never correct answers or the worker's cost. Ideas to keep: stderr apart from the JSON, unparseable or empty output is a failure, the answer is dropped if the requested model was not the one used, a size ceiling, tests against a stubbed CLI.
 - 2026-12-25a (claude-code/sonnet-5.6): Trial, corrected (docs/evidence/ask-files-trial-2026-12-25.md), as correct/wrong/misleading/missed: Haiku 8/1/3/8, Sonnet 16/2/2/0, direct read 9/1/0/0; the reader subagent's cost is estimated and its answers not measured. Neither model passes; the second score under DEC-503 changes no verdict. Recommendation: drop ask-files; the hook is not built. The tool and the raw replies are on branch lane/w4-ask at d54bedb3, not merged. Not checked: a real Read hook, a reader subagent. A kept tool would need the backtick and bare-file-name parser faults fixed and a new trial. Stays open for the owner's word.
+- 2026-12-25b (claude-code/opus-5.6): Dropped on the owner's word (SAID-46, the answer to: can CE-361 be closed as dropped). Neither model passed the trial (docs/evidence/ask-files-trial-2026-12-25.md); no tool and no hook is on main. The tool and the 50 raw replies are on branch lane/w4-ask at d54bedb3, to try again with a better cheap model.
+- 2026-12-25b (claude-code/opus-5.6): closed: dropped on the owner's word: neither cheap model passed the trial
+  residual risk: none
