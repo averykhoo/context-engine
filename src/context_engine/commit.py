@@ -432,6 +432,7 @@ class _Git:
     def __init__(self, root: Path):
         self.root = root
         self.env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        self.gitdir: Path | None = None  # set by ``commit``
 
     def run(self, *args: str, stdin: bytes = b"") -> subprocess.CompletedProcess:
         """Git with ``stdin`` (none by default) and its output in temporary files. A pipe held open by a
@@ -457,6 +458,16 @@ class _Git:
                 return p
             time.sleep(0.05 * (attempt + 1))
         return p
+
+
+def _in_progress(gitdir: Path) -> str:
+    """The merge, rebase, cherry-pick, revert or bisect under way in ``gitdir``, or ""."""
+    return next((what for name, what in IN_PROGRESS if (gitdir / name).exists()), "")
+
+
+def _unmerged(git: _Git) -> set[str]:
+    """The conflicted paths of the real index, from the top of the work tree."""
+    return {e.split("\t", 1)[1] for e in git.run("ls-files", "-u", "-z", "--full-name", "--", ":/").stdout.split("\0") if e}
 
 
 def _first_error(p: subprocess.CompletedProcess) -> str:
@@ -751,9 +762,9 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
         return Outcome(note=f"git refuses this repo ({_first_error(p)}); {remedy}")
     gitdir, prefix = (p.stdout.splitlines() + ["", ""])[:2]
     gitdir = Path(gitdir.strip())
-    for name, what in IN_PROGRESS:
-        if (gitdir / name).exists():
-            return Outcome(note=f"{what} is in progress; when it is done, {remedy}")
+    if what := _in_progress(gitdir):
+        return Outcome(note=f"{what} is in progress; when it is done, {remedy}")
+    git.gitdir = gitdir
     if _detached(git, gitdir):
         return Outcome(note=f"HEAD is detached, so a commit would belong to no branch; on a branch, {remedy}")
     started = time.time()
@@ -1083,9 +1094,8 @@ def blocked(root: Path) -> str:
         if p.returncode != 0:
             return f"git refuses this repo ({_first_error(p)})"
         gitdir = Path(p.stdout.strip())
-        for name, what in IN_PROGRESS:
-            if (gitdir / name).exists():
-                return f"{what} is in progress"
+        if what := _in_progress(gitdir):
+            return f"{what} is in progress"
         return "HEAD is detached, so a commit would belong to no branch" if _detached(git, gitdir) else ""
     except (OSError, subprocess.TimeoutExpired) as exc:
         return f"git does not answer ({type(exc).__name__})"
@@ -1485,7 +1495,10 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
     parent is taken back by compare-and-swap, which cannot drop anyone else's, and refused. Not
     guaranteed: once another commit is on top ours stays, and the reply's WARNING names what it undid; a
     hook's tag or push of ours stays, and is named. A merge begun as git starts is ended by ours without
-    its content: ours stays, with a WARNING; a cherry-pick or revert is ended unnamed.
+    its content: ours stays, with a WARNING. A cherry-pick or revert is looked for again just before git
+    commits, and refused; one begun later is ended by ours, and named when it left new conflicts in the
+    real index, never restored (CE-372). Not seen: one with no conflicts left, or one ended by a commit
+    of ours that was then taken back.
     The real index is stale for our paths until ``_reset``: a plain ``git commit`` that reads it before
     then undoes ours, named in the reply when it lands before our last look at HEAD, else by orient
     (``undone``, CE-371), so others in the tree commit with ``git commit -o <paths>`` or the engine. ``_reset`` unstages what others staged on
@@ -1521,6 +1534,9 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         if u.returncode != 0:
             return Outcome(note=f"`git update-index` failed ({_first_error(u)})")
     warn = []
+    before = _unmerged(git)  # read ahead of the look for an operation, so a conflict between the two is refused
+    if what := _in_progress(git.gitdir):
+        return Outcome(note=f"{what} began while this commit was being made, so nothing was committed: when it is done, run it again")
     try:
         c = alt.write("commit", "-F", str(msg), base=base)
         if c.args == "head-moved":
@@ -1557,6 +1573,8 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         warn.append(f"it landed on {parent[:12]}, a commit made meanwhile, and could not be taken back, so it undid that commit's work in: "
                     f"{lost}; compare each with `git diff {parent[:12]} -- <path>` and commit it again" if lost else
                     "it did not land on the commit it was built on (HEAD was switched, or an empty commit was made, meanwhile), but undid nothing: check `git log -3 --all`")
+    if len(parents) <= 1 and (ended := _unmerged(git) - before) and not _in_progress(git.gitdir):  # before `_reset` clears ours
+        warn.append(_ended(git, ours, ended))
     r = _reset(git, tmp, prefix, [oplog, *rest, *grafts])
     if r:
         warn.append(r)
@@ -1566,6 +1584,17 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         warn.append(f"HEAD has moved on to {now[:12]}, which holds these otherwise than this commit: {', '.join(gone)}; "
                     "compare each with `git diff HEAD -- <path>`, and commit it again if its work is missing")
     return subprocess.CompletedProcess("landed", 0, f"[{found}]", "; ".join(warn))
+
+
+def _ended(git: _Git, ours: str, conflicted: set[str]) -> str:
+    """The warning for a cherry-pick, revert or merge that our commit ended, its conflicts left behind."""
+    said = (f"a cherry-pick, revert or merge begun at the same moment was ended by this commit: git no longer knows of it, and its conflicts are still in "
+            f"{', '.join(sorted(conflicted))} (the conflict markers name the commit it was applying). Resolve them, `git add` them and commit; "
+            "if more commits were to follow, then run its `--continue`")
+    author = git.run("log", "-1", "--format=%an <%ae>", ours).stdout.strip() if ours else ""
+    if author and not git.run("var", "GIT_AUTHOR_IDENT").stdout.startswith(f"{author} "):
+        said += f"; this commit carries that commit's author, {author}"
+    return said
 
 
 def _late() -> str:

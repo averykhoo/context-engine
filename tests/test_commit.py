@@ -2353,3 +2353,83 @@ def test_a_file_the_undone_commit_added_or_removed_is_named_below_the_top_of_the
     stale = _stale(top, base)
     assert C.undone(root, "ops.jsonl") == [(stale, "stale", ["gone file.py", "new.py"])]
     assert "`git diff HEAD -- 'gone file.py' new.py`" in eng(root).undone_lines()[0]
+
+
+# -- a cherry-pick or revert begun while we commit is refused, or named (CE-372) ----------------
+
+SIDE_AUTHOR = "Someone <someone@example.com>"
+
+
+def _to_conflict(repo, op: str):
+    """``_shared`` with nothing staged, and the git command ``op`` that conflicts in ``c.txt``."""
+    def put(text, *how):
+        (repo / "c.txt").write_text(text, encoding="utf-8")
+        git(repo, "add", "c.txt")
+        git(repo, "commit", "-q", "-m", text.strip(), *how)
+
+    put("1\n")
+    if op == "cherry-pick":
+        git(repo, "checkout", "-q", "-b", "side")
+        put("side\n", "--author", SIDE_AUTHOR)
+        git(repo, "checkout", "-q", "main")
+        put("2\n")
+        args = ["cherry-pick", "side"]
+    else:
+        put("2\n", "--author", SIDE_AUTHOR)
+        second = head(repo)
+        put("3\n")
+        args = ["revert", "--no-edit", second]
+    a = _shared(repo)
+    git(repo, "reset", "-q", "--", "staged.txt")
+    return a, args
+
+
+@pytest.mark.parametrize("op", ["cherry-pick", "revert"])
+def test_a_cherry_pick_or_revert_begun_before_our_commit_refuses_it(repo, monkeypatch, op):
+    a, args = _to_conflict(repo, op)
+    before = head(repo)
+    with monkeypatch.context() as m:
+        _around(m, "read-tree", after=lambda: git(repo, *args, check=False))
+        with pytest.raises(Refusal, match=f"a {op} began while this commit was being made, so nothing was committed"):
+            _commit(repo, a, "a.py")
+    marker = repo / ".git" / f"{op.upper().replace('-', '_')}_HEAD"
+    assert head(repo) == before and marker.exists() and "UU c.txt" in git(repo, "status", "--porcelain")
+    git(repo, op, "--abort")
+    assert _commit(repo, a, "a.py").startswith(f"committed {head(repo)}:") and head(repo) != before
+
+
+@pytest.mark.parametrize("paths", [("a.py",), ("a.py", "c.txt")])
+@pytest.mark.parametrize("when", ["before git commit", "in a pre-commit hook"])
+@pytest.mark.parametrize("op", ["cherry-pick", "revert"])
+def test_a_cherry_pick_or_revert_our_commit_ended_is_named(repo, monkeypatch, op, when, paths):
+    """Also where the conflict is on a path we commit, which the index reset then clears."""
+    a, args = _to_conflict(repo, op)
+    before = head(repo)
+    with monkeypatch.context() as m:
+        if when == "before git commit":
+            _around(m, "commit", before=lambda: git(repo, *args, check=False))
+        else:
+            _hook(repo, f"[ -e .git/once ] && exit 0\ntouch .git/once\n( unset GIT_INDEX_FILE GIT_DIR GIT_PREFIX; git {' '.join(args)} ) >.git/op.log 2>&1\nexit 0")
+        line = _commit(repo, a, *paths)
+    assert head(repo) != before and line.startswith(f"committed {head(repo)}:") and line.count("WARNING") == 1, line
+    assert not (repo / ".git" / f"{op.upper().replace('-', '_')}_HEAD").exists()
+    assert "its conflicts are still in c.txt (" in line, line
+    theirs = op == "cherry-pick" and when == "before git commit"
+    assert (f"this commit carries that commit's author, {SIDE_AUTHOR}" in line) == theirs, line
+    assert ("that commit's author" in line) == theirs, line
+    (repo / "c.txt").write_text("resolved\n", encoding="utf-8")
+    git(repo, "add", "c.txt")
+    git(repo, "commit", "-q", "-m", "resolved")
+    assert git(repo, "show", "HEAD:c.txt") == "resolved\n" and git(repo, "show", "HEAD:a.py") == "2\n"
+
+
+def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo):
+    a, _ = _to_conflict(repo, "revert")
+    (repo / "c.txt").write_text("stashed\n", encoding="utf-8")
+    git(repo, "stash", "push", "-q", "--", "c.txt")
+    (repo / "c.txt").write_text("moved\n", encoding="utf-8")
+    git(repo, "commit", "-q", "-m", "moved", "-o", "c.txt")
+    git(repo, "stash", "pop", "-q", check=False)
+    assert "UU c.txt" in git(repo, "status", "--porcelain")
+    line = _commit(repo, a, "a.py")
+    assert line.startswith(f"committed {head(repo)}:") and "WARNING" not in line, line
