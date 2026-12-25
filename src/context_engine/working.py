@@ -1532,7 +1532,7 @@ class Engine:
         text = body if body.strip() else TASK_BODY.format(summary=title + ".")
         if "G-D3" not in self.store.config.guards.off:  # CE-213: what lint G-D3 would fail in the body, refused before the write
             k = self.store.config.kind(kind)
-            own = rid.strip() or f"{k.prefix}-{max(self.store.ids_in_use(k) | self.store._numbers(k, self.store.reserved_ids(k)), default=0) + 1}"  # the id `store.new` will take
+            own = rid.strip() or f"{k.prefix}-{self.store.next_number(k)}"  # the id `store.new` will take
             self._board_cites_refuse(f"{kind} body", G.new_text_refs(self, text, self._cite_allow(session, own)))
             self._board_cites_refuse(f"{kind} body", G.board_code_refs(self, f"{k.dir}/{own}.md", text), BOARD_CODE_REMEDY)
         if rid:
@@ -3492,11 +3492,14 @@ class Engine:
         pick = C.chosen(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False)  # owner words that wait never refuse a commit of paths (CE-363)
         carried = {*pick.given, *pick.named(oplog)}
         dirs = tuple(r.rstrip("/") + "/" for r in rels)
-        bad = [f for f in self.lint() if f.path in carried or f.path.startswith(dirs) and f.path not in pick.held]
+        takes = lambda p: p in carried or p.startswith(dirs) and p not in pick.held
+        fails = self.lint()
         git = C._Git(self.root)
-        gone = {f: m[1] for f in bad if f.path == oplog and (m := _GONE_FILE.search(f.message))}
+        gone = {f: m[1] for f in fails if f.path == oplog and (m := _GONE_FILE.search(f.message))}
+        # a hand removal or rename it carries is a failure of the commit even with no line of its own to take (CE-377)
+        bad = [f for f in fails if takes(f.path) or f in gone and takes(gone[f])]
         # a missing file whose removal this commit does not carry is no failure of the commit, unless HEAD lacks it already
-        bad = [f for f in bad if f not in gone or gone[f] in carried or not pick.leaves(gone[f]) and not C.at_head(git, gone[f])]
+        bad = [f for f in bad if f not in gone or takes(gone[f]) or not pick.leaves(gone[f]) and not C.at_head(git, gone[f])]
         if any(_unparseable_oplog(f, oplog) for f in bad):
             # G-W7's parse failure is for the working op log; the commit leaves out another
             # session's broken line, so refuse only for one it would take, and name it (CE-128)

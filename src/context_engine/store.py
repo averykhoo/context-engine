@@ -442,6 +442,8 @@ class Store:
             return set()
         out = set()
         for line in path.read_bytes().decode("utf-8", errors="replace").splitlines():
+            if '"new"' not in line and '"import"' not in line:  # cheap: allocation reads this under the lock (CE-88)
+                continue
             try:
                 op = json.loads(line)
             except ValueError:
@@ -476,6 +478,12 @@ class Store:
     def _numbers(self, kind: Kind, ids) -> set[int]:
         return {int(m.group(1)) for rid in ids if (m := kind.id_re.match(rid))}
 
+    def next_number(self, kind: Kind) -> int:
+        """The number the engine hands out next in ``kind``'s series: above every id a file or `id:` key holds,
+        every id the op log shows created, its file gone or not (CE-377), and every reserved one (CE-105)."""
+        logged = self._numbers(kind, self.created_ids()) | self._numbers(kind, self.reserved_ids(kind))
+        return max(self.ids_in_use(kind) | logged, default=0) + 1
+
     def reserve(self, kind_name: str, count: int, *, session: str, actor: str) -> list[str]:
         """Hold the next ``count`` ids of a kind's series for ``session`` (CE-105, CE-119): above
         every id a file or `id:` key holds, every id the op log shows created (`new`, `import`),
@@ -486,9 +494,8 @@ class Store:
         if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= RESERVE_MAX:
             raise Refusal(f"a count of {count!r}", f"reserve from 1 to {RESERVE_MAX} ids at a time: the ids of one batch of records that cite each other")
         with self._lock():
-            taken = self.ids_in_use(kind) | self._numbers(kind, self.created_ids()) | self._numbers(kind, self.reserved_ids(kind))
-            top = max(taken, default=0)
-            ids = [f"{kind.prefix}-{top + i}" for i in range(1, count + 1)]
+            first = self.next_number(kind)
+            ids = [f"{kind.prefix}-{first + i}" for i in range(count)]
             for rid in ids:
                 self._log(RESERVE_OP, rid, None, session, actor, [], False)
         return ids
@@ -1051,8 +1058,7 @@ class Store:
         if clash:
             raise Refusal(f"`{clash[0]}` is set by the engine", f"drop `{clash[0]}` from the fields")
         with self._lock():
-            used = self.ids_in_use(kind) | self._numbers(kind, self.reserved_ids(kind))  # a reserved id is never handed out again
-            rid = f"{kind.prefix}-{max(used, default=0) + 1}"
+            rid = f"{kind.prefix}-{self.next_number(kind)}"
             fields = self._board_status(kind, fields, rid)
             path = self.root / kind.dir / self.file_name(rid, fields)
             doc = okf.new_document({"type": kind.type, "id": rid, **fields}, body)

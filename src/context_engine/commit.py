@@ -11,7 +11,7 @@ A commit carries **op log lines that HEAD lacks, every file those lines name, an
 itself**: with paths given (CE-335), the lines, any session's or lane's, that name a path it carries
 (to a fixed point over the paths they name, and over the new records those files cite, ``_needs``) and the session's own that wait, so its other lines wait for a commit with no
 paths or the close; at a milestone but the session's close or pause (CE-343), its own call's lines, the session's
-that wait, and any line on the same files; with no path, the session's own lines of its lane. So the op log at HEAD never runs ahead of, or behind, the records
+that wait, and any line on the same files; with no path, the session's own lines of its lane, and what they cite (CE-377). So the op log at HEAD never runs ahead of, or behind, the records
 it names, and a clean checkout of any commit passes G-W7 on its own. With no paths, another session's
 uncommitted lines (it is still working, its commit failed, it died, or it ran by hand or on an
 older engine) stay out by default (CE-125, superseding CE-45's sweep for the default): with two live sessions on one tree, a sweep commits one session's half-done work
@@ -307,11 +307,11 @@ def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: b
 
     With ``only`` (CE-363) it takes its own lines for which ``only(line, parsed)`` holds, and to the
     same fixed point every line naming a file one of them names; a line that does not parse stays.
-    ``needs`` (``_needs``) names the files a carried one cannot do without; both forms take their lines too, and
-    no form takes a line naming a ``held`` path (``_choose``).
+    ``needs`` (``_needs``) names the files a carried one cannot do without; every form but the sweep takes
+    their lines too (CE-377), and no form takes a line naming a ``held`` path (``_choose``).
 
-    With no ``given`` path (CE-125) it takes its own lines; another session's line naming a path
-    one of its own lines names, since that file holds the write; and a line that does not parse,
+    With no ``given`` path (CE-125) it takes its own lines; to the same fixed point another session's
+    line naming a path a taken line names, since that file holds the write; and a line that does not parse,
     unless its text names another session (``session_of``), whose line it is then (CE-128).
     With ``sweep``, every line.
 
@@ -344,28 +344,24 @@ def select(lines: list[str], session: str, given: tuple[str, ...] = (), sweep: b
     if sweep:
         return [ln for ln, x in zip(lines, out) if not x], [ln for ln, x in zip(lines, out) if x]
     under = tuple(g.rstrip("/") + "/" for g in given)
-    if given or only:  # a path commit (CE-335) or a narrowed one (CE-363): from its seeds to a fixed point over the paths
+    if given or only:  # a path commit (CE-335) or a narrowed one (CE-363) starts from its seeds
         seed = only or (waits if waiting else lambda ln, o: False)
         took = [o is not None and not x and own(o) and seed(ln, o) for ln, o, x in zip(lines, parsed, out)]
-        paths = set(given) | {p for ps, t in zip(at, took) if t for p in ps}
-        grew, asked = True, set()
-        while grew:
-            grew = False
-            while needs and (new := paths - asked):
-                asked |= new
-                paths |= {q for p in new for q in needs(p)}
-            for i, ps in enumerate(at):
-                if not took[i] and not out[i] and any(p in paths or p.startswith(under) for p in ps):
-                    took[i] = True
-                    paths |= set(ps)
-                    grew = True
-        return [ln for ln, t in zip(lines, took) if t], [ln for ln, t in zip(lines, took) if not t]
-    paths = {p for o, x in zip(parsed, out) if o is not None and not x and own(o) for p in op_paths(o)}
-    carried = lambda ps: any(p in paths or p.startswith(under) for p in ps)
-    taken, left = [], []
-    for ln, o, ps, k, x in zip(lines, parsed, at, keys, out):
-        (taken if not x and (own(o, k, ln) or carried(ps)) else left).append(ln)
-    return taken, left
+    else:
+        took = [not x and own(o, k, ln) for ln, o, k, x in zip(lines, parsed, keys, out)]
+    paths = set(given) | {p for ps, t in zip(at, took) if t for p in ps}
+    grew, asked = True, set()
+    while grew:  # to a fixed point over the paths the taken lines name, and the records those files cite
+        grew = False
+        while needs and (new := paths - asked):
+            asked |= new
+            paths |= {q for p in new for q in needs(p)}
+        for i, ps in enumerate(at):
+            if not took[i] and not out[i] and any(p in paths or p.startswith(under) for p in ps):
+                took[i] = True
+                paths |= set(ps)
+                grew = True
+    return [ln for ln, t in zip(lines, took) if t], [ln for ln, t in zip(lines, took) if not t]
 
 
 SESSION_FIELD = re.compile(r'"session"\s*:\s*"([^"\\]+)"')
@@ -956,6 +952,7 @@ class Choice:
     gone: dict[str, list[dict]] = field(default_factory=dict)  # the files this commit would have deleted unasked (``_gone``)
     held: set[str] = field(default_factory=set)  # those, and every path that cannot go in without them
     stuck: tuple[str, ...] = ()  # the held paths this commit was asked for: it commits nothing
+    unmet: tuple[str, ...] = ()  # a close's or a pause's: files its records cite that it does not carry (CE-377)
 
     def leaves(self, rel: str) -> bool:
         """Whether a line left uncommitted names ``rel``."""
@@ -972,21 +969,25 @@ def _choose(git: _Git, root: Path, head: str, oplog: str, session: str, fresh: l
     """``select`` for a commit built on ``head``, which never carries the deletion of a file its caller did not
     name: a file ``_gone`` or lost ``_below`` is held, with its lines and all that needs it, and the rest goes
     in. When what was asked for (a file ``given``, a line this operation ``wrote``) is held too, it is ``stuck``;
-    a close's or a pause's own lines go in whatever they cite, since that commit is never put off."""
+    a close's or a pause's own lines go in whatever they cite, since that commit is never put off. Every commit
+    but the sweep takes the records its files cite (``_needs``); a close or pause leaves out a cited file it
+    cannot carry, gone or not parsing, and names it in ``unmet`` (CE-377)."""
     asked, lost, twins = given, {}, set()
     absent = {p: ops for p, ops in _gone(root, fresh).items() if p not in asked}
     if given:
         given, lost, twins = _below(git, root, head, given, oplog, fresh, absent)
     narrow = bool(asked or only)
-    if not narrow and not absent:
+    if sweep and not narrow and not absent:
         return Choice(*select(fresh, session, (), sweep, lane))
-    needs = _needs(git, root, head, fresh, absent.keys())
+    needs = cites = _needs(git, root, head, fresh, absent.keys())
+    if lane == EVERY_LANE:  # another session's half-edited record is left out, never a reason for no close
+        needs = lambda rel: {q for q in cites(rel) if not (root / q).is_file() or _reads(root / q)}
     keep = {p for ln in wrote for p in _paths_of(ln)} - set(absent) if lane == EVERY_LANE else set()
 
     def pick(held: set[str]) -> tuple[list[str], list[str]]:
         if asked and not given and not sweep:
             return [], fresh
-        return select(fresh, session, given, sweep, lane, only, waiting, needs if narrow else None, held)
+        return select(fresh, session, given, sweep, lane, only, waiting, needs, held)
 
     taken, left = pick(set())
     lost |= {p: absent[p] for ln in taken for p in _paths_of(ln) if p in absent}
@@ -1004,7 +1005,20 @@ def _choose(git: _Git, root: Path, head: str, oplog: str, session: str, fresh: l
     stuck = {p for p in asked if p in held}
     if held and lane != EVERY_LANE:
         stuck |= {p for ln in left if ln in wrote and not held.isdisjoint(ps := _paths_of(ln)) for p in ps}
-    return Choice(taken, left, given, lost, held, tuple(sorted(stuck)))
+    unmet: set[str] = set()
+    if lane == EVERY_LANE and not sweep:
+        carried = {*given, *(p for ln in taken for p in _paths_of(ln))}
+        unmet = {q for p in carried for q in cites(p)} - carried
+    return Choice(taken, left, given, lost, held, tuple(sorted(stuck)), tuple(sorted(unmet)))
+
+
+def _reads(path: Path) -> bool:
+    """Whether the file's frontmatter parses, as a commit that carries it requires."""
+    try:
+        okf.read_head(path)
+    except Exception:  # a Refusal from the YAML, or bytes that are not UTF-8
+        return False
+    return True
 
 
 def chosen(root: Path, oplog: str, session: str, given: tuple[str, ...] = (), sweep: bool = False, lane: str | None = None,
@@ -1390,6 +1404,10 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
     m = SHA_RE.search(c.stdout)
     sha = m.group(1) if m else git.run("rev-parse", "--short", "HEAD").stdout.strip()
     warn = c.stderr if c.args == "landed" else ""
+    if pick.unmet:
+        said = (f"it cites what it leaves out ({', '.join(pick.unmet)}: gone, or a hand edit that does not parse), "
+                "so lint at this commit fails G-D3 until a commit carries it")
+        warn = f"{warn}; {said}" if warn else said
     if text is not None:  # the session's own commit reports what git committed, not what it was given
         shown = git.run("show", "--name-only", "-z", "--format=", sha).stdout
         paths = [x.strip("\n") for x in shown.split("\0") if x.strip("\n")]

@@ -28,7 +28,7 @@ deleted at HEAD by a commit nobody told to, a close or a pause included (`commit
 cannot go in without it, wait, and the reply and orient (`working.py::Engine.gone_lines`) give the remedy. A pause's own record goes in
 whatever it cites, since one left uncommitted can be lost. A removal cannot be the remedy, since the op line stands and
 G-W7 fails without its file. Nor can a second `record amend`: the first line stands too, and G-D10 wants an entry for each. So
-the reply says of each lost line whether to run its operation again (`commit.py::AGAIN`) or to put its change back by hand. A commit of only some lines also takes the
+the reply says of each lost line whether to run its operation again (`commit.py::AGAIN`) or to put its change back by hand. A commit also takes the
 new records its records cite (`commit.py::_needs`), or a clean checkout of it fails G-D3. The hook commits
 in the project and in the linked worktree of it the turn ended in (`hook.py::checkouts`), never in another
 repository, which may pin another engine.

@@ -2433,3 +2433,13 @@ def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo):
     assert "UU c.txt" in git(repo, "status", "--porcelain")
     line = _commit(repo, a, "a.py")
     assert line.startswith(f"committed {head(repo)}:") and "WARNING" not in line, line
+
+
+def test_a_new_tasks_body_may_cite_the_id_it_gets_after_a_deletion(repo):
+    """CE-377: the citation check names the id the store hands out, though a newer record's file is gone."""
+    c = start(repo)
+    run(repo, "task_new", c, title="One")
+    run(repo, "task_new", c, title="Two")
+    next((repo / "tasks").glob("CE-2-*.md")).unlink()
+    run(repo, "task_new", c, title="Three", body="CE-3 does this.")
+    assert list((repo / "tasks").glob("CE-3-*.md"))

@@ -3,7 +3,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 ### context-engine record new
 
 1. Take the next free id in the kind's series (as `context-engine task new`), or `--id`, one this
-   session reserved: `DEC-n` in `docs/decisions`, `STORY-n` in `docs/stories`, file `<id>-<slug>.md`.
+   session reserved, and never one an op log `new` or `import` line holds, its file gone or not: `DEC-n` in `docs/decisions`, `STORY-n` in `docs/stories`, file `<id>-<slug>.md`.
 2. Frontmatter: `type`, `id`, `title`, then the keys you were given. Any **required** key you
    were not given is filled only if its only possible value is the present: a date-typed key (`decided`,
    `date`) with today, a key-typed one (`session`) with your session key. Everything else

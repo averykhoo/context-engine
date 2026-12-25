@@ -302,3 +302,17 @@ def test_ids_in_use_reads_id_keys_from_the_frontmatter_without_parsing_yaml(repo
     monkeypatch.setattr(okf, "_load", no_yaml)
     kind = repo.config.kind("task")
     assert repo.ids_in_use(kind) == {12, 14, 15, 16}
+
+
+@pytest.mark.parametrize("how", ["decision", "task", "reserve"])
+def test_a_deleted_newest_record_never_gives_its_id_away(repo, how):
+    """CE-377: the op log shows the id created, so it stays taken while the file is gone."""
+    kind, prefix, fields = ("decision", "DEC", {"title": "One", "decision_status": "BUILT"}) if how == "decision" else ("task", "CE", {"title": "One", "pri": "LATER", "state": "open"})
+    repo.new(kind, fields, "Body.", **KW)
+    second = repo.new(kind, fields, "Body.", **KW)
+    kept = second.path.read_bytes()
+    second.path.unlink()
+    got = repo.reserve(kind, 2, **KW) if how == "reserve" else [repo.new(kind, fields, "Body.", **KW).id]
+    assert got == ([f"{prefix}-3", f"{prefix}-4"] if how == "reserve" else [f"{prefix}-3"])
+    second.path.write_bytes(kept)
+    assert [f for f in repo.lint() if f.guard == "G-D2"] == []

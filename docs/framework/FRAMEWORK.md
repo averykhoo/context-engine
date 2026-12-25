@@ -1196,7 +1196,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      op log itself. A task's close, a baton, an abandon and the banner take the lines of their own
      call, the session's that wait, and any line on the same files, so one task's close never
      carries another's half-done records; the session's close and pause, and a `commit` with no
-     paths, take all the session's lines. A commit of only some lines also takes each new record
+     paths, take all the session's lines. A commit also takes each new record
      its records cite, and what those cite, so that a clean checkout passes G-D3; one of a criteria file takes the new source its rows cite,
      and the records naming a criterion that is newly `manual` (G-T8). It never carries the deletion of a
      record, or of a file an op line names, that the caller did not name and no operation made: that file's lines

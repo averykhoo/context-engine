@@ -795,6 +795,32 @@ def test_a_removal_goes_in_only_when_the_caller_names_the_file(mrepo):
     assert Store(mrepo).commit_paths("gone", [gone], c.session).sha and not holds(mrepo, gone)
 
 
+@pytest.mark.parametrize("given", ["named", "directory"])
+@pytest.mark.parametrize("how", ["remove", "rename"])
+def test_a_hand_removal_or_rename_of_a_record_is_refused_with_no_waiting_line(mrepo, how, given):
+    """CE-377: with every op line committed already, the commit used to go and leave HEAD red on G-W7."""
+    c = start(mrepo)
+    words(mrepo, c, "One")
+    flush(mrepo)
+    old = rel(mrepo, "decisions", "DEC-1")
+    new = f"{old.rpartition('/')[0]}/DEC-1-other.md"
+    git(mrepo, "mv", old, new) if how == "rename" else (mrepo / old).unlink()
+    paths = [old.rpartition("/")[0]] if given == "directory" else [old, new] if how == "rename" else [old]
+    base = head(mrepo)
+    if (how, given) == ("remove", "directory"):  # the directory is committed without it, and the reply names it
+        with pytest.raises(Refusal, match=f"{old} is gone"):
+            run(mrepo, "commit", c, paths=paths, message="gone")
+    else:
+        with pytest.raises(Refusal) as r:
+            run(mrepo, "commit", c, paths=paths, message="moved")
+        assert "G-W7" in r.value.message and f"`git checkout HEAD -- {old}`" in r.value.remedy, r.value
+    assert head(mrepo) == base
+    git(mrepo, "checkout", "HEAD", "--", old)
+    if how == "rename":
+        git(mrepo, "rm", "-q", "-f", new)
+    assert git(mrepo, "status", "--porcelain", "--", old, new) == ""
+
+
 @pytest.mark.criterion("AC-314")
 @pytest.mark.parametrize("how", ["path", "directory", "close"])
 def test_the_file_an_operation_moves_away_still_goes(mrepo, how):
@@ -869,6 +895,7 @@ def test_a_commit_of_every_line_leaves_a_deleted_record_and_orient_keeps_it_in_s
         assert f"uncommitted: [{', '.join(gone)}]" in (mrepo / rel(mrepo, "working", "PAU-1")).read_text(encoding="utf-8")
     seen = Engine(mrepo).orient().split("## Files deleted by hand: their op lines are not committed\n", 1)[1].split("\n## ", 1)[0]
     assert all(g in seen for g in gone) and "type back by hand" in seen and "(section CE-1)" in seen, seen
+    assert "then `context-engine commit <each file named here> -m" in seen, seen
     git(mrepo, "checkout", "HEAD", "--", *gone)
     f = mrepo / gone[0]
     f.write_text(f.read_text(encoding="utf-8") + f"\n## Amendments\n\n- **{c.session} ({ACTOR}):** owner's words (by owner): wider\n", encoding="utf-8", newline="\n")
@@ -889,6 +916,7 @@ def test_only_a_pause_goes_in_whatever_it_cites(mrepo, how):
     if how == "pause_open":
         said = run(mrepo, how, c, in_flight="CE-1, half done", resume="finish CE-1")[1]
         assert holds(mrepo, rel(mrepo, "working", "PAU-1")) and "tasks/CE-1-work.md is gone" in said, said
+        assert "it cites what it leaves out (tasks/CE-1-work.md: gone, or a hand edit that does not parse)" in said, said
         assert "CE-1" not in {o["id"] for o in added(mrepo)}
         return
     f = mrepo / "context.toml"
@@ -896,6 +924,52 @@ def test_only_a_pause_goes_in_whatever_it_cites(mrepo, how):
     git(mrepo, "commit", "-q", "-m", "policy", "context.toml")
     n, said = count(mrepo), run(mrepo, "task_comment", c, id="CE-2", text="a note")[1]
     assert count(mrepo) == n and "tasks/CE-2-parser.md cannot go in alone: tasks/CE-1-work.md is gone" in said, said
+
+
+def _cites_theirs(mrepo, how):
+    """Session A's decision cites session B's uncommitted task; B also has a task nobody cites."""
+    a, b = start(mrepo), start(mrepo)
+    run(mrepo, "task_new", b, title="Theirs")
+    run(mrepo, "task_new", b, title="Unrelated")
+    run(mrepo, "record_new", a, kind="decision", title="Mine", body="CE-1 goes first.", fields=OWNER)
+    if how == "session_pause":
+        run(mrepo, "pause_open", a, **ENDS["pause_open"])
+    return a, b
+
+
+@pytest.mark.parametrize("how", ["session_close", "session_pause", "commit"])
+def test_a_commit_of_the_whole_lane_takes_the_record_another_session_wrote_that_its_words_cite(mrepo, tmp_path, how):
+    """CE-377: without it HEAD fails G-D3 and the reply said nothing."""
+    a, b = _cites_theirs(mrepo, how)
+    said = run(mrepo, how, a, **ENDS[how])[1]
+    assert holds(mrepo, rel(mrepo, "tasks", "CE-1")) and holds(mrepo, rel(mrepo, "decisions", "DEC-1")), said
+    assert not holds(mrepo, rel(mrepo, "tasks", "CE-2")) and b.session in said, said
+    assert lint_at(mrepo, tmp_path, "HEAD") == [], said
+
+
+@pytest.mark.parametrize("how", ["session_close", "commit"])
+def test_words_that_cite_another_sessions_gone_record_wait_and_the_reply_names_it(mrepo, tmp_path, how):
+    a, _ = _cites_theirs(mrepo, how)
+    cited, mine = rel(mrepo, "tasks", "CE-1"), rel(mrepo, "decisions", "DEC-1")
+    (mrepo / cited).unlink()
+    said = run(mrepo, how, a, **ENDS[how])[1]
+    assert f"{cited} is gone" in said and mine in said and not holds(mrepo, mine), said
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+def test_a_close_is_never_held_by_another_sessions_half_edited_record(mrepo):
+    """A decision, which the close's housekeeping does not read as it does the board."""
+    a, b = start(mrepo), start(mrepo)
+    run(mrepo, "record_new", b, kind="decision", title="Theirs", body="Owner words: theirs.", fields=OWNER)
+    run(mrepo, "record_new", a, kind="decision", title="Mine", body="DEC-1 goes first.", fields=OWNER)
+    cited = rel(mrepo, "decisions", "DEC-1")
+    f = mrepo / cited
+    f.write_text(f.read_text(encoding="utf-8").replace("title: ", "title: [", 1), encoding="utf-8")
+    with pytest.raises(Refusal, match=cited):
+        run(mrepo, "commit", a, message="all of it")
+    said = run(mrepo, "session_close", a, **ENDS["session_close"])[1]
+    assert holds(mrepo, rel(mrepo, "decisions", "DEC-2")) and not holds(mrepo, cited), said
+    assert f"WARNING: it cites what it leaves out ({cited}: gone, or a hand edit that does not parse)" in said, said
 
 
 def test_sessions_whose_files_are_gone_never_use_up_the_tries_of_a_flush(mrepo):
@@ -982,11 +1056,12 @@ def log_lines(root) -> list[str]:
 
 
 def commit_all(root, c) -> str:
-    """What `commit` with no paths says, of a commit or of there being nothing it can take."""
-    try:
-        return run(root, "commit", c, message="The rest")[1]
-    except Refusal as r:
-        return str(r)
+    """What a commit with no paths says, of a commit or of there being nothing it can take, without the
+    lint the operation runs first: each caller lints a clone of HEAD itself (CE-377)."""
+    store = Store(root)
+    store.lane = c.lane
+    out = store.commit_paths("The rest", [], c.session, lane=c.lane)
+    return " ".join(p for p in (f"committed {out.sha}" if out.sha else "", out.note, out.gone if out.sha else "", out.warn) if p)
 
 
 GONE_OPS = [  # the operation, its arguments, the file deleted after it, how the reply puts its line back
@@ -1049,6 +1124,7 @@ def test_the_way_back_the_reply_gives_ends_green(full, tmp_path, name, kw, rid, 
     if how == "again":
         run(root, name, c, **kw)
     elif how == "words":
+        assert "an entry's later lines are indented two spaces" in said, said
         entry = said.split("the words against it), `", 1)[1].split("`", 1)[0].replace("<the same words>", kw.get("text", "").replace("\n\n", "\n\n  "))
         text = gone.read_text(encoding="utf-8")
         gone.write_text(text + ("" if "## Amendments" in text else "\n## Amendments\n") + f"\n{entry}\n", encoding="utf-8", newline="\n")

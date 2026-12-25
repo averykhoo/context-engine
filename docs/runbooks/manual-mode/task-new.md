@@ -16,7 +16,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    near matches that are other tasks, open the new item's `## Log` with `compared with <ids>
    (--not-dup): not a duplicate`, as a dated log line. Nobody computes the score by hand. An item
    that does not parse never blocks filing: the engine's reply names it as not compared.
-4. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed.
+4. Id: the highest number in the series + 1. Count file names *and* `id:` keys, open and closed, and skip every id an op log `new` or `import` line holds, its file gone or not (an id is never reused).
    Never reuse a number, and skip every id an `id.reserve` line of the op log holds. An id this
    session reserved is written with `--id` (§ context-engine id reserve). An item imported from a
    repo's own board keeps its number when it has one (`--id ASK-8` for an imported `Q8`), if no
