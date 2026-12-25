@@ -7,13 +7,49 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-24b · kind: open
+## 2026-12-24b · kind: close
 
-- **opened:** 2026-12-24T04:17:55+00:00 by claude-code/opus-5.6
-- **start head:** 994a0f8de5a7ad85c45e40b65e9622dfee505691
-- **asked:** ASK-77
 - **tasks:** CE-356, CE-355, CE-274, CE-347, CE-299, CE-246, CE-337, CE-281, CE-345, CE-321, CE-329,
   CE-314, CE-312, CE-313, CE-360, CE-304, CE-353
+- **rows:** CE-356 (closed); CE-355 (closed); CE-347 (closed); CE-299 (closed); CE-246 (closed);
+  CE-337 (closed); CE-345 (closed); CE-321 (closed); CE-329 (closed); CE-314 (closed); CE-312
+  (closed); CE-313 (closed); CE-360 (closed); CE-353 (closed); CE-304 (closed); CE-364 (closed);
+  CE-341 (closed); CE-319 (closed); CE-326 (closed); CE-354 (closed); CE-366 (closed); CE-367
+  (closed); CE-368 (closed); CE-369 (closed); CE-374 (closed); CE-342 (closed); CE-249 (closed);
+  CE-295 (closed); CE-316 (closed); CE-318 (closed); CE-357 (closed); CE-206 (closed); CE-234
+  (closed); CE-236 (closed); CE-245 (closed); CE-307 (closed); CE-311 (closed); CE-243 (closed);
+  CE-322 (closed); CE-358 (closed); CE-370 (closed); CE-351 (closed); CE-343 (closed); CE-363
+  (closed); CE-274 (open: needs a first real issue from another repo); CE-281 (open: needs the
+  plugin update and a restart); CE-365 (open: needs main and the release settings); CE-248 (open:
+  audio-workspace unmeasured); CE-371 (filed); CE-372 (filed); CE-373 (filed); CE-375 (filed);
+  CE-376 (filed); CE-377 (filed); CE-361 (NOW)
+- **receipts:**
+  - guards: targeted: gate run --tests on the changed test files and portability, 1495 passed; CI
+    whole gate green on a7336284; lint: clean; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient; CE-356, CE-363, CE-343, CE-351, CE-248; procedures.md; the lanes' plans and
+    verifier reports
+  - asked: ASK-77
+  - banner: kept 2026-12-22d
+  - ci: a7336284: green, run 51722571983
+- **summary** (the owner digest):
+  - 44 tasks closed in three waves; the engine now makes 20% fewer record commits (250 -> 199 over
+    six real days), with titles that say what changed.
+  - Your words wait for the end of the turn or the next commit instead of one commit each; orient
+    shows any that wait. The end-of-turn hooks are untested in a live Claude Code session.
+  - Feedback rule now points at GitHub Issues; release and CI clean-up workflows are built but
+    cannot run until they are on main.
+  - PROVISIONAL calls to look at: DEC-482 to DEC-502 (DEC-484 declines a default actor; DEC-501
+    counts questions apart from work; DEC-502 is the fewer-commits design). Silent accepts: 0.
+  - CE-248 measured in four adopters: no new reds. audio-workspace is only on the owner's PC, to
+    measure at its upgrade.
+  - Push of main: to be asked once CI is green on this close.
+- **Still owed:**
+  - Owner: go-ahead to push main
+  - CI verdict on this close's push
+  - Owner: release environment settings (CE-365), plugin update and restart (CE-281)
+  - Owner: which repos are free to upgrade
+- **start head:** 994a0f8de5a7ad85c45e40b65e9622dfee505691
 
 ---
 
