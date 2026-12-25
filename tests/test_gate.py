@@ -1901,3 +1901,20 @@ def test_a_gate_without_its_test_python_is_refused_before_it_starts(repo, monkey
         with pytest.raises(Refusal, match="does not name one interpreter"):
             G.run(repo, g, detach=detach)
     assert not (repo / ".context").exists()
+
+
+def test_a_close_with_paths_needs_the_gate_as_a_commit_does_and_writes_nothing_without_it(repo):
+    """CE-375: refused before the item or the op log is touched; a green `--tests` run lets the one commit in."""
+    e, key, g = _targeted(repo)
+    item = e.new("task", "Code", session=key, actor=ACTOR).path
+    e.commit([item.relative_to(repo).as_posix()], "CE-1: filed", session=key, actor=ACTOR)
+    (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    before = item.read_bytes(), (repo / "ops.jsonl").read_bytes()
+    with pytest.raises(Refusal, match=r"CE-1 is not closed: src/a.py is in gate scope 'code'.*nothing was written"):
+        e.close("CE-1", "done", session=key, actor=ACTOR, paths=["src/a.py"])
+    assert (item.read_bytes(), (repo / "ops.jsonl").read_bytes()) == before
+    assert G.run(repo, g, tests=["tests/test_x.py"])[0] == 0
+    e.close("CE-1", "done", session=key, actor=ACTOR, paths=["src/a.py"])
+    assert e.store.last_commit.sha, e.store.last_commit
+    shown = subprocess.run(["git", "show", "--name-only", "--format=%s", "HEAD"], cwd=repo, capture_output=True, text=True, check=True).stdout.split("\n")
+    assert shown[0] == "CE-1: done" and "src/a.py" in shown, shown

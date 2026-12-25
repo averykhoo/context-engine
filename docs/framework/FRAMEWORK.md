@@ -1159,7 +1159,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
    reach HEAD at once:
    - **a task's close** (`task.close`): its commit is titled `<id>: close; <message>` and
      carries `Closes: <id>` (§6.10) and the close's optional message body, which holds the
-     `Sabotage:` and receipt lines a finished task's commit carries;
+     `Sabotage:` and receipt lines a finished task's commit carries. Given the work's paths, the one commit
+     holds them too, is titled `<id>: <message>`, and is checked in full before anything is written;
    - **a hand-off:** a baton (`baton.add`) or a pause (`pause.open`), which the next session
      must find whatever happens to this one;
    - **the session's end:** `session.close` or `session.pause`, and `banner.set`, which a
@@ -2185,7 +2186,7 @@ procedures. The agent sessions absorb the cost:
    tree is the cheapest place to resume from. One task per commit, its
    id leading the title (`<id>: what changed`, the prefix the repo's own `[kinds.task]
    prefix`). The task's close carries `Closes: <id>` in its own commit
-   (§5.5 rule 4), not its work commits; a commit made outside the engine that finishes a task
+   (§5.5 rule 4), or, given the work's paths, in the one commit of both; no other work commit carries it; a commit made outside the engine that finishes a task
    carries it instead, and housekeeping closes the item (§6.11). Small tasks may share a session: the gate goes green over all of
    them, then each is committed by path (`context-engine commit`, §5.5 rule 4). The engine's
    own commits carry the trailer too; a task's close leads its title with the id, and every

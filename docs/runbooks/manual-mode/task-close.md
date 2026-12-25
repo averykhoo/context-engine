@@ -8,6 +8,13 @@ owner answered "later", use `ask later`. Set `state: closed`, `status: deprecate
 `closed: <key>`, `moved`, `updated`. Append `- <key> (<actor>): closed: <message>` to `## Log`.
 Do not move or rename the file.
 
+**With the work not yet committed**, `--paths <path> ...` makes one commit of those files and the close
+(over MCP `paths`), whatever `[engine] commit` says. Every check comes first, and when one fails nothing
+is written: a path given has a change, the item is open, a path in `[gate] require` has its green run,
+lint passes on what the commit carries, and the commit itself would not refuse. By hand, make those
+checks before the first edit, then one commit of the close (below) with the paths added, titled
+`<id>: <message>` with no `close;`. With the work committed already, close without `--paths`.
+
 **If the item carries `review:`**, first check its `## Design review` as in `task promote`; if a
 check fails, fix the review, do not close. Then copy each `- residual:` line into the register
 (`[working] register`; the kit's default is `docs/invariants.md`). Skip a residual already there
@@ -93,8 +100,8 @@ the whole message, if the title cut it or it runs over a line; then the `Verdict
 the close gave one; then the body given with `--body`
 or `--body-file` (the `Sabotage:` lines [sabotage.md](../sabotage.md) step 5 asks for, and any
 receipts); then the `Also carries ...` paragraph when another session's lines go in; then one
-trailer paragraph, `Closes: <id>`, `Session: <key>` and `Co-Authored-By: <name> <email>` (§ What every write does, **Commit the write**, says which; none for a person). Close a task once its work is committed,
-so these lines follow the work they describe. If a close is
+trailer paragraph, `Closes: <id>`, `Session: <key>` and `Co-Authored-By: <name> <email>` (§ What every write does, **Commit the write**, says which; none for a person). Close a task once its work is committed, or with it
+(`--paths`), so these lines follow the work they describe. If a close is
 refused after its write was made, that write is committed without `Closes:`.
 
 **Why:** closed items stay in place as records, so links never break. `status:
@@ -116,6 +123,6 @@ until it is done, and the freeze goes into the close's commit.
 An empty NOW is reported at close, not refused: refusing would block a close the owner wants,
 and the next NOW item is the owner's call; if it were reported only at the next gate, it would
 turn the gate red before anything could be committed.
-The close is a commit of its own because finishing a task is the step a reader of the history
+The close is a commit of its own, or the work's last, because finishing a task is the step a reader of the history
 looks for: `Closes:` names the task in the commit that finished it (FRAMEWORK §6.10), and
 [sabotage.md](../sabotage.md) puts the `Sabotage:` lines in a commit message, which is the close's.

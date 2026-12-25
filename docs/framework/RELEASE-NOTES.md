@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A task's work and its close can be one commit.** `task close <id> --paths <files>` commits them together, after
+  every check of that commit has passed and before anything is written. The two-step way works as before. No upgrade
+  step. FRAMEWORK §6.10; CE-375.
 - **An id is never handed out again, and commits keep what records need.** A deleted record's id stays taken; a commit
   with no paths, a close and a pause also take the new records their records cite, and say which they could not; a
   commit of a record removed or renamed by hand is refused. No upgrade step. FRAMEWORK §5.5; CE-377.

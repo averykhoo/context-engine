@@ -1809,7 +1809,7 @@ class Engine:
         return f"{rid}: {'updated' if mechanical else 'moved'} {session}"
 
     @_milestone
-    def close(self, rid: str, msg: str, *, session: str, actor: str, body: str = "", residuals: list[str] | None = None, verdict: str = "", mechanical: bool = False) -> str:
+    def close(self, rid: str, msg: str, *, session: str, actor: str, body: str = "", residuals: list[str] | None = None, verdict: str = "", mechanical: bool = False, paths: list[str] | None = None) -> str:
         """``state: closed`` and the derived OKF ``status: deprecated``, in place (AC-12). A
         milestone: its commit is titled ``<id>: close; <msg>`` and carries ``Closes: <id>``
         (DEC-22), and ``body`` goes in its message (the `Sabotage:` and receipt lines, DEC-11).
@@ -1831,7 +1831,11 @@ class Engine:
         mechanical close gets no exemption: housekeeping never resolves a hazard.
 
         ``mechanical`` is housekeeping's close (``hk_close``, CE-6), which has checked its
-        evidence first; G-W9 re-checks every mechanical close in the stored files."""
+        evidence first; G-W9 re-checks every mechanical close in the stored files.
+
+        ``paths`` is the work's (CE-375): the close's commit carries them, titled ``<id>: <msg>``,
+        under every commit policy, and every check of that commit runs before anything is written
+        (``_may_join``)."""
         self._check(session, actor)
         if not mechanical:
             self._no_scratch([("close's message", msg or ""), ("close's verdict", verdict or ""), *(("close's residual", r) for r in residuals or [])])
@@ -1848,6 +1852,8 @@ class Engine:
                 f"{rid} is an owner question, which closes only on the owner's answer (FRAMEWORK §5.3)",
                 f"record the owner's words with `ask answer {rid} \"<owner words>\" --title \"<decision title>\"`; if the owner said later, `ask later {rid}`",
             )
+
+        rels = None if paths is None else self._may_join(rid, paths, bool(stated), session)
 
         filed: list[str] = []
         before: list[str] = []
@@ -1889,15 +1895,46 @@ class Engine:
         self._board_set(rid, changes, session=session, actor=actor, check=check, body=log, op="close", mechanical=mechanical)
         # set after the write, so a close refused partway never commits a `Closes:` (the batch of
         # `_milestone` commits when the operation ends)
-        title = f"{rid}: close; " + _short(msg, C.TITLE_MAX - len(rid) - 9)
+        lead = f"{rid}: " if rels else f"{rid}: close; "  # with the work, it is the work's commit
+        title = lead + _short(msg, C.TITLE_MAX - len(lead))
         whole = msg.strip()
         said = "\n\n".join(x for x in (whole if len(whole.splitlines()) > 1 or whole.splitlines()[0].strip() not in title else "", f"Verdict: {verdict} (against {rid}'s ## {KILL_BAR})" if verdict else "", body.strip()) if x)
         self._close_message(rid, title, said)
+        if rels:
+            self.store.commit_given = tuple(rels)  # only here: a close refused partway commits its write alone
         moved =f"; residuals filed as {', '.join(filed)}" if filed else ""
         if not none and not stated and self.w.register and not self.store.get(rid).doc.get("review"):
             moved = f"; residual risk not stated: say `--residual none` at a close, or file each risk with `--residual \"{RESIDUAL_FORM}\"` (one missed now goes in by hand, docs/runbooks/manual-mode/task-close.md)"
         judged = f"; verdict {verdict.split(':')[0]} against its {KILL_BAR.lower()}" if verdict else ""
         return f"{rid}: closed ({msg.strip().splitlines()[0][:80]}){judged}{moved}{self._now_left(was)}"
+
+    def _may_join(self, rid: str, paths: list[str], stated: bool, session: str) -> list[str]:
+        """``paths``, ready to join the close's commit, or a refusal before anything is written (CE-375):
+        a change to commit, an open item, the gate, lint, and all the commit itself refuses for. It
+        cannot foresee a hook's refusal, a missing git identity, or a change made while the hooks run."""
+        try:
+            if not paths:
+                raise Refusal("--paths with no path", "name the work's paths, or leave --paths out")
+            rels = [self._commit_path(x) for x in paths]
+            if not C._in_git_tree(self.root):
+                raise Refusal(f"{self.root} is not inside a git work tree, so there is nothing to commit", "close without --paths")
+            if not self._git("status", "--porcelain", "--ignored", "--untracked-files=all", "--", *rels).strip():
+                raise Refusal("no path given has a change: its work is committed already", "close without --paths")
+            rec = self.store.get(rid)
+            if rec.doc.get("state") == "closed":
+                raise Refusal(f"{rid} is already closed", "nothing to do; `reopen` it if it is not done")
+            also = [rec.path.relative_to(self.root).as_posix()]
+            if (stated or rec.doc.get("review")) and self.w.register and (self.root / self.w.register).is_file():
+                also.append(self.w.register)
+            oplog, lane = self.store.config.oplog, self.store.lane
+            named = C.named_paths(self.root, oplog, session, tuple(rels), False, lane)
+            GATE.check_commit(self.root, self.store.config.gate, rels, tuple(self.store.config.guards.tests), named=named)
+            self._lint_carried([*rels, *also], session, False, lane)
+            if note := self.store.check_commit([*rels, *also], session):
+                raise Refusal(f"the commit would be refused: {note}", "fix what it names and close again")
+        except Refusal as r:
+            raise Refusal(f"{rid} is not closed: {r.message}", f"{r.remedy}; nothing was written") from r
+        return rels
 
     def _close_message(self, rid: str, title: str, body: str) -> None:
         """Set the batch's commit message for a close of ``rid``. One close titles the commit

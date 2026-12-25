@@ -13,6 +13,7 @@ import dataclasses
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -23,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from context_engine import commit as C
-from context_engine import mcp, ops
+from context_engine import cli, mcp, ops
 from context_engine.config import load
 from context_engine.errors import Refusal
 from context_engine.lock import FileLock
@@ -2443,3 +2444,159 @@ def test_a_new_tasks_body_may_cite_the_id_it_gets_after_a_deletion(repo):
     next((repo / "tasks").glob("CE-2-*.md")).unlink()
     run(repo, "task_new", c, title="Three", body="CE-3 does this.")
     assert list((repo / "tasks").glob("CE-3-*.md"))
+
+
+# -- a close given the work's paths makes one commit of both (CE-375) --------------------------
+
+
+def _work(root) -> None:
+    """A code file changed and one not yet in git."""
+    (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+    (root / "test_a.py").write_text("def test_a(): ...\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("case", ["alone", "another session's lines left", "from a lane"])
+def test_a_close_with_paths_is_one_commit_of_the_work_and_the_close(mrepo, tmp_path, case):
+    c = start(mrepo)
+    if case == "from a lane":
+        c.lane = "CE-1"
+    run(mrepo, "task_new", c, title="Build")
+    theirs = ""
+    if case == "another session's lines left":
+        d = start(mrepo)
+        run(mrepo, "task_new", d, title="Theirs")
+        theirs = "tasks/CE-2-theirs.md"
+    run(mrepo, "record_new", c, kind="decision", title="Order", body="CE-1 first.", fields={"actor": "owner", "decision_status": "BUILT"})
+    _work(mrepo)
+    n = count(mrepo)
+    _, line = run(mrepo, "task_close", c, id="CE-1", msg="the parser", paths=["a.py", "test_a.py"])
+    assert count(mrepo) == n + 1 and f"; committed {head(mrepo)}" in line, line
+    msg = git(mrepo, "log", "-1", "--format=%B")
+    assert msg.splitlines()[0] == "CE-1: the parser", msg
+    assert trailers(mrepo) == ["Closes: CE-1", f"Session: {c.session}", f"Co-Authored-By: {CLAUDE}"], msg
+    files = files_at(mrepo)
+    assert {"a.py", "test_a.py", "ops.jsonl", "tasks/CE-1-build.md"} <= set(files) and any("DEC-1" in f for f in files), files
+    assert theirs not in files and git(mrepo, "status", "--porcelain", "--", "a.py", "test_a.py", "tasks/CE-1-build.md") == ""
+    clone = tmp_path / "clone"
+    git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(mrepo), str(clone))
+    assert [str(f) for f in Engine(clone, today=lambda: TODAY).lint() if f.guard in ("G-W7", "G-D3")] == []
+
+
+REFUSED = {
+    "an unchanged path": "no path given has a change",
+    "an ignored path": "is gitignored",
+    "a record lint fails": "lint fails on what this commit carries",
+    "a merge in progress": "a merge is in progress",
+    "a detached HEAD": "HEAD is detached",
+    "a binary git would change": "would change the bytes of binary files",
+    "a closed item": "CE-1 is already closed",
+    "a path outside the root": "is outside this repo's root",
+    "no git work tree": "is not inside a git work tree",
+    "no path": "--paths with no path",
+}
+
+
+@pytest.mark.parametrize("case", REFUSED)
+def test_a_close_with_paths_refuses_before_it_writes(mrepo, case):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    _work(mrepo)
+    paths = ["a.py"]
+    if case == "an unchanged path":
+        paths = ["context.toml"]
+    elif case == "an ignored path":
+        (mrepo / ".git" / "info").mkdir(exist_ok=True)
+        (mrepo / ".git" / "info" / "exclude").write_text("a.py\n", encoding="utf-8")
+    elif case == "a record lint fails":
+        run(mrepo, "task_new", c, title="Other")
+        run(mrepo, "commit", c, message="Board")
+        f = mrepo / "tasks" / "CE-2-other.md"
+        f.write_text(f.read_text(encoding="utf-8").replace("pri: LATER", "pri: SOON"), encoding="utf-8")
+        paths = ["a.py", "tasks/CE-2-other.md"]
+    elif case == "a merge in progress":
+        (mrepo / ".git" / "MERGE_HEAD").write_text(git(mrepo, "rev-parse", "HEAD"), encoding="utf-8")
+    elif case == "a detached HEAD":
+        git(mrepo, "checkout", "-q", "--detach")
+    elif case == "a binary git would change":
+        (mrepo / ".gitattributes").write_bytes(b"* text\n")
+        (mrepo / "a.bin").write_bytes(b"\x00\x01\r\n\x02")
+        paths = ["a.bin"]
+    elif case == "a closed item":
+        run(mrepo, "task_close", c, id="CE-1", msg="done")
+    elif case == "a path outside the root":
+        paths = ["../out.py"]
+    elif case == "no git work tree":
+        shutil.move(mrepo / ".git", mrepo.parent / "git-gone")
+    elif case == "no path":
+        paths = []
+    git_there = (mrepo / ".git").exists()
+    before = _state(mrepo) if git_there else _tree(mrepo)
+    with pytest.raises(Refusal) as r:
+        run(mrepo, "task_close", c, id="CE-1", msg="done", paths=paths)
+    assert r.value.message.startswith("CE-1 is not closed: ") and REFUSED[case] in str(r.value), r.value
+    assert "nothing was written" in r.value.remedy, r.value
+    assert (_state(mrepo) if git_there else _tree(mrepo)) == before
+
+
+def test_a_close_whose_commit_a_hook_refuses_says_how_to_finish(mrepo):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    _work(mrepo)
+    _hook(mrepo, "exit 1")
+    n = count(mrepo)
+    _, line = run(mrepo, "task_close", c, id="CE-1", msg="the parser", paths=["a.py", "test_a.py"])
+    assert count(mrepo) == n and "the close is written but not committed" in line, line
+    said = shlex.split(line.split("`context-engine commit ", 1)[1].split("` commits both", 1)[0])
+    at = said.index("-m")
+    (mrepo / ".git" / "hooks" / "pre-commit").unlink()
+    run(mrepo, "commit", c, paths=said[:at], message="\n\n".join(said[at + 1::2]))
+    assert count(mrepo) == n + 1 and git(mrepo, "log", "-1", "--format=%s").strip() == "CE-1: the parser"
+    assert trailers(mrepo)[:2] == ["Closes: CE-1", f"Session: {c.session}"]
+    assert {"a.py", "test_a.py", "tasks/CE-1-build.md"} <= set(files_at(mrepo))
+    assert git(mrepo, "status", "--porcelain", "--", "a.py", "test_a.py", "tasks") == ""
+
+
+@pytest.mark.parametrize("policy", ["off", "every-write"])
+def test_a_close_with_paths_commits_under_every_policy(mrepo, policy):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    run(mrepo, "commit", c, message="Board")
+    f = mrepo / "context.toml"
+    f.write_text(f.read_text(encoding="utf-8").replace("[engine]\n", f'[engine]\ncommit = "{policy}"\n', 1), encoding="utf-8")
+    git(mrepo, "commit", "-q", "-m", "policy", "context.toml")
+    _work(mrepo)
+    n = count(mrepo)
+    _, line = run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py"])
+    assert count(mrepo) == n + 1 and {"a.py", "tasks/CE-1-build.md"} <= set(files_at(mrepo)), line
+
+
+@pytest.mark.parametrize("front", ["cli", "mcp"])
+def test_the_cli_and_mcp_both_give_a_close_its_paths(mrepo, monkeypatch, capsys, front):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    _work(mrepo)
+    if front == "cli":
+        monkeypatch.setenv("CE_ACTOR", ACTOR)
+        monkeypatch.setenv("CE_SESSION", c.session)
+        assert cli.main(["--root", str(mrepo), "task", "close", "CE-1", "-m", "done", "--paths", "a.py", "test_a.py"]) == 0, capsys.readouterr()
+    else:
+        state = ops.Caller(actor=ACTOR, session=c.session)
+        mcp.make_tool(ops.OPS["task_close"], mrepo, state)(id="CE-1", msg="done", paths=["a.py", "test_a.py"])
+    assert git(mrepo, "log", "-1", "--format=%s").strip() == "CE-1: done" and {"a.py", "test_a.py"} <= set(files_at(mrepo))
+
+
+def test_a_close_with_paths_refused_after_its_write_commits_the_write_alone(mrepo, monkeypatch):
+    """The paths and `Closes:` join only a close that was written whole."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Half")
+    _work(mrepo)
+    real = Engine._board_set
+
+    def writes_then_refuses(self, *a, **kw):
+        real(self, *a, **kw)
+        raise Refusal("after the write", "retry")
+
+    monkeypatch.setattr(Engine, "_board_set", writes_then_refuses)
+    with pytest.raises(Refusal, match="what it wrote before the refusal was committed"):
+        run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py"])
+    assert "a.py" not in files_at(mrepo) and not [t for t in trailers(mrepo) if t.startswith("Closes:")]

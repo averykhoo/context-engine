@@ -722,7 +722,7 @@ def _others(lines: list[dict], session: str, lane: str | None = None) -> tuple[s
 def commit(root: Path, oplog: str, session: str, *, title: str | None = None, lead: tuple[str, ...] = (), body: str = "",
            trailers: tuple[str, ...] = (), text: str | None = None, paths: tuple[str, ...] = (), sweep: bool = False,
            co_author: str | None = None, lane: str | None = None, handoff: str | None = None,
-           only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset()) -> Outcome:
+           only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False) -> Outcome:
     """Commit ``session``'s uncommitted op lines of ``lane`` (``select``: None is the
     coordinator's, ``EVERY_LANE`` every lane; with ``sweep``, every line) with the files they
     name; with ``only``, those of them it holds for (``select``). ``wrote``: the lines of the operation this
@@ -734,7 +734,8 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     says why, since a commit was asked for. ``co_author`` is the resolved ``Co-Authored-By:``
     value (``co_author()``), None for none. ``handoff`` is the orientation note's path
     (``[working] handoff``): carried for ``banner.set`` lines alone, it goes with its banner only
-    (``_banner_grafts``, CE-175)."""
+    (``_banner_grafts``, CE-175). With ``check`` it writes nothing and returns no ``sha``: an empty
+    ``note`` means the commit may run, as far as can be told before the write (CE-375)."""
     asked = text is not None
     remedy = (f"commit by hand: `git commit -o {oplog} <the paths its uncommitted lines name>` with a "
               f"last trailer paragraph of `Session: {session}` and, for an agent, its `Co-Authored-By:` "
@@ -767,7 +768,7 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:  # a killed hook may still hold a file
         try:
             how = dict(title=title, lead=tuple(lead), body=body, trailers=tuple(trailers), co_author=co_author, lane=lane, title_of=lambda p: _title(root / p))
-            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff, only, wrote)
+            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff, only, wrote, check)
         except subprocess.TimeoutExpired:
             lock = gitdir / "index.lock"
             left = f"; it left {lock} behind: remove it once no git command is running" if lock.exists() and lock.stat().st_mtime >= started - 1 else ""
@@ -1273,7 +1274,7 @@ def _detached(git: _Git, gitdir: Path) -> bool:
 
 def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: Path, remedy: str, how: dict,
             text: str | None, given: tuple[str, ...], sweep: bool = False, handoff: str | None = None,
-            only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset()) -> Outcome:
+            only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False) -> Outcome:
     lane = how.get("lane")
     log = root / oplog
     fresh: list[str] = []
@@ -1372,6 +1373,8 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
     why, by_hand = _unasked(git, root, tmp, from_tree, untracked, before)
     if why:
         return Outcome(note=f"{why}; {by_hand or remedy}", paths=tuple(paths), left=whose)
+    if check:
+        return Outcome(paths=tuple(paths))
     try:
         if partial:  # another session's lines, or hand edits beside a banner, stay out: a temporary index
             c = _commit_partial(git, tmp, prefix, oplog, head_text, fresh, paths, msg, base, grafts)
