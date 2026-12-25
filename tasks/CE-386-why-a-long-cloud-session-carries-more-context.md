@@ -27,3 +27,5 @@ Done when: the cause is measured (session length and compaction, starting contex
 - CE-380; docs/evidence/agent-startup-context-2026-11-26.md
 
 ## Log
+
+- 2026-12-25b (claude-code/opus-5.6): First result: the main conversations are the same size in both cloud sessions, so length is not the cause. The other session's subagents start about four times larger, which is the inline tool block CE-258 measured and the plugin's agent types leave out. Likely cause, not confirmed: that cloud session runs without the plugin (its repo is on framework 0.6 and its CLAUDE.md does not name it); asked the session. If confirmed, the fix is the kit README's Cloud sessions set-up for each repo that runs in the cloud.
