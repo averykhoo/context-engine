@@ -96,7 +96,7 @@ def _argv(entry: dict, project: Path) -> list[str]:
 
 
 def _env(**extra: str) -> dict:
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("CE_", "GIT_DIR", "GIT_WORK_TREE"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CE_", "GIT_DIR", "GIT_WORK_TREE", "CLAUDE_CODE_REMOTE"))}
     env["PYTHONPATH"] = SRC
     return {**env, **extra}
 
@@ -171,6 +171,73 @@ def test_the_hook_runs_orient_with_the_repos_engine(tmp_path):
 def test_the_hook_does_nothing_where_the_framework_does_not_run(tmp_path):
     p = _run(_argv(_hook(), tmp_path), cwd=tmp_path)
     assert p.returncode == 0 and p.stdout == b"" and p.stderr == b"", p
+
+
+def _start(root: Path, cwd: Path, event: bytes = b'{"hook_event_name": "SessionStart", "source": "startup"}', remote: str = "true") -> subprocess.CompletedProcess:
+    """The manifest's own SessionStart command line, the event on stdin, in a cloud session unless `remote` says else."""
+    return subprocess.run(_argv(_hook(), root), cwd=cwd, input=event, env=_env(CLAUDE_CODE_REMOTE=remote), capture_output=True, timeout=300)
+
+
+linux_only = pytest.mark.skipif(os.name == "nt", reason="the offer is made only in a cloud session, which runs Linux")
+
+
+@linux_only
+def test_a_cloud_session_starting_in_a_repo_without_the_engine_is_told_to_ask_once(tmp_path):
+    root = tmp_path / "repo"
+    (root / ".git").mkdir(parents=True)
+    for event in (b'{"hook_event_name":"SessionStart","source":"startup"}', b'{\n  "source" : "startup",\n  "cwd": "/x"\n}\n'):
+        p = _start(root, tmp_path, event)
+        out = _out(p)
+        assert p.returncode == 0 and p.stderr == b"" and out.count("\n") == 1, p
+        assert out.startswith("context-engine plugin: this repo is not run by context-engine") and "ask them once" in out, out
+        assert "On a no, or no answer, do not use the engine or its skills, write nothing for it, and do not raise it again" in out
+        for skill in re.findall(r"context-engine:([a-z-]+)", out):
+            assert (PLUGIN / "skills" / skill / "SKILL.md").is_file(), skill
+        assert {"bootstrap", "adopt"} <= set(re.findall(r"context-engine:([a-z-]+)", out))
+    assert [f.name for f in root.iterdir()] == [".git"], "nothing is written"
+
+
+@linux_only
+@pytest.mark.parametrize("event", [
+    b"", b"not json", b'{"source": "resume"}', b'{"source": "clear"}', b'{"source": "compact"}', b"{}",
+    b'{"source": "resume", "title": "\\"source\\": \\"startup\\""}',
+], ids=["empty", "garbage", "resume", "clear", "compact", "no-source", "quoted"])
+def test_the_offer_is_made_only_at_startup(event, tmp_path):
+    (tmp_path / ".git").mkdir()
+    p = _start(tmp_path, tmp_path, event)
+    assert p.returncode == 0 and p.stdout == b"" and p.stderr == b"", p
+
+
+@linux_only
+def test_the_offer_is_not_made_on_a_pc_or_outside_a_checkout_or_over_other_checkouts(tmp_path):
+    root = tmp_path / "repo"
+    (root / ".git").mkdir(parents=True)
+    for remote in ("", "false"):
+        assert _start(root, tmp_path, remote=remote).stdout == b"", remote
+    assert _start(tmp_path, tmp_path).stdout == b"", "a folder that only holds checkouts is no repo to set up"
+    assert _start(root, tmp_path).stdout != b""
+    _framework_repo(root / "nested", python=None)
+    assert _start(root, tmp_path).stdout == b"", "a checkout inside it is run by the engine"
+
+
+@linux_only
+def test_the_offer_never_hangs_on_a_stdin_that_does_not_end_or_is_a_terminal(tmp_path):
+    """An open pipe nobody writes to is given up after 5 seconds; a terminal is never read; a closed stdin is a no."""
+    import pty
+
+    (tmp_path / ".git").mkdir()
+    argv, env = _argv(_hook(), tmp_path), _env(CLAUDE_CODE_REMOTE="true")
+    r, w = os.pipe()
+    master, tty = pty.openpty()
+    try:
+        for stdin, limit in ((r, 60), (tty, 4)):
+            p = subprocess.run(argv, cwd=tmp_path, stdin=stdin, env=env, capture_output=True, timeout=limit)
+            assert p.returncode == 0 and p.stdout == b"", p
+    finally:
+        for fd in (r, w, master, tty):
+            os.close(fd)
+    p = subprocess.run(["sh", "-c", 'exec "$@" <&-', "sh", *argv], cwd=tmp_path, env=env, capture_output=True, timeout=60)
+    assert p.returncode == 0 and p.stdout == b"", p
 
 
 def test_with_no_engine_the_hook_says_so_in_the_sessions_context(tmp_path):

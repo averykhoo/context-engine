@@ -19,7 +19,8 @@ The traps the first adoption hit (CE-7's dry run, `docs/evidence/adhoc-dryrun-20
 the engine repo), word for word from the runbook (the engine's gate checks each line):
 - Before `init`, show the owner the plan (`init --dry-run`), and ask before each step that rewrites
   the repo's own files.
-- Install the engine into its own environment, pinned to a release tag or commit
+- Install the engine into its own environment, pinned to a release tag or commit ... once `CLAUDE.md` exists, put the
+  install line with its ref in it, outside the kit markers (a cloud session reads the pin there)
 - The repo's own gate must be green where you work: data it needs may be gitignored, so a fresh
   clone or worktree can be red before you start.
 - When the file already exists it holds the owner's permission grants ... show the owner, then run

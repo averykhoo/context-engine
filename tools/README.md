@@ -19,6 +19,7 @@ listed, a row with no script, or a script that hard-codes a session key.
 | script | status | what it is |
 |---|---|---|
 | `check_decision_import.py` | maintained | checks a decision-import file before `decision import`; test: none |
+| `cloud_setup.sh` | maintained | sets up this repo in a cloud session, from its clone; the plugin's `scripts/cloud-setup` runs it (CE-387); test: none |
 | `count_context.py` | maintained | counts the bytes of the context a session loads; test: none |
 | `ci_chunks.py` | maintained | the test files of CI chunk i of n (gate.yml, CE-339); weights in `ci_chunk_weights.json`; test: tests/test_ci.py |
 | `ci_cleanup.py` | maintained | deletes origin's `ci/` branches already on main (ci-cleanup.yml, CE-365); test: tests/test_release_workflow.py |

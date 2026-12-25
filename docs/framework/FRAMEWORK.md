@@ -2161,7 +2161,10 @@ Working instructions may come from any of these three sources; a grant may not.
    (§8.0.2, §11.2). The owner installs it once per clone, or at user scope, and restarts Claude Code once after (enabled in a committed settings file is not installed), and orient names the
    step until a tool call reaches the engine; the CLI is the fallback and carries every operation,
    and the server stays out of the minimum set until the §8.0.3 trial reports (§11.1). A
-   hand `claude mcp add` is only for where the plugin cannot be installed.
+   hand `claude mcp add` is only for where the plugin cannot be installed. A Claude Code cloud session starts from a
+   fresh clone: there the plugin installs the engine at the ref the repo's `CLAUDE.md` names, outside the clone, and
+   links it; in a repo without `context.toml` it has the agent ask the owner once whether to set the framework up
+   (the kit README § Cloud sessions).
 3. `context-engine init` writes the kit into the repo: the layout (§10), `context.toml`, the
    runbooks, the plugin's agent types in `.claude/agents/`, the kit block appended to `CLAUDE.md`, the contract it imports, the hook, and
    `.context-engine/` appended to the repo's `.gitignore` when nothing there ignores it, and the

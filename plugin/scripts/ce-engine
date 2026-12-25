@@ -59,8 +59,22 @@ if [ -z "$root" ] || [ ! -d "$root" ]; then
   exit 2
 fi
 
+# Whether to offer set-up (CE-387): only as a cloud session starts, in a git checkout's own top folder, with no
+# context.toml one folder down either (a folder of checkouts may hold repos the engine runs). The event on stdin is
+# read last, never from a terminal and for at most 5 seconds; whatever cannot be read or judged is a no.
+offer_setup() {
+  [ "$mode" = orient ] && [ "${CLAUDE_CODE_REMOTE:-}" = true ] && [ -e "$root/.git" ] && [ ! -t 0 ] || return 1
+  for f in "$root"/*/context.toml; do
+    [ ! -f "$f" ] || return 1
+  done
+  { timeout 5 cat | tr -d ' \t\r\n' | grep -q '"source":"startup"'; } 2>/dev/null
+}
+
 # A repo the framework does not run: nothing to orient, no server to start.
 if [ ! -f "$root/context.toml" ]; then
+  if offer_setup; then
+    say "this repo is not run by context-engine (it has no context.toml). In your first reply, beside doing what the owner asked, ask them once whether to set it up. On a yes, use the skill context-engine:bootstrap (a new repo) or context-engine:adopt (a repo with its own decisions, board or handoff notes). On a no, or no answer, do not use the engine or its skills, write nothing for it, and do not raise it again this session."
+  fi
   if [ "$mode" = mcp ]; then
     say "$root has no context.toml, so context-engine does not run it; the engine's MCP server does not start here" >&2
     exit 1
@@ -188,6 +202,29 @@ EOF
 fi
 if [ -n "$stale" ]; then
   say "$stale; a failing SessionStart hook is silent, so the plugin runs orient instead: have the owner fix or remove that hook (kit README § Hook)."
+fi
+
+# In a cloud session a fresh clone has no engine (CE-387): cloud-setup links the env of the repo's pin, building it
+# first where this machine has none. It is also asked where the pointer is one it wrote, so a moved pin is followed;
+# any other engine is used as it is, and a failure leaves whatever was there. The event on stdin is not its to read.
+setup=
+if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+  engine_python || py=
+  case $py in
+    ''|*/.venvs/context-engine-*)
+      began=$(date +%s)
+      if setup=$(bash "${0%/*}/cloud-setup" "$root" 2>/dev/null </dev/null); then
+        setup=
+        if [ "$mode" = orient ] && engine_python; then
+          say "in this cloud session the engine's interpreter is $py; use it wherever CLAUDE.md names another path."
+          [ $(($(date +%s) - began)) -lt 20 ] ||
+            say "installing it took longer than Claude Code may wait for the engine's MCP server: if its tools are missing, reconnect the server (/mcp) or use the CLI, $py -m context_engine."
+        fi
+      else
+        setup=${setup:-"context-engine setup: failed with no reason given"}
+        if [ "$mode" = orient ]; then printf '%s\n' "$setup"; else printf '%s\n' "$setup" >&2; fi
+      fi ;;
+  esac
 fi
 
 if ! engine_python; then

@@ -17,6 +17,10 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A cloud session installs the engine by itself.** On a repo with a `context.toml`, the plugin installs the engine at the pin
+  the repo's `CLAUDE.md` names, where the machine lacks it, so no cloud environment names a repo or a ref; a setup script
+  (kit README § Cloud sessions) only saves time. On a repo without `context.toml` the plugin has the agent ask once whether to
+  set it up. No upgrade step; `CLAUDE.md` must hold the install line with its ref. FRAMEWORK §6.9; CE-387.
 - **A task's work and its close can be one commit.** `task close <id> --paths <files>` commits them together, after
   every check of that commit has passed and before anything is written. The two-step way works as before. No upgrade
   step. FRAMEWORK §6.10; CE-375.

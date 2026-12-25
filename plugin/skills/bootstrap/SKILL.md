@@ -15,7 +15,8 @@ print(pathlib.Path(context_engine.__file__).parent / 'kit')"`, and the procedure
 rows in order; the "By hand" column is the fallback when the engine errs.
 
 What sessions miss here, word for word from the runbook (the engine's gate checks each line):
-- Install the engine into its own environment, pinned to a release tag or commit
+- Install the engine into its own environment, pinned to a release tag or commit ... once `CLAUDE.md` exists, put the
+  install line with its ref in it, outside the kit markers (a cloud session reads the pin there)
 - Ask the owner for the task prefix first, 2 to 5 capitals naming the board
 - put the real test command into `CLAUDE.md` § Gate
 - Lint is green, then commit the kit's files by path, before the first session

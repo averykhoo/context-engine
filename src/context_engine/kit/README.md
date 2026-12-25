@@ -71,7 +71,7 @@ above, at the ref the first ledger entry names (or the latest upgrade's ledger l
 clone made under `core.autocrlf=true` (Git for Windows' default) stales the gate's ids: make it
 with `git clone -c core.autocrlf=input <url>`, or fix it as § 2a says. A repo
 may copy those two lines, with its ref and its machine's paths, into its own `CLAUDE.md`, outside
-the kit markers.
+the kit markers; one worked on in cloud sessions must, since the plugin reads the ref there (§ Cloud sessions).
 
 **The pin** is two things: the ref in that install line (a release tag once there are releases;
 a full commit SHA until then), and the `framework: <major.minor>` line in `CLAUDE.md`, which
@@ -307,7 +307,7 @@ takes the interpreter named on the one line of
 `.context-engine/engine-python` if that file exists (an engine env kept elsewhere), else the one in
 `.context-engine/env/` (`bin/python`, `python.exe` or `Scripts/python.exe`). When neither is there,
 the hook says so in the session's context and the server does not start. In a repo with no
-`context.toml` the hook does nothing.
+`context.toml` the hook does nothing, except as a cloud session starts (§ Cloud sessions).
 
 Commit this in `.claude/settings.json` to enable it for every local clone (a cloud session: § Cloud sessions). It enables the plugin and does not install
 it: each clone must still install it (since Claude Code 2.1.349 an interactive session does not load an enabled
@@ -347,21 +347,119 @@ pointer), and any plugin installed on your own machine. Committing the settings 
 hosted by Anthropic does not add a marketplace a repo declares. Set it up once, in two places:
 
 1. **The plugin:** add it at claude.ai/customize/plugins; it then loads in each new cloud session.
-2. **The engine:** give the repo's cloud environment this setup script, which runs after the clone and before
-   Claude starts, in the folder that holds the checkout. Put in the repo's folder name and its pinned ref (§ 1),
-   and change the ref at each upgrade (§ 4). `python3` there must be 3.12 or later.
+2. **The engine:** nothing to do. When a session starts on a repo with a `context.toml`, the plugin installs the engine
+   the repo pins, if the machine lacks it (10 to 15 seconds), and links the clone to it. Any environment whose
+   network reaches github.com and PyPI works.
+
+**The pin is read from the repo's `CLAUDE.md`**, so an upgrade (§ 4) changes nothing else. `CLAUDE.md` must hold the
+install line of § 1 with its ref, a release tag or a commit id, or that line with `<pin>` for the ref and, elsewhere,
+`` `<pin>` = `<the ref>` ``; and no second ref in either form. Each pin has one environment, `~/.venvs/context-engine-<ref>/`,
+shared by every clone on that machine, and the clone gets only the one-line `.context-engine/engine-python` naming its
+interpreter: use that one wherever a command here says `<engine-python>` (orient prints it). An upgrade in such a session (§ 4) needs
+`upgrade --dry-run --from <old ref>`, and its step 1 is: change the ref in `CLAUDE.md`, then link the new engine at once,
+before step 2, by running the plugin's script with the repo's folder: `bash "$(find ~/.claude/plugins -path
+'*/scripts/cloud-setup' | head -n 1)" "$PWD"`, or a copy of the script below. By hand: run § 1's two lines with
+`~/.venvs/context-engine-<new ref>` for `.context-engine/env`, and write that env's `bin/python`, as a full path, as the one line of
+`.context-engine/engine-python`. The old environment stays, so changing the ref back and running it again is the way back. With no pin, two different ones, a branch as pin, or a failed install, orient says so in one line. An
+install is stopped after 4 minutes; if it outlasts the time Claude Code gives the MCP server to start (§ 1), orient says to
+reconnect the server or use the CLI. An engine the plugin did not link is left alone, and on your own machine none of this runs.
+
+**Optional, to save that time:** give the environment this setup script, whole and unchanged; it is the plugin's own
+`scripts/cloud-setup`. It does the same for every checkout in the folder it runs in. **Claude Code skips an
+environment's setup script when it starts a session from a saved snapshot of an earlier one**, which is most sessions, so
+the script alone is not enough: the plugin installs what is missing. `python3` there must be one the engine supports (§ 1).
 
 ```
-if [ -f <repo folder>/context.toml ]; then
-  (cd <repo folder> && python3 -m venv .context-engine/env &&
-    .context-engine/env/bin/python -m pip install --quiet "context-engine @ git+https://github.com/averykhoo/context-engine@<tag-or-commit-sha>") ||
-    echo "context-engine setup failed; the orient hook will say so"
-fi
+#!/bin/bash
+# Gives a repo that context-engine runs its engine in a Claude Code cloud session. With no argument it is the cloud
+# environment's setup script: it sets up every checkout in this folder and exits 0, since a failure would stop the
+# session. With a repo's folder (the plugin's scripts/ce-engine) it sets up that one, and exits 1 when it could not.
+# Each pin has one env under ~/.venvs, stamped when complete; the repo gets only an ignored pointer to it.
+say() { echo "context-engine setup: $*"; }
+no() { say "$repo: not set up: $*"; exit 1; }
+
+setup() {
+  repo=$1 dir=$1/.context-engine ptr=$1/.context-engine/engine-python base=${HOME:-/root}/.venvs/context-engine
+  local now pins pin env py why url=https://github.com/averykhoo/context-engine
+  # A network that answers nothing is given up in seconds, not at the time limit.
+  export PIP_RETRIES=1 PIP_TIMEOUT=15 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20
+  linked() { now=$(head -n 1 "$ptr" 2>/dev/null); now=${now%$'\r'}; [ -f "$now" ] && [ -x "$now" ] || now=; }
+  whole() { [ -x "$py" ] && [ -f "$env/engine-pin" ] && compgen -G "$env/lib/python3*/site-packages/context_engine/__init__.py" > /dev/null; }
+  # An engine this script did not link is the repo's own affair: left as it is.
+  linked
+  [[ -z $now || $now == "$base"-* ]] || { say "$repo: ready, by its own pointer"; exit 0; }
+  [ -f "$ptr" ] || [ ! -x "$dir/env/bin/python" ] || { say "$repo: ready, by its own env"; exit 0; }
+  [ ! -d "$ptr" ] || no "its .context-engine/engine-python is a folder"
+  # The engine's own repo, known by its origin (GitHub's, or a cloud session's proxy of it) and not by its layout, since
+  # its script is run.
+  local hosts='^(https://([^/@]+@)?github\.com/|(ssh://)?git@github\.com[:/]|http://([^/@]+@)?127\.0\.0\.1:[0-9]+/git/)'
+  if [ "$(git -C "$repo" rev-parse --show-toplevel 2>/dev/null)" -ef "$repo" ] &&
+    [[ $(git -C "$repo" remote get-url origin 2>/dev/null) =~ ${hosts}averykhoo/context-engine(\.git)?/?$ ]]
+  then
+    mkdir -p "${base%/*}" && exec 9> "$base.lock" && flock 9 || no "cannot lock $base"
+    linked
+    [ -n "$now" ] || why=$(bash "$repo/tools/cloud_setup.sh" 2>&1 9>&-) || no "tools/cloud_setup.sh failed: $(tail -n 1 <<<"$why")"
+    linked
+    [ -n "$now" ] || no "tools/cloud_setup.sh linked no engine"
+    say "$repo: ready, from its own source"; exit 0
+  fi
+  # The pin is in the install line, or written `<pin>` = `<ref>` beside it. It is a repo's text, so only a release tag
+  # or a hex commit id is ever handed to pip.
+  pins=$(LC_ALL=C grep -aoE '(github\.com/averykhoo/context-engine(\.git)?@|<pin>`? *= *`?)[^][:space:]"'\''`<>()#]+' \
+    "$repo/CLAUDE.md" 2>/dev/null | sed -E 's/^(<pin>`? *= *`?|[^@]*@)//; s/[.,;:|_*]*$//' | sort -u)
+  [ -n "$pins" ] || no "its CLAUDE.md names no pin (context-engine@<tag or commit>)"
+  [ "$(wc -l <<<"$pins")" -eq 1 ] || no "its CLAUDE.md names more than one pin"
+  pin=$pins
+  [[ $pin =~ ^(v?[0-9]+(\.[0-9]+)+([-.]?[a-z]+(\.?[0-9]+)*)?|[0-9a-f]{7,40})$ ]] ||
+    no "the pin in its CLAUDE.md is neither a tag nor a commit id"
+  env=$base-$pin py=$base-$pin/bin/python
+  if [ "$now" != "$py" ] || ! whole; then
+    [ ! -L "$dir" ] && [ ! -L "$ptr" ] && [ ! -L "$dir/.gitignore" ] || no "its .context-engine holds a symlink"
+    [ -z "$(git -C "$repo" ls-files .context-engine 2>/dev/null)" ] || no "it tracks files in .context-engine"
+    why=$(mkdir -p "${base%/*}" "$dir" 2>&1) || no "$why"
+    exec 9> "$env.lock" && flock 9 || no "cannot lock $env"  # one builds, any other waits for it
+    # -I: a module lying in this folder is never imported.
+    if ! whole; then
+      timeout -s KILL 10 git ls-remote "$url" HEAD > /dev/null 2>&1 9>&- || no "installing $pin failed: github.com does not answer"
+      why=$({ python3 -I -m venv --clear "$env" && "$py" -I -m pip install --quiet --disable-pip-version-check \
+        "context-engine @ git+$url@$pin" && echo "$pin" > "$env/engine-pin"; } 2>&1 9>&-) ||
+        { rm -rf "$env"; no "installing $pin failed: $(tail -n 1 <<<"${why:-no reason given}")"; }
+    fi
+    why=$({ { [ -e "$dir/.gitignore" ] || echo '*' > "$dir/.gitignore"; } && now=$(mktemp "$ptr.XXXXXX") &&
+      echo "$py" > "$now" && mv -f "$now" "$ptr"; } 2>&1) || no "$why"
+  fi
+  say "$repo: ready at $pin"
+}
+
+export -f say no setup
+limit=${CE_SETUP_LIMIT:-240}  # seconds for one repo, all of it
+# KILL reaches everything the step started; a half-made env has no stamp, so the next run builds it again.
+bounded() {
+  timeout -s KILL "$limit" bash -c 'setup "$1"' setup "$1" < /dev/null
+  local code=$?
+  case $code in 124|137) say "$1: not set up: stopped after $limit seconds" ;; esac
+  return "$code"
+}
+
+if [ $# -gt 0 ]; then bounded "$1"; exit; fi
+if [ -f context.toml ]; then bounded .; exit 0; fi  # this folder is itself the checkout
+found=
+for d in ./*/; do
+  if [ -f "$d/context.toml" ]; then bounded "${d%/}" & found=1; fi
+done
+wait
+[ -n "$found" ] || say "no checkout with a context.toml in $PWD"
+exit 0
 ```
 
-Start a new session after both. The orient hook, the MCP server, the skills and the agent types are then there from
-its start. Seen working 2026-12-24 in one cloud session, on the engine's own repo, whose script installs the engine
-from its clone; the script above was run in a cloud container, not yet as an environment's setup script.
+Start a new session after adding the plugin. The orient hook, the MCP server, the skills and the agent types are then there
+from its start. Seen working 2026-12-24 in one cloud session, on the engine's own repo, set up from its clone by a setup script;
+the install by the plugin was run by hand in a cloud container on 2026-12-25, not yet at a new session's start.
+
+**A repo the engine does not run:** when a cloud session starts in a git checkout with no `context.toml`, the plugin's
+hook tells the agent to ask you once whether to set it up. A yes goes to the bootstrap or adopt skill; on a no, or no
+answer, the engine is not used, nothing is written for it, and it is not raised again in that session. The hook says nothing
+on your own machine, on a resume, `/clear` or compaction, or in a folder that only holds checkouts.
 
 **Without them, by hand:** with no plugin there is no orient hook, engine tool, skill or `context-engine:` agent
 type. Run the two lines of § 1, then every operation through the CLI; run `orient` at the session's start and again
@@ -488,7 +586,8 @@ it when the env does not. Run it BEFORE step 1 renames the env. It takes three l
 minutes in a large repo. It does not check the repo's gate, its own scripts or prose the upgrade
 makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
 
-1. Rebuild the engine's environment, `.context-engine/env/` (§ 1), at the new ref. First find
+1. In a cloud session whose engine the plugin linked, § Cloud sessions gives this step. Elsewhere:
+   rebuild the engine's environment, `.context-engine/env/` (§ 1), at the new ref. First find
    every process running the engine from it, such as an MCP server another Claude Code
    conversation started (Windows: `Get-CimInstance Win32_Process | Where-Object {
    $_.ExecutablePath -like '*\<repo>\.context-engine\env\*' } | Select-Object ProcessId,
@@ -554,8 +653,8 @@ makes stale. By hand: `docs/runbooks/manual-mode/upgrade.md`.
 4. Write a ledger line naming the new ref (in the session's close summary): it is the ref a
    clone rebuilds `.context-engine/env/` at.
 5. Bring the repo's own text up to date. `git grep -nF '<old short ref>'` finds other copies of
-   the pin, such as the rebuild lines in `CLAUDE.md` (§ 1) and the banner; a cloud environment's
-   setup script holds one outside the repo (§ Cloud sessions). Then search the docs and scripts for
+   the pin, such as the rebuild lines in `CLAUDE.md` (§ 1), which a cloud session's
+   install reads (§ Cloud sessions), and the banner. Then search the docs and scripts for
    each file, command or key the release notes say has gone. Leave the ledger and frozen docs as
    they are.
 

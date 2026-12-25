@@ -1,0 +1,80 @@
+#!/bin/bash
+# Gives a repo that context-engine runs its engine in a Claude Code cloud session. With no argument it is the cloud
+# environment's setup script: it sets up every checkout in this folder and exits 0, since a failure would stop the
+# session. With a repo's folder (the plugin's scripts/ce-engine) it sets up that one, and exits 1 when it could not.
+# Each pin has one env under ~/.venvs, stamped when complete; the repo gets only an ignored pointer to it.
+say() { echo "context-engine setup: $*"; }
+no() { say "$repo: not set up: $*"; exit 1; }
+
+setup() {
+  repo=$1 dir=$1/.context-engine ptr=$1/.context-engine/engine-python base=${HOME:-/root}/.venvs/context-engine
+  local now pins pin env py why url=https://github.com/averykhoo/context-engine
+  # A network that answers nothing is given up in seconds, not at the time limit.
+  export PIP_RETRIES=1 PIP_TIMEOUT=15 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20
+  linked() { now=$(head -n 1 "$ptr" 2>/dev/null); now=${now%$'\r'}; [ -f "$now" ] && [ -x "$now" ] || now=; }
+  whole() { [ -x "$py" ] && [ -f "$env/engine-pin" ] && compgen -G "$env/lib/python3*/site-packages/context_engine/__init__.py" > /dev/null; }
+  # An engine this script did not link is the repo's own affair: left as it is.
+  linked
+  [[ -z $now || $now == "$base"-* ]] || { say "$repo: ready, by its own pointer"; exit 0; }
+  [ -f "$ptr" ] || [ ! -x "$dir/env/bin/python" ] || { say "$repo: ready, by its own env"; exit 0; }
+  [ ! -d "$ptr" ] || no "its .context-engine/engine-python is a folder"
+  # The engine's own repo, known by its origin (GitHub's, or a cloud session's proxy of it) and not by its layout, since
+  # its script is run.
+  local hosts='^(https://([^/@]+@)?github\.com/|(ssh://)?git@github\.com[:/]|http://([^/@]+@)?127\.0\.0\.1:[0-9]+/git/)'
+  if [ "$(git -C "$repo" rev-parse --show-toplevel 2>/dev/null)" -ef "$repo" ] &&
+    [[ $(git -C "$repo" remote get-url origin 2>/dev/null) =~ ${hosts}averykhoo/context-engine(\.git)?/?$ ]]
+  then
+    mkdir -p "${base%/*}" && exec 9> "$base.lock" && flock 9 || no "cannot lock $base"
+    linked
+    [ -n "$now" ] || why=$(bash "$repo/tools/cloud_setup.sh" 2>&1 9>&-) || no "tools/cloud_setup.sh failed: $(tail -n 1 <<<"$why")"
+    linked
+    [ -n "$now" ] || no "tools/cloud_setup.sh linked no engine"
+    say "$repo: ready, from its own source"; exit 0
+  fi
+  # The pin is in the install line, or written `<pin>` = `<ref>` beside it. It is a repo's text, so only a release tag
+  # or a hex commit id is ever handed to pip.
+  pins=$(LC_ALL=C grep -aoE '(github\.com/averykhoo/context-engine(\.git)?@|<pin>`? *= *`?)[^][:space:]"'\''`<>()#]+' \
+    "$repo/CLAUDE.md" 2>/dev/null | sed -E 's/^(<pin>`? *= *`?|[^@]*@)//; s/[.,;:|_*]*$//' | sort -u)
+  [ -n "$pins" ] || no "its CLAUDE.md names no pin (context-engine@<tag or commit>)"
+  [ "$(wc -l <<<"$pins")" -eq 1 ] || no "its CLAUDE.md names more than one pin"
+  pin=$pins
+  [[ $pin =~ ^(v?[0-9]+(\.[0-9]+)+([-.]?[a-z]+(\.?[0-9]+)*)?|[0-9a-f]{7,40})$ ]] ||
+    no "the pin in its CLAUDE.md is neither a tag nor a commit id"
+  env=$base-$pin py=$base-$pin/bin/python
+  if [ "$now" != "$py" ] || ! whole; then
+    [ ! -L "$dir" ] && [ ! -L "$ptr" ] && [ ! -L "$dir/.gitignore" ] || no "its .context-engine holds a symlink"
+    [ -z "$(git -C "$repo" ls-files .context-engine 2>/dev/null)" ] || no "it tracks files in .context-engine"
+    why=$(mkdir -p "${base%/*}" "$dir" 2>&1) || no "$why"
+    exec 9> "$env.lock" && flock 9 || no "cannot lock $env"  # one builds, any other waits for it
+    # -I: a module lying in this folder is never imported.
+    if ! whole; then
+      timeout -s KILL 10 git ls-remote "$url" HEAD > /dev/null 2>&1 9>&- || no "installing $pin failed: github.com does not answer"
+      why=$({ python3 -I -m venv --clear "$env" && "$py" -I -m pip install --quiet --disable-pip-version-check \
+        "context-engine @ git+$url@$pin" && echo "$pin" > "$env/engine-pin"; } 2>&1 9>&-) ||
+        { rm -rf "$env"; no "installing $pin failed: $(tail -n 1 <<<"${why:-no reason given}")"; }
+    fi
+    why=$({ { [ -e "$dir/.gitignore" ] || echo '*' > "$dir/.gitignore"; } && now=$(mktemp "$ptr.XXXXXX") &&
+      echo "$py" > "$now" && mv -f "$now" "$ptr"; } 2>&1) || no "$why"
+  fi
+  say "$repo: ready at $pin"
+}
+
+export -f say no setup
+limit=${CE_SETUP_LIMIT:-240}  # seconds for one repo, all of it
+# KILL reaches everything the step started; a half-made env has no stamp, so the next run builds it again.
+bounded() {
+  timeout -s KILL "$limit" bash -c 'setup "$1"' setup "$1" < /dev/null
+  local code=$?
+  case $code in 124|137) say "$1: not set up: stopped after $limit seconds" ;; esac
+  return "$code"
+}
+
+if [ $# -gt 0 ]; then bounded "$1"; exit; fi
+if [ -f context.toml ]; then bounded .; exit 0; fi  # this folder is itself the checkout
+found=
+for d in ./*/; do
+  if [ -f "$d/context.toml" ]; then bounded "${d%/}" & found=1; fi
+done
+wait
+[ -n "$found" ] || say "no checkout with a context.toml in $PWD"
+exit 0

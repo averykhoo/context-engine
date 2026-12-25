@@ -19,6 +19,5 @@ fi
 mkdir -p "$root/.context-engine"
 [ -f "$root/.context-engine/.gitignore" ] || printf '*\n' > "$root/.context-engine/.gitignore"
 printf '%s\n' "$py" > "$root/.context-engine/engine-python"
-cd "$root"
-"$py" -m context_engine lint
+"$py" -c 'import context_engine'
 echo "engine ready: $py (use it wherever CLAUDE.md names the Windows interpreter)"
