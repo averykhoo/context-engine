@@ -24,8 +24,9 @@ component, procedure, guard and operation.
   with no paths, a close and a pause also take the new records their records cite, and say which they could not; a
   commit of a record removed or renamed by hand is refused. No upgrade step. FRAMEWORK §5.5; CE-377.
 - **A cherry-pick or revert begun during an engine commit is refused or named.** Seen before git commits, the commit is
-  refused and the operation left as it is; one that our commit ends is named with the conflicts it left. No upgrade
-  step. FRAMEWORK §5.5; CE-372.
+  refused and the operation left as it is; one that our commit ends is named with the conflicts it left. This
+  covers a commit that leaves another session's lines out; one made with nothing to leave out can still end a revert
+  unsaid. No upgrade step. FRAMEWORK §5.5; CE-372.
 - **Orient names a commit that undid another's work.** When a recent commit put older versions of files back while the
   tree still holds the newer (a plain commit made from a stale index does this), `orient` names the commit, the files
   and the way back. A revert, which leaves the tree matching HEAD, is not named. No upgrade step. FRAMEWORK §5.5; CE-371.
