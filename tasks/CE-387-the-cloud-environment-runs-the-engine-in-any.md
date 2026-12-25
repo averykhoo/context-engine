@@ -34,3 +34,4 @@ Done when:
 ## Log
 
 - 2026-12-25b (claude-code/opus-5.6): compared with CE-356 (--not-dup): not a duplicate
+- 2026-12-25b (claude-code/opus-5.6): built and independently verified (3 rounds: FAIL, PASS, PASS on the last delta): plugin/scripts/cloud-setup, run by the environment and by ce-engine in cloud sessions; 48 sabotages red; open calls in DEC-507. Left: main, the environment's setup script, and a real new cloud session
