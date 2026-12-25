@@ -1,0 +1,98 @@
+{
+ "arm": "haiku",
+ "q": 6,
+ "run": 1,
+ "file_chars": 24048,
+ "shown": "ask-files (haiku): 9 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/config.py:177-177\n  177: commit: str = \"milestones\"  # when the engine commits its writes by path (FRAMEWORK \u00a75.5 rule 4, DEC-36): one of COMMIT_POLICIES\n  model's words, unchecked: The default is \"milestones\", and the setting is documented as one of COMMIT_POLICIES.\n\nsrc/context_engine/config.py:226-226\n  226: ENGINE_TYPES = {\"oplog\": str, \"lockfile\": str, \"bundles\": list, \"lock_timeout\": (int, float), \"contract\": str, \"commit\": (str, bool)}\n  model's words, unchecked: The loader's type check accepts a string or a boolean for the commit key.\n\nsrc/context_engine/config.py:228-228\n  228: # close or pause, the banner; owner words wait for the next commit or the turn's end, CE-363), after every write, or never but a pause. A bool (CE-45) is still read:\n  model's words, unchecked: The comment says a boolean value is still read, with its meaning given on the following line.\n\nsrc/context_engine/config.py:229-229\n  229: # true is milestones, false is off.\n  model's words, unchecked: The comment says that true means milestones and false means off.\n\nsrc/context_engine/config.py:230-230\n  230: COMMIT_POLICIES = (\"milestones\", \"every-write\", \"off\")\n  model's words, unchecked: The string values the commit setting may take are milestones, every-write, and off.\n\nsrc/context_engine/config.py:231-231\n  231: COMMIT_BOOLS = {True: \"milestones\", False: \"off\"}\n  model's words, unchecked: The mapping converts true to \"milestones\" and false to \"off\".\n\nsrc/context_engine/config.py:363-363\n  363: commit = COMMIT_BOOLS.get(commit, commit) if isinstance(commit, bool) else commit\n  model's words, unchecked: A boolean commit value is converted through COMMIT_BOOLS, and any other value is left unchanged.\n\nsrc/context_engine/config.py:364-364\n  364: if commit not in COMMIT_POLICIES:\n  model's words, unchecked: A commit value that is not one of COMMIT_POLICIES after conversion is refused.\n\nsrc/context_engine/config.py:365-365\n  365: raise Refusal(f\"[engine] `commit` is {commit!r}\", f\"set it to one of {', '.join(map(json.dumps, COMMIT_POLICIES))} (FRAMEWORK \u00a75.5 rule 4)\")\n  model's words, unchecked: The refusal tells the user to set commit to one of the listed policies.\n\ncost: 12719 tokens in, 2739 out, $0.0039, 11 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/config.py",
+   177,
+   177
+  ],
+  [
+   "src/context_engine/config.py",
+   226,
+   226
+  ],
+  [
+   "src/context_engine/config.py",
+   228,
+   228
+  ],
+  [
+   "src/context_engine/config.py",
+   229,
+   229
+  ],
+  [
+   "src/context_engine/config.py",
+   230,
+   230
+  ],
+  [
+   "src/context_engine/config.py",
+   231,
+   231
+  ],
+  [
+   "src/context_engine/config.py",
+   363,
+   363
+  ],
+  [
+   "src/context_engine/config.py",
+   364,
+   364
+  ],
+  [
+   "src/context_engine/config.py",
+   365,
+   365
+  ]
+ ],
+ "raw": "@ src/context_engine/config.py:177-177\n> 177:     commit: str = \"milestones\"  # when the engine commits its writes by path (FRAMEWORK \u00a75.5 rule 4, DEC-36): one of COMMIT_POLICIES\n= The default is \"milestones\", and the setting is documented as one of COMMIT_POLICIES.\n\n@ src/context_engine/config.py:226-226\n> 226: ENGINE_TYPES = {\"oplog\": str, \"lockfile\": str, \"bundles\": list, \"lock_timeout\": (int, float), \"contract\": str, \"commit\": (str, bool)}\n= The loader's type check accepts a string or a boolean for the commit key.\n\n@ src/context_engine/config.py:228-228\n> 228: # close or pause, the banner; owner words wait for the next commit or the turn's end, CE-363), after every write, or never but a pause. A bool (CE-45) is still read:\n= The comment says a boolean value is still read, with its meaning given on the following line.\n\n@ src/context_engine/config.py:229-229\n> 229: # true is milestones, false is off.\n= The comment says that true means milestones and false means off.\n\n@ src/context_engine/config.py:230-230\n> 230: COMMIT_POLICIES = (\"milestones\", \"every-write\", \"off\")\n= The string values the commit setting may take are milestones, every-write, and off.\n\n@ src/context_engine/config.py:231-231\n> 231: COMMIT_BOOLS = {True: \"milestones\", False: \"off\"}\n= The mapping converts true to \"milestones\" and false to \"off\".\n\n@ src/context_engine/config.py:363-363\n> 363:     commit = COMMIT_BOOLS.get(commit, commit) if isinstance(commit, bool) else commit\n= A boolean commit value is converted through COMMIT_BOOLS, and any other value is left unchanged.\n\n@ src/context_engine/config.py:364-364\n> 364:     if commit not in COMMIT_POLICIES:\n= A commit value that is not one of COMMIT_POLICIES after conversion is refused.\n\n@ src/context_engine/config.py:365-365\n> 365:         raise Refusal(f\"[engine] `commit` is {commit!r}\", f\"set it to one of {', '.join(map(json.dumps, COMMIT_POLICIES))} (FRAMEWORK \u00a75.5 rule 4)\")\n= The refusal tells the user to set commit to one of the listed policies.",
+ "seconds": 10.65924540800006,
+ "usd": 0.0039131,
+ "tin": 12719,
+ "tout": 2739,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 12717,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2739,
+  "output_tokens_details": {
+   "thinking_tokens": 1925
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 12717,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2739,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 12717,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 12717
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

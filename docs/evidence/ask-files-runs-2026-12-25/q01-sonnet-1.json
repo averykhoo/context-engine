@@ -1,0 +1,173 @@
+{
+ "arm": "sonnet",
+ "q": 1,
+ "run": 1,
+ "file_chars": 53697,
+ "shown": "ask-files (sonnet): 24 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/bootstrap.py:71-71\n  71: APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES, SETTINGS_IGNORE)  # files init appends to in place, never replaces\n  model's words, unchecked: The files listed for in-place appending are `CLAUDE.md`, `.gitignore`, `.gitattributes` and `.claude/.gitignore`.\n\nsrc/context_engine/bootstrap.py:395-405\n  404: writes[CONTRACT_TARGET] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: An existing `CLAUDE.md` with no kit begin marker gets the kit block appended, without the Gate stub if it has its own Gate section.\n\nsrc/context_engine/bootstrap.py:386-394\n  393: elif have:  # never a second block beside an older one: the upgrade replaces it (kit README \u00a7 Upgrade)\n  model's words, unchecked: An existing `CLAUDE.md` that has a kit begin marker, of the current or another version, is listed as skipped instead of being appended to.\n\nsrc/context_engine/bootstrap.py:424-430\n  425: if settings == \"skip\":\n  model's words, unchecked: With `skip`, an existing `.claude/settings.local.json` is listed as skipped and gets no planned write.\n\nsrc/context_engine/bootstrap.py:431-449\n  446: writes[SETTINGS] = new\n  model's words, unchecked: An existing settings file gets the hook merged in when it lacks it and the mode is `merge`, while a preview warns and an unset mode refuses.\n\nsrc/context_engine/bootstrap.py:264-283\n  277: hooks[\"SessionStart\"] = starts + [hook_entry(root)]\n  model's words, unchecked: The merge appends the orient hook and re-serializes the JSON, returns None if the hook is already there, and refuses on `disableAllHooks`, a stale orient hook or an unexpected shape.\n\nsrc/context_engine/bootstrap.py:259-263\n  263: raise Refusal(f\"{SETTINGS} is not JSON init can merge into ({e}), so it was left untouched\", remedy) from None\n  model's words, unchecked: A settings file that fails strict JSON parsing is refused.\n\nsrc/context_engine/bootstrap.py:799-807\n  804: if target.stat().st_nlink > 1:\n  model's words, unchecked: A settings file that is hard-linked or not writable is refused rather than replaced.\n\nsrc/context_engine/bootstrap.py:557-571\n  569: writes[REPO_IGNORE] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: An existing UTF-8 `.gitignore` that is not judged to ignore `.context-engine` gets the line appended, while a non-UTF-8 one is left alone with a warning.\n\nsrc/context_engine/bootstrap.py:674-687\n  683: if pat in (f\"{ENGINE_DIR}/*\", f\"{ENGINE_DIR}/**\") or fnmatch.fnmatchcase(ENGINE_DIR, pat):\n  model's words, unchecked: This decides whether `.gitignore` already ignores the engine directory, with a later `!` line able to undo it.\n\nsrc/context_engine/bootstrap.py:577-598\n  594: writes[SETTINGS_IGNORE] = old + (\"\" if not old or old.endswith(\"\\n\") else nl) + WORKTREES_IGNORE.replace(\"\\n\", nl)\n  model's words, unchecked: An existing UTF-8 `.claude/.gitignore` gets `worktrees/` appended when `_ignored` finds worktrees not ignored.\n\nsrc/context_engine/bootstrap.py:784-796\n  791: if parent:\n  model's words, unchecked: The ignore check reads the root `.gitignore` and `.claude/.gitignore` to decide whether a `.claude` entry is ignored.\n\nsrc/context_engine/bootstrap.py:731-740\n  739: skipped.append(SETTINGS_IGNORE)\n  model's words, unchecked: When an existing `.claude/.gitignore` is present and `settings.local.json` is not judged ignored, this function warns instead of appending that line.\n\nsrc/context_engine/bootstrap.py:612-638\n  636: writes[REPO_ATTRIBUTES] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: An existing `.gitattributes` gets the op log's `merge=union` line appended unless the op log path is empty or needs quoting, the file is not UTF-8, or the merge is already set.\n\nsrc/context_engine/bootstrap.py:649-662\n  658: if words[0].lstrip(\"/\") == oplog or words[0] == base:\n  model's words, unchecked: This decides whether `.gitattributes` already gives the op log the union merge driver.\n\nsrc/context_engine/bootstrap.py:364-366\n  366: skipped.append(C.CONFIG_NAME)\n  model's words, unchecked: An existing `context.toml` is loaded and listed as skipped.\n\nsrc/context_engine/bootstrap.py:375-376\n  375: elif (root / dst).exists():\n  model's words, unchecked: A kit file in `FILES` that already exists is skipped.\n\nsrc/context_engine/bootstrap.py:408-409\n  409: skipped.append(CONTRACT_DEST)\n  model's words, unchecked: An existing `docs/framework/contract.md` is skipped.\n\nsrc/context_engine/bootstrap.py:416-423\n  421: skipped.append(f\"{dst} (not this engine's copy: left as it is, kit README \u00a7 4)\")\n  model's words, unchecked: An existing agent file is skipped, even when it differs from the engine's copy.\n\nsrc/context_engine/bootstrap.py:465-466\n  465: elif (root / d / \".gitignore\").exists():\n  model's words, unchecked: An existing `.gitignore` in `.context` or `.scratch` is skipped.\n\nsrc/context_engine/bootstrap.py:831-838\n  835: with open(path, \"w\", encoding=\"utf-8\", newline=\"\") as f:\n  model's words, unchecked: An appended file is rewritten in place with old text plus addition, and is refused if it changed since planning.\n\nsrc/context_engine/bootstrap.py:839-855\n  848: os.replace(tmp, target)\n  model's words, unchecked: A planned-from file outside the appended list, such as the merged settings file, is replaced through a temp file unless it changed since planning.\n\nsrc/context_engine/bootstrap.py:856-861\n  856: mode = \"x\"  # create only: a file that appeared after the plan is refused, never overwritten\n  model's words, unchecked: A write for a file not read during planning uses create-only mode.\n\nsrc/context_engine/bootstrap.py:905-914\n  911: if not dry_run:\n  model's words, unchecked: A dry run writes nothing, and a real run with no `context.toml` and no task prefix is refused before planning.\n\ncost: 25546 tokens in, 3227 out, $0.1345, 20 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/bootstrap.py",
+   71,
+   71
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   395,
+   405
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   386,
+   394
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   424,
+   430
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   431,
+   449
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   264,
+   283
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   259,
+   263
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   799,
+   807
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   557,
+   571
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   674,
+   687
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   577,
+   598
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   784,
+   796
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   731,
+   740
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   612,
+   638
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   649,
+   662
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   364,
+   366
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   375,
+   376
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   408,
+   409
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   416,
+   423
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   465,
+   466
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   831,
+   838
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   839,
+   855
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   856,
+   861
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   905,
+   914
+  ]
+ ],
+ "raw": "@ src/context_engine/bootstrap.py:71-71\n> 71: APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES, SETTINGS_IGNORE)  # files init appends to in place, never replaces\n= The files listed for in-place appending are `CLAUDE.md`, `.gitignore`, `.gitattributes` and `.claude/.gitignore`.\n\n@ src/context_engine/bootstrap.py:395-405\n> 404: \t\t\twrites[CONTRACT_TARGET] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= An existing `CLAUDE.md` with no kit begin marker gets the kit block appended, without the Gate stub if it has its own Gate section.\n\n@ src/context_engine/bootstrap.py:386-394\n> 393: \t\telif have:  # never a second block beside an older one: the upgrade replaces it (kit README \u00a7 Upgrade)\n= An existing `CLAUDE.md` that has a kit begin marker, of the current or another version, is listed as skipped instead of being appended to.\n\n@ src/context_engine/bootstrap.py:424-430\n> 425: \t\tif settings == \"skip\":\n= With `skip`, an existing `.claude/settings.local.json` is listed as skipped and gets no planned write.\n\n@ src/context_engine/bootstrap.py:431-449\n> 446: \t\t\twrites[SETTINGS] = new\n= An existing settings file gets the hook merged in when it lacks it and the mode is `merge`, while a preview warns and an unset mode refuses.\n\n@ src/context_engine/bootstrap.py:264-283\n> 277: \thooks[\"SessionStart\"] = starts + [hook_entry(root)]\n= The merge appends the orient hook and re-serializes the JSON, returns None if the hook is already there, and refuses on `disableAllHooks`, a stale orient hook or an unexpected shape.\n\n@ src/context_engine/bootstrap.py:259-263\n> 263: \t\traise Refusal(f\"{SETTINGS} is not JSON init can merge into ({e}), so it was left untouched\", remedy) from None\n= A settings file that fails strict JSON parsing is refused.\n\n@ src/context_engine/bootstrap.py:799-807\n> 804: \tif target.stat().st_nlink > 1:\n= A settings file that is hard-linked or not writable is refused rather than replaced.\n\n@ src/context_engine/bootstrap.py:557-571\n> 569: \twrites[REPO_IGNORE] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= An existing UTF-8 `.gitignore` that is not judged to ignore `.context-engine` gets the line appended, while a non-UTF-8 one is left alone with a warning.\n\n@ src/context_engine/bootstrap.py:674-687\n> 683: \t\tif pat in (f\"{ENGINE_DIR}/*\", f\"{ENGINE_DIR}/**\") or fnmatch.fnmatchcase(ENGINE_DIR, pat):\n= This decides whether `.gitignore` already ignores the engine directory, with a later `!` line able to undo it.\n\n@ src/context_engine/bootstrap.py:577-598\n> 594: \twrites[SETTINGS_IGNORE] = old + (\"\" if not old or old.endswith(\"\\n\") else nl) + WORKTREES_IGNORE.replace(\"\\n\", nl)\n= An existing UTF-8 `.claude/.gitignore` gets `worktrees/` appended when `_ignored` finds worktrees not ignored.\n\n@ src/context_engine/bootstrap.py:784-796\n> 791: \tif parent:\n= The ignore check reads the root `.gitignore` and `.claude/.gitignore` to decide whether a `.claude` entry is ignored.\n\n@ src/context_engine/bootstrap.py:731-740\n> 739: \t\tskipped.append(SETTINGS_IGNORE)\n= When an existing `.claude/.gitignore` is present and `settings.local.json` is not judged ignored, this function warns instead of appending that line.\n\n@ src/context_engine/bootstrap.py:612-638\n> 636: \twrites[REPO_ATTRIBUTES] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= An existing `.gitattributes` gets the op log's `merge=union` line appended unless the op log path is empty or needs quoting, the file is not UTF-8, or the merge is already set.\n\n@ src/context_engine/bootstrap.py:649-662\n> 658: \t\tif words[0].lstrip(\"/\") == oplog or words[0] == base:\n= This decides whether `.gitattributes` already gives the op log the union merge driver.\n\n@ src/context_engine/bootstrap.py:364-366\n> 366: \t\tskipped.append(C.CONFIG_NAME)\n= An existing `context.toml` is loaded and listed as skipped.\n\n@ src/context_engine/bootstrap.py:375-376\n> 375: \t\telif (root / dst).exists():\n= A kit file in `FILES` that already exists is skipped.\n\n@ src/context_engine/bootstrap.py:408-409\n> 409: \t\tskipped.append(CONTRACT_DEST)\n= An existing `docs/framework/contract.md` is skipped.\n\n@ src/context_engine/bootstrap.py:416-423\n> 421: \t\t\tskipped.append(f\"{dst} (not this engine's copy: left as it is, kit README \u00a7 4)\")\n= An existing agent file is skipped, even when it differs from the engine's copy.\n\n@ src/context_engine/bootstrap.py:465-466\n> 465: \t\telif (root / d / \".gitignore\").exists():\n= An existing `.gitignore` in `.context` or `.scratch` is skipped.\n\n@ src/context_engine/bootstrap.py:831-838\n> 835: \t\twith open(path, \"w\", encoding=\"utf-8\", newline=\"\") as f:\n= An appended file is rewritten in place with old text plus addition, and is refused if it changed since planning.\n\n@ src/context_engine/bootstrap.py:839-855\n> 848: \t\t\tos.replace(tmp, target)\n= A planned-from file outside the appended list, such as the merged settings file, is replaced through a temp file unless it changed since planning.\n\n@ src/context_engine/bootstrap.py:856-861\n> 856: \tmode = \"x\"  # create only: a file that appeared after the plan is refused, never overwritten\n= A write for a file not read during planning uses create-only mode.\n\n@ src/context_engine/bootstrap.py:905-914\n> 911: \tif not dry_run:\n= A dry run writes nothing, and a real run with no `context.toml` and no task prefix is refused before planning.",
+ "seconds": 19.750266953999926,
+ "usd": 0.13445000000000001,
+ "tin": 25546,
+ "tout": 3227,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 25544,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3227,
+  "output_tokens_details": {
+   "thinking_tokens": 930
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 25544,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3227,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 25544,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 25544
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

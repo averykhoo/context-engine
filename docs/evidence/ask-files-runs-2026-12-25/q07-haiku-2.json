@@ -1,0 +1,132 @@
+{
+ "arm": "haiku",
+ "q": 7,
+ "run": 2,
+ "file_chars": 22572,
+ "shown": "ask-files (haiku): 13 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/hook.py:19-19\n  19: `agent()` call naming no `agentType` is denied, with a reason that says how to fix it. It never\n  model's words, unchecked: A Workflow whose `agent()` call names no `agentType` is denied, so the hook can block that tool call.\n\nsrc/context_engine/hook.py:24-24\n  24: It always exits 0 and writes one JSON object or nothing: Claude Code blocks a tool call on exit 2, and\n  model's words, unchecked: The docstring says the hook exits 0 so that its own failures do not block a tool call, since exit 2 is what blocks.\n\nsrc/context_engine/hook.py:170-170\n  170: return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"updatedInput\": new}}\n  model's words, unchecked: The Agent branch returns an updated input, which rewrites the call rather than blocking it.\n\nsrc/context_engine/hook.py:177-177\n  177: return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": reason}}\n  model's words, unchecked: The code returns a deny decision with a reason, which is the path that blocks the tool call.\n\nsrc/context_engine/hook.py:276-276\n  276: except Exception:\n  model's words, unchecked: An exception raised while handling the hook is caught here, so a crash does not propagate out of `main`.\n\nsrc/context_engine/hook.py:277-277\n  277: pass\n  model's words, unchecked: The caught exception is discarded without writing any output.\n\nsrc/context_engine/hook.py:278-278\n  278: return 0\n  model's words, unchecked: `main` returns 0 after the handler, so the process exits with status 0.\n\nplugin/scripts/ce-engine:50-50\n  50: if [ \"$mode\" = pre-tool-use ] || [ \"$mode\" = stop ]; then\n  model's words, unchecked: The launcher sends the `pre-tool-use` mode into a branch whose exits are all coded as 0 in the lines shown below it.\n\nplugin/scripts/ce-engine:51-51\n  51: [ -n \"$root\" ] && [ -f \"$root/context.toml\" ] || exit 0\n  model's words, unchecked: Without a project root or a `context.toml`, the launcher exits 0 before any engine runs.\n\nplugin/scripts/ce-engine:52-52\n  52: engine_python || exit 0\n  model's words, unchecked: If no engine interpreter is found, the launcher exits 0 without running the engine or printing anything.\n\nplugin/scripts/ce-engine:53-53\n  53: cd \"$root\" || exit 0\n  model's words, unchecked: If the change into the project directory fails, the launcher exits 0 without running the engine.\n\nplugin/scripts/ce-engine:54-54\n  54: \"$py\" -m context_engine.hook \"$mode\" || :\n  model's words, unchecked: The engine runs with its failure ignored, so a nonzero engine exit does not change the launcher's exit status.\n\nplugin/scripts/ce-engine:55-55\n  55: exit 0\n  model's words, unchecked: After the engine returns, whether it succeeded or failed, the launcher exits 0.\n\ndropped 1: plugin/scripts/ce-engine:42-42 (the quote of line 42 is too short to prove anything)\ncost: 11652 tokens in, 5861 out, $0.0032, 23 s",
+ "dropped": [
+  [
+   "plugin/scripts/ce-engine",
+   42,
+   42,
+   "the quote of line 42 is too short to prove anything",
+   [
+    [
+     42,
+     "  [ -n \"$py\" ]"
+    ]
+   ],
+   "`engine_python` succeeds only when an interpreter path was found, which line 52 tests."
+  ]
+ ],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/hook.py",
+   19,
+   19
+  ],
+  [
+   "src/context_engine/hook.py",
+   24,
+   24
+  ],
+  [
+   "src/context_engine/hook.py",
+   170,
+   170
+  ],
+  [
+   "src/context_engine/hook.py",
+   177,
+   177
+  ],
+  [
+   "src/context_engine/hook.py",
+   276,
+   276
+  ],
+  [
+   "src/context_engine/hook.py",
+   277,
+   277
+  ],
+  [
+   "src/context_engine/hook.py",
+   278,
+   278
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   50,
+   50
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   51,
+   51
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   52,
+   52
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   53,
+   53
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   54,
+   54
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   55,
+   55
+  ]
+ ],
+ "raw": "@ src/context_engine/hook.py:19-19\n> 19:   `agent()` call naming no `agentType` is denied, with a reason that says how to fix it. It never\n= A Workflow whose `agent()` call names no `agentType` is denied, so the hook can block that tool call.\n\n@ src/context_engine/hook.py:24-24\n> 24: It always exits 0 and writes one JSON object or nothing: Claude Code blocks a tool call on exit 2, and\n= The docstring says the hook exits 0 so that its own failures do not block a tool call, since exit 2 is what blocks.\n\n@ src/context_engine/hook.py:170-170\n> 170:         return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"updatedInput\": new}}\n= The Agent branch returns an updated input, which rewrites the call rather than blocking it.\n\n@ src/context_engine/hook.py:177-177\n> 177:         return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": reason}}\n= The code returns a deny decision with a reason, which is the path that blocks the tool call.\n\n@ src/context_engine/hook.py:276-276\n> 276:     except Exception:\n= An exception raised while handling the hook is caught here, so a crash does not propagate out of `main`.\n\n@ src/context_engine/hook.py:277-277\n> 277:         pass\n= The caught exception is discarded without writing any output.\n\n@ src/context_engine/hook.py:278-278\n> 278:     return 0\n= `main` returns 0 after the handler, so the process exits with status 0.\n\n@ plugin/scripts/ce-engine:42-42\n> 42:   [ -n \"$py\" ]\n= `engine_python` succeeds only when an interpreter path was found, which line 52 tests.\n\n@ plugin/scripts/ce-engine:50-50\n> 50: if [ \"$mode\" = pre-tool-use ] || [ \"$mode\" = stop ]; then\n= The launcher sends the `pre-tool-use` mode into a branch whose exits are all coded as 0 in the lines shown below it.\n\n@ plugin/scripts/ce-engine:51-51\n> 51:   [ -n \"$root\" ] && [ -f \"$root/context.toml\" ] || exit 0\n= Without a project root or a `context.toml`, the launcher exits 0 before any engine runs.\n\n@ plugin/scripts/ce-engine:52-52\n> 52:   engine_python || exit 0\n= If no engine interpreter is found, the launcher exits 0 without running the engine or printing anything.\n\n@ plugin/scripts/ce-engine:53-53\n> 53:   cd \"$root\" || exit 0\n= If the change into the project directory fails, the launcher exits 0 without running the engine.\n\n@ plugin/scripts/ce-engine:54-54\n> 54:   \"$py\" -m context_engine.hook \"$mode\" || :\n= The engine runs with its failure ignored, so a nonzero engine exit does not change the launcher's exit status.\n\n@ plugin/scripts/ce-engine:55-55\n> 55:   exit 0\n= After the engine returns, whether it succeeded or failed, the launcher exits 0.",
+ "seconds": 22.939714898000148,
+ "usd": 0.0031841900000000004,
+ "tin": 11652,
+ "tout": 5861,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 721,
+  "cache_read_input_tokens": 10929,
+  "output_tokens": 5861,
+  "output_tokens_details": {
+   "thinking_tokens": 4771
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 721,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 5861,
+    "cache_read_input_tokens": 10929,
+    "cache_creation_input_tokens": 721,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 721
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

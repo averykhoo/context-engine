@@ -1,0 +1,98 @@
+{
+ "arm": "sonnet",
+ "q": 7,
+ "run": 2,
+ "file_chars": 22572,
+ "shown": "ask-files (sonnet): 9 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/hook.py:171-177\n  177: return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": reason}}\n  model's words, unchecked: The hook can block a call: a `Workflow` call whose script yields at least one untyped `agent()` line gets a `deny` decision with a reason.\n\nsrc/context_engine/hook.py:117-133\n  131: if not _TYPED.search(args):\n  model's words, unchecked: An `agent(` call found in the masked script is reported as untyped when its extracted arguments do not match `agentType`.\n\nsrc/context_engine/hook.py:166-170\n  170: return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"updatedInput\": new}}\n  model's words, unchecked: For an `Agent` or `Task` call that needs rewriting, the hook returns changed input with no permission decision.\n\nsrc/context_engine/hook.py:136-147\n  145: return None\n  model's words, unchecked: When the file named by a non-blank `scriptPath` cannot be read, no script is returned, even if the input also has an inline `script`.\n\nsrc/context_engine/hook.py:159-178\n  175: return None\n  model's words, unchecked: A `Workflow` call with no script text or no untyped lines gets no answer from the hook, so the hook does not deny it.\n\nsrc/context_engine/hook.py:269-278\n  276: except Exception:\n  model's words, unchecked: An `Exception` raised while reading, parsing, handling or writing the event is swallowed, and `main` returns 0.\n\nplugin/scripts/ce-engine:50-52\n  52: engine_python || exit 0\n  model's words, unchecked: In `pre-tool-use` mode the launcher exits 0 without running the hook when the root is empty, `context.toml` is absent or no engine interpreter is found.\n\nplugin/scripts/ce-engine:29-43\n  35: [ -n \"$py\" ] && [ -f \"$py\" ] || py=\n  model's words, unchecked: The engine counts as missing when the pointer file names something that is not a file, or, with no pointer file, when none of the three env interpreter paths is a file.\n\nplugin/scripts/ce-engine:53-55\n  54: \"$py\" -m context_engine.hook \"$mode\" || :\n  model's words, unchecked: A failing engine process has its exit status ignored, and a failed `cd` or the end of this branch also exits 0.\n\ncost: 11631 tokens in, 1355 out, $0.0174, 10 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/hook.py",
+   171,
+   177
+  ],
+  [
+   "src/context_engine/hook.py",
+   117,
+   133
+  ],
+  [
+   "src/context_engine/hook.py",
+   166,
+   170
+  ],
+  [
+   "src/context_engine/hook.py",
+   136,
+   147
+  ],
+  [
+   "src/context_engine/hook.py",
+   159,
+   178
+  ],
+  [
+   "src/context_engine/hook.py",
+   269,
+   278
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   50,
+   52
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   29,
+   43
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   53,
+   55
+  ]
+ ],
+ "raw": "@ src/context_engine/hook.py:171-177\n> 177:         return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": reason}}\n= The hook can block a call: a `Workflow` call whose script yields at least one untyped `agent()` line gets a `deny` decision with a reason.\n\n@ src/context_engine/hook.py:117-133\n> 131:         if not _TYPED.search(args):\n= An `agent(` call found in the masked script is reported as untyped when its extracted arguments do not match `agentType`.\n\n@ src/context_engine/hook.py:166-170\n> 170:         return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"updatedInput\": new}}\n= For an `Agent` or `Task` call that needs rewriting, the hook returns changed input with no permission decision.\n\n@ src/context_engine/hook.py:136-147\n> 145:             return None\n= When the file named by a non-blank `scriptPath` cannot be read, no script is returned, even if the input also has an inline `script`.\n\n@ src/context_engine/hook.py:159-178\n> 175:             return None\n= A `Workflow` call with no script text or no untyped lines gets no answer from the hook, so the hook does not deny it.\n\n@ src/context_engine/hook.py:269-278\n> 276:     except Exception:\n= An `Exception` raised while reading, parsing, handling or writing the event is swallowed, and `main` returns 0.\n\n@ plugin/scripts/ce-engine:50-52\n> 52:   engine_python || exit 0\n= In `pre-tool-use` mode the launcher exits 0 without running the hook when the root is empty, `context.toml` is absent or no engine interpreter is found.\n\n@ plugin/scripts/ce-engine:29-43\n> 35:     [ -n \"$py\" ] && [ -f \"$py\" ] || py=\n= The engine counts as missing when the pointer file names something that is not a file, or, with no pointer file, when none of the three env interpreter paths is a file.\n\n@ plugin/scripts/ce-engine:53-55\n> 54:   \"$py\" -m context_engine.hook \"$mode\" || :\n= A failing engine process has its exit status ignored, and a failed `cd` or the end of this branch also exits 0.",
+ "seconds": 9.916856446999873,
+ "usd": 0.017443,
+ "tin": 11631,
+ "tout": 1355,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 699,
+  "cache_read_input_tokens": 10930,
+  "output_tokens": 1355,
+  "output_tokens_details": {
+   "thinking_tokens": 570
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 699,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1355,
+    "cache_read_input_tokens": 10930,
+    "cache_creation_input_tokens": 699,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 699
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

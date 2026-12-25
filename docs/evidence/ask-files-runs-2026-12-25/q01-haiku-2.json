@@ -1,0 +1,142 @@
+{
+ "arm": "haiku",
+ "q": 1,
+ "run": 2,
+ "file_chars": 53697,
+ "shown": "ask-files (haiku): 15 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/bootstrap.py:6-6\n  6: creates: an existing file is never touched, except that ``CLAUDE.md`` gets the kit block\n  model's words, unchecked: The docstring says an existing file is left alone, except for appends to CLAUDE.md and three ignore and attribute files.\n\nsrc/context_engine/bootstrap.py:71-71\n  71: APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES, SETTINGS_IGNORE)  # files init appends to in place, never replaces\n  model's words, unchecked: The constant names the four existing files that init appends to in place rather than replacing.\n\nsrc/context_engine/bootstrap.py:366-366\n  366: skipped.append(C.CONFIG_NAME)\n  model's words, unchecked: An existing context.toml is kept and not rewritten.\n\nsrc/context_engine/bootstrap.py:376-376\n  376: skipped.append(dst)\n  model's words, unchecked: An existing kit file at a config-mapped path is skipped rather than written.\n\nsrc/context_engine/bootstrap.py:394-394\n  394: skipped.append(f\"{CONTRACT_TARGET} (holds the kit {have.group(1)} block: replace it with kit/{BOOTLOADER} by hand, kit README \u00a7 Upgrade)\")\n  model's words, unchecked: A CLAUDE.md that already holds an older kit block is skipped, to be replaced by hand.\n\nsrc/context_engine/bootstrap.py:404-404\n  404: writes[CONTRACT_TARGET] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: A CLAUDE.md with no kit block has the kit block appended to its existing text.\n\nsrc/context_engine/bootstrap.py:409-409\n  409: skipped.append(CONTRACT_DEST)\n  model's words, unchecked: An existing framework contract file at the import path is skipped.\n\nsrc/context_engine/bootstrap.py:424-424\n  424: if (root / SETTINGS).exists():  # it holds the owner's permission grants: changed only with their yes (DEC-32)\n  model's words, unchecked: The branch for an existing settings file is gated on the owner's yes before any change.\n\nsrc/context_engine/bootstrap.py:446-446\n  446: writes[SETTINGS] = new\n  model's words, unchecked: With the owner's yes, the existing settings file is replaced by the merged text.\n\nsrc/context_engine/bootstrap.py:569-569\n  569: writes[REPO_IGNORE] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: The existing .gitignore has the engine's line appended when it does not yet ignore that directory.\n\nsrc/context_engine/bootstrap.py:580-580\n  580: writes[SETTINGS_IGNORE] += WORKTREES_IGNORE\n  model's words, unchecked: The existing .claude/.gitignore has worktrees/ appended when a file for it is being written in this run.\n\nsrc/context_engine/bootstrap.py:636-636\n  636: writes[REPO_ATTRIBUTES] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: The existing .gitattributes has the op log's union merge line appended when it lacks one.\n\nsrc/context_engine/bootstrap.py:831-831\n  831: if rel in APPENDED and rel in seen:\n  model's words, unchecked: A file that init appends to in place is refused if it changed since the plan read it.\n\nsrc/context_engine/bootstrap.py:839-839\n  839: if rel in seen:\n  model's words, unchecked: Any other file the plan read is replaced whole through a temporary file, after a re-read finds it unchanged.\n\nsrc/context_engine/bootstrap.py:911-911\n  911: if not dry_run:\n  model's words, unchecked: A dry run skips the write loop, so no file changes.\n\ndropped 1: src/context_engine/bootstrap.py:440-440 (the quoted line is not at line 440)\ncost: 25566 tokens in, 10741 out, $0.0058, 42 s",
+ "dropped": [
+  [
+   "src/context_engine/bootstrap.py",
+   440,
+   440,
+   "the quoted line is not at line 440",
+   [
+    [
+     440,
+     "elif settings != \"merge\":"
+    ]
+   ],
+   "Without a yes or a no, init refuses rather than changing an existing settings file that lacks the hook."
+  ]
+ ],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/bootstrap.py",
+   6,
+   6
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   71,
+   71
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   366,
+   366
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   376,
+   376
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   394,
+   394
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   404,
+   404
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   409,
+   409
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   424,
+   424
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   446,
+   446
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   569,
+   569
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   580,
+   580
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   636,
+   636
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   831,
+   831
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   839,
+   839
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   911,
+   911
+  ]
+ ],
+ "raw": "@ src/context_engine/bootstrap.py:6-6\n> 6: creates: an existing file is never touched, except that ``CLAUDE.md`` gets the kit block\n= The docstring says an existing file is left alone, except for appends to CLAUDE.md and three ignore and attribute files.\n\n@ src/context_engine/bootstrap.py:71-71\n> 71: APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES, SETTINGS_IGNORE)  # files init appends to in place, never replaces\n= The constant names the four existing files that init appends to in place rather than replacing.\n\n@ src/context_engine/bootstrap.py:366-366\n> 366: skipped.append(C.CONFIG_NAME)\n= An existing context.toml is kept and not rewritten.\n\n@ src/context_engine/bootstrap.py:376-376\n> 376: skipped.append(dst)\n= An existing kit file at a config-mapped path is skipped rather than written.\n\n@ src/context_engine/bootstrap.py:394-394\n> 394: skipped.append(f\"{CONTRACT_TARGET} (holds the kit {have.group(1)} block: replace it with kit/{BOOTLOADER} by hand, kit README \u00a7 Upgrade)\")\n= A CLAUDE.md that already holds an older kit block is skipped, to be replaced by hand.\n\n@ src/context_engine/bootstrap.py:404-404\n> 404: writes[CONTRACT_TARGET] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= A CLAUDE.md with no kit block has the kit block appended to its existing text.\n\n@ src/context_engine/bootstrap.py:409-409\n> 409: skipped.append(CONTRACT_DEST)\n= An existing framework contract file at the import path is skipped.\n\n@ src/context_engine/bootstrap.py:424-424\n> 424: if (root / SETTINGS).exists():  # it holds the owner's permission grants: changed only with their yes (DEC-32)\n= The branch for an existing settings file is gated on the owner's yes before any change.\n\n@ src/context_engine/bootstrap.py:440-440\n> 440: elif settings != \"merge\":\n= Without a yes or a no, init refuses rather than changing an existing settings file that lacks the hook.\n\n@ src/context_engine/bootstrap.py:446-446\n> 446: writes[SETTINGS] = new\n= With the owner's yes, the existing settings file is replaced by the merged text.\n\n@ src/context_engine/bootstrap.py:569-569\n> 569: writes[REPO_IGNORE] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= The existing .gitignore has the engine's line appended when it does not yet ignore that directory.\n\n@ src/context_engine/bootstrap.py:580-580\n> 580: writes[SETTINGS_IGNORE] += WORKTREES_IGNORE\n= The existing .claude/.gitignore has worktrees/ appended when a file for it is being written in this run.\n\n@ src/context_engine/bootstrap.py:636-636\n> 636: writes[REPO_ATTRIBUTES] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= The existing .gitattributes has the op log's union merge line appended when it lacks one.\n\n@ src/context_engine/bootstrap.py:831-831\n> 831: if rel in APPENDED and rel in seen:\n= A file that init appends to in place is refused if it changed since the plan read it.\n\n@ src/context_engine/bootstrap.py:839-839\n> 839: if rel in seen:\n= Any other file the plan read is replaced whole through a temporary file, after a re-read finds it unchanged.\n\n@ src/context_engine/bootstrap.py:911-911\n> 911: if not dry_run:\n= A dry run skips the write loop, so no file changes.",
+ "seconds": 41.74779608099993,
+ "usd": 0.00576352,
+ "tin": 25566,
+ "tout": 10741,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 722,
+  "cache_read_input_tokens": 24842,
+  "output_tokens": 10741,
+  "output_tokens_details": {
+   "thinking_tokens": 9400
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 722,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 10741,
+    "cache_read_input_tokens": 24842,
+    "cache_creation_input_tokens": 722,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 722
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "arm": "sonnet",
+ "q": 3,
+ "run": 2,
+ "file_chars": 75435,
+ "shown": "ask-files (sonnet): 10 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/gate.py:1253-1256\n  1255: if row and miss is None:\n  model's words, unchecked: In `check_commit`, for a gate without parts, a passing `--tests` row that leaves no changed test file unnamed lets the commit through without whole-gate coverage.\n\nsrc/context_engine/gate.py:476-484\n  482: if seen and seen[-1][\"status\"] == PASSED and list(seen[-1].get(\"command\", [])) == list(gate.command):\n  model's words, unchecked: A targeted run counts only if the newest PASSED or FAILED `--tests` row on the current id passed with the command configured now.\n\nsrc/context_engine/gate.py:1203-1211\n  1209: if (root / f).is_file() and not any(f == n or f.startswith(n + \"/\") for n in named):\n  model's words, unchecked: A changed test file that the commit carries, still in the work tree and not named by the run's ids or a directory above it, is returned as unnamed, so that run does not suffice.\n\nsrc/context_engine/gate.py:638-640\n  640: raise Refusal(\"[gate] declares parts, which take no `--tests`\", \"run `context-engine gate run --part NAME` (or `--stale`): a part is the targeted run of a gate split into parts\")\n  model's words, unchecked: A gate split into parts refuses `--tests`.\n\nsrc/context_engine/gate.py:965-968\n  968: row[\"scopes\"] = {k: v for k, v in kept.items() if k != gate.require}  # never the scope's own name: it covers nothing but a commit\n  model's words, unchecked: A targeted row stores the require scope's id under `tested` and leaves it out of `scopes`.\n\nsrc/context_engine/gate.py:463-469\n  465: if row.get(\"scopes\", {}).get(key) == here and row.get(\"status\") in (PASSED, FAILED):\n  model's words, unchecked: Whole-scope coverage matches ids in `scopes` without filtering on `kind`, so a targeted row cannot cover the require scope but can cover a `+readers` key recorded there.\n\nsrc/context_engine/gate.py:1123-1129\n  1123: code, part = ok[name], ok[require] if plus else True\n  model's words, unchecked: For a gate without parts, `gate status --require code` is green only if `code` itself is covered through `scopes`, which a targeted row for required scope `code` does not provide.\n\nsrc/context_engine/gate.py:831-836\n  832: return \"all\"\n  model's words, unchecked: For a push, a require scope lacking `covering` still needs the whole local gate, while a `+readers` id already covered (which a targeted row can do) is not re-run.\n\nsrc/context_engine/gate.py:850-858\n  850: need = \"\" if gate.ci else \"all\" if fresh else _local_covered(read_rows(ledger), gate, scope_ids(root, gate))  # CI is the whole gate: never a local run (DEC-464)\n  model's words, unchecked: `gate run --push` runs what the local gate still needs, except that with `[gate.ci]` it runs no local gate.\n\nsrc/context_engine/gate.py:1036-1046\n  1037: code, text = _status(root, gate, base)\n  model's words, unchecked: Without `[gate.ci]`, the `+push` status check requires the scope (with its readers or parts where declared), passed push checks and no uncommitted change in the scope.\n\ncost: 34031 tokens in, 1848 out, $0.0246, 14 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/gate.py",
+   1253,
+   1256
+  ],
+  [
+   "src/context_engine/gate.py",
+   476,
+   484
+  ],
+  [
+   "src/context_engine/gate.py",
+   1203,
+   1211
+  ],
+  [
+   "src/context_engine/gate.py",
+   638,
+   640
+  ],
+  [
+   "src/context_engine/gate.py",
+   965,
+   968
+  ],
+  [
+   "src/context_engine/gate.py",
+   463,
+   469
+  ],
+  [
+   "src/context_engine/gate.py",
+   1123,
+   1129
+  ],
+  [
+   "src/context_engine/gate.py",
+   831,
+   836
+  ],
+  [
+   "src/context_engine/gate.py",
+   850,
+   858
+  ],
+  [
+   "src/context_engine/gate.py",
+   1036,
+   1046
+  ]
+ ],
+ "raw": "@ src/context_engine/gate.py:1253-1256\n> 1255:         if row and miss is None:\n= In `check_commit`, for a gate without parts, a passing `--tests` row that leaves no changed test file unnamed lets the commit through without whole-gate coverage.\n\n@ src/context_engine/gate.py:476-484\n> 482:     if seen and seen[-1][\"status\"] == PASSED and list(seen[-1].get(\"command\", [])) == list(gate.command):\n= A targeted run counts only if the newest PASSED or FAILED `--tests` row on the current id passed with the command configured now.\n\n@ src/context_engine/gate.py:1203-1211\n> 1209:         if (root / f).is_file() and not any(f == n or f.startswith(n + \"/\") for n in named):\n= A changed test file that the commit carries, still in the work tree and not named by the run's ids or a directory above it, is returned as unnamed, so that run does not suffice.\n\n@ src/context_engine/gate.py:638-640\n> 640:             raise Refusal(\"[gate] declares parts, which take no `--tests`\", \"run `context-engine gate run --part NAME` (or `--stale`): a part is the targeted run of a gate split into parts\")\n= A gate split into parts refuses `--tests`.\n\n@ src/context_engine/gate.py:965-968\n> 968:         row[\"scopes\"] = {k: v for k, v in kept.items() if k != gate.require}  # never the scope's own name: it covers nothing but a commit\n= A targeted row stores the require scope's id under `tested` and leaves it out of `scopes`.\n\n@ src/context_engine/gate.py:463-469\n> 465:         if row.get(\"scopes\", {}).get(key) == here and row.get(\"status\") in (PASSED, FAILED):\n= Whole-scope coverage matches ids in `scopes` without filtering on `kind`, so a targeted row cannot cover the require scope but can cover a `+readers` key recorded there.\n\n@ src/context_engine/gate.py:1123-1129\n> 1123:     code, part = ok[name], ok[require] if plus else True\n= For a gate without parts, `gate status --require code` is green only if `code` itself is covered through `scopes`, which a targeted row for required scope `code` does not provide.\n\n@ src/context_engine/gate.py:831-836\n> 832:         return \"all\"\n= For a push, a require scope lacking `covering` still needs the whole local gate, while a `+readers` id already covered (which a targeted row can do) is not re-run.\n\n@ src/context_engine/gate.py:850-858\n> 850:     need = \"\" if gate.ci else \"all\" if fresh else _local_covered(read_rows(ledger), gate, scope_ids(root, gate))  # CI is the whole gate: never a local run (DEC-464)\n= `gate run --push` runs what the local gate still needs, except that with `[gate.ci]` it runs no local gate.\n\n@ src/context_engine/gate.py:1036-1046\n> 1037:         code, text = _status(root, gate, base)\n= Without `[gate.ci]`, the `+push` status check requires the scope (with its readers or parts where declared), passed push checks and no uncommitted change in the scope.",
+ "seconds": 13.538233512000033,
+ "usd": 0.0246169,
+ "tin": 34031,
+ "tout": 1848,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 700,
+  "cache_read_input_tokens": 33329,
+  "output_tokens": 1848,
+  "output_tokens_details": {
+   "thinking_tokens": 780
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 700,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1848,
+    "cache_read_input_tokens": 33329,
+    "cache_creation_input_tokens": 700,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 700
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

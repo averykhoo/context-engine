@@ -1,0 +1,83 @@
+{
+ "arm": "haiku",
+ "q": 10,
+ "run": 2,
+ "file_chars": 10815,
+ "shown": "ask-files (haiku): 6 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:7-7\n  7: - The ~83k is mostly **not** the system prompt, the built-in tools or the owner's MCP servers. About **43-54k of it (54.7k measured with a proxy) is the tool block that the Remote Control / desktop bridge adds to every agent**: 34 `mcp__claude-code-remote__*` tools (~41k) and the `Artifact` tool (~1\n  model's words, unchecked: Most of the start comes from the bridge's tool block, not from the system prompt, built-in tools or the owner's MCP servers.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:8-8\n  8: - **Deferred MCP tools are cheap.** The owner's MCP servers cost a few thousand tokens in all: the context-engine server's 68 tools ~1.4k, and the seven claude.ai connectors' 77 tools ~3.6k. If those same tools were sent inline they would cost ~87k (R9 minus R12). Deferral holds only while the agent\n  model's words, unchecked: The owner's MCP servers cost a few thousand tokens when deferred, but would cost about 87k if sent inline.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:20-20\n  20: | R6 | no MCP at all (`--strict-mcp-config --mcp-config '{\"mcpServers\":{}}'`, which also drops the connectors) | 41,700 | -4,988 |\n  model's words, unchecked: Running with no MCP servers, the first call falls to 41,700 tokens, a saving of 4,988 against the 46,688 baseline.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:57-57\n  57: | claude-code-remote MCP, 34 tools, inline | 128,829 chars | ~30-41k (R15 proxy) |\n  model's words, unchecked: The bridge's own claude-code-remote MCP, not the owner's servers, is estimated at about 30-41k tokens per agent.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:74-74\n  74: The owner's belief that MCP is cheap is right for the MCP the owner configured: a deferred tool costs its name, about 10-20 tokens. The context-engine server (68 tools) costs ~1.4k per agent and the seven connectors (77 tools) ~3.6k, so removing both saves ~5k (R6). The expensive \"MCP\" is the bridge\n  model's words, unchecked: The owner's configured MCP costs about 5k to remove, while the expensive MCP is the bridge's claude-code-remote server, not the owner's.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:81-81\n  81: 4. Connectors off (`ENABLE_CLAUDEAI_MCP_SERVERS=false`, or disconnect the unused ones): **-3.6k** (R7). The context-engine MCP: ~1.4k, cheap, keep it.\n  model's words, unchecked: Turning off the connectors saves 3.6k, and the context-engine MCP costs about 1.4k and is recommended to keep.\n\ncost: 6275 tokens in, 4631 out, $0.0025, 17 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   7,
+   7
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   8,
+   8
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   20,
+   20
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   57,
+   57
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   74,
+   74
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   81,
+   81
+  ]
+ ],
+ "raw": "@ docs/evidence/agent-startup-context-2026-11-26.md:7-7\n> 7: - The ~83k is mostly **not** the system prompt, the built-in tools or the owner's MCP servers. About **43-54k of it (54.7k measured with a proxy) is the tool block that the Remote Control / desktop bridge adds to every agent**: 34 `mcp__claude-code-remote__*` tools (~41k) and the `Artifact` tool (~13.4k). Both are sent inline, not deferred. Every session observed here (the one measured and its subagents) runs through that bridge (`CLAUDE_CODE_ENVIRONMENT_KIND=bridge`).\n= Most of the start comes from the bridge's tool block, not from the system prompt, built-in tools or the owner's MCP servers.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:8-8\n> 8: - **Deferred MCP tools are cheap.** The owner's MCP servers cost a few thousand tokens in all: the context-engine server's 68 tools ~1.4k, and the seven claude.ai connectors' 77 tools ~3.6k. If those same tools were sent inline they would cost ~87k (R9 minus R12). Deferral holds only while the agent has `ToolSearch`: a tool list without it inlines every MCP schema (R9, +67k).\n= The owner's MCP servers cost a few thousand tokens when deferred, but would cost about 87k if sent inline.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:20-20\n> 20: | R6 | no MCP at all (`--strict-mcp-config --mcp-config '{\"mcpServers\":{}}'`, which also drops the connectors) | 41,700 | -4,988 |\n= Running with no MCP servers, the first call falls to 41,700 tokens, a saving of 4,988 against the 46,688 baseline.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:57-57\n> 57: | claude-code-remote MCP, 34 tools, inline | 128,829 chars | ~30-41k (R15 proxy) |\n= The bridge's own claude-code-remote MCP, not the owner's servers, is estimated at about 30-41k tokens per agent.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:74-74\n> 74: The owner's belief that MCP is cheap is right for the MCP the owner configured: a deferred tool costs its name, about 10-20 tokens. The context-engine server (68 tools) costs ~1.4k per agent and the seven connectors (77 tools) ~3.6k, so removing both saves ~5k (R6). The expensive \"MCP\" is the bridge's own `claude-code-remote` server, which the Remote Control / desktop harness injects. Its 34 tools are sent in full to every agent, and the bridge's `Artifact` tool comes with them. Together they are ~43-54k, about 55-65% of the start. The repo cannot defer them. It can keep them out of an agent by giving that agent a tools allowlist.\n= The owner's configured MCP costs about 5k to remove, while the expensive MCP is the bridge's claude-code-remote server, not the owner's.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:81-81\n> 81: 4. Connectors off (`ENABLE_CLAUDEAI_MCP_SERVERS=false`, or disconnect the unused ones): **-3.6k** (R7). The context-engine MCP: ~1.4k, cheap, keep it.\n= Turning off the connectors saves 3.6k, and the context-engine MCP costs about 1.4k and is recommended to keep.",
+ "seconds": 17.43054095599996,
+ "usd": 0.0025156099999999997,
+ "tin": 6275,
+ "tout": 4631,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 722,
+  "cache_read_input_tokens": 5551,
+  "output_tokens": 4631,
+  "output_tokens_details": {
+   "thinking_tokens": 3370
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 722,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4631,
+    "cache_read_input_tokens": 5551,
+    "cache_creation_input_tokens": 722,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 722
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

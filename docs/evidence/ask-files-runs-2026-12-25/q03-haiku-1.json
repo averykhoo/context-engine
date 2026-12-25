@@ -1,0 +1,98 @@
+{
+ "arm": "haiku",
+ "q": 3,
+ "run": 1,
+ "file_chars": 75435,
+ "shown": "ask-files (haiku): 9 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/gate.py:1255-1255\n  1255: if row and miss is None:\n  model's words, unchecked: The commit check returns early when a targeted row exists and no changed test file is missing from it.\n\nsrc/context_engine/gate.py:65-65\n  65: commit: ``check_commit`` takes the newest PASSED ``tests`` row on the current id (``tests_covering``) when it\n  model's words, unchecked: The docstring says `check_commit` accepts the newest passed `tests` row on the current id when it names every changed test file the commit carries.\n\nsrc/context_engine/gate.py:1227-1227\n  1227: are the test roots, ``[guards] tests``). That is enough for a commit and never for a push: the run\n  model's words, unchecked: The docstring says a green targeted run is enough for a commit and not for a push.\n\nsrc/context_engine/gate.py:804-804\n  804: return [r for r in rows if r.get(\"kind\") == \"push\" and r.get(\"part\") == check.name and r.get(\"status\") in (PASSED, FAILED)\n  model's words, unchecked: The push-check lookup filters for rows of kind push, so a targeted row is not counted as a push check.\n\nsrc/context_engine/gate.py:831-831\n  831: if covering(rows, gate, gate.require, ids[gate.require]) is None:\n  model's words, unchecked: For a push, the local check asks `covering` for the `require` scope, not `tests_covering`, so a targeted row does not satisfy it.\n\nsrc/context_engine/gate.py:64-64\n  64: scope, ``gate status --require <scope>`` or the push green: those stay the whole gate's. What it buys is a\n  model's words, unchecked: The docstring says a targeted row is not in `scopes` under the scope's own name, so it cannot make the scope, `gate status --require <scope>`, or the push green.\n\nsrc/context_engine/gate.py:968-968\n  968: row[\"scopes\"] = {k: v for k, v in kept.items() if k != gate.require}  # never the scope's own name: it covers nothing but a commit\n  model's words, unchecked: The targeted row removes the require scope's own name from `scopes`, so it cannot count as that scope's coverage.\n\nsrc/context_engine/gate.py:984-984\n  984: row = covering(rows, gate, key, here)\n  model's words, unchecked: The verdict behind `gate status --require` takes its covering row from `covering`, not from a targeted row.\n\nsrc/context_engine/gate.py:1143-1143\n  1143: return [f\"{gate.require}: a --tests run covers {here} for a commit (not the push): the run of {row['started']} ({row['seconds']}s, {row.get('log', '')}), tests {', '.join(ids[:3])}{more}\"]\n  model's words, unchecked: The status line for a targeted run says it covers the id for a commit, not the push.\n\ncost: 34051 tokens in, 7724 out, $0.0107, 30 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/gate.py",
+   1255,
+   1255
+  ],
+  [
+   "src/context_engine/gate.py",
+   65,
+   65
+  ],
+  [
+   "src/context_engine/gate.py",
+   1227,
+   1227
+  ],
+  [
+   "src/context_engine/gate.py",
+   804,
+   804
+  ],
+  [
+   "src/context_engine/gate.py",
+   831,
+   831
+  ],
+  [
+   "src/context_engine/gate.py",
+   64,
+   64
+  ],
+  [
+   "src/context_engine/gate.py",
+   968,
+   968
+  ],
+  [
+   "src/context_engine/gate.py",
+   984,
+   984
+  ],
+  [
+   "src/context_engine/gate.py",
+   1143,
+   1143
+  ]
+ ],
+ "raw": "@ src/context_engine/gate.py:1255-1255\n> 1255:         if row and miss is None:\n= The commit check returns early when a targeted row exists and no changed test file is missing from it.\n\n@ src/context_engine/gate.py:65-65\n> 65: commit: ``check_commit`` takes the newest PASSED ``tests`` row on the current id (``tests_covering``) when it\n= The docstring says `check_commit` accepts the newest passed `tests` row on the current id when it names every changed test file the commit carries.\n\n@ src/context_engine/gate.py:1227-1227\n> 1227: are the test roots, ``[guards] tests``). That is enough for a commit and never for a push: the run\n= The docstring says a green targeted run is enough for a commit and not for a push.\n\n@ src/context_engine/gate.py:804-804\n> 804:     return [r for r in rows if r.get(\"kind\") == \"push\" and r.get(\"part\") == check.name and r.get(\"status\") in (PASSED, FAILED)\n= The push-check lookup filters for rows of kind push, so a targeted row is not counted as a push check.\n\n@ src/context_engine/gate.py:831-831\n> 831:     if covering(rows, gate, gate.require, ids[gate.require]) is None:\n= For a push, the local check asks `covering` for the `require` scope, not `tests_covering`, so a targeted row does not satisfy it.\n\n@ src/context_engine/gate.py:64-64\n> 64: scope, ``gate status --require <scope>`` or the push green: those stay the whole gate's. What it buys is a\n= The docstring says a targeted row is not in `scopes` under the scope's own name, so it cannot make the scope, `gate status --require <scope>`, or the push green.\n\n@ src/context_engine/gate.py:968-968\n> 968:         row[\"scopes\"] = {k: v for k, v in kept.items() if k != gate.require}  # never the scope's own name: it covers nothing but a commit\n= The targeted row removes the require scope's own name from `scopes`, so it cannot count as that scope's coverage.\n\n@ src/context_engine/gate.py:984-984\n> 984:     row = covering(rows, gate, key, here)\n= The verdict behind `gate status --require` takes its covering row from `covering`, not from a targeted row.\n\n@ src/context_engine/gate.py:1143-1143\n> 1143:         return [f\"{gate.require}: a --tests run covers {here} for a commit (not the push): the run of {row['started']} ({row['seconds']}s, {row.get('log', '')}), tests {', '.join(ids[:3])}{more}\"]\n= The status line for a targeted run says it covers the id for a commit, not the push.",
+ "seconds": 29.65804018100016,
+ "usd": 0.010672000000000001,
+ "tin": 34051,
+ "tout": 7724,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 34049,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 7724,
+  "output_tokens_details": {
+   "thinking_tokens": 6826
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 34049,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 7724,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 34049,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 34049
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

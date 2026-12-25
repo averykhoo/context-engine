@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 3,
+ "run": 1,
+ "file_chars": 75435,
+ "shown": "**A green `gate run --tests` can be enough for a commit, but not for a push or for `gate status --require code`.** All line numbers are in `src/context_engine/gate.py`. I take `code` to be the `[gate] require` scope.\n\n| Use | Enough? |\n|---|---|\n| Commit | **Yes, with conditions** |\n| Push | **No** |\n| `gate status --require code` | **No** |\n\n**Commit: yes, if all of these hold**\n- The gate has no parts (lines 638\u2013640) and `require` is set (648\u2013649).\n- The `require` scope's files did not change during the run. Otherwise the run is `INCONSISTENT` and `tested` is empty (958\u2013959, 967).\n- The newest `--tests` row on the scope's current content id is `PASSED` and used the currently configured `command` (472\u2013484).\n- The run names every changed test file the commit carries, either the file or a directory above it (1198\u20131211). A node id counts as naming its file (1205), and deleted files are exempt (1209).\n\n`check_commit` applies this at lines 1252\u20131256.\n\n**Push: no**\n- A `--tests` row never records the scope under its own name in `scopes` (968), so it cannot cover `code` (459\u2013469).\n- `gate run --push` therefore still runs the whole local gate, unless a whole run already covers those files (831\u2013832, 850\u2013856).\n- `--require code+push` without `[gate.ci]` also needs `code` covered, plus the push checks and a clean scope (1036\u20131050).\n- With `[gate.ci]`, CI's run on the commit is the whole gate and local rows are not consulted (1032\u20131033, 1083\u20131094).\n\n**`gate status --require code`: no**\n- It tests only whole-gate coverage of `code` (1116\u20131123). With only a `--tests` run, it exits 1 and tells you to run `context-engine gate run` (1128\u20131130).\n- The output may also say the `--tests` run covers the files \"for a commit (not the push)\" (1119\u20131120, 1140\u20131143). That line does not change the exit code.\n- It can still be green if an earlier whole run already passed on the same content id.\n\n**Two side effects to know about**\n- **It can cover the readers.** A `--tests` run also runs the readers (759\u2013760) and records `code+readers` in `scopes` (968) with the normal `command` (962). `covering` does not filter by `kind` (464\u2013468), so the row counts for `code+readers`. It can satisfy that half of `--require code+readers`, but `code` itself still needs a whole run (1123\u20131124).\n- **A failed whole run does not block the commit.** `tests_covering` looks only at `--tests` rows (473, 481). So if the whole gate is `FAILED` on the same files and a selected `--tests` run passes, `check_commit` still allows the commit (1248\u20131256). The docstring's \"a pass then a fail on the same files is red\" (478\u2013479) holds only among `--tests` rows.",
+ "raw": "**A green `gate run --tests` can be enough for a commit, but not for a push or for `gate status --require code`.** All line numbers are in `src/context_engine/gate.py`. I take `code` to be the `[gate] require` scope.\n\n| Use | Enough? |\n|---|---|\n| Commit | **Yes, with conditions** |\n| Push | **No** |\n| `gate status --require code` | **No** |\n\n**Commit: yes, if all of these hold**\n- The gate has no parts (lines 638\u2013640) and `require` is set (648\u2013649).\n- The `require` scope's files did not change during the run. Otherwise the run is `INCONSISTENT` and `tested` is empty (958\u2013959, 967).\n- The newest `--tests` row on the scope's current content id is `PASSED` and used the currently configured `command` (472\u2013484).\n- The run names every changed test file the commit carries, either the file or a directory above it (1198\u20131211). A node id counts as naming its file (1205), and deleted files are exempt (1209).\n\n`check_commit` applies this at lines 1252\u20131256.\n\n**Push: no**\n- A `--tests` row never records the scope under its own name in `scopes` (968), so it cannot cover `code` (459\u2013469).\n- `gate run --push` therefore still runs the whole local gate, unless a whole run already covers those files (831\u2013832, 850\u2013856).\n- `--require code+push` without `[gate.ci]` also needs `code` covered, plus the push checks and a clean scope (1036\u20131050).\n- With `[gate.ci]`, CI's run on the commit is the whole gate and local rows are not consulted (1032\u20131033, 1083\u20131094).\n\n**`gate status --require code`: no**\n- It tests only whole-gate coverage of `code` (1116\u20131123). With only a `--tests` run, it exits 1 and tells you to run `context-engine gate run` (1128\u20131130).\n- The output may also say the `--tests` run covers the files \"for a commit (not the push)\" (1119\u20131120, 1140\u20131143). That line does not change the exit code.\n- It can still be green if an earlier whole run already passed on the same content id.\n\n**Two side effects to know about**\n- **It can cover the readers.** A `--tests` run also runs the readers (759\u2013760) and records `code+readers` in `scopes` (968) with the normal `command` (962). `covering` does not filter by `kind` (464\u2013468), so the row counts for `code+readers`. It can satisfy that half of `--require code+readers`, but `code` itself still needs a whole run (1123\u20131124).\n- **A failed whole run does not block the commit.** `tests_covering` looks only at `--tests` rows (473, 481). So if the whole gate is `FAILED` on the same files and a selected `--tests` run passes, `check_commit` still allows the commit (1248\u20131256). The docstring's \"a pass then a fail on the same files is red\" (478\u2013479) holds only among `--tests` rows.",
+ "seconds": 16.66263558100013,
+ "usd": 0.157488,
+ "tin": 33853,
+ "tout": 2208,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 33851,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2208,
+  "output_tokens_details": {
+   "thinking_tokens": 1251
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 33851,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2208,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 33851,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 33851
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

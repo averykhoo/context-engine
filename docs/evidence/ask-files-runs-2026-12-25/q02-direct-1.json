@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 2,
+ "run": 1,
+ "file_chars": 53697,
+ "shown": "**No. With `--skip-settings`, a broken `.claude/settings.local.json` cannot make `init` raise a `Refusal`.** One extreme input could still crash it with a different exception (see below).\n\n**The path taken**\n\n- When the file exists and `settings == \"skip\"`, `plan` calls only `_skip_label` (lines 424-426). It never reaches `merged_settings` (line 432) or `_replaceable` (line 445), which hold the settings-file refusals.\n- `_skip_label` reads and parses inside a `try` that catches `Refusal`, `ValueError` and `OSError`, then returns the \"add the hook by hand\" label (lines 711-714).\n\n| Broken state | What handles it |\n|---|---|\n| Not UTF-8 | `_read_text` raises `Refusal` (lines 813-814), caught at line 713 |\n| Invalid JSON, duplicate key, `NaN`/`Infinity`, float overflow | `ValueError` (lines 228-251), caught at line 713 |\n| Unreadable, or a directory | `OSError`, caught at line 713 |\n| Valid JSON with the wrong shape | `_hook_state` catches `KeyError`, `TypeError` and `AttributeError` (lines 211-224) |\n| `disableAllHooks: true` | returns a label instead of refusing (lines 715-716) |\n| Dangling symlink | `exists()` is false, so line 450 treats the file as absent |\n\nSince `_skip_label` returns `ours = False` for unreadable or unparseable files, `_ensure_ignore` isn't called (lines 428-429). The file is also never added to `writes`, so `_write` doesn't touch it.\n\n**The exception**\n\nJSON nested deeply enough to exceed Python's recursion limit makes `json.loads` (line 251) raise `RecursionError`. Line 713 doesn't catch it, and neither does anything else on this path in this file. `init` would fail with that error, not a clean refusal. I found this by reading the code and haven't run it.\n\n**Refusals unrelated to the file's contents**\n\n`init --skip-settings` can still refuse for other reasons, such as also passing `--merge-settings` (lines 903-904), a missing task prefix on a new repo (lines 906-907) or a `context.toml` that doesn't load (lines 320-325).",
+ "raw": "**No. With `--skip-settings`, a broken `.claude/settings.local.json` cannot make `init` raise a `Refusal`.** One extreme input could still crash it with a different exception (see below).\n\n**The path taken**\n\n- When the file exists and `settings == \"skip\"`, `plan` calls only `_skip_label` (lines 424-426). It never reaches `merged_settings` (line 432) or `_replaceable` (line 445), which hold the settings-file refusals.\n- `_skip_label` reads and parses inside a `try` that catches `Refusal`, `ValueError` and `OSError`, then returns the \"add the hook by hand\" label (lines 711-714).\n\n| Broken state | What handles it |\n|---|---|\n| Not UTF-8 | `_read_text` raises `Refusal` (lines 813-814), caught at line 713 |\n| Invalid JSON, duplicate key, `NaN`/`Infinity`, float overflow | `ValueError` (lines 228-251), caught at line 713 |\n| Unreadable, or a directory | `OSError`, caught at line 713 |\n| Valid JSON with the wrong shape | `_hook_state` catches `KeyError`, `TypeError` and `AttributeError` (lines 211-224) |\n| `disableAllHooks: true` | returns a label instead of refusing (lines 715-716) |\n| Dangling symlink | `exists()` is false, so line 450 treats the file as absent |\n\nSince `_skip_label` returns `ours = False` for unreadable or unparseable files, `_ensure_ignore` isn't called (lines 428-429). The file is also never added to `writes`, so `_write` doesn't touch it.\n\n**The exception**\n\nJSON nested deeply enough to exceed Python's recursion limit makes `json.loads` (line 251) raise `RecursionError`. Line 713 doesn't catch it, and neither does anything else on this path in this file. `init` would fail with that error, not a clean refusal. I found this by reading the code and haven't run it.\n\n**Refusals unrelated to the file's contents**\n\n`init --skip-settings` can still refuse for other reasons, such as also passing `--merge-settings` (lines 903-904), a missing task prefix on a new repo (lines 906-907) or a `context.toml` that doesn't load (lines 320-325).",
+ "seconds": 12.890087095999888,
+ "usd": 0.119576,
+ "tin": 25380,
+ "tout": 1806,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 25378,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1806,
+  "output_tokens_details": {
+   "thinking_tokens": 1034
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 25378,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1806,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 25378,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 25378
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

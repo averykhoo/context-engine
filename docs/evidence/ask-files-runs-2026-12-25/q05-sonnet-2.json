@@ -1,0 +1,113 @@
+{
+ "arm": "sonnet",
+ "q": 5,
+ "run": 2,
+ "file_chars": 75435,
+ "shown": "ask-files (sonnet): 12 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/gate.py:935-949\n  949: after = {k: v for k, v in scope_ids(root, gate).items() if keep(k)}\n  model's words, unchecked: The kept scope ids are taken before the command runs and again after it.\n\nsrc/context_engine/gate.py:950-951\n  951: after = {}\n  model's words, unchecked: If taking the ids after the run is refused, `after` is empty, so every id taken before counts as moved.\n\nsrc/context_engine/gate.py:955-957\n  957: status = INCONSISTENT if not kept else PASSED if code == 0 else FAILED\n  model's words, unchecked: Ids that did not move are kept with the run's pass or fail result, and the status is INCONSISTENT when none is kept.\n\nsrc/context_engine/gate.py:958-959\n  959: status = INCONSISTENT if gate.require not in kept else PASSED if code == 0 else FAILED\n  model's words, unchecked: A targeted `--tests` run is INCONSISTENT if the `require` scope's id moved, whatever other ids were kept.\n\nsrc/context_engine/gate.py:962-975\n  962: \"command\": list(command), \"args\": list(args), \"scopes\": kept,\n  model's words, unchecked: A row is still appended to the ledger, carrying the kept ids (adjusted for a targeted run) and listing any moved ones.\n\nsrc/context_engine/gate.py:464-466\n  465: if row.get(\"scopes\", {}).get(key) == here and row.get(\"status\") in (PASSED, FAILED):\n  model's words, unchecked: Whole-gate coverage counts PASSED or FAILED rows that record the current id, so an INCONSISTENT row does not count.\n\nsrc/context_engine/gate.py:529-529\n  529: return [r for r in rows if r.get(\"part\") == part.name and r.get(\"scopes\", {}).get(key) == here and r.get(\"status\") in (PASSED, FAILED)]\n  model's words, unchecked: A part's run counts for a scope id if its row recorded that id with a PASSED or FAILED status.\n\nsrc/context_engine/gate.py:750-753\n  752: unrecorded = f\"; not recorded on {', '.join(moved)}: their files changed while it ran\" if moved else \"\"\n  model's words, unchecked: A local run with no id kept exits 1 and says to run again, while a partly moved run reports which ids were not recorded.\n\nsrc/context_engine/gate.py:765-769\n  766: return 1, f\"gate --tests {status}: the files of {req} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\"\n  model's words, unchecked: A targeted run whose `require` files moved exits 1 and reports that it counts for nothing.\n\nsrc/context_engine/gate.py:918-922\n  919: lines.append(f\"gate part {p.name} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\")\n  model's words, unchecked: With parts, an INCONSISTENT part is reported and the loop continues, while a partly moved part reports its kept and unrecorded ids.\n\nsrc/context_engine/gate.py:795-798\n  798: return {gate.require: got} if sound() else {}\n  model's words, unchecked: For push checks, the `require` content id is dropped if HEAD differs from the commit or the scope has uncommitted changes, checked before and after taking the id.\n\nsrc/context_engine/gate.py:890-894\n  891: \"started\": _stamp(started), \"seconds\": round(time.time() - started, 1), \"status\": PASSED if code == 0 else FAILED, \"exit\": code, \"part\": check.name,\n  model's words, unchecked: A push check's status comes from its exit code and its row is keyed on the commit, with no comparison of files before and after the check.\n\ncost: 34014 tokens in, 1712 out, $0.0233, 12 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/gate.py",
+   935,
+   949
+  ],
+  [
+   "src/context_engine/gate.py",
+   950,
+   951
+  ],
+  [
+   "src/context_engine/gate.py",
+   955,
+   957
+  ],
+  [
+   "src/context_engine/gate.py",
+   958,
+   959
+  ],
+  [
+   "src/context_engine/gate.py",
+   962,
+   975
+  ],
+  [
+   "src/context_engine/gate.py",
+   464,
+   466
+  ],
+  [
+   "src/context_engine/gate.py",
+   529,
+   529
+  ],
+  [
+   "src/context_engine/gate.py",
+   750,
+   753
+  ],
+  [
+   "src/context_engine/gate.py",
+   765,
+   769
+  ],
+  [
+   "src/context_engine/gate.py",
+   918,
+   922
+  ],
+  [
+   "src/context_engine/gate.py",
+   795,
+   798
+  ],
+  [
+   "src/context_engine/gate.py",
+   890,
+   894
+  ]
+ ],
+ "raw": "@ src/context_engine/gate.py:935-949\n> 949:         after = {k: v for k, v in scope_ids(root, gate).items() if keep(k)}\n= The kept scope ids are taken before the command runs and again after it.\n\n@ src/context_engine/gate.py:950-951\n> 951:         after = {}\n= If taking the ids after the run is refused, `after` is empty, so every id taken before counts as moved.\n\n@ src/context_engine/gate.py:955-957\n> 957:     status = INCONSISTENT if not kept else PASSED if code == 0 else FAILED\n= Ids that did not move are kept with the run's pass or fail result, and the status is INCONSISTENT when none is kept.\n\n@ src/context_engine/gate.py:958-959\n> 959:         status = INCONSISTENT if gate.require not in kept else PASSED if code == 0 else FAILED\n= A targeted `--tests` run is INCONSISTENT if the `require` scope's id moved, whatever other ids were kept.\n\n@ src/context_engine/gate.py:962-975\n> 962:         \"command\": list(command), \"args\": list(args), \"scopes\": kept,\n= A row is still appended to the ledger, carrying the kept ids (adjusted for a targeted run) and listing any moved ones.\n\n@ src/context_engine/gate.py:464-466\n> 465:         if row.get(\"scopes\", {}).get(key) == here and row.get(\"status\") in (PASSED, FAILED):\n= Whole-gate coverage counts PASSED or FAILED rows that record the current id, so an INCONSISTENT row does not count.\n\n@ src/context_engine/gate.py:529-529\n> 529:     return [r for r in rows if r.get(\"part\") == part.name and r.get(\"scopes\", {}).get(key) == here and r.get(\"status\") in (PASSED, FAILED)]\n= A part's run counts for a scope id if its row recorded that id with a PASSED or FAILED status.\n\n@ src/context_engine/gate.py:750-753\n> 752:     unrecorded = f\"; not recorded on {', '.join(moved)}: their files changed while it ran\" if moved else \"\"\n= A local run with no id kept exits 1 and says to run again, while a partly moved run reports which ids were not recorded.\n\n@ src/context_engine/gate.py:765-769\n> 766:         return 1, f\"gate --tests {status}: the files of {req} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\"\n= A targeted run whose `require` files moved exits 1 and reports that it counts for nothing.\n\n@ src/context_engine/gate.py:918-922\n> 919:             lines.append(f\"gate part {p.name} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\")\n= With parts, an INCONSISTENT part is reported and the loop continues, while a partly moved part reports its kept and unrecorded ids.\n\n@ src/context_engine/gate.py:795-798\n> 798:     return {gate.require: got} if sound() else {}\n= For push checks, the `require` content id is dropped if HEAD differs from the commit or the scope has uncommitted changes, checked before and after taking the id.\n\n@ src/context_engine/gate.py:890-894\n> 891:         \"started\": _stamp(started), \"seconds\": round(time.time() - started, 1), \"status\": PASSED if code == 0 else FAILED, \"exit\": code, \"part\": check.name,\n= A push check's status comes from its exit code and its row is keyed on the commit, with no comparison of files before and after the check.",
+ "seconds": 11.710369183000012,
+ "usd": 0.023251300000000003,
+ "tin": 34014,
+ "tout": 1712,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 699,
+  "cache_read_input_tokens": 33313,
+  "output_tokens": 1712,
+  "output_tokens_details": {
+   "thinking_tokens": 497
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 699,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1712,
+    "cache_read_input_tokens": 33313,
+    "cache_creation_input_tokens": 699,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 699
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

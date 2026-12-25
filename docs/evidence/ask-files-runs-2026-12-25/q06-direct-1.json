@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 6,
+ "run": 1,
+ "file_chars": 24048,
+ "shown": "`[engine] commit` may be one of three strings or a boolean (line 226 allows `str` or `bool`; line 230 lists the strings):\n\n| Value | Meaning (comment, lines 227\u2013229) |\n|---|---|\n| `\"milestones\"` (default, lines 177 and 362) | Commits at task close, batons and pauses, session close or pause, and the banner. Owner words wait for the next commit or the turn's end (CE-363). |\n| `\"every-write\"` | Commits after every write. |\n| `\"off\"` | Never commits, except for a pause. |\n\n**Booleans** are still read (CE-45):\n- `true` means `\"milestones\"`, not `\"every-write\"`.\n- `false` means `\"off\"`, so a pause is still committed under that policy.\n\nThe mapping is defined on line 231 (`COMMIT_BOOLS`) and applied on line 363.\n\n**Invalid values** are refused:\n- A value that is neither a string nor a boolean fails the type check (line 244, via lines 216\u2013221).\n- Any other string is refused on lines 364\u2013365. That error message lists only the three strings, not the booleans.\n\nThis file only defines and validates the setting. The code that actually makes the commits isn't in it, so the meanings above come from its comments (FRAMEWORK \u00a75.5 rule 4, DEC-36).",
+ "raw": "`[engine] commit` may be one of three strings or a boolean (line 226 allows `str` or `bool`; line 230 lists the strings):\n\n| Value | Meaning (comment, lines 227\u2013229) |\n|---|---|\n| `\"milestones\"` (default, lines 177 and 362) | Commits at task close, batons and pauses, session close or pause, and the banner. Owner words wait for the next commit or the turn's end (CE-363). |\n| `\"every-write\"` | Commits after every write. |\n| `\"off\"` | Never commits, except for a pause. |\n\n**Booleans** are still read (CE-45):\n- `true` means `\"milestones\"`, not `\"every-write\"`.\n- `false` means `\"off\"`, so a pause is still committed under that policy.\n\nThe mapping is defined on line 231 (`COMMIT_BOOLS`) and applied on line 363.\n\n**Invalid values** are refused:\n- A value that is neither a string nor a boolean fails the type check (line 244, via lines 216\u2013221).\n- Any other string is refused on lines 364\u2013365. That error message lists only the three strings, not the booleans.\n\nThis file only defines and validates the setting. The code that actually makes the commits isn't in it, so the meanings above come from its comments (FRAMEWORK \u00a75.5 rule 4, DEC-36).",
+ "seconds": 5.002636744000029,
+ "usd": 0.056358,
+ "tin": 12523,
+ "tout": 627,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 12521,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 627,
+  "output_tokens_details": {
+   "thinking_tokens": 198
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 12521,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 627,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 12521,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 12521
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

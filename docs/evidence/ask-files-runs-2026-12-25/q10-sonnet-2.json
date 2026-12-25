@@ -1,0 +1,103 @@
+{
+ "arm": "sonnet",
+ "q": 10,
+ "run": 2,
+ "file_chars": 10815,
+ "shown": "ask-files (sonnet): 10 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:20-20\n  20: | R6 | no MCP at all (`--strict-mcp-config --mcp-config '{\"mcpServers\":{}}'`, which also drops the connectors) | 41,700 | -4,988 |\n  model's words, unchecked: Removing the MCP servers in the subprocess run, connectors included, saved 4,988 tokens against the 46,688 baseline.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:21-21\n  21: | R7 | claude.ai connectors off (`ENABLE_CLAUDEAI_MCP_SERVERS=false`) | 43,098 | -3,590 |\n  model's words, unchecked: Turning off the claude.ai connectors alone saved 3,590 tokens.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:8-8\n  8: - **Deferred MCP tools are cheap.** The owner's MCP servers cost a few thousand tokens in all: the context-engine server's 68 tools ~1.4k, and the seven claude.ai connectors' 77 tools ~3.6k. If those same tools were sent inline they would cost ~87k (R9 minus R12). Deferral holds only while the agent\n  model's words, unchecked: The owner's MCP servers cost a few thousand tokens while deferred, but a tool list without `ToolSearch` inlines their schemas at a much higher cost.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:23-23\n  23: | R9 | `--tools Read,Grep,Glob,Bash` (on Windows that leaves 3 built-ins and **no ToolSearch**) | 113,635 | **+66,947** (all 145 MCP schemas go inline) |\n  model's words, unchecked: In the exception case without `ToolSearch`, the 145 MCP schemas went inline and added 66,947 tokens.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:7-7\n  7: - The ~83k is mostly **not** the system prompt, the built-in tools or the owner's MCP servers. About **43-54k of it (54.7k measured with a proxy) is the tool block that the Remote Control / desktop bridge adds to every agent**: 34 `mcp__claude-code-remote__*` tools (~41k) and the `Artifact` tool (~1\n  model's words, unchecked: The large cost is the bridge's inline block, which includes the `claude-code-remote` MCP tools (~41k) as well as the `Artifact` tool.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:57-57\n  57: | claude-code-remote MCP, 34 tools, inline | 128,829 chars | ~30-41k (R15 proxy) |\n  model's words, unchecked: In the real bridge subagent, the `claude-code-remote` MCP server is estimated at ~30-41k tokens.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:32-32\n  32: R15 and R16 replay this session's bridge tools: the 34 claude-code-remote schemas and the `Artifact` schema were copied from this agent's own `prompt_snapshot` transcript record and served by a 20-line stdio MCP server that does nothing. Measured that way, the block costs **54.7k inline and 1.1k def\n  model's words, unchecked: The bridge block's cost comes from a proxy measurement, and the native cost of the remote tools may be lower.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:74-74\n  74: The owner's belief that MCP is cheap is right for the MCP the owner configured: a deferred tool costs its name, about 10-20 tokens. The context-engine server (68 tools) costs ~1.4k per agent and the seven connectors (77 tools) ~3.6k, so removing both saves ~5k (R6). The expensive \"MCP\" is the bridge\n  model's words, unchecked: Removing the owner's configured servers saves ~5k, while the injected bridge tools cannot be deferred by the repo but can be excluded with a tools allowlist.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:78-78\n  78: 1. **Give workflow and subagent roles a `tools` allowlist** (custom agent types in `.claude/agents/`, as `housekeeper` already has). This drops the bridge block, unused built-ins, the deferred-name list and, if Skill is left out, the skill listing. Estimated saving **~50-60k per agent** (from ~82k t\n  model's words, unchecked: A `tools` allowlist is the much larger lever, at an estimated ~50-60k per agent, and needs `ToolSearch` if the agent uses MCP tools.\n\ndocs/evidence/agent-startup-context-2026-11-26.md:79-79\n  79: 2. **Run sessions outside the bridge when the owner is at the PC.** A plain CLI session's agent starts without the claude-code-remote and Artifact tools: the subprocess main agent was 46.7k, against the bridge subagent's 82k. Saving **~35k per agent**. Only the harness can defer these tools inside t\n  model's words, unchecked: Running outside the bridge avoids the `claude-code-remote` and `Artifact` tools, for an estimated saving of ~35k per agent.\n\ncost: 6255 tokens in, 2525 out, $0.0286, 14 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   20,
+   20
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   21,
+   21
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   8,
+   8
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   23,
+   23
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   7,
+   7
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   57,
+   57
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   32,
+   32
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   74,
+   74
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   78,
+   78
+  ],
+  [
+   "docs/evidence/agent-startup-context-2026-11-26.md",
+   79,
+   79
+  ]
+ ],
+ "raw": "@ docs/evidence/agent-startup-context-2026-11-26.md:20-20\n> 20: | R6 | no MCP at all (`--strict-mcp-config --mcp-config '{\"mcpServers\":{}}'`, which also drops the connectors) | 41,700 | -4,988 |\n= Removing the MCP servers in the subprocess run, connectors included, saved 4,988 tokens against the 46,688 baseline.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:21-21\n> 21: | R7 | claude.ai connectors off (`ENABLE_CLAUDEAI_MCP_SERVERS=false`) | 43,098 | -3,590 |\n= Turning off the claude.ai connectors alone saved 3,590 tokens.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:8-8\n> 8: - **Deferred MCP tools are cheap.** The owner's MCP servers cost a few thousand tokens in all: the context-engine server's 68 tools ~1.4k, and the seven claude.ai connectors' 77 tools ~3.6k. If those same tools were sent inline they would cost ~87k (R9 minus R12). Deferral holds only while the agent has `ToolSearch`: a tool list without it inlines every MCP schema (R9, +67k).\n= The owner's MCP servers cost a few thousand tokens while deferred, but a tool list without `ToolSearch` inlines their schemas at a much higher cost.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:23-23\n> 23: | R9 | `--tools Read,Grep,Glob,Bash` (on Windows that leaves 3 built-ins and **no ToolSearch**) | 113,635 | **+66,947** (all 145 MCP schemas go inline) |\n= In the exception case without `ToolSearch`, the 145 MCP schemas went inline and added 66,947 tokens.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:7-7\n> 7: - The ~83k is mostly **not** the system prompt, the built-in tools or the owner's MCP servers. About **43-54k of it (54.7k measured with a proxy) is the tool block that the Remote Control / desktop bridge adds to every agent**: 34 `mcp__claude-code-remote__*` tools (~41k) and the `Artifact` tool (~13.4k). Both are sent inline, not deferred. Every session observed here (the one measured and its subagents) runs through that bridge (`CLAUDE_CODE_ENVIRONMENT_KIND=bridge`).\n= The large cost is the bridge's inline block, which includes the `claude-code-remote` MCP tools (~41k) as well as the `Artifact` tool.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:57-57\n> 57: | claude-code-remote MCP, 34 tools, inline | 128,829 chars | ~30-41k (R15 proxy) |\n= In the real bridge subagent, the `claude-code-remote` MCP server is estimated at ~30-41k tokens.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:32-32\n> 32: R15 and R16 replay this session's bridge tools: the 34 claude-code-remote schemas and the `Artifact` schema were copied from this agent's own `prompt_snapshot` transcript record and served by a 20-line stdio MCP server that does nothing. Measured that way, the block costs **54.7k inline and 1.1k deferred**. `/context` splits it as remote 41.1k and Artifact 13.4k. It is a proxy: the native bridge may tokenize its own tools a little differently. The 2026-11-10 step (+48k characters of remote text for about +9k tokens) suggests the native cost of the remote tools may be lower, roughly 30-41k.\n= The bridge block's cost comes from a proxy measurement, and the native cost of the remote tools may be lower.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:74-74\n> 74: The owner's belief that MCP is cheap is right for the MCP the owner configured: a deferred tool costs its name, about 10-20 tokens. The context-engine server (68 tools) costs ~1.4k per agent and the seven connectors (77 tools) ~3.6k, so removing both saves ~5k (R6). The expensive \"MCP\" is the bridge's own `claude-code-remote` server, which the Remote Control / desktop harness injects. Its 34 tools are sent in full to every agent, and the bridge's `Artifact` tool comes with them. Together they are ~43-54k, about 55-65% of the start. The repo cannot defer them. It can keep them out of an agent by giving that agent a tools allowlist.\n= Removing the owner's configured servers saves ~5k, while the injected bridge tools cannot be deferred by the repo but can be excluded with a tools allowlist.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:78-78\n> 78: 1. **Give workflow and subagent roles a `tools` allowlist** (custom agent types in `.claude/agents/`, as `housekeeper` already has). This drops the bridge block, unused built-ins, the deferred-name list and, if Skill is left out, the skill listing. Estimated saving **~50-60k per agent** (from ~82k to ~20-30k; the housekeeper's real start was 21k). Include `ToolSearch` whenever the agent needs any MCP tool, or every MCP schema goes inline (R9: +67k). Not tested here: whether a Workflow `agent()` call can name a custom agent type.\n= A `tools` allowlist is the much larger lever, at an estimated ~50-60k per agent, and needs `ToolSearch` if the agent uses MCP tools.\n\n@ docs/evidence/agent-startup-context-2026-11-26.md:79-79\n> 79: 2. **Run sessions outside the bridge when the owner is at the PC.** A plain CLI session's agent starts without the claude-code-remote and Artifact tools: the subprocess main agent was 46.7k, against the bridge subagent's 82k. Saving **~35k per agent**. Only the harness can defer these tools inside the bridge; that could be raised with Anthropic as feedback.\n= Running outside the bridge avoids the `claude-code-remote` and `Artifact` tools, for an estimated saving of ~35k per agent.",
+ "seconds": 13.563369837999971,
+ "usd": 0.0286132,
+ "tin": 6255,
+ "tout": 2525,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 701,
+  "cache_read_input_tokens": 5552,
+  "output_tokens": 2525,
+  "output_tokens_details": {
+   "thinking_tokens": 321
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 701,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2525,
+    "cache_read_input_tokens": 5552,
+    "cache_creation_input_tokens": 701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 701
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

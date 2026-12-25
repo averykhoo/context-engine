@@ -1,0 +1,93 @@
+{
+ "arm": "haiku",
+ "q": 5,
+ "run": 2,
+ "file_chars": 75435,
+ "shown": "ask-files (haiku): 8 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/gate.py:45-46\n  45: **A run whose files move while it runs** records only the ids that did not move, and names the\n  model's words, unchecked: The docstring says a run whose files move records the ids that did not move, and it is INCONSISTENT and counts for nothing when every id moved.\n\nsrc/context_engine/gate.py:669-671\n  669: ids: what a change outside a covered scope needs. An id that moved while the command ran is\n  model's words, unchecked: The `run` docstring says an id that moved is left out of the row while the ids that did not move are recorded.\n\nsrc/context_engine/gate.py:750-751\n  751: return 1, f\"{what} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\"\n  model's words, unchecked: When the status is INCONSISTENT, the single-command run reports that it counts for nothing and should be run again.\n\nsrc/context_engine/gate.py:752-753\n  752: unrecorded = f\"; not recorded on {', '.join(moved)}: their files changed while it ran\" if moved else \"\"\n  model's words, unchecked: A run that moved some ids still reports its result, and names the moved ids as not recorded.\n\nsrc/context_engine/gate.py:919-919\n  919: lines.append(f\"gate part {p.name} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\")\n  model's words, unchecked: A part whose status is INCONSISTENT is reported the same way, as counting for nothing and needing a new run.\n\nsrc/context_engine/gate.py:952-954\n  952: # Each id is judged on its own: a scope whose files did not move is recorded, so a change\n  model's words, unchecked: The code comment says each id is judged on its own, so a change elsewhere costs the ids it moved and not the others.\n\nsrc/context_engine/gate.py:955-957\n  957: status = INCONSISTENT if not kept else PASSED if code == 0 else FAILED\n  model's words, unchecked: The status is INCONSISTENT when no id was kept, which means every id moved; otherwise it is PASSED or FAILED by the command's exit code.\n\nsrc/context_engine/gate.py:971-972\n  972: row[\"moved\"] = moved\n  model's words, unchecked: The row lists the ids that moved under `moved` when there are any.\n\ncost: 34035 tokens in, 4422 out, $0.0027, 18 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/gate.py",
+   45,
+   46
+  ],
+  [
+   "src/context_engine/gate.py",
+   669,
+   671
+  ],
+  [
+   "src/context_engine/gate.py",
+   750,
+   751
+  ],
+  [
+   "src/context_engine/gate.py",
+   752,
+   753
+  ],
+  [
+   "src/context_engine/gate.py",
+   919,
+   919
+  ],
+  [
+   "src/context_engine/gate.py",
+   952,
+   954
+  ],
+  [
+   "src/context_engine/gate.py",
+   955,
+   957
+  ],
+  [
+   "src/context_engine/gate.py",
+   971,
+   972
+  ]
+ ],
+ "raw": "@ src/context_engine/gate.py:45-46\n> 45: **A run whose files move while it runs** records only the ids that did not move, and names the\n= The docstring says a run whose files move records the ids that did not move, and it is INCONSISTENT and counts for nothing when every id moved.\n\n@ src/context_engine/gate.py:669-671\n> 669:     ids: what a change outside a covered scope needs. An id that moved while the command ran is\n= The `run` docstring says an id that moved is left out of the row while the ids that did not move are recorded.\n\n@ src/context_engine/gate.py:750-751\n> 751:         return 1, f\"{what} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\"\n= When the status is INCONSISTENT, the single-command run reports that it counts for nothing and should be run again.\n\n@ src/context_engine/gate.py:752-753\n> 752:     unrecorded = f\"; not recorded on {', '.join(moved)}: their files changed while it ran\" if moved else \"\"\n= A run that moved some ids still reports its result, and names the moved ids as not recorded.\n\n@ src/context_engine/gate.py:919-919\n> 919:             lines.append(f\"gate part {p.name} {status}: the files of {', '.join(moved)} changed while it ran ({seconds}s), so the run counts for nothing; run it again; log {row['log']}\")\n= A part whose status is INCONSISTENT is reported the same way, as counting for nothing and needing a new run.\n\n@ src/context_engine/gate.py:952-954\n> 952:     # Each id is judged on its own: a scope whose files did not move is recorded, so a change\n= The code comment says each id is judged on its own, so a change elsewhere costs the ids it moved and not the others.\n\n@ src/context_engine/gate.py:955-957\n> 957:     status = INCONSISTENT if not kept else PASSED if code == 0 else FAILED\n= The status is INCONSISTENT when no id was kept, which means every id moved; otherwise it is PASSED or FAILED by the command's exit code.\n\n@ src/context_engine/gate.py:971-972\n> 972:         row[\"moved\"] = moved\n= The row lists the ids that moved under `moved` when there are any.",
+ "seconds": 18.12165496500006,
+ "usd": 0.0026885200000000002,
+ "tin": 34035,
+ "tout": 4422,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 721,
+  "cache_read_input_tokens": 33312,
+  "output_tokens": 4422,
+  "output_tokens_details": {
+   "thinking_tokens": 3650
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 721,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4422,
+    "cache_read_input_tokens": 33312,
+    "cache_creation_input_tokens": 721,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 721
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

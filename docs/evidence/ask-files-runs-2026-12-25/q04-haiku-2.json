@@ -1,0 +1,83 @@
+{
+ "arm": "haiku",
+ "q": 4,
+ "run": 2,
+ "file_chars": 75435,
+ "shown": "ask-files (haiku): 6 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/gate.py:619-620\n  620: raise Refusal(\"`--tests` names no test\", \"give pytest node ids or paths: `context-engine gate run --tests tests/test_x.py`\")\n  model's words, unchecked: Refuses a `--tests` run given an empty list of ids.\n\nsrc/context_engine/gate.py:621-622\n  622: raise Refusal(\"`--tests` with `--readers`, `--part`, `--stale`, `--push` or `--fresh`\", \"give `--tests` alone: it runs the readers and the tests named, and is for a commit, never the push\")\n  model's words, unchecked: Refuses `--tests` combined with `--readers`, `--part`, `--stale`, `--push` or `--fresh`, as the guard on line 621 tests.\n\nsrc/context_engine/gate.py:639-640\n  640: raise Refusal(\"[gate] declares parts, which take no `--tests`\", \"run `context-engine gate run --part NAME` (or `--stale`): a part is the targeted run of a gate split into parts\")\n  model's words, unchecked: Refuses `--tests` on a gate declared with `parts`, which takes no `--tests`.\n\nsrc/context_engine/gate.py:648-649\n  649: raise Refusal(\"`--tests` but [gate] sets no `require`\", \"`--tests` records a run for `context-engine commit`'s check of `require`: set it, or run `context-engine gate run`\")\n  model's words, unchecked: Refuses `--tests` when `[gate]` sets no `require`, as the guard on line 648 tests.\n\nsrc/context_engine/gate.py:656-657\n  657: raise Refusal(f\"`--tests` id {t!r} is an option\", \"give node ids or paths, not pytest options: they would change what the recorded run means\")\n  model's words, unchecked: Refuses a `--tests` id that begins with `-`, which the check at line 656 treats as an option.\n\nsrc/context_engine/gate.py:660-661\n  661: raise Refusal(f\"`--tests` id {t!r}: {path} is not in the repo\", \"name an existing test file, directory or node id, written from the repo root with `/`\")\n  model's words, unchecked: Refuses a `--tests` id whose path part does not exist in the repo, as the check at line 660 tests.\n\ncost: 34037 tokens in, 3203 out, $0.0021, 14 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/gate.py",
+   619,
+   620
+  ],
+  [
+   "src/context_engine/gate.py",
+   621,
+   622
+  ],
+  [
+   "src/context_engine/gate.py",
+   639,
+   640
+  ],
+  [
+   "src/context_engine/gate.py",
+   648,
+   649
+  ],
+  [
+   "src/context_engine/gate.py",
+   656,
+   657
+  ],
+  [
+   "src/context_engine/gate.py",
+   660,
+   661
+  ]
+ ],
+ "raw": "@ src/context_engine/gate.py:619-620\n> 620:             raise Refusal(\"`--tests` names no test\", \"give pytest node ids or paths: `context-engine gate run --tests tests/test_x.py`\")\n= Refuses a `--tests` run given an empty list of ids.\n\n@ src/context_engine/gate.py:621-622\n> 622:             raise Refusal(\"`--tests` with `--readers`, `--part`, `--stale`, `--push` or `--fresh`\", \"give `--tests` alone: it runs the readers and the tests named, and is for a commit, never the push\")\n= Refuses `--tests` combined with `--readers`, `--part`, `--stale`, `--push` or `--fresh`, as the guard on line 621 tests.\n\n@ src/context_engine/gate.py:639-640\n> 640:             raise Refusal(\"[gate] declares parts, which take no `--tests`\", \"run `context-engine gate run --part NAME` (or `--stale`): a part is the targeted run of a gate split into parts\")\n= Refuses `--tests` on a gate declared with `parts`, which takes no `--tests`.\n\n@ src/context_engine/gate.py:648-649\n> 649:         raise Refusal(\"`--tests` but [gate] sets no `require`\", \"`--tests` records a run for `context-engine commit`'s check of `require`: set it, or run `context-engine gate run`\")\n= Refuses `--tests` when `[gate]` sets no `require`, as the guard on line 648 tests.\n\n@ src/context_engine/gate.py:656-657\n> 657:             raise Refusal(f\"`--tests` id {t!r} is an option\", \"give node ids or paths, not pytest options: they would change what the recorded run means\")\n= Refuses a `--tests` id that begins with `-`, which the check at line 656 treats as an option.\n\n@ src/context_engine/gate.py:660-661\n> 661:             raise Refusal(f\"`--tests` id {t!r}: {path} is not in the repo\", \"name an existing test file, directory or node id, written from the repo root with `/`\")\n= Refuses a `--tests` id whose path part does not exist in the repo, as the check at line 660 tests.",
+ "seconds": 13.588055721000046,
+ "usd": 0.0020788499999999997,
+ "tin": 34037,
+ "tout": 3203,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 720,
+  "cache_read_input_tokens": 33315,
+  "output_tokens": 3203,
+  "output_tokens_details": {
+   "thinking_tokens": 2478
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 720,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3203,
+    "cache_read_input_tokens": 33315,
+    "cache_creation_input_tokens": 720,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 720
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "arm": "haiku",
+ "q": 2,
+ "run": 1,
+ "file_chars": 53697,
+ "shown": "ask-files (haiku): 9 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/bootstrap.py:425-426\n  425: if settings == \"skip\":\n  model's words, unchecked: The skip flag selects a branch that reads the settings file through a lenient helper, not the strict merge path.\n\nsrc/context_engine/bootstrap.py:712-713\n  712: doc = _strict_json(_read_text(root / SETTINGS).removeprefix(\"\\ufeff\"))\n  model's words, unchecked: This is the read of the broken file, and the skip path wraps it in a handler that does not raise.\n\nsrc/context_engine/bootstrap.py:713-714\n  713: except (Refusal, ValueError, OSError):\n  model's words, unchecked: The skip path catches a read or parse failure and returns a by-hand label instead of raising a refusal.\n\nsrc/context_engine/bootstrap.py:223-223\n  223: except (KeyError, TypeError, AttributeError):\n  model's words, unchecked: The hook check tolerates malformed hook shapes, so the skip path does not refuse on them.\n\nsrc/context_engine/bootstrap.py:715-716\n  716: return \"--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start\", False\n  model's words, unchecked: A settings file that disables hooks is reported as a label on the skip path, not raised as a refusal.\n\nsrc/context_engine/bootstrap.py:429-429\n  429: _ensure_ignore(root, writes, skipped, warnings, write=False)\n  model's words, unchecked: Under the skip flag the ignore check runs with write=False, so it adds warnings rather than writing files.\n\nsrc/context_engine/bootstrap.py:431-432\n  432: new = merged_settings(root, old)\n  model's words, unchecked: The strict merge that can refuse on a broken file runs only in the branch that the skip flag does not take.\n\nsrc/context_engine/bootstrap.py:262-263\n  263: raise Refusal(f\"{SETTINGS} is not JSON init can merge into ({e}), so it was left untouched\", remedy) from None\n  model's words, unchecked: A broken settings file raises a refusal, but that raise lies in merged_settings, which the skip path never calls.\n\nsrc/context_engine/bootstrap.py:908-908\n  908: writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")\n  model's words, unchecked: The --skip-settings flag passes the value \"skip\" into plan, which selects the lenient branch.\n\ncost: 25580 tokens in, 3963 out, $0.0071, 18 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/bootstrap.py",
+   425,
+   426
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   712,
+   713
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   713,
+   714
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   223,
+   223
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   715,
+   716
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   429,
+   429
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   431,
+   432
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   262,
+   263
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   908,
+   908
+  ]
+ ],
+ "raw": "@ src/context_engine/bootstrap.py:425-426\n> 425:         if settings == \"skip\":\n= The skip flag selects a branch that reads the settings file through a lenient helper, not the strict merge path.\n\n@ src/context_engine/bootstrap.py:712-713\n> 712:         doc = _strict_json(_read_text(root / SETTINGS).removeprefix(\"\\ufeff\"))\n= This is the read of the broken file, and the skip path wraps it in a handler that does not raise.\n\n@ src/context_engine/bootstrap.py:713-714\n> 713:     except (Refusal, ValueError, OSError):\n= The skip path catches a read or parse failure and returns a by-hand label instead of raising a refusal.\n\n@ src/context_engine/bootstrap.py:223-223\n> 223:     except (KeyError, TypeError, AttributeError):\n= The hook check tolerates malformed hook shapes, so the skip path does not refuse on them.\n\n@ src/context_engine/bootstrap.py:715-716\n> 716:         return \"--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start\", False\n= A settings file that disables hooks is reported as a label on the skip path, not raised as a refusal.\n\n@ src/context_engine/bootstrap.py:429-429\n> 429:                 _ensure_ignore(root, writes, skipped, warnings, write=False)\n= Under the skip flag the ignore check runs with write=False, so it adds warnings rather than writing files.\n\n@ src/context_engine/bootstrap.py:431-432\n> 432:             new = merged_settings(root, old)\n= The strict merge that can refuse on a broken file runs only in the branch that the skip flag does not take.\n\n@ src/context_engine/bootstrap.py:262-263\n> 263:         raise Refusal(f\"{SETTINGS} is not JSON init can merge into ({e}), so it was left untouched\", remedy) from None\n= A broken settings file raises a refusal, but that raise lies in merged_settings, which the skip path never calls.\n\n@ src/context_engine/bootstrap.py:908-908\n> 908:     writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")\n= The --skip-settings flag passes the value \"skip\" into plan, which selects the lenient branch.",
+ "seconds": 18.332766163000088,
+ "usd": 0.007097300000000001,
+ "tin": 25580,
+ "tout": 3963,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 25578,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3963,
+  "output_tokens_details": {
+   "thinking_tokens": 3154
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 25578,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3963,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 25578,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 25578
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

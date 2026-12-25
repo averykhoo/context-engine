@@ -1,0 +1,88 @@
+{
+ "arm": "haiku",
+ "q": 6,
+ "run": 2,
+ "file_chars": 24048,
+ "shown": "ask-files (haiku): 7 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/config.py:177-177\n  177: commit: str = \"milestones\"  # when the engine commits its writes by path (FRAMEWORK \u00a75.5 rule 4, DEC-36): one of COMMIT_POLICIES\n  model's words, unchecked: The default is \"milestones\", and the comment says the value is one of COMMIT_POLICIES.\n\nsrc/context_engine/config.py:226-226\n  226: ENGINE_TYPES = {\"oplog\": str, \"lockfile\": str, \"bundles\": list, \"lock_timeout\": (int, float), \"contract\": str, \"commit\": (str, bool)}\n  model's words, unchecked: The type check accepts either a string or a boolean for `commit`.\n\nsrc/context_engine/config.py:230-230\n  230: COMMIT_POLICIES = (\"milestones\", \"every-write\", \"off\")\n  model's words, unchecked: The string values `commit` may take are \"milestones\", \"every-write\" and \"off\".\n\nsrc/context_engine/config.py:231-231\n  231: COMMIT_BOOLS = {True: \"milestones\", False: \"off\"}\n  model's words, unchecked: A boolean maps to \"milestones\" when it is true and to \"off\" when it is false.\n\nsrc/context_engine/config.py:363-363\n  363: commit = COMMIT_BOOLS.get(commit, commit) if isinstance(commit, bool) else commit\n  model's words, unchecked: A boolean value is converted through that mapping, while a string is kept as it is.\n\nsrc/context_engine/config.py:364-364\n  364: if commit not in COMMIT_POLICIES:\n  model's words, unchecked: A value that is not among the policies is refused.\n\nsrc/context_engine/config.py:365-365\n  365: raise Refusal(f\"[engine] `commit` is {commit!r}\", f\"set it to one of {', '.join(map(json.dumps, COMMIT_POLICIES))} (FRAMEWORK \u00a75.5 rule 4)\")\n  model's words, unchecked: The refusal message lists the policies in JSON form and points to FRAMEWORK \u00a75.5 rule 4.\n\ncost: 12721 tokens in, 2242 out, $0.0014, 9 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/config.py",
+   177,
+   177
+  ],
+  [
+   "src/context_engine/config.py",
+   226,
+   226
+  ],
+  [
+   "src/context_engine/config.py",
+   230,
+   230
+  ],
+  [
+   "src/context_engine/config.py",
+   231,
+   231
+  ],
+  [
+   "src/context_engine/config.py",
+   363,
+   363
+  ],
+  [
+   "src/context_engine/config.py",
+   364,
+   364
+  ],
+  [
+   "src/context_engine/config.py",
+   365,
+   365
+  ]
+ ],
+ "raw": "@ src/context_engine/config.py:177-177\n> 177:     commit: str = \"milestones\"  # when the engine commits its writes by path (FRAMEWORK \u00a75.5 rule 4, DEC-36): one of COMMIT_POLICIES\n= The default is \"milestones\", and the comment says the value is one of COMMIT_POLICIES.\n\n@ src/context_engine/config.py:226-226\n> 226: ENGINE_TYPES = {\"oplog\": str, \"lockfile\": str, \"bundles\": list, \"lock_timeout\": (int, float), \"contract\": str, \"commit\": (str, bool)}\n= The type check accepts either a string or a boolean for `commit`.\n\n@ src/context_engine/config.py:230-230\n> 230: COMMIT_POLICIES = (\"milestones\", \"every-write\", \"off\")\n= The string values `commit` may take are \"milestones\", \"every-write\" and \"off\".\n\n@ src/context_engine/config.py:231-231\n> 231: COMMIT_BOOLS = {True: \"milestones\", False: \"off\"}\n= A boolean maps to \"milestones\" when it is true and to \"off\" when it is false.\n\n@ src/context_engine/config.py:363-363\n> 363:     commit = COMMIT_BOOLS.get(commit, commit) if isinstance(commit, bool) else commit\n= A boolean value is converted through that mapping, while a string is kept as it is.\n\n@ src/context_engine/config.py:364-364\n> 364:     if commit not in COMMIT_POLICIES:\n= A value that is not among the policies is refused.\n\n@ src/context_engine/config.py:365-365\n> 365:         raise Refusal(f\"[engine] `commit` is {commit!r}\", f\"set it to one of {', '.join(map(json.dumps, COMMIT_POLICIES))} (FRAMEWORK \u00a75.5 rule 4)\")\n= The refusal message lists the policies in JSON form and points to FRAMEWORK \u00a75.5 rule 4.",
+ "seconds": 9.07522585300012,
+ "usd": 0.0013853799999999999,
+ "tin": 12721,
+ "tout": 2242,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 721,
+  "cache_read_input_tokens": 11998,
+  "output_tokens": 2242,
+  "output_tokens_details": {
+   "thinking_tokens": 1585
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 721,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2242,
+    "cache_read_input_tokens": 11998,
+    "cache_creation_input_tokens": 721,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 721
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

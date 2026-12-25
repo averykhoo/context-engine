@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 4,
+ "run": 1,
+ "file_chars": 75435,
+ "shown": "There are **seven** refusals specific to `gate run --tests`, all in `src/context_engine/gate.py`.\n\n**Argument checks, in `_check_args` (line 615)**\n\n| # | Condition | `raise` lines | Message |\n|---|---|---|---|\n| 1 | `--tests` names no test (line 619) | 620 | \"`--tests` names no test\" |\n| 2 | `--tests` combined with `--readers`, `--part`, `--stale`, `--push` or `--fresh` (line 621) | 622 | \"`--tests` with `--readers`, `--part`, \u2026\" |\n| 3 | The gate is split into parts (lines 638\u2013639) | 640 | \"[gate] declares parts, which take no `--tests`\" |\n| 4 | `[gate]` sets no `require` (line 648) | 649 | \"`--tests` but [gate] sets no `require`\" |\n\n**Test id checks, in `_check_tests` (line 652), applied to each id**\n\n| # | Condition | `raise` lines | Message |\n|---|---|---|---|\n| 5 | The id starts with `-`, so it is an option (line 656) | 657 | \"`--tests` id \u2026 is an option\" |\n| 6 | The path before `::` is empty, contains `\\`, starts with `/` or a drive letter, or has a `..` component | call at 659; raised at 316 (condition at 315) | \"`--tests` id \u2026 is not a path relative to the repo root\" |\n| 7 | The path does not exist in the repo (line 660) | 661 | \"`--tests` id \u2026: \u2026 is not in the repo\" |\n\n`run` calls both functions (lines 684\u2013686) before it touches the ledger, takes the lock or detaches. So the caller gets all seven directly, including with `--detach`.\n\n**Not counted**\n- **General refusals** that a `--tests` run can also hit: no `command` (631\u2013632), a missing test interpreter (158), a bad run ledger (587), the run lock already held, and git, file or empty-scope failures while taking ids.\n- **An `INCONSISTENT` result** (lines 958\u2013959 and 765\u2013766): this happens when the `require` scope's files change during the run. It returns exit code 1 and records a row, so it is not a refusal.\n- **The commit refusal** (lines 1261\u20131263): it mentions `--tests`, and line 1257 adds why a targeted run did not count. It belongs to `context-engine commit` (`check_commit`), not to `gate run --tests`.\n\nThis covers `gate.py` only. I was not given the command-line parsing code, so I can't say whether it rejects anything more.",
+ "raw": "There are **seven** refusals specific to `gate run --tests`, all in `src/context_engine/gate.py`.\n\n**Argument checks, in `_check_args` (line 615)**\n\n| # | Condition | `raise` lines | Message |\n|---|---|---|---|\n| 1 | `--tests` names no test (line 619) | 620 | \"`--tests` names no test\" |\n| 2 | `--tests` combined with `--readers`, `--part`, `--stale`, `--push` or `--fresh` (line 621) | 622 | \"`--tests` with `--readers`, `--part`, \u2026\" |\n| 3 | The gate is split into parts (lines 638\u2013639) | 640 | \"[gate] declares parts, which take no `--tests`\" |\n| 4 | `[gate]` sets no `require` (line 648) | 649 | \"`--tests` but [gate] sets no `require`\" |\n\n**Test id checks, in `_check_tests` (line 652), applied to each id**\n\n| # | Condition | `raise` lines | Message |\n|---|---|---|---|\n| 5 | The id starts with `-`, so it is an option (line 656) | 657 | \"`--tests` id \u2026 is an option\" |\n| 6 | The path before `::` is empty, contains `\\`, starts with `/` or a drive letter, or has a `..` component | call at 659; raised at 316 (condition at 315) | \"`--tests` id \u2026 is not a path relative to the repo root\" |\n| 7 | The path does not exist in the repo (line 660) | 661 | \"`--tests` id \u2026: \u2026 is not in the repo\" |\n\n`run` calls both functions (lines 684\u2013686) before it touches the ledger, takes the lock or detaches. So the caller gets all seven directly, including with `--detach`.\n\n**Not counted**\n- **General refusals** that a `--tests` run can also hit: no `command` (631\u2013632), a missing test interpreter (158), a bad run ledger (587), the run lock already held, and git, file or empty-scope failures while taking ids.\n- **An `INCONSISTENT` result** (lines 958\u2013959 and 765\u2013766): this happens when the `require` scope's files change during the run. It returns exit code 1 and records a row, so it is not a refusal.\n- **The commit refusal** (lines 1261\u20131263): it mentions `--tests`, and line 1257 adds why a targeted run did not count. It belongs to `context-engine commit` (`check_commit`), not to `gate run --tests`.\n\nThis covers `gate.py` only. I was not given the command-line parsing code, so I can't say whether it rejects anything more.",
+ "seconds": 10.737438693000058,
+ "usd": 0.150496,
+ "tin": 33840,
+ "tout": 1514,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 33838,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1514,
+  "output_tokens_details": {
+   "thinking_tokens": 670
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 33838,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1514,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 33838,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 33838
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "arm": "sonnet",
+ "q": 2,
+ "run": 1,
+ "file_chars": 53697,
+ "shown": "ask-files (sonnet): 7 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/bootstrap.py:908-908\n  908: writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")\n  model's words, unchecked: When `skip_settings` is set and `merge_settings` is not, `init` passes `\"skip\"` to `plan`.\n\nsrc/context_engine/bootstrap.py:424-429\n  425: if settings == \"skip\":\n  model's words, unchecked: For an existing settings file under `skip`, `plan` calls `_skip_label` and, if the file holds this repo's hook, `_ensure_ignore` with `write=False`.\n\nsrc/context_engine/bootstrap.py:430-433\n  432: new = merged_settings(root, old)\n  model's words, unchecked: The call to `merged_settings` is in the `else` branch, which the `skip` case does not take.\n\nsrc/context_engine/bootstrap.py:711-714\n  713: except (Refusal, ValueError, OSError):\n  model's words, unchecked: `_skip_label` catches `Refusal`, `ValueError` and `OSError` from reading and parsing the file and returns the add-by-hand label instead of raising; other exception types are not caught here.\n\nsrc/context_engine/bootstrap.py:813-814\n  814: raise Refusal(f\"{path.name} is not UTF-8 ({e.reason} at byte {e.start}), so it was left untouched\", \"save it as UTF-8, then run init again\") from None\n  model's words, unchecked: `_read_text` raises a `Refusal` for a non-UTF-8 file, which is one of the types `_skip_label` catches.\n\nsrc/context_engine/bootstrap.py:715-716\n  716: return \"--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start\", False\n  model's words, unchecked: A file that sets `disableAllHooks` gets a label under `--skip-settings` rather than a refusal.\n\nsrc/context_engine/bootstrap.py:223-225\n  223: except (KeyError, TypeError, AttributeError):\n  model's words, unchecked: `_hook_state` catches these errors from a wrongly shaped document and goes on to return a state.\n\ncost: 25558 tokens in, 1359 out, $0.1158, 9 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/bootstrap.py",
+   908,
+   908
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   424,
+   429
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   430,
+   433
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   711,
+   714
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   813,
+   814
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   715,
+   716
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   223,
+   225
+  ]
+ ],
+ "raw": "@ src/context_engine/bootstrap.py:908-908\n> 908:     writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")\n= When `skip_settings` is set and `merge_settings` is not, `init` passes `\"skip\"` to `plan`.\n\n@ src/context_engine/bootstrap.py:424-429\n> 425:         if settings == \"skip\":\n= For an existing settings file under `skip`, `plan` calls `_skip_label` and, if the file holds this repo's hook, `_ensure_ignore` with `write=False`.\n\n@ src/context_engine/bootstrap.py:430-433\n> 432:             new = merged_settings(root, old)\n= The call to `merged_settings` is in the `else` branch, which the `skip` case does not take.\n\n@ src/context_engine/bootstrap.py:711-714\n> 713:     except (Refusal, ValueError, OSError):\n= `_skip_label` catches `Refusal`, `ValueError` and `OSError` from reading and parsing the file and returns the add-by-hand label instead of raising; other exception types are not caught here.\n\n@ src/context_engine/bootstrap.py:813-814\n> 814:         raise Refusal(f\"{path.name} is not UTF-8 ({e.reason} at byte {e.start}), so it was left untouched\", \"save it as UTF-8, then run init again\") from None\n= `_read_text` raises a `Refusal` for a non-UTF-8 file, which is one of the types `_skip_label` catches.\n\n@ src/context_engine/bootstrap.py:715-716\n> 716:         return \"--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start\", False\n= A file that sets `disableAllHooks` gets a label under `--skip-settings` rather than a refusal.\n\n@ src/context_engine/bootstrap.py:223-225\n> 223:     except (KeyError, TypeError, AttributeError):\n= `_hook_state` catches these errors from a wrongly shaped document and goes on to return a state.",
+ "seconds": 9.266037794999875,
+ "usd": 0.11581799999999999,
+ "tin": 25558,
+ "tout": 1359,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 25556,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1359,
+  "output_tokens_details": {
+   "thinking_tokens": 642
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 25556,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1359,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 25556,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 25556
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

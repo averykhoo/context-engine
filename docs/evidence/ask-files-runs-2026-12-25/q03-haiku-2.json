@@ -1,0 +1,113 @@
+{
+ "arm": "haiku",
+ "q": 3,
+ "run": 2,
+ "file_chars": 75435,
+ "shown": "ask-files (haiku): 12 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/gate.py:473-473\n  473: return [r for r in rows if r.get(\"kind\") == TESTS and (r.get(\"tested\") or {}).get(key) == here and r.get(\"status\") in (PASSED, FAILED)]\n  model's words, unchecked: Targeted rows are matched by their `tested` id at the current content id, and only PASSED and FAILED rows are considered.\n\nsrc/context_engine/gate.py:482-482\n  482: if seen and seen[-1][\"status\"] == PASSED and list(seen[-1].get(\"command\", [])) == list(gate.command):\n  model's words, unchecked: `tests_covering` accepts the newest matching targeted row only if it passed with the command configured now.\n\nsrc/context_engine/gate.py:804-804\n  804: return [r for r in rows if r.get(\"kind\") == \"push\" and r.get(\"part\") == check.name and r.get(\"status\") in (PASSED, FAILED)\n  model's words, unchecked: Push-check rows are selected by kind `push` and their part name, so a targeted row is not among them.\n\nsrc/context_engine/gate.py:831-831\n  831: if covering(rows, gate, gate.require, ids[gate.require]) is None:\n  model's words, unchecked: The local gate that precedes a push checks the `require` scope with `covering`, which reads scope rows rather than targeted rows.\n\nsrc/context_engine/gate.py:861-861\n  861: hit = None if fresh else push_covering(read_rows(ledger), check, sha, content)\n  model's words, unchecked: Each push check is reused only through `push_covering`, which looks at push-check rows for the commit.\n\nsrc/context_engine/gate.py:968-968\n  968: row[\"scopes\"] = {k: v for k, v in kept.items() if k != gate.require}  # never the scope's own name: it covers nothing but a commit\n  model's words, unchecked: The targeted row's `scopes` leaves out the `require` scope's own name, so the row records no id under that scope.\n\nsrc/context_engine/gate.py:984-984\n  984: row = covering(rows, gate, key, here)\n  model's words, unchecked: The per-scope verdict that `gate status` reports is decided by `covering`, which reads whole-gate rows.\n\nsrc/context_engine/gate.py:1123-1123\n  1123: code, part = ok[name], ok[require] if plus else True\n  model's words, unchecked: The exit code of `gate status --require` comes from the per-scope verdicts, not from the targeted-run line.\n\nsrc/context_engine/gate.py:1129-1129\n  1129: out.append(f\"require {require}: red: run `context-engine gate run` ({' '.join(gate.command)})\")\n  model's words, unchecked: When the scope is red, the status line names the whole gate command as the remedy.\n\nsrc/context_engine/gate.py:1143-1143\n  1143: return [f\"{gate.require}: a --tests run covers {here} for a commit (not the push): the run of {row['started']} ({row['seconds']}s, {row.get('log', '')}), tests {', '.join(ids[:3])}{more}\"]\n  model's words, unchecked: `gate status` prints a passing targeted run as covering a commit, labelled as not the push.\n\nsrc/context_engine/gate.py:1253-1253\n  1253: row = tests_covering(rows, gate, scope.name, here)\n  model's words, unchecked: `check_commit` falls back to the newest passing targeted row on the current id when the whole gate does not cover the scope.\n\nsrc/context_engine/gate.py:1255-1255\n  1255: if row and miss is None:\n  model's words, unchecked: The commit is accepted on that targeted row only when the row names every changed test file the commit carries.\n\ncost: 34050 tokens in, 8835 out, $0.0049, 35 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/gate.py",
+   473,
+   473
+  ],
+  [
+   "src/context_engine/gate.py",
+   482,
+   482
+  ],
+  [
+   "src/context_engine/gate.py",
+   804,
+   804
+  ],
+  [
+   "src/context_engine/gate.py",
+   831,
+   831
+  ],
+  [
+   "src/context_engine/gate.py",
+   861,
+   861
+  ],
+  [
+   "src/context_engine/gate.py",
+   968,
+   968
+  ],
+  [
+   "src/context_engine/gate.py",
+   984,
+   984
+  ],
+  [
+   "src/context_engine/gate.py",
+   1123,
+   1123
+  ],
+  [
+   "src/context_engine/gate.py",
+   1129,
+   1129
+  ],
+  [
+   "src/context_engine/gate.py",
+   1143,
+   1143
+  ],
+  [
+   "src/context_engine/gate.py",
+   1253,
+   1253
+  ],
+  [
+   "src/context_engine/gate.py",
+   1255,
+   1255
+  ]
+ ],
+ "raw": "@ src/context_engine/gate.py:473-473\n> 473:     return [r for r in rows if r.get(\"kind\") == TESTS and (r.get(\"tested\") or {}).get(key) == here and r.get(\"status\") in (PASSED, FAILED)]\n= Targeted rows are matched by their `tested` id at the current content id, and only PASSED and FAILED rows are considered.\n\n@ src/context_engine/gate.py:482-482\n> 482:     if seen and seen[-1][\"status\"] == PASSED and list(seen[-1].get(\"command\", [])) == list(gate.command):\n= `tests_covering` accepts the newest matching targeted row only if it passed with the command configured now.\n\n@ src/context_engine/gate.py:804-804\n> 804:     return [r for r in rows if r.get(\"kind\") == \"push\" and r.get(\"part\") == check.name and r.get(\"status\") in (PASSED, FAILED)\n= Push-check rows are selected by kind `push` and their part name, so a targeted row is not among them.\n\n@ src/context_engine/gate.py:831-831\n> 831:     if covering(rows, gate, gate.require, ids[gate.require]) is None:\n= The local gate that precedes a push checks the `require` scope with `covering`, which reads scope rows rather than targeted rows.\n\n@ src/context_engine/gate.py:861-861\n> 861:         hit = None if fresh else push_covering(read_rows(ledger), check, sha, content)\n= Each push check is reused only through `push_covering`, which looks at push-check rows for the commit.\n\n@ src/context_engine/gate.py:968-968\n> 968:         row[\"scopes\"] = {k: v for k, v in kept.items() if k != gate.require}  # never the scope's own name: it covers nothing but a commit\n= The targeted row's `scopes` leaves out the `require` scope's own name, so the row records no id under that scope.\n\n@ src/context_engine/gate.py:984-984\n> 984:     row = covering(rows, gate, key, here)\n= The per-scope verdict that `gate status` reports is decided by `covering`, which reads whole-gate rows.\n\n@ src/context_engine/gate.py:1123-1123\n> 1123:     code, part = ok[name], ok[require] if plus else True\n= The exit code of `gate status --require` comes from the per-scope verdicts, not from the targeted-run line.\n\n@ src/context_engine/gate.py:1129-1129\n> 1129:         out.append(f\"require {require}: red: run `context-engine gate run` ({' '.join(gate.command)})\")\n= When the scope is red, the status line names the whole gate command as the remedy.\n\n@ src/context_engine/gate.py:1143-1143\n> 1143:         return [f\"{gate.require}: a --tests run covers {here} for a commit (not the push): the run of {row['started']} ({row['seconds']}s, {row.get('log', '')}), tests {', '.join(ids[:3])}{more}\"]\n= `gate status` prints a passing targeted run as covering a commit, labelled as not the push.\n\n@ src/context_engine/gate.py:1253-1253\n> 1253:         row = tests_covering(rows, gate, scope.name, here)\n= `check_commit` falls back to the newest passing targeted row on the current id when the whole gate does not cover the scope.\n\n@ src/context_engine/gate.py:1255-1255\n> 1255:         if row and miss is None:\n= The commit is accepted on that targeted row only when the row names every changed test file the commit carries.",
+ "seconds": 35.21353214700002,
+ "usd": 0.00489498,
+ "tin": 34050,
+ "tout": 8835,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 720,
+  "cache_read_input_tokens": 33328,
+  "output_tokens": 8835,
+  "output_tokens_details": {
+   "thinking_tokens": 7670
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 720,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 8835,
+    "cache_read_input_tokens": 33328,
+    "cache_creation_input_tokens": 720,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 720
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

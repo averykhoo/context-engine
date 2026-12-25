@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 10,
+ "run": 1,
+ "file_chars": 10815,
+ "shown": "**No, not if you mean the MCP servers you configured.** Removing them saves about 5k of a roughly 82k subagent start, around 6% (lines 53, 74).\n\n**What your own servers cost**\n- The context-engine server (68 tools) costs about 1.4k, and the seven claude.ai connectors (77 tools) about 3.6k (lines 8, 74).\n- They are cheap because their tools are deferred: mostly only the names are sent, at about 10-20 tokens each (line 74).\n- The measured saving from removing all of them was 4,988 tokens (line 20). That run was a 46.7k subprocess main agent, not a bridge subagent (lines 17, 91).\n\n**The expensive exception**\n- The bridge injects its own MCP server, `claude-code-remote`, whose 34 tools are sent in full to every agent (lines 7, 74). They cost roughly 30-41k (line 57).\n- The `Artifact` tool arrives with it and costs about 13.4k (line 58). Together they are about 43-54k, or 55-65% of the start (line 74).\n- These are proxy-based estimates, not native measurements (lines 32, 90).\n- The repo can't defer these tools, but it can keep them out of an agent with a tools allowlist (line 74).\n\n**What would make a subagent much cheaper**\n- **A `tools` allowlist on custom agent types:** saves an estimated 50-60k, taking the start from about 82k to 20-30k (line 78). The `housekeeper` agent started at 21k, though on haiku, whose token counts aren't directly comparable (lines 68, 88). It wasn't tested whether a Workflow `agent()` call can name a custom agent type (line 78).\n- **Running outside the bridge:** saves about 35k per agent (line 79).\n\n**One trap:** if an agent can still reach MCP tools but lacks `ToolSearch`, their full schemas are sent inline. In the `--tools` test this added about 67k (lines 8, 23). In that setup, removing MCP servers *would* save a lot. So include `ToolSearch` in any allowlist for an agent that needs MCP tools (line 78).\n\nThese figures are from 2026-11-26, a month ago, on CLI 2.1.304 (lines 3, 88), so re-measure if the CLI or bridge has changed since.",
+ "raw": "**No, not if you mean the MCP servers you configured.** Removing them saves about 5k of a roughly 82k subagent start, around 6% (lines 53, 74).\n\n**What your own servers cost**\n- The context-engine server (68 tools) costs about 1.4k, and the seven claude.ai connectors (77 tools) about 3.6k (lines 8, 74).\n- They are cheap because their tools are deferred: mostly only the names are sent, at about 10-20 tokens each (line 74).\n- The measured saving from removing all of them was 4,988 tokens (line 20). That run was a 46.7k subprocess main agent, not a bridge subagent (lines 17, 91).\n\n**The expensive exception**\n- The bridge injects its own MCP server, `claude-code-remote`, whose 34 tools are sent in full to every agent (lines 7, 74). They cost roughly 30-41k (line 57).\n- The `Artifact` tool arrives with it and costs about 13.4k (line 58). Together they are about 43-54k, or 55-65% of the start (line 74).\n- These are proxy-based estimates, not native measurements (lines 32, 90).\n- The repo can't defer these tools, but it can keep them out of an agent with a tools allowlist (line 74).\n\n**What would make a subagent much cheaper**\n- **A `tools` allowlist on custom agent types:** saves an estimated 50-60k, taking the start from about 82k to 20-30k (line 78). The `housekeeper` agent started at 21k, though on haiku, whose token counts aren't directly comparable (lines 68, 88). It wasn't tested whether a Workflow `agent()` call can name a custom agent type (line 78).\n- **Running outside the bridge:** saves about 35k per agent (line 79).\n\n**One trap:** if an agent can still reach MCP tools but lacks `ToolSearch`, their full schemas are sent inline. In the `--tools` test this added about 67k (lines 8, 23). In that setup, removing MCP servers *would* save a lot. So include `ToolSearch` in any allowlist for an agent that needs MCP tools (line 78).\n\nThese figures are from 2026-11-26, a month ago, on CLI 2.1.304 (lines 3, 88), so re-measure if the CLI or bridge has changed since.",
+ "seconds": 11.29676561999986,
+ "usd": 0.040214,
+ "tin": 6077,
+ "tout": 1591,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 6075,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1591,
+  "output_tokens_details": {
+   "thinking_tokens": 822
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 6075,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1591,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 6075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 6075
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

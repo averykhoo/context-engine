@@ -1,0 +1,103 @@
+{
+ "arm": "haiku",
+ "q": 8,
+ "run": 2,
+ "file_chars": 9480,
+ "shown": "ask-files (haiku): 10 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/ci.py:9-9\n  9: (``head_repository``, not a fork), started by a push or by hand (``EVENTS``), and only when it is the **newest** such run (``created_at``, then\n  model's words, unchecked: The docstring says a run counts only when it was started by a push or by hand, so a pull request run is not among the runs that count.\n\nsrc/context_engine/ci.py:10-10\n  10: ``run_attempt``, then ``id``): a failed re-run after a success is red, a green re-run after a failure is\n  model's words, unchecked: The docstring says a failed re-run after a success is red, and a green re-run after a failure is green.\n\nsrc/context_engine/ci.py:47-47\n  47: # a pull request's run tests the merge commit, not the hash asked for (CE-369)\n  model's words, unchecked: The comment gives the reason pull request runs are excluded: they test the merge commit rather than the commit asked for.\n\nsrc/context_engine/ci.py:48-48\n  48: EVENTS = (\"push\", \"workflow_dispatch\")\n  model's words, unchecked: The EVENTS tuple lists the push and workflow_dispatch events, so a run with the pull_request event is not in the set that counts.\n\nsrc/context_engine/ci.py:148-148\n  148: return max(runs, key=lambda r: (str(r.get(\"created_at\") or \"\"), int(r.get(\"run_attempt\") or 0), int(r.get(\"id\") or 0)))\n  model's words, unchecked: The newest run is chosen by created_at, then run_attempt, then id, so a later re-run takes precedence over the run it re-ran.\n\nsrc/context_engine/ci.py:156-156\n  156: counted = [r for r in mine if r.get(\"event\") in EVENTS]\n  model's words, unchecked: Runs whose event is not in EVENTS are removed before the verdict is taken.\n\nsrc/context_engine/ci.py:162-162\n  162: return Verdict(ABSENT, detail=detail)\n  model's words, unchecked: When no run with a counted event exists, the verdict is absent rather than green or red.\n\nsrc/context_engine/ci.py:163-163\n  163: r = _newest(counted)\n  model's words, unchecked: The verdict is decided by the newest of the counted runs.\n\nsrc/context_engine/ci.py:168-168\n  168: return Verdict(GREEN, rid, url)\n  model's words, unchecked: A newest counted run that completed with conclusion success gives a green verdict.\n\nsrc/context_engine/ci.py:169-169\n  169: return Verdict(RED, rid, url, str(r.get(\"conclusion\")))\n  model's words, unchecked: Any other completed conclusion gives a red verdict, so a newest run that failed after an earlier success is red.\n\ncost: 6032 tokens in, 4002 out, $0.0022, 16 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/ci.py",
+   9,
+   9
+  ],
+  [
+   "src/context_engine/ci.py",
+   10,
+   10
+  ],
+  [
+   "src/context_engine/ci.py",
+   47,
+   47
+  ],
+  [
+   "src/context_engine/ci.py",
+   48,
+   48
+  ],
+  [
+   "src/context_engine/ci.py",
+   148,
+   148
+  ],
+  [
+   "src/context_engine/ci.py",
+   156,
+   156
+  ],
+  [
+   "src/context_engine/ci.py",
+   162,
+   162
+  ],
+  [
+   "src/context_engine/ci.py",
+   163,
+   163
+  ],
+  [
+   "src/context_engine/ci.py",
+   168,
+   168
+  ],
+  [
+   "src/context_engine/ci.py",
+   169,
+   169
+  ]
+ ],
+ "raw": "@ src/context_engine/ci.py:9-9\n> 9: (``head_repository``, not a fork), started by a push or by hand (``EVENTS``), and only when it is the **newest** such run (``created_at``, then\n= The docstring says a run counts only when it was started by a push or by hand, so a pull request run is not among the runs that count.\n\n@ src/context_engine/ci.py:10-10\n> 10: ``run_attempt``, then ``id``): a failed re-run after a success is red, a green re-run after a failure is\n= The docstring says a failed re-run after a success is red, and a green re-run after a failure is green.\n\n@ src/context_engine/ci.py:47-47\n> 47: # a pull request's run tests the merge commit, not the hash asked for (CE-369)\n= The comment gives the reason pull request runs are excluded: they test the merge commit rather than the commit asked for.\n\n@ src/context_engine/ci.py:48-48\n> 48: EVENTS = (\"push\", \"workflow_dispatch\")\n= The EVENTS tuple lists the push and workflow_dispatch events, so a run with the pull_request event is not in the set that counts.\n\n@ src/context_engine/ci.py:148-148\n> 148:     return max(runs, key=lambda r: (str(r.get(\"created_at\") or \"\"), int(r.get(\"run_attempt\") or 0), int(r.get(\"id\") or 0)))\n= The newest run is chosen by created_at, then run_attempt, then id, so a later re-run takes precedence over the run it re-ran.\n\n@ src/context_engine/ci.py:156-156\n> 156:     counted = [r for r in mine if r.get(\"event\") in EVENTS]\n= Runs whose event is not in EVENTS are removed before the verdict is taken.\n\n@ src/context_engine/ci.py:162-162\n> 162:         return Verdict(ABSENT, detail=detail)\n= When no run with a counted event exists, the verdict is absent rather than green or red.\n\n@ src/context_engine/ci.py:163-163\n> 163:     r = _newest(counted)\n= The verdict is decided by the newest of the counted runs.\n\n@ src/context_engine/ci.py:168-168\n> 168:         return Verdict(GREEN, rid, url)\n= A newest counted run that completed with conclusion success gives a green verdict.\n\n@ src/context_engine/ci.py:169-169\n> 169:     return Verdict(RED, rid, url, str(r.get(\"conclusion\")))\n= Any other completed conclusion gives a red verdict, so a newest run that failed after an earlier success is red.",
+ "seconds": 16.505345284999976,
+ "usd": 0.0021983000000000003,
+ "tin": 6032,
+ "tout": 4002,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 720,
+  "cache_read_input_tokens": 5310,
+  "output_tokens": 4002,
+  "output_tokens_details": {
+   "thinking_tokens": 3146
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 720,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4002,
+    "cache_read_input_tokens": 5310,
+    "cache_creation_input_tokens": 720,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 720
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

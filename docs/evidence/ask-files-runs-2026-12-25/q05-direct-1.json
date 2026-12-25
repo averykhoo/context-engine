@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 5,
+ "run": 1,
+ "file_chars": 75435,
+ "shown": "**Usually not.** Each content id is judged separately, so only the ids whose files changed are lost. All references are to `src/context_engine/gate.py`.\n\n**How it works (`_run_one`, lines 928\u2013975)**\n- Ids are taken before the command (line 935) and again after it (line 949).\n- An id that differs is listed in `moved` (line 955) and left out of the row. The others are kept (line 956).\n- The run is `INCONSISTENT` only if nothing was kept. Otherwise it is `PASSED` or `FAILED` from the exit code (line 957).\n- The reply names what was \"not recorded\" (lines 752\u2013753).\n\nFor example, an edit outside the `code` scope during a long run moves ids keyed on every file, such as `code+readers`, but leaves `code` recorded (lines 952\u2013954, 424\u2013427).\n\n**When the run is wasted, wholly or for your purpose**\n- **The scope you need moved.** The run records nothing for it, even if other ids were kept. The exit code can still be 0 (line 753), so check the message or `gate status`.\n- **Every id moved.** The row is `INCONSISTENT` and doesn't count toward coverage (lines 465, 750\u2013751).\n- **The ids can't be taken afterwards.** A `Refusal` on the second pass, such as an unreadable file, empties `after`, so every id counts as moved (lines 948\u2013951).\n- **`--readers` runs.** Only `+readers` ids are kept (line 745), and they cover every listed file (line 427). Any change to a listed file during the run therefore wastes it.\n- **`--tests` runs.** If the `require` scope's id moved, the run is `INCONSISTENT`, even if other ids held (lines 958\u2013959).\n\n**Gates split into parts**\n- Each part takes its own before and after ids, and later parts still run (lines 914\u2013920).\n- If a part's own scope moved, that part isn't fresh on the new content, so `gate run --stale` runs it again (lines 555\u2013558). Its row can still count for another scope whose id didn't move.\n\n**Push checks** test a commit, and their rows are keyed on its sha (lines 890\u2013895). Editing the working tree while one runs doesn't discard its result.\n\n**Limit of the detection:** only the start and end states are compared. A file that is changed and then restored during the run goes unnoticed (lines 935, 949, 955), although the command may have read the temporary version.",
+ "raw": "**Usually not.** Each content id is judged separately, so only the ids whose files changed are lost. All references are to `src/context_engine/gate.py`.\n\n**How it works (`_run_one`, lines 928\u2013975)**\n- Ids are taken before the command (line 935) and again after it (line 949).\n- An id that differs is listed in `moved` (line 955) and left out of the row. The others are kept (line 956).\n- The run is `INCONSISTENT` only if nothing was kept. Otherwise it is `PASSED` or `FAILED` from the exit code (line 957).\n- The reply names what was \"not recorded\" (lines 752\u2013753).\n\nFor example, an edit outside the `code` scope during a long run moves ids keyed on every file, such as `code+readers`, but leaves `code` recorded (lines 952\u2013954, 424\u2013427).\n\n**When the run is wasted, wholly or for your purpose**\n- **The scope you need moved.** The run records nothing for it, even if other ids were kept. The exit code can still be 0 (line 753), so check the message or `gate status`.\n- **Every id moved.** The row is `INCONSISTENT` and doesn't count toward coverage (lines 465, 750\u2013751).\n- **The ids can't be taken afterwards.** A `Refusal` on the second pass, such as an unreadable file, empties `after`, so every id counts as moved (lines 948\u2013951).\n- **`--readers` runs.** Only `+readers` ids are kept (line 745), and they cover every listed file (line 427). Any change to a listed file during the run therefore wastes it.\n- **`--tests` runs.** If the `require` scope's id moved, the run is `INCONSISTENT`, even if other ids held (lines 958\u2013959).\n\n**Gates split into parts**\n- Each part takes its own before and after ids, and later parts still run (lines 914\u2013920).\n- If a part's own scope moved, that part isn't fresh on the new content, so `gate run --stale` runs it again (lines 555\u2013558). Its row can still count for another scope whose id didn't move.\n\n**Push checks** test a commit, and their rows are keyed on its sha (lines 890\u2013895). Editing the working tree while one runs doesn't discard its result.\n\n**Limit of the detection:** only the start and end states are compared. A file that is changed and then restored during the run goes unnoticed (lines 935, 949, 955), although the command may have read the temporary version.",
+ "seconds": 13.796451113999865,
+ "usd": 0.153634,
+ "tin": 33837,
+ "tout": 1829,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 33835,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1829,
+  "output_tokens_details": {
+   "thinking_tokens": 1042
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 33835,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1829,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 33835,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 33835
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

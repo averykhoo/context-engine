@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 8,
+ "run": 1,
+ "file_chars": 9480,
+ "shown": "**A green pull request run does not count, and a failed re-run after a success normally makes the commit red.** All line numbers are in `src/context_engine/ci.py`.\n\n**Pull request runs**\n- Only `push` and `workflow_dispatch` count (line 48). The reason given is that a pull request run tests the merge commit, not the hash asked for (line 47).\n- `_pick` first matches runs on commit, workflow path and repository (lines 154-155), then drops any other event (line 156).\n- If only pull request runs match, the verdict is `absent`, not `green` or `red` (lines 157-162). The detail says which events were seen and that they don't count (lines 159-161).\n- If there is also a push or manual run, that run decides and the pull request run is ignored (lines 156, 163).\n\n**Failed re-run after a success**\n- The newest counted run decides (line 163), ordered by `created_at`, then `run_attempt`, then `id` (lines 147-148).\n- A completed run with any conclusion other than `success` is `red` (lines 167-169). The docstring states this case directly (lines 9-11).\n- While the re-run is still going, the verdict is `running`, despite the earlier success (lines 165-166).\n\n**One caveat:** `created_at` is compared before `run_attempt` (line 148). From my knowledge of GitHub Actions rather than this file, re-running a run keeps its original `created_at`. So suppose run A is followed by a newer run B on the same commit, B succeeds, and you then re-run A and it fails. B still sorts as newest, and the verdict stays `green`. The \"failed re-run is red\" rule therefore holds for a re-run of the newest run, but not necessarily for a re-run of an older one.",
+ "raw": "**A green pull request run does not count, and a failed re-run after a success normally makes the commit red.** All line numbers are in `src/context_engine/ci.py`.\n\n**Pull request runs**\n- Only `push` and `workflow_dispatch` count (line 48). The reason given is that a pull request run tests the merge commit, not the hash asked for (line 47).\n- `_pick` first matches runs on commit, workflow path and repository (lines 154-155), then drops any other event (line 156).\n- If only pull request runs match, the verdict is `absent`, not `green` or `red` (lines 157-162). The detail says which events were seen and that they don't count (lines 159-161).\n- If there is also a push or manual run, that run decides and the pull request run is ignored (lines 156, 163).\n\n**Failed re-run after a success**\n- The newest counted run decides (line 163), ordered by `created_at`, then `run_attempt`, then `id` (lines 147-148).\n- A completed run with any conclusion other than `success` is `red` (lines 167-169). The docstring states this case directly (lines 9-11).\n- While the re-run is still going, the verdict is `running`, despite the earlier success (lines 165-166).\n\n**One caveat:** `created_at` is compared before `run_attempt` (line 148). From my knowledge of GitHub Actions rather than this file, re-running a run keeps its original `created_at`. So suppose run A is followed by a newer run B on the same commit, B succeeds, and you then re-run A and it fails. B still sorts as newest, and the verdict stays `green`. The \"failed re-run is red\" rule therefore holds for a re-run of the newest run, but not necessarily for a re-run of an older one.",
+ "seconds": 7.4724073140000655,
+ "usd": 0.033332,
+ "tin": 5834,
+ "tout": 1000,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 5832,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1000,
+  "output_tokens_details": {
+   "thinking_tokens": 437
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 5832,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1000,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 5832,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5832
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "arm": "haiku",
+ "q": 1,
+ "run": 1,
+ "file_chars": 53697,
+ "shown": "ask-files (haiku): 19 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/bootstrap.py:6-6\n  6: creates: an existing file is never touched, except that ``CLAUDE.md`` gets the kit block\n  model's words, unchecked: The module docstring says init leaves existing files alone, except for four files it appends to.\n\nsrc/context_engine/bootstrap.py:7-7\n  7: appended when no kit block (of any version) is in it yet, the repo's ``.gitignore`` gets the\n  model's words, unchecked: CLAUDE.md gets the kit block appended when it holds no kit block of any version yet.\n\nsrc/context_engine/bootstrap.py:8-8\n  8: engine env's line appended when it does not ignore that yet (DEC-41), ``.claude/.gitignore`` gets\n  model's words, unchecked: The repo's .gitignore gets the engine env's line appended when it does not yet ignore that env.\n\nsrc/context_engine/bootstrap.py:9-9\n  9: ``worktrees/`` appended when nothing ignores Claude Code's worktrees (CE-246), and the repo's\n  model's words, unchecked: The .claude/.gitignore file gets worktrees/ appended when nothing ignores Claude Code's worktrees.\n\nsrc/context_engine/bootstrap.py:10-10\n  10: ``.gitattributes`` gets the op log's ``merge=union`` line appended when it does not give the op\n  model's words, unchecked: The repo's .gitattributes gets the op log's merge=union line appended when it does not yet give the op log that merge.\n\nsrc/context_engine/bootstrap.py:11-11\n  11: log that yet (CE-53). It warns, and changes nothing, where the checkout converts line endings\n  model's words, unchecked: Where the checkout converts line endings, init warns and changes no file for that reason.\n\nsrc/context_engine/bootstrap.py:12-12\n  12: (``eol_warnings``). An existing ``context.toml`` is kept,\n  model's words, unchecked: An existing context.toml is kept rather than rewritten.\n\nsrc/context_engine/bootstrap.py:21-21\n  21: only with the owner's yes (``--merge-settings``, DEC-32), and nothing else in it changes.\n  model's words, unchecked: An existing settings file takes the hook only when the owner says yes with --merge-settings, and nothing else in it changes.\n\nsrc/context_engine/bootstrap.py:71-71\n  71: APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES, SETTINGS_IGNORE)  # files init appends to in place, never replaces\n  model's words, unchecked: The constant names the four existing files init appends to in place.\n\nsrc/context_engine/bootstrap.py:364-364\n  364: if (root / C.CONFIG_NAME).exists():\n  model's words, unchecked: The plan checks for an existing context.toml and keeps it, recording it as skipped.\n\nsrc/context_engine/bootstrap.py:390-390\n  390: skipped.append(CONTRACT_TARGET)\n  model's words, unchecked: CLAUDE.md is skipped, and so left unchanged, when it holds a current kit block that imports the contract.\n\nsrc/context_engine/bootstrap.py:394-394\n  394: skipped.append(f\"{CONTRACT_TARGET} (holds the kit {have.group(1)} block: replace it with kit/{BOOTLOADER} by hand, kit README \u00a7 Upgrade)\")\n  model's words, unchecked: CLAUDE.md holding an older kit block is left for the owner to replace by hand, not changed by init.\n\nsrc/context_engine/bootstrap.py:404-404\n  404: writes[CONTRACT_TARGET] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: CLAUDE.md with no kit block has the kit block appended after its existing text.\n\nsrc/context_engine/bootstrap.py:409-409\n  409: skipped.append(CONTRACT_DEST)\n  model's words, unchecked: An existing docs/framework/contract.md is skipped rather than overwritten.\n\nsrc/context_engine/bootstrap.py:421-421\n  421: skipped.append(f\"{dst} (not this engine's copy: left as it is, kit README \u00a7 4)\")\n  model's words, unchecked: An existing agent file that differs from the engine's copy is left as it is.\n\nsrc/context_engine/bootstrap.py:446-446\n  446: writes[SETTINGS] = new\n  model's words, unchecked: The existing settings file is rewritten with the orient hook merged in, after the owner's yes.\n\nsrc/context_engine/bootstrap.py:569-569\n  569: writes[REPO_IGNORE] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: The repo's .gitignore is rewritten with the engine env line appended.\n\nsrc/context_engine/bootstrap.py:594-594\n  594: writes[SETTINGS_IGNORE] = old + (\"\" if not old or old.endswith(\"\\n\") else nl) + WORKTREES_IGNORE.replace(\"\\n\", nl)\n  model's words, unchecked: The existing .claude/.gitignore is rewritten with worktrees/ appended.\n\nsrc/context_engine/bootstrap.py:636-636\n  636: writes[REPO_ATTRIBUTES] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n  model's words, unchecked: The existing .gitattributes is rewritten with the op log's merge=union line appended.\n\ncost: 25565 tokens in, 7057 out, $0.0086, 27 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/bootstrap.py",
+   6,
+   6
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   7,
+   7
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   8,
+   8
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   9,
+   9
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   10,
+   10
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   11,
+   11
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   12,
+   12
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   21,
+   21
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   71,
+   71
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   364,
+   364
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   390,
+   390
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   394,
+   394
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   404,
+   404
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   409,
+   409
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   421,
+   421
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   446,
+   446
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   569,
+   569
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   594,
+   594
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   636,
+   636
+  ]
+ ],
+ "raw": "@ src/context_engine/bootstrap.py:6-6\n> 6: creates: an existing file is never touched, except that ``CLAUDE.md`` gets the kit block\n= The module docstring says init leaves existing files alone, except for four files it appends to.\n\n@ src/context_engine/bootstrap.py:7-7\n> 7: appended when no kit block (of any version) is in it yet, the repo's ``.gitignore`` gets the\n= CLAUDE.md gets the kit block appended when it holds no kit block of any version yet.\n\n@ src/context_engine/bootstrap.py:8-8\n> 8: engine env's line appended when it does not ignore that yet (DEC-41), ``.claude/.gitignore`` gets\n= The repo's .gitignore gets the engine env's line appended when it does not yet ignore that env.\n\n@ src/context_engine/bootstrap.py:9-9\n> 9: ``worktrees/`` appended when nothing ignores Claude Code's worktrees (CE-246), and the repo's\n= The .claude/.gitignore file gets worktrees/ appended when nothing ignores Claude Code's worktrees.\n\n@ src/context_engine/bootstrap.py:10-10\n> 10: ``.gitattributes`` gets the op log's ``merge=union`` line appended when it does not give the op\n= The repo's .gitattributes gets the op log's merge=union line appended when it does not yet give the op log that merge.\n\n@ src/context_engine/bootstrap.py:11-11\n> 11: log that yet (CE-53). It warns, and changes nothing, where the checkout converts line endings\n= Where the checkout converts line endings, init warns and changes no file for that reason.\n\n@ src/context_engine/bootstrap.py:12-12\n> 12: (``eol_warnings``). An existing ``context.toml`` is kept,\n= An existing context.toml is kept rather than rewritten.\n\n@ src/context_engine/bootstrap.py:21-21\n> 21: only with the owner's yes (``--merge-settings``, DEC-32), and nothing else in it changes.\n= An existing settings file takes the hook only when the owner says yes with --merge-settings, and nothing else in it changes.\n\n@ src/context_engine/bootstrap.py:71-71\n> 71: APPENDED = (CONTRACT_TARGET, REPO_IGNORE, REPO_ATTRIBUTES, SETTINGS_IGNORE)  # files init appends to in place, never replaces\n= The constant names the four existing files init appends to in place.\n\n@ src/context_engine/bootstrap.py:364-364\n> 364:     if (root / C.CONFIG_NAME).exists():\n= The plan checks for an existing context.toml and keeps it, recording it as skipped.\n\n@ src/context_engine/bootstrap.py:390-390\n> 390:                 skipped.append(CONTRACT_TARGET)\n= CLAUDE.md is skipped, and so left unchanged, when it holds a current kit block that imports the contract.\n\n@ src/context_engine/bootstrap.py:394-394\n> 394:             skipped.append(f\"{CONTRACT_TARGET} (holds the kit {have.group(1)} block: replace it with kit/{BOOTLOADER} by hand, kit README \u00a7 Upgrade)\")\n= CLAUDE.md holding an older kit block is left for the owner to replace by hand, not changed by init.\n\n@ src/context_engine/bootstrap.py:404-404\n> 404:             writes[CONTRACT_TARGET] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= CLAUDE.md with no kit block has the kit block appended after its existing text.\n\n@ src/context_engine/bootstrap.py:409-409\n> 409:         skipped.append(CONTRACT_DEST)\n= An existing docs/framework/contract.md is skipped rather than overwritten.\n\n@ src/context_engine/bootstrap.py:421-421\n> 421:             skipped.append(f\"{dst} (not this engine's copy: left as it is, kit README \u00a7 4)\")\n= An existing agent file that differs from the engine's copy is left as it is.\n\n@ src/context_engine/bootstrap.py:446-446\n> 446:                 writes[SETTINGS] = new\n= The existing settings file is rewritten with the orient hook merged in, after the owner's yes.\n\n@ src/context_engine/bootstrap.py:569-569\n> 569:     writes[REPO_IGNORE] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= The repo's .gitignore is rewritten with the engine env line appended.\n\n@ src/context_engine/bootstrap.py:594-594\n> 594:     writes[SETTINGS_IGNORE] = old + (\"\" if not old or old.endswith(\"\\n\") else nl) + WORKTREES_IGNORE.replace(\"\\n\", nl)\n= The existing .claude/.gitignore is rewritten with worktrees/ appended.\n\n@ src/context_engine/bootstrap.py:636-636\n> 636:     writes[REPO_ATTRIBUTES] = old + (add.replace(\"\\n\", \"\\r\\n\") if \"\\r\\n\" in old else add)\n= The existing .gitattributes is rewritten with the op log's merge=union line appended.",
+ "seconds": 26.805394105000005,
+ "usd": 0.008641300000000001,
+ "tin": 25565,
+ "tout": 7057,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 25563,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 7057,
+  "output_tokens_details": {
+   "thinking_tokens": 5273
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 25563,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 7057,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 25563,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 25563
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

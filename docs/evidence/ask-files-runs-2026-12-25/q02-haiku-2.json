@@ -1,0 +1,183 @@
+{
+ "arm": "haiku",
+ "q": 2,
+ "run": 2,
+ "file_chars": 53697,
+ "shown": "ask-files (haiku): no place found. That does not show there is none.\n\ndropped 10: src/context_engine/bootstrap.py:263-263 (the quoted line is not at line 263); src/context_engine/bootstrap.py:425-425 (the quoted line is not at line 425); src/context_engine/bootstrap.py:426-426 (the quoted line is not at line 426); src/context_engine/bootstrap.py:432-432 (the quoted line is not at line 432); src/context_engine/bootstrap.py:709-709 (the quoted line is not at line 709); src/context_engine/bootstrap.py:712-712 (the quoted line is not at line 712); src/context_engine/bootstrap.py:713-713 (the quoted line is not at line 713); src/context_engine/bootstrap.py:714-714 (the quoted line is not at line 714); src/context_engine/bootstrap.py:716-716 (the quoted line is not at line 716); src/context_engine/bootstrap.py:908-908 (the quoted line is not at line 908)\ncost: 25577 tokens in, 4950 out, $0.0029, 21 s",
+ "dropped": [
+  [
+   "src/context_engine/bootstrap.py",
+   263,
+   263,
+   "the quoted line is not at line 263",
+   [
+    [
+     263,
+     "`        raise Refusal(f\"{SETTINGS} is not JSON init can merge into ({e}), so it was left untouched\", remedy) from None`"
+    ]
+   ],
+   "This refusal for a settings file that is not JSON sits in `merged_settings`, which the skip branch does not call."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   425,
+   425,
+   "the quoted line is not at line 425",
+   [
+    [
+     425,
+     "`        if settings == \"skip\":`"
+    ]
+   ],
+   "Under skip mode, `plan` takes this branch for an existing settings file and does not parse it into a merge."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   426,
+   426,
+   "the quoted line is not at line 426",
+   [
+    [
+     426,
+     "`            label, ours = _skip_label(root)`"
+    ]
+   ],
+   "The skip branch takes its label from `_skip_label`, which reads the settings file leniently."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   432,
+   432,
+   "the quoted line is not at line 432",
+   [
+    [
+     432,
+     "`            new = merged_settings(root, old)`"
+    ]
+   ],
+   "The strict merge that refuses on bad JSON is called in the else branch that follows the skip branch, not in the skip branch."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   709,
+   709,
+   "the quoted line is not at line 709",
+   [
+    [
+     709,
+     "`    parse is the owner's to fix, never a refusal (CE-70).\"\"\"`"
+    ]
+   ],
+   "The docstring of `_skip_label` says that under `--skip-settings` a file init cannot read or parse is not a refusal."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   712,
+   712,
+   "the quoted line is not at line 712",
+   [
+    [
+     712,
+     "`        doc = _strict_json(_read_text(root / SETTINGS).removeprefix(\"\\ufeff\"))`"
+    ]
+   ],
+   "The lenient read parses the settings file inside a try block."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   713,
+   713,
+   "the quoted line is not at line 713",
+   [
+    [
+     713,
+     "`    except (Refusal, ValueError, OSError):`"
+    ]
+   ],
+   "Parse failures, the refusal `_read_text` raises for non-UTF-8 content, and OS errors are caught here."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   714,
+   714,
+   "the quoted line is not at line 714",
+   [
+    [
+     714,
+     "`        return by_hand, False`"
+    ]
+   ],
+   "A settings file that fails to read or parse returns the by-hand label instead of raising."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   716,
+   716,
+   "the quoted line is not at line 716",
+   [
+    [
+     716,
+     "`        return \"--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start\", False`"
+    ]
+   ],
+   "A settings file that sets `disableAllHooks` also returns a label under skip rather than raising."
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   908,
+   908,
+   "the quoted line is not at line 908",
+   [
+    [
+     908,
+     "`    writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")`"
+    ]
+   ],
+   "`init` passes the skip mode to `plan` when `skip_settings` is set."
+  ]
+ ],
+ "malformed": 0,
+ "kept": [],
+ "raw": "@ src/context_engine/bootstrap.py:263-263\n> 263: `        raise Refusal(f\"{SETTINGS} is not JSON init can merge into ({e}), so it was left untouched\", remedy) from None`\n= This refusal for a settings file that is not JSON sits in `merged_settings`, which the skip branch does not call.\n\n@ src/context_engine/bootstrap.py:425-425\n> 425: `        if settings == \"skip\":`\n= Under skip mode, `plan` takes this branch for an existing settings file and does not parse it into a merge.\n\n@ src/context_engine/bootstrap.py:426-426\n> 426: `            label, ours = _skip_label(root)`\n= The skip branch takes its label from `_skip_label`, which reads the settings file leniently.\n\n@ src/context_engine/bootstrap.py:432-432\n> 432: `            new = merged_settings(root, old)`\n= The strict merge that refuses on bad JSON is called in the else branch that follows the skip branch, not in the skip branch.\n\n@ src/context_engine/bootstrap.py:709-709\n> 709: `    parse is the owner's to fix, never a refusal (CE-70).\"\"\"`\n= The docstring of `_skip_label` says that under `--skip-settings` a file init cannot read or parse is not a refusal.\n\n@ src/context_engine/bootstrap.py:712-712\n> 712: `        doc = _strict_json(_read_text(root / SETTINGS).removeprefix(\"\\ufeff\"))`\n= The lenient read parses the settings file inside a try block.\n\n@ src/context_engine/bootstrap.py:713-713\n> 713: `    except (Refusal, ValueError, OSError):`\n= Parse failures, the refusal `_read_text` raises for non-UTF-8 content, and OS errors are caught here.\n\n@ src/context_engine/bootstrap.py:714-714\n> 714: `        return by_hand, False`\n= A settings file that fails to read or parse returns the by-hand label instead of raising.\n\n@ src/context_engine/bootstrap.py:716-716\n> 716: `        return \"--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start\", False`\n= A settings file that sets `disableAllHooks` also returns a label under skip rather than raising.\n\n@ src/context_engine/bootstrap.py:908-908\n> 908: `    writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")`\n= `init` passes the skip mode to `plan` when `skip_settings` is set.",
+ "seconds": 21.254914340999903,
+ "usd": 0.0028675600000000003,
+ "tin": 25577,
+ "tout": 4950,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 719,
+  "cache_read_input_tokens": 24856,
+  "output_tokens": 4950,
+  "output_tokens_details": {
+   "thinking_tokens": 4063
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 719,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4950,
+    "cache_read_input_tokens": 24856,
+    "cache_creation_input_tokens": 719,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 719
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}

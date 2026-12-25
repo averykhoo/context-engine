@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 1,
+ "run": 1,
+ "file_chars": 53697,
+ "shown": "`init` can change **five** existing files. It appends to four (`APPENDED`, line 71) and merges into one. All line numbers are in `src/context_engine/bootstrap.py`.\n\n| Existing file | Change | When |\n|---|---|---|\n| `CLAUDE.md` | Kit block appended (395\u2013405) | It holds no kit begin marker of any version (386\u2013395) |\n| `.gitignore` | `.context-engine/` and a comment appended (566\u2013571) | It is UTF-8 and `_engine_ignored` says the directory isn't ignored (557\u2013565) |\n| `.claude/.gitignore` | `worktrees/` appended (593\u2013596) | It is a UTF-8 file and `_ignored` finds `.claude/worktrees` not ignored (577\u2013592) |\n| `.gitattributes` | `<oplog> merge=union` and a comment appended (633\u2013638) | The conditions below hold (612\u2013632) |\n| `.claude/settings.local.json` | `SessionStart` hook merged in (444\u2013448) | You pass `--merge-settings` and the merge is safe |\n\n**Details by file**\n\n- **`CLAUDE.md`**\n  - If the repo has its own level 1 or 2 `Gate` heading, the block goes in without the kit's Gate stub (398\u2013402, 690\u2013703).\n  - An existing kit block is never replaced or upgraded, even if it is old or inlines the rules (387\u2013394).\n- **`.gitignore`**: a non-UTF-8 file is left alone with a warning (559\u2013562).\n- **`.claude/.gitignore`**\n  - This happens on any run, whether or not the hook is written (470, 574\u2013576).\n  - A missing `settings.local.json` line is never added to an existing file. `init` only warns (738\u2013740).\n- **`.gitattributes`**: all of these must hold:\n  - The configured op log path is non-empty (612).\n  - The path doesn't need quoting or escaping (615\u2013618).\n  - The file is UTF-8 (624\u2013629).\n  - It doesn't already give the op log `merge=union` (630\u2013632).\n- **`settings.local.json`**: with `--merge-settings`, it changes only if:\n  - It is UTF-8 and strict JSON (431, 260\u2013263).\n  - It doesn't set `disableAllHooks: true` (264\u2013265).\n  - It has neither this repo's exact orient hook (268\u2013269) nor a different orient hook (270\u2013271).\n  - Its structure is as expected and it can be written back as UTF-8 (272\u2013282).\n  - It isn't hard-linked and is writable (445, 799\u2013807).\n\n  With `--skip-settings` it is left alone (425\u2013429). With neither flag, a real run refuses if the hook is missing, before writing anything (439\u2013443).\n\n**Conditions on every change**\n\n- **Dry run:** nothing is written (911\u2013914).\n- **New repo:** with no `context.toml`, a real run needs a task prefix (905\u2013907).\n- **Concurrent edits:** if a file changes between planning and writing, `init` refuses to write it (831\u2013834, 845\u2013846). Files written earlier in the run stay written (830).\n\n**Side effects of the settings merge**\n\nThe docstring says nothing else in the settings file changes (line 21). That holds for its keys and values, but not necessarily for the file itself:\n\n- **Formatting:** the whole file is re-serialized with 2-space indentation (278), so spacing, string escapes and number spelling can change. The BOM is kept, and CRLF is used if the old file had any (283).\n- **Permissions:** the file is replaced by a `mkstemp` temp file (841\u2013848), and no `chmod` follows. On Linux or macOS it therefore ends up `0600`, whatever its mode was before.\n- **Symlinks:** the link is kept and its target is replaced (840, 848).\n\n**Never changed once they exist:** `context.toml` (364\u2013366), the kit docs (375\u2013376), `docs/framework/contract.md` (408\u2013409), agent files, even ones that differ (416\u2013423), and the self-ignoring `.gitignore` files in `.context` and `.scratch` (465\u2013466).",
+ "raw": "`init` can change **five** existing files. It appends to four (`APPENDED`, line 71) and merges into one. All line numbers are in `src/context_engine/bootstrap.py`.\n\n| Existing file | Change | When |\n|---|---|---|\n| `CLAUDE.md` | Kit block appended (395\u2013405) | It holds no kit begin marker of any version (386\u2013395) |\n| `.gitignore` | `.context-engine/` and a comment appended (566\u2013571) | It is UTF-8 and `_engine_ignored` says the directory isn't ignored (557\u2013565) |\n| `.claude/.gitignore` | `worktrees/` appended (593\u2013596) | It is a UTF-8 file and `_ignored` finds `.claude/worktrees` not ignored (577\u2013592) |\n| `.gitattributes` | `<oplog> merge=union` and a comment appended (633\u2013638) | The conditions below hold (612\u2013632) |\n| `.claude/settings.local.json` | `SessionStart` hook merged in (444\u2013448) | You pass `--merge-settings` and the merge is safe |\n\n**Details by file**\n\n- **`CLAUDE.md`**\n  - If the repo has its own level 1 or 2 `Gate` heading, the block goes in without the kit's Gate stub (398\u2013402, 690\u2013703).\n  - An existing kit block is never replaced or upgraded, even if it is old or inlines the rules (387\u2013394).\n- **`.gitignore`**: a non-UTF-8 file is left alone with a warning (559\u2013562).\n- **`.claude/.gitignore`**\n  - This happens on any run, whether or not the hook is written (470, 574\u2013576).\n  - A missing `settings.local.json` line is never added to an existing file. `init` only warns (738\u2013740).\n- **`.gitattributes`**: all of these must hold:\n  - The configured op log path is non-empty (612).\n  - The path doesn't need quoting or escaping (615\u2013618).\n  - The file is UTF-8 (624\u2013629).\n  - It doesn't already give the op log `merge=union` (630\u2013632).\n- **`settings.local.json`**: with `--merge-settings`, it changes only if:\n  - It is UTF-8 and strict JSON (431, 260\u2013263).\n  - It doesn't set `disableAllHooks: true` (264\u2013265).\n  - It has neither this repo's exact orient hook (268\u2013269) nor a different orient hook (270\u2013271).\n  - Its structure is as expected and it can be written back as UTF-8 (272\u2013282).\n  - It isn't hard-linked and is writable (445, 799\u2013807).\n\n  With `--skip-settings` it is left alone (425\u2013429). With neither flag, a real run refuses if the hook is missing, before writing anything (439\u2013443).\n\n**Conditions on every change**\n\n- **Dry run:** nothing is written (911\u2013914).\n- **New repo:** with no `context.toml`, a real run needs a task prefix (905\u2013907).\n- **Concurrent edits:** if a file changes between planning and writing, `init` refuses to write it (831\u2013834, 845\u2013846). Files written earlier in the run stay written (830).\n\n**Side effects of the settings merge**\n\nThe docstring says nothing else in the settings file changes (line 21). That holds for its keys and values, but not necessarily for the file itself:\n\n- **Formatting:** the whole file is re-serialized with 2-space indentation (278), so spacing, string escapes and number spelling can change. The BOM is kept, and CRLF is used if the old file had any (283).\n- **Permissions:** the file is replaced by a `mkstemp` temp file (841\u2013848), and no `chmod` follows. On Linux or macOS it therefore ends up `0600`, whatever its mode was before.\n- **Symlinks:** the link is kept and its target is replaced (840, 848).\n\n**Never changed once they exist:** `context.toml` (364\u2013366), the kit docs (375\u2013376), `docs/framework/contract.md` (408\u2013409), agent files, even ones that differ (416\u2013423), and the self-ignoring `.gitignore` files in `.context` and `.scratch` (465\u2013466).",
+ "seconds": 19.25667504099988,
+ "usd": 0.13097,
+ "tin": 25366,
+ "tout": 2951,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 25364,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2951,
+  "output_tokens_details": {
+   "thinking_tokens": 1611
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 25364,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2951,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 25364,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 25364
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

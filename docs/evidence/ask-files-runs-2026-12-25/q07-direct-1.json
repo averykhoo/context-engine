@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 7,
+ "run": 1,
+ "file_chars": 22572,
+ "shown": "**Yes, it can block a tool call, but only a `Workflow` call, and only on purpose. If the engine is missing or crashes, the call goes ahead unchanged (it fails open).**\n\n**When it blocks**\n- A `Workflow` call is denied when its script has an `agent()` call that names no `agentType` (`src/context_engine/hook.py` lines 171-177). The denial is `permissionDecision: \"deny\"` in the JSON output (line 177), not exit code 2.\n- The check is text-based, not a JavaScript parser. It also refuses options passed only through a variable or spread, and a local `function agent(` (lines 29-36).\n- `Agent` and `Task` calls are never denied. A missing, empty, `general-purpose` or `claude` type is rewritten to `context-engine:worker` (lines 66-71, 166-170).\n- A `Workflow` call passes if it has no script to check, or its `scriptPath` can't be read (lines 139-147, 173-175). An unreadable `scriptPath` does not fall back to `script`.\n\n**When the engine is missing** (`plugin/scripts/ce-engine`)\n\nThe launcher exits 0 without output if:\n- the project directory is empty or has no `context.toml` (line 51);\n- no interpreter is found (line 52, with the lookup at lines 29-43). This includes an `engine-python` file naming a non-file, which does not fall back to the env (lines 32-36);\n- it can't `cd` into the project (line 53).\n\nThe message about a missing engine (lines 193-202) is never reached in this mode, so **nothing tells you**. `Agent` calls are not rewritten and `Workflow` scripts are not checked.\n\n**When the engine crashes**\n- Inside Python, `main` catches any `Exception`, including bad JSON on stdin, and returns 0 (`hook.py` lines 259-278).\n- If Python fails before or outside that handler (for example an import error, or an older engine without the hook), `|| :` and `exit 0` hide the failure status (`ce-engine` lines 54-55; see lines 45-49).\n\n**Not settled by these two files:** what happens if the launcher itself can't start (for example `git` or `sh` fails), or if the engine hangs. Neither file sets a timeout for `pre-tool-use`. The plugin's hook configuration would be the place to check.",
+ "raw": "**Yes, it can block a tool call, but only a `Workflow` call, and only on purpose. If the engine is missing or crashes, the call goes ahead unchanged (it fails open).**\n\n**When it blocks**\n- A `Workflow` call is denied when its script has an `agent()` call that names no `agentType` (`src/context_engine/hook.py` lines 171-177). The denial is `permissionDecision: \"deny\"` in the JSON output (line 177), not exit code 2.\n- The check is text-based, not a JavaScript parser. It also refuses options passed only through a variable or spread, and a local `function agent(` (lines 29-36).\n- `Agent` and `Task` calls are never denied. A missing, empty, `general-purpose` or `claude` type is rewritten to `context-engine:worker` (lines 66-71, 166-170).\n- A `Workflow` call passes if it has no script to check, or its `scriptPath` can't be read (lines 139-147, 173-175). An unreadable `scriptPath` does not fall back to `script`.\n\n**When the engine is missing** (`plugin/scripts/ce-engine`)\n\nThe launcher exits 0 without output if:\n- the project directory is empty or has no `context.toml` (line 51);\n- no interpreter is found (line 52, with the lookup at lines 29-43). This includes an `engine-python` file naming a non-file, which does not fall back to the env (lines 32-36);\n- it can't `cd` into the project (line 53).\n\nThe message about a missing engine (lines 193-202) is never reached in this mode, so **nothing tells you**. `Agent` calls are not rewritten and `Workflow` scripts are not checked.\n\n**When the engine crashes**\n- Inside Python, `main` catches any `Exception`, including bad JSON on stdin, and returns 0 (`hook.py` lines 259-278).\n- If Python fails before or outside that handler (for example an import error, or an older engine without the hook), `|| :` and `exit 0` hide the failure status (`ce-engine` lines 54-55; see lines 45-49).\n\n**Not settled by these two files:** what happens if the launcher itself can't start (for example `git` or `sh` fails), or if the engine hangs. Neither file sets a timeout for `pre-tool-use`. The plugin's hook configuration would be the place to check.",
+ "seconds": 11.422422082999901,
+ "usd": 0.060958,
+ "tin": 11453,
+ "tout": 1515,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 11451,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1515,
+  "output_tokens_details": {
+   "thinking_tokens": 742
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 11451,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1515,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 11451,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 11451
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

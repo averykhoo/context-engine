@@ -1,0 +1,93 @@
+{
+ "arm": "sonnet",
+ "q": 2,
+ "run": 2,
+ "file_chars": 53697,
+ "shown": "ask-files (sonnet): 8 places. They say where to look, not what is true: read these lines before you rely on them.\nIt may have missed places; for \"find every ...\" grep, or read the file.\n\nsrc/context_engine/bootstrap.py:908-908\n  908: writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")\n  model's words, unchecked: When `skip_settings` is set and `merge_settings` is not, `plan` receives `\"skip\"` as its settings mode.\n\nsrc/context_engine/bootstrap.py:424-429\n  425: if settings == \"skip\":\n  model's words, unchecked: For an existing settings file in skip mode, this branch records a skip label and, if the file holds this repo's hook, calls `_ensure_ignore` with `write=False`.\n\nsrc/context_engine/bootstrap.py:430-433\n  432: new = merged_settings(root, old)\n  model's words, unchecked: The strict read and merge of the settings file sit in the `else` branch, which skip mode does not take.\n\nsrc/context_engine/bootstrap.py:711-714\n  713: except (Refusal, ValueError, OSError):\n  model's words, unchecked: In skip mode's labelling, a `Refusal`, `ValueError` or `OSError` from reading or parsing the file is caught and returns the add-by-hand label.\n\nsrc/context_engine/bootstrap.py:810-814\n  814: raise Refusal(f\"{path.name} is not UTF-8 ({e.reason} at byte {e.start}), so it was left untouched\", \"save it as UTF-8, then run init again\") from None\n  model's words, unchecked: A non-UTF-8 file makes `_read_text` raise a `Refusal`, which is one of the exceptions `_skip_label` catches.\n\nsrc/context_engine/bootstrap.py:715-716\n  715: if isinstance(doc, dict) and doc.get(\"disableAllHooks\") is True:\n  model's words, unchecked: A settings file that sets `disableAllHooks` gets a label in skip mode rather than a refusal.\n\nsrc/context_engine/bootstrap.py:718-723\n  721: if state == \"stale\":\n  model's words, unchecked: A stale orient hook yields a label asking the owner to replace it, and other non-matching states yield the add-by-hand label.\n\nsrc/context_engine/bootstrap.py:211-225\n  223: except (KeyError, TypeError, AttributeError):\n  model's words, unchecked: While inspecting the parsed document's hooks, `_hook_state` catches `KeyError`, `TypeError` and `AttributeError` from an unexpected shape.\n\ncost: 25559 tokens in, 1470 out, $0.0200, 10 s",
+ "dropped": [],
+ "malformed": 0,
+ "kept": [
+  [
+   "src/context_engine/bootstrap.py",
+   908,
+   908
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   424,
+   429
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   430,
+   433
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   711,
+   714
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   810,
+   814
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   715,
+   716
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   718,
+   723
+  ],
+  [
+   "src/context_engine/bootstrap.py",
+   211,
+   225
+  ]
+ ],
+ "raw": "@ src/context_engine/bootstrap.py:908-908\n> 908:     writes, created, skipped, seen, warnings = plan(root, prefixes, \"merge\" if merge_settings else \"skip\" if skip_settings else \"preview\" if dry_run else \"\")\n= When `skip_settings` is set and `merge_settings` is not, `plan` receives `\"skip\"` as its settings mode.\n\n@ src/context_engine/bootstrap.py:424-429\n> 425:         if settings == \"skip\":\n= For an existing settings file in skip mode, this branch records a skip label and, if the file holds this repo's hook, calls `_ensure_ignore` with `write=False`.\n\n@ src/context_engine/bootstrap.py:430-433\n> 432:             new = merged_settings(root, old)\n= The strict read and merge of the settings file sit in the `else` branch, which skip mode does not take.\n\n@ src/context_engine/bootstrap.py:711-714\n> 713:     except (Refusal, ValueError, OSError):\n= In skip mode's labelling, a `Refusal`, `ValueError` or `OSError` from reading or parsing the file is caught and returns the add-by-hand label.\n\n@ src/context_engine/bootstrap.py:810-814\n> 814:         raise Refusal(f\"{path.name} is not UTF-8 ({e.reason} at byte {e.start}), so it was left untouched\", \"save it as UTF-8, then run init again\") from None\n= A non-UTF-8 file makes `_read_text` raise a `Refusal`, which is one of the exceptions `_skip_label` catches.\n\n@ src/context_engine/bootstrap.py:715-716\n> 715:     if isinstance(doc, dict) and doc.get(\"disableAllHooks\") is True:\n= A settings file that sets `disableAllHooks` gets a label in skip mode rather than a refusal.\n\n@ src/context_engine/bootstrap.py:718-723\n> 721:     if state == \"stale\":\n= A stale orient hook yields a label asking the owner to replace it, and other non-matching states yield the add-by-hand label.\n\n@ src/context_engine/bootstrap.py:211-225\n> 223:     except (KeyError, TypeError, AttributeError):\n= While inspecting the parsed document's hooks, `_hook_state` catches `KeyError`, `TypeError` and `AttributeError` from an unexpected shape.",
+ "seconds": 10.263442246000068,
+ "usd": 0.019989700000000003,
+ "tin": 25559,
+ "tout": 1470,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 700,
+  "cache_read_input_tokens": 24857,
+  "output_tokens": 1470,
+  "output_tokens_details": {
+   "thinking_tokens": 672
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 700,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1470,
+    "cache_read_input_tokens": 24857,
+    "cache_creation_input_tokens": 700,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 700
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

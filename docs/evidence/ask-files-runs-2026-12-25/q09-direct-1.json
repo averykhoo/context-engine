@@ -1,0 +1,49 @@
+{
+ "arm": "direct",
+ "q": 9,
+ "run": 1,
+ "file_chars": 13693,
+ "shown": "**Who waits: the coordinator.**\n- It waits with `context-engine gate wait <id>` as its `run_in_background` command. This costs no tokens while waiting and re-invokes the session once, when the run ends (lines 87-88).\n- It may also start the run itself the same way (line 89).\n- An agent never waits on a gate. A subagent that blocks on a long run is made to return at once and the run is abandoned, and one that idles past the five-minute prompt-cache TTL pays for its whole context again (lines 79-81).\n\n**What a builder may run:**\n- Targeted tests and lint only, as `context-engine gate run --tests <ids>`. These take minutes, are recorded, and are what its commit needs (lines 83-84).\n- Where the task needs the whole gate, the builder *starts* it detached with `context-engine gate run --detach`, or `--push --detach` before a push (lines 84-85).\n- With `[gate.ci]`, it doesn't do this, because CI is the whole gate (lines 85-86).\n- The builder's job then ends at `started, run <id>`, never another way and never through a wrapper script (line 86).\n\n**Related:** a verifier doesn't rely on a report's claim. It reads `gate status --require <scope>`, adding `+push` before a push (lines 89-90).",
+ "raw": "**Who waits: the coordinator.**\n- It waits with `context-engine gate wait <id>` as its `run_in_background` command. This costs no tokens while waiting and re-invokes the session once, when the run ends (lines 87-88).\n- It may also start the run itself the same way (line 89).\n- An agent never waits on a gate. A subagent that blocks on a long run is made to return at once and the run is abandoned, and one that idles past the five-minute prompt-cache TTL pays for its whole context again (lines 79-81).\n\n**What a builder may run:**\n- Targeted tests and lint only, as `context-engine gate run --tests <ids>`. These take minutes, are recorded, and are what its commit needs (lines 83-84).\n- Where the task needs the whole gate, the builder *starts* it detached with `context-engine gate run --detach`, or `--push --detach` before a push (lines 84-85).\n- With `[gate.ci]`, it doesn't do this, because CI is the whole gate (lines 85-86).\n- The builder's job then ends at `started, run <id>`, never another way and never through a wrapper script (line 86).\n\n**Related:** a verifier doesn't rely on a report's claim. It reads `gate status --require <scope>`, adding `+push` before a push (lines 89-90).",
+ "seconds": 4.540799252999932,
+ "usd": 0.031702,
+ "tin": 6484,
+ "tout": 577,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 6482,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 577,
+  "output_tokens_details": {
+   "thinking_tokens": 149
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 6482,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 577,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 6482,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 6482
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-sonnet-5-6"
+ ]
+}

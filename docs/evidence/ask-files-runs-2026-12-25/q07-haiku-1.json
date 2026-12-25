@@ -1,0 +1,183 @@
+{
+ "arm": "haiku",
+ "q": 7,
+ "run": 1,
+ "file_chars": 22572,
+ "shown": "ask-files (haiku): no place found. That does not show there is none.\n\ndropped 10: a place in a file that was not sent; a place in a file that was not sent; a place in a file that was not sent; a place in a file that was not sent; a place in a file that was not sent; a place in a file that was not sent; plugin/scripts/ce-engine:45-46 (the quoted line is not at line 46); plugin/scripts/ce-engine:29-43 (the quote of line 42 is too short to prove anything); plugin/scripts/ce-engine:50-56 (the quoted line is not at line 52); plugin/scripts/ce-engine:50-56 (the quoted line is not at line 54)\ncost: 11652 tokens in, 4543 out, $0.0046, 19 s",
+ "dropped": [
+  [
+   "hook.py",
+   18,
+   20,
+   "that file was not sent",
+   [
+    [
+     19,
+     "`  `agent()` call naming no `agentType` is denied, with a reason that says how to fix it. It never`"
+    ]
+   ],
+   "The hook's docstring says a Workflow whose `agent()` call names no `agentType` is denied, so the hook can block that kind of call."
+  ],
+  [
+   "hook.py",
+   166,
+   170,
+   "that file was not sent",
+   [
+    [
+     170,
+     "`        return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"updatedInput\": new}}`"
+    ]
+   ],
+   "For Agent calls the hook returns an `updatedInput` rewrite with no `permissionDecision`, so it does not block them."
+  ],
+  [
+   "hook.py",
+   171,
+   177,
+   "that file was not sent",
+   [
+    [
+     177,
+     "`        return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": reason}}`"
+    ]
+   ],
+   "For a Workflow call with an untyped `agent()`, the hook returns a `deny` decision, which is the path that blocks a tool call."
+  ],
+  [
+   "hook.py",
+   24,
+   25,
+   "that file was not sent",
+   [
+    [
+     24,
+     "`It always exits 0 and writes one JSON object or nothing: Claude Code blocks a tool call on exit 2, and`"
+    ]
+   ],
+   "The docstring says the hook exits 0 and writes at most one JSON object, because exit 2 is what blocks a tool call."
+  ],
+  [
+   "hook.py",
+   257,
+   258,
+   "that file was not sent",
+   [
+    [
+     258,
+     "`    \"\"\"Always 0: the answer, if any, is the one JSON object on stdout.\"\"\"`"
+    ]
+   ],
+   "The `main` docstring states that the process returns 0 and the only output is the answer, if any, on stdout."
+  ],
+  [
+   "hook.py",
+   276,
+   278,
+   "that file was not sent",
+   [
+    [
+     277,
+     "`        pass`"
+    ]
+   ],
+   "An exception raised while handling the event is caught here and the function still returns 0, so the failure passes silently."
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   45,
+   46,
+   "the quoted line is not at line 46",
+   [
+    [
+     46,
+     "`# rule 4) the end of a turn: Claude Code blocks on exit 2, so every way out is exit 0, and stdout is the`"
+    ]
+   ],
+   "The launcher's comment says every exit path of the hook modes is exit 0, because Claude Code blocks on exit 2."
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   29,
+   43,
+   "the quote of line 42 is too short to prove anything",
+   [
+    [
+     42,
+     "`  [ -n \"$py\" ]`"
+    ]
+   ],
+   "The `engine_python` function succeeds only when it finds an interpreter file, and otherwise returns failure."
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   50,
+   56,
+   "the quoted line is not at line 52",
+   [
+    [
+     52,
+     "`  engine_python || exit 0`"
+    ]
+   ],
+   "When no engine interpreter is found, the launcher exits 0 for the hook modes without printing anything."
+  ],
+  [
+   "plugin/scripts/ce-engine",
+   50,
+   56,
+   "the quoted line is not at line 54",
+   [
+    [
+     54,
+     "`  \"$py\" -m context_engine.hook \"$mode\" || :`"
+    ]
+   ],
+   "The engine's hook is run with `|| :`, so a failing engine exit status is ignored and the launcher still exits 0."
+  ]
+ ],
+ "malformed": 0,
+ "kept": [],
+ "raw": "@ hook.py:18-20\n> 19: `  `agent()` call naming no `agentType` is denied, with a reason that says how to fix it. It never`\n= The hook's docstring says a Workflow whose `agent()` call names no `agentType` is denied, so the hook can block that kind of call.\n\n@ hook.py:166-170\n> 170: `        return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"updatedInput\": new}}`\n= For Agent calls the hook returns an `updatedInput` rewrite with no `permissionDecision`, so it does not block them.\n\n@ hook.py:171-177\n> 177: `        return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": reason}}`\n= For a Workflow call with an untyped `agent()`, the hook returns a `deny` decision, which is the path that blocks a tool call.\n\n@ hook.py:24-25\n> 24: `It always exits 0 and writes one JSON object or nothing: Claude Code blocks a tool call on exit 2, and`\n= The docstring says the hook exits 0 and writes at most one JSON object, because exit 2 is what blocks a tool call.\n\n@ hook.py:257-258\n> 258: `    \"\"\"Always 0: the answer, if any, is the one JSON object on stdout.\"\"\"`\n= The `main` docstring states that the process returns 0 and the only output is the answer, if any, on stdout.\n\n@ hook.py:276-278\n> 277: `        pass`\n= An exception raised while handling the event is caught here and the function still returns 0, so the failure passes silently.\n\n@ plugin/scripts/ce-engine:45-46\n> 46: `# rule 4) the end of a turn: Claude Code blocks on exit 2, so every way out is exit 0, and stdout is the`\n= The launcher's comment says every exit path of the hook modes is exit 0, because Claude Code blocks on exit 2.\n\n@ plugin/scripts/ce-engine:29-43\n> 42: `  [ -n \"$py\" ]`\n= The `engine_python` function succeeds only when it finds an interpreter file, and otherwise returns failure.\n\n@ plugin/scripts/ce-engine:50-56\n> 52: `  engine_python || exit 0`\n= When no engine interpreter is found, the launcher exits 0 for the hook modes without printing anything.\n\n@ plugin/scripts/ce-engine:50-56\n> 54: `  \"$py\" -m context_engine.hook \"$mode\" || :`\n= The engine's hook is run with `|| :`, so a failing engine exit status is ignored and the launcher still exits 0.",
+ "seconds": 19.29389228900004,
+ "usd": 0.0046017,
+ "tin": 11652,
+ "tout": 4543,
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 11650,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 4543,
+  "output_tokens_details": {
+   "thinking_tokens": 3644
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 11650,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4543,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 11650,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 11650
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ]
+}
