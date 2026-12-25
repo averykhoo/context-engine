@@ -232,6 +232,7 @@ LOG_CITES_REMEDY = ("a log or ledger entry is never edited: separate ids run tog
 # holds that section's okf.body_sha; it mints no decision. G-W4 checks the hash at rest.
 GRANT = "Grant"
 OWNER_WORDS = "Owner words"  # CE-208: the section `ask comment` appends the owner's partial answer to
+ACCEPTED = "Accepted recommendation"  # CE-209: a decision's copy of the recommendation the owner accepted: agent text
 GRANT_RE = re.compile(r'Owner, granting (?P<id>\S+): \*"(?P<words>.*)"\*', re.DOTALL)
 A_GRANT = "a one-off grant"  # what `_answered_by` names for a grant, where an answer names its decision
 
@@ -843,8 +844,9 @@ class Engine:
         An id with no record, or ids run together, in the rows, a summary line or a Still owed line
         refuses the close, naming the field (CE-312, AC-255).
 
-        Every missing or wrong piece above is refused at once, numbered (CE-358). Not checked: the
-        banner's refusals and the entry's prose come after, so they can cost a second try.
+        Every missing or wrong piece above is refused at once, numbered (CE-358, CE-376), the banner's
+        among them. Not checked: the entry's prose (G-D1, G-D5, G-D8), which needs a finished entry,
+        so it can cost a second try.
 
         Its one commit takes every lane of the session (CE-126): what a subagent working under
         this key left uncommitted, a dead one's included, goes in with the close."""
@@ -959,34 +961,38 @@ class Engine:
         _gather(wrong, count_accepts)
         _gather(wrong, count_spoken)
         _gather(wrong, check, self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
+        banner = banner.strip()
+
+        def check_banner() -> None:  # CE-376: the banner's refusals join the list above
+            if banner:
+                if not self.w.handoff:
+                    raise Refusal("a banner was given, but [working] handoff names no orientation note", f"close without --banner, or set [working] handoff in {CONFIG_NAME}")
+                if not seen.strip():
+                    raise Refusal("a banner was given without the hash of the one it replaces", f"read it with `banner show` and pass its hash as --seen (`{L.NO_BANNER}` for the first banner)")
+                self._banner_note(banner, seen, key)  # refuses a stale hash or a banner lint would fail, before any write
+                receipts["banner"] = L.BANNER_SET
+            elif self.w.handoff:
+                b = self.banner()
+                if b is None:
+                    raise Refusal(f"{self.w.handoff} has no banner yet, and the first close writes it (G-W1)",
+                                  f"pass the banner's durable lines: `session close ... --banner-file <banner.md> --seen {L.NO_BANNER}`")
+                self._refuse_banner_cites(b.text, "the banner kept by this close", f"pass the banner without those lines: `session close ... --banner-file <banner.md> --seen {b.sha}`")  # G-W14 (CE-324): a close writes no entry lint then fails
+                if b.key == key:  # written this session, by `banner set` before the close
+                    receipts["banner"] = L.BANNER_SET
+                elif not self._banner_cut([e for e in self.read_ledger().entries if e.kind == "close"], b.key):
+                    raise Refusal(f"the banner ({b.key}) has not been written since orient generates the board, push and close lines (CE-195): no close says `banner: set`, so it may still hold lines that are no longer true",
+                                  f"cut it to its durable lines and pass them: `session close ... --banner-file <banner.md> --seen <its hash, from banner show>`; or `banner set` first, then close")
+                else:
+                    receipts["banner"] = f"{L.BANNER_KEPT} {b.key}"
+
         _gather(wrong, self._log_ids_known, [("close's rows", rows),
                                              *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
                                              *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))], key)
         _gather(wrong, self._no_scratch, [("close's rows", rows), *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
                                           *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))])
+        _gather(wrong, check_banner)
         if wrong:
             raise _all_of(wrong)
-        banner = banner.strip()
-        if banner:
-            if not self.w.handoff:
-                raise Refusal("a banner was given, but [working] handoff names no orientation note", f"close without --banner, or set [working] handoff in {CONFIG_NAME}")
-            if not seen.strip():
-                raise Refusal("a banner was given without the hash of the one it replaces", f"read it with `banner show` and pass its hash as --seen (`{L.NO_BANNER}` for the first banner)")
-            self._banner_note(banner, seen, key)  # refuses a stale hash or a banner lint would fail, before any write
-            receipts["banner"] = L.BANNER_SET
-        elif self.w.handoff:
-            b = self.banner()
-            if b is None:
-                raise Refusal(f"{self.w.handoff} has no banner yet, and the first close writes it (G-W1)",
-                              f"pass the banner's durable lines: `session close ... --banner-file <banner.md> --seen {L.NO_BANNER}`")
-            self._refuse_banner_cites(b.text, "the banner kept by this close", f"pass the banner without those lines: `session close ... --banner-file <banner.md> --seen {b.sha}`")  # G-W14 (CE-324): a close writes no entry lint then fails
-            if b.key == key:  # written this session, by `banner set` before the close
-                receipts["banner"] = L.BANNER_SET
-            elif not self._banner_cut([e for e in self.read_ledger().entries if e.kind == "close"], b.key):
-                raise Refusal(f"the banner ({b.key}) has not been written since orient generates the board, push and close lines (CE-195): no close says `banner: set`, so it may still hold lines that are no longer true",
-                              f"cut it to its durable lines and pass them: `session close ... --banner-file <banner.md> --seen <its hash, from banner show>`; or `banner set` first, then close")
-            else:
-                receipts["banner"] = f"{L.BANNER_KEPT} {b.key}"
         render = lambda e: L.render_close(key, rows, receipts, summary, owed or [], e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES))  # noqa: E731
         if housekeeping:  # CE-63 before housekeeping writes: the entry as it will be, with a stand-in receipt
             receipts["housekeeping"] = HK_RECEIPT_STANDIN
@@ -1689,6 +1695,8 @@ class Engine:
             raise Refusal(f"`{owned[0]}` is changed by an operation", f"use {BOARD_OWNED[owned[0]]}")
         if "brief" in raw and len(raw["brief"]) > BRIEF_MAX:
             raise _brief_refusal(raw["brief"])
+        if not mechanical:
+            self._no_scratch([(name, raw[name]) for name in ("title", "brief") if name in raw])
         kind = self.store.config.kind_for_id(rid)
         changes = {k: coerce(kind, k, v) for k, v in raw.items()}
         self._stale_after_check(changes, can_unset=True)
@@ -2009,13 +2017,14 @@ class Engine:
         want = {R.key(rec.id, r.text) for r in risks}
         return [e.id for e in R.entries(path.read_bytes().decode("utf-8")) if R.key(e.source, e.risk) in want]
 
-    def _plans_frozen(self, rid: str) -> None:
+    def _plans_frozen(self, *rids: str) -> None:
         """CE-27 (FRAMEWORK §6.7: an ACTIVE-PLAN doc freezes when its item closes): refuse to close
-        the last open item an ACTIVE-PLAN doc names, which would turn G-D4 red on that doc. Off
-        with G-D4 (`[guards] off`)."""
+        the last open items an ACTIVE-PLAN doc names, one or several at once (CE-209), which would
+        turn G-D4 red on that doc. Off with G-D4 (`[guards] off`)."""
         if "G-D4" in self.store.config.guards.off:
             return
-        left = [rel for rel, named in G.active_plans(self) if rid in named and not any(o for i, o in named.items() if i != rid)]
+        left = [rel for rel, named in G.active_plans(self) if any(r in named for r in rids) and not any(o for i, o in named.items() if i not in rids)]
+        rid = _one(rids)
         if left:
             docs = ", ".join(left)
             given, _ = G.given(self)  # CE-95: `doc freeze` refuses a doc whose liveness config gives
@@ -2259,6 +2268,7 @@ class Engine:
         self._check(session, actor)
         if not msg or not msg.strip():
             raise Refusal(f"reopening {rid} without a message", "say why it is open again")
+        self._no_scratch([("reopen's message", msg)])
 
         def check(rec: Record) -> None:
             if rec.doc.get("state") != "closed":
@@ -2985,10 +2995,12 @@ class Engine:
         m = GRANT_RE.fullmatch(sec) if sec is not None else None
         return m.group("words") if m and m.group("id") == rid else None
 
-    def _answer_decision(self, rid: str, words: str, title: str, ruling: str, ruled_by: str, session: str, actor: str) -> tuple[dict[str, Any], str]:
+    def _answer_decision(self, rid: str, words: str, title: str, ruling: str, ruled_by: str, session: str, actor: str, *,
+                         accept: bool = False, among: tuple[str, ...] = ()) -> tuple[dict[str, Any], str]:
         """The decision ``ask_answer`` writes for ``rid``, as (fields, body), or the refusal of
         what it refuses in the owner's words, the ruling and G-I3. ``ask_answered`` calls it too,
-        before it writes its question."""
+        before it writes its question. ``among``: the ids one reply answered; ``accept``: copy the
+        question's recommendation, outside the owner's quote (CE-209)."""
         ruling, ruled_by = ruling.strip("\n"), committed_actor(ruled_by.strip())
         if not words.strip():
             raise Refusal("no owner words", "pass the owner's answer verbatim" + ("; for a delegated ruling, the words in which the owner delegated it" if ruling.strip() else ""))
@@ -2997,8 +3009,15 @@ class Engine:
             raise Refusal(f"{given} without {missing}: a ruling made on the owner's delegation is recorded with both (FRAMEWORK §5.3)",
                           f"pass the ruling (`--ruling` or `--ruling-file`) and who made it (`--ruled-by`: the agent that ruled, or your own actor `{actor}` if you did), with the owner's delegating words as the words; for the owner's own answer, pass neither")
         fields: dict[str, Any] = {"title": title, "actor": "owner", "decided": self.today(), "session": session, D.STATUS_KEY: self._born_status({"actor": "owner"}), "answers": rid}
+        if re.search(rf"^[ ]{{0,3}}##[ \t]+{ACCEPTED}\b", words, re.MULTILINE | re.IGNORECASE):
+            raise Refusal(f"the owner's words hold a `## {ACCEPTED}` line, which would read as the engine's copy of a recommendation",
+                          "drop the heading from the words; `--accepts-recommendation` writes that section itself")
         quote = f'Owner, answering {rid}: *"{words.strip()}"*'
         body = f"{quote}\n"
+        if len(among) > 1:
+            body += f"\nThe same reply answered {', '.join(among[:-1])} and {among[-1]}.\n"
+        if accept:
+            body += f"\n{self._accepted(rid)}"
         if ruled_by:  # the ruler's call, not the owner's: PROVISIONAL until `decision accept` (CE-187)
             fields = {**fields, "actor": G.DELEGATED_ACTOR, G.RULED_BY: ruled_by, D.STATUS_KEY: D.PROVISIONAL}
             quote = f'Owner, answering {rid} by delegating the ruling to {ruled_by}: *"{words.strip()}"*'
@@ -3019,6 +3038,35 @@ class Engine:
                           "a ruling made on the owner's delegation goes in `--ruling`, with `--ruled-by` naming who made it (never `owner`, in any case); the owner's words hold no `## Ruling` heading")
         self._cites_known(body, f"decision answering {rid}", session)  # G-D3's twin (CE-183): `<the new question>` holds no id
         return fields, body
+
+    def _accepted(self, rid: str) -> str:
+        """The `## Accepted recommendation` section of ``rid``'s decision: the question's
+        Recommendation part, each line quoted so a heading in it opens no section (CE-209)."""
+        lines = G.ask_parts(self.store.get(rid).doc.body.replace("\r\n", "\n")).get("recommendation", "").split("\n")
+        while lines and not lines[0].strip():
+            del lines[0]
+        while lines and not lines[-1].strip():
+            del lines[-1]
+        said = G._said("\n".join(lines))
+        if not said or G.ASK_NONE_RE.match(said):
+            raise Refusal(f"{rid} has no recommendation to accept", "answer it without --accepts-recommendation; --title says what the owner chose")
+        quoted = "".join(f"> {ln}\n" if ln.strip() else ">\n" for ln in lines)
+        return (f"## {ACCEPTED}\n\nThe Recommendation part of {rid}, copied as it stood when the owner answered; "
+                f"only the quote above is the owner's words.\n\n{quoted}")
+
+    def _answerable(self, rid: str) -> Record:
+        """``rid``'s record, refused when it cannot take an answer: closed, or already answered."""
+        q = self.store.get(rid)
+        if q.kind.name not in self._board():
+            raise Refusal(f"{rid} is a {q.kind.name}, not a board item", "use the operation for that kind")
+        if q.doc.get("state") != "open":
+            raise Refusal(f"{rid} is already closed", "record a new decision instead")
+        if q.doc.get("answered"):
+            # CE-31: open and answered is a by-hand reopen (G-W4); a second answer would make two
+            # decisions answer one question and hide the G-W4 failure.
+            raise Refusal(f"{rid} was already answered by the owner ({_answered_by(q.doc.get('answered'))}), so it takes no second answer (FRAMEWORK §5.3)",
+                          f"restore `state: closed` and `status: deprecated` from git; {self._answered_remedy(rid, q.doc.get('answered'))}")
+        return q
 
     def _is_question(self, rid: str) -> None:
         if self.store.config.kind_for_id(rid).name != self._role("question"):
@@ -3101,13 +3149,17 @@ class Engine:
         return f"{rid}: the owner's words recorded under ## {OWNER_WORDS}, last_asked {session}, still open"
 
     @_waits
-    def ask_answer(self, rid: str, words: str, *, title: str = "", ruling: str = "", ruled_by: str = "", grant: bool = False, session: str, actor: str) -> str:
+    def ask_answer(self, rid: str, words: str, *, title: str | list[str] = "", ruling: str = "", ruled_by: str = "", grant: bool = False, accept: bool = False, session: str, actor: str) -> str:
         """Record the owner's words verbatim as a decision (`actor: owner`), close the question,
         and report what it unblocked. When the owner delegated the ruling (CE-113), ``words`` are
         the owner's delegating words, ``ruling`` the ruling and ``ruled_by`` who made it: the
         decision is `actor: owner asked` with `ruled_by`, the owner's words quoted above a `##
         Ruling` section holding the ruling, so the ruling never reads as the owner's own. Without
         ``grant``, an empty ``title`` is refused (DEC-250).
+
+        ``rid`` may name several questions, split on commas and spaces, one ``title`` each: one
+        reply answers them all, or none (CE-209). ``accept`` copies each question's recommendation
+        into its decision, outside the owner's quote.
 
         With ``grant`` (CE-190, DEC-162, DEC-247 to DEC-249), the words are a one-off permission
         and mint no decision: they go verbatim into the question's `## Grant` section
@@ -3119,8 +3171,25 @@ class Engine:
         receipts or summary; the question still holds the hashed words), and whether the words
         really are a one-off permission."""
         self._check(session, actor)
+        ids = [i for i in re.split(r"[,\s]+", rid) if i]
+        series = self.store.config.kind(self._role("question")).id_re
+        if (named := [t for t in re.split(r"[,\s]+", words) if t]) and all(series.match(t) for t in named):
+            raise Refusal(f"the owner's words are nothing but question ids ({_one(named)})",
+                          "several ids are one argument, with commas and no spaces (ASK-1,ASK-2); then pass the owner's words, or `--file`")
+        if len(ids) > 1:
+            return self._answer_several(ids, words, title, ruling, ruled_by, grant, accept, session, actor)
+        rid = ids[0] if ids else rid
+        if isinstance(title, list):
+            if len(title) > 1:
+                raise Refusal(f"{len(title)} titles for one question", "give one --title per id")
+            title = title[0] if title else ""
         self._is_question(rid)
         ruled_by = committed_actor(ruled_by.strip())  # DEC-324: a `<harness>/<model>` ruler is committed by its normalized name
+        if accept and grant:
+            raise Refusal(f"--accepts-recommendation with a grant on {rid}: a grant mints no decision", "drop one of the two")
+        if accept and (ruling.strip() or ruled_by):
+            raise Refusal(f"--accepts-recommendation with a ruling on {rid}: a delegated ruling is not the recommendation the owner accepted",
+                          "drop `--ruling` and `--ruled-by`, or drop the flag")
         overturn = self._overturned(rid)
         if overturn and grant:
             raise Refusal(f"a grant on {rid}, which an agent decided: a grant mints no decision, so it cannot overturn one",
@@ -3131,17 +3200,10 @@ class Engine:
             raise Refusal(f"an answer to {rid} with no decision title",
                           "name the decision the answer makes with `--title`; for a one-off permission, which makes no decision, pass `--grant` instead")
         else:
-            fields, body = self._answer_decision(rid, words, title, ruling, ruled_by, session, actor)
-        q = self.store.get(rid)
+            fields, body = self._answer_decision(rid, words, title, ruling, ruled_by, session, actor, accept=accept)
         if overturn:  # CE-218: the owner's answer to a question an agent decided
             return self._overturn(rid, fields, body, ruled_by, session, actor)
-        if q.doc.get("state") != "open":
-            raise Refusal(f"{rid} is already closed", "record a new decision instead")
-        if q.doc.get("answered"):
-            # CE-31: open and answered is a by-hand reopen (G-W4); a second answer would make two
-            # decisions answer one question and hide the G-W4 failure.
-            raise Refusal(f"{rid} was already answered by the owner ({_answered_by(q.doc.get('answered'))}), so it takes no second answer (FRAMEWORK §5.3)",
-                          f"restore `state: closed` and `status: deprecated` from git; {self._answered_remedy(rid, q.doc.get('answered'))}")
+        q = self._answerable(rid)
         self._plans_frozen(rid)  # CE-95: the answer closes the question, so a plan naming it freezes first
         was: list[str] = []
 
@@ -3157,13 +3219,65 @@ class Engine:
                             body=lambda b: log(okf.set_section(b, GRANT, section)), op="ask.answer")
             self._stub_granted(rid, session=session, actor=actor)
             return (f"{rid}: granted by the owner (a one-off permission, its words under ## {GRANT}; no decision), closed; "
-                    f"{self._unblocked(rid, q, was)}; quote the words in this session's close summary")
-        dec = self.store.new(self._role("decision"), fields, body, session=session, actor=actor)
-        answered = {"on": self.today(), "session": session, "decision": dec.id, **({G.RULED_BY: ruled_by} if ruled_by else {})}
-        how = f"answered on the owner's delegation, ruled by {ruled_by}" if ruled_by else "answered by the owner"
-        self._board_set(rid, {**closing, "answered": answered}, session=session, actor=actor, check=check, body=self._log_line(session, actor, f"{how}: {dec.id}"), op="ask.answer")
+                    f"{self._unblocked([rid], [q], was)}; quote the words in this session's close summary")
+        dec = self.store.new_and_set(self._role("decision"), [(fields, body, rid, self._answering(ruled_by, was, session, actor))],
+                                     session=session, actor=actor, op="ask.answer")[0]
         whose = f" (ruled by {ruled_by} on the owner's delegation; actor: {G.DELEGATED_ACTOR})" if ruled_by else ""
-        return f"{rid}: answered as {dec.id}{whose}, closed; {self._unblocked(rid, q, was)}"
+        return f"{rid}: answered as {dec.id}{whose}, closed; {self._unblocked([rid], [q], was)}"
+
+    def _answering(self, ruled_by: str, was: list[str], session: str, actor: str):
+        """The link ``Store.new_and_set`` closes an answered question with; ``was`` takes its tier."""
+
+        def link(dec: str, q: Record) -> tuple[dict[str, Any], Callable[[str], str]]:
+            was.append(str(q.doc.get("pri")))
+            answered = {"on": self.today(), "session": session, "decision": dec, **({G.RULED_BY: ruled_by} if ruled_by else {})}
+            how = f"answered on the owner's delegation, ruled by {ruled_by}" if ruled_by else "answered by the owner"
+            changes = {"state": "closed", "status": "deprecated", "closed": session, "last_asked": session, "answered": answered, "updated": session}
+            return changes, self._log_line(session, actor, f"{how}: {dec}")
+
+        return link
+
+    def _answer_several(self, ids: list[str], words: str, title: str | list[str], ruling: str, ruled_by: str, grant: bool, accept: bool, session: str, actor: str) -> str:
+        """One reply over several questions (CE-209): every id is checked before any write and all
+        that is wrong is said at once; then one decision per question, all or none."""
+        if twice := sorted({i for i in ids if ids.count(i) > 1}):
+            raise Refusal(f"{_one(twice)} named twice", "name each question once")
+        if grant or ruling.strip() or ruled_by.strip():
+            raise Refusal("a grant or a delegated ruling over several questions", "answer it one question at a time")
+        titles = title if isinstance(title, list) else [title] if title else []
+        if len(titles) != len(ids):
+            raise Refusal(f"{len(titles)} titles for {len(ids)} questions", "give one --title per id, in the same order")
+        if not words.strip():
+            raise Refusal("no owner words", "pass the owner's answer verbatim")
+        wrong: list[Refusal] = []
+        good: list[tuple[str, str, Record]] = []
+        for rid, name in zip(ids, titles):
+            before = len(wrong)
+            _gather(wrong, self._is_question, rid)
+            if len(wrong) > before:
+                continue
+            decided = _gather(wrong, self._overturned, rid, default="")
+            if len(wrong) > before:
+                continue
+            if decided:
+                wrong.append(Refusal(f"{rid} was decided by an agent", f"answer it alone, which overturns the agent's decision ({rid})"))
+                continue
+            if (q := _gather(wrong, self._answerable, rid)) is None:
+                continue
+            if not name.strip():
+                wrong.append(Refusal(f"an answer to {rid} with no decision title", "name the decision each answer makes with its own `--title`"))
+                continue
+            good.append((rid, name, q))
+        among = tuple(rid for rid, _, _ in good)  # a refused id is left out, so its own refusal is not repeated as an unknown citation
+        made = [_gather(wrong, functools.partial(self._answer_decision, rid, words, name, "", "", session, actor, accept=accept, among=among)) for rid, name, _ in good]
+        _gather(wrong, self._plans_frozen, *ids)
+        if wrong:
+            raise _all_of(wrong)
+        was: list[str] = []
+        decs = self.store.new_and_set(self._role("decision"), [(fields, body, rid, self._answering("", was, session, actor)) for rid, (fields, body) in zip(ids, made)],
+                                      session=session, actor=actor, op="ask.answer")
+        qs = [q for _, _, q in good]
+        return f"{_one(ids)}: answered as {_one(d.id for d in decs)}, closed; {self._unblocked(ids, qs, was)}"
 
     def _overturned(self, rid: str) -> str:
         """The agent decision ``rid`` stands closed on when it carries `agent_decided:` and no
@@ -3190,13 +3304,14 @@ class Engine:
         self.supersede(agent_dec, dec.id, session=session, actor=actor)
         return f"{rid}: overturned by the owner as {dec.id}, which supersedes {agent_dec}; still closed"
 
-    def _unblocked(self, rid: str, q: Record, was: list[str]) -> str:
-        """`unblocked <ids>` for a question just closed, and ``_now_left``'s warning: open items
-        whose deps include it and are now all closed, plus everything in its `blocks`."""
+    def _unblocked(self, rids: list[str], qs: list[Record], was: list[str]) -> str:
+        """`unblocked <ids>` for the questions just closed, and ``_now_left``'s warning: open items
+        whose deps include one and are now all closed, plus everything in their `blocks`."""
         closed = {r.id for r in self.board_heads() if r.doc.get("state") == "closed"}
-        freed = [r.id for r in self._open_board() if rid in (r.doc.get("deps") or []) and all(str(d) in closed for d in r.doc.get("deps"))]
-        freed += [str(b) for b in (q.doc.get("blocks") or []) if str(b) not in freed]
-        return f"unblocked {_one(freed)}{self._now_left(was)}"
+        freed = [r.id for r in self._open_board() if any(i in (r.doc.get("deps") or []) for i in rids) and all(str(d) in closed for d in r.doc.get("deps"))]
+        for q in qs:
+            freed += [str(b) for b in (q.doc.get("blocks") or []) if str(b) not in freed]
+        return f"unblocked {_one(freed)}{self._now_left(['NOW'] if 'NOW' in was else [])}"
 
     def _owner_record(self, ref: str, goals: set[str] | None) -> tuple[str | None, bool]:
         """(the id ``ref`` names, whether it is the owner's): a charter goal (in ``goals``), a live
@@ -3392,7 +3507,7 @@ class Engine:
         self._board_set(rid, {"state": "closed", "status": "deprecated", "closed": session, "last_asked": session, "agent_decided": decided}, session=session, actor=actor, check=check,
                         body=self._log_line(session, actor, f"decided by the agent, PROVISIONAL until it is reviewed (`decision accept`) or overturned (`ask answer`): {dec.id}"), op="ask.decide")
         self._stub_decided(rid, session=session, actor=actor)
-        return (f"{rid}: decided by the agent as {dec.id} (PROVISIONAL), closed; {self._unblocked(rid, q, was)}; "
+        return (f"{rid}: decided by the agent as {dec.id} (PROVISIONAL), closed; {self._unblocked([rid], [q], was)}; "
                 f"put `{_decided_line(rid, dec.id)}` in this session's close summary")
 
     @staticmethod
@@ -3792,7 +3907,9 @@ class Engine:
     def _no_scratch(self, texts: list[tuple[str, str]]) -> None:
         """Refuse, before anything is written, a (what, text) pair an agent writes that cites a
         scratch file (``guards.scratch_cites``): a record cites what every clone holds, a repo
-        directory called `scratchpad` with a tracked file in it included (CE-370)."""
+        directory called `scratchpad` with a tracked file in it included (CE-370). A pause's in-flight
+        text, resume step, deferred steps and rows are not read: a pause describes this machine's
+        own tree, where the file is, and a refusal there can cost the pause (CE-376)."""
         for what, text in texts:
             if paths := [p for p in G.scratch_cites(text or "") if not self._tracked_scratchpad(p)]:
                 raise Refusal(f"the {what} cites a scratch file, {paths[0]}" + (f" (and {len(paths) - 1} more)" if len(paths) > 1 else ""), SCRATCH_REMEDY)

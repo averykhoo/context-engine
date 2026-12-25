@@ -1028,6 +1028,12 @@ into the flat directory once the schema carries `state` (§11.4).
   place of a decision id, which G-W4 checks at rest; the session's ledger stub gets a `granted:`
   line, and `session close` refuses a summary that does not quote each grant's words, so they
   reach the owner digest too.
+- **One reply may answer several questions.** `ask.answer` takes their ids together, one title
+  each, checks every one before any write and writes all or none, one decision per question, each
+  holding the whole quote and naming the others. Where the owner said yes to what was recommended,
+  it copies each question's Recommendation into its decision under `## Accepted recommendation`:
+  the agent's text, quoted line by line outside the owner's quote, so the record says what the
+  words approved. A question with no recommendation is refused.
 - **An answered question never reopens:** `task reopen` refuses a question carrying `answered:`
   and never clears it; the answer changes through its decision (amend or supersede), and a
   follow-up is a new question citing both. A question closed without an answer may reopen,
@@ -1619,7 +1625,9 @@ reported a problem and the agent decided the fix).
   it is provenance. A decision without `ruled_by` has no `## Ruling` section. `ask.answer` writes
   this shape when given a ruling and who made it; `record.new` refuses a decision that breaks it,
   and so does lint (G-I3, §8.1). A delegated ruling stamped `actor: owner`, or quoted as the
-  owner's words, would become frozen owner intent that no amendment can take back.
+  owner's words, would become frozen owner intent that no amendment can take back. An accepted
+  recommendation (§5.3) is the agent's text too, so it is kept under its own heading, outside the
+  owner's quote.
 - **A triage decision** (§5.3) is the agent's own call: `actor: agent (<model>)`,
   `decision_status: PROVISIONAL`, and never `owner asked`, since a standing instruction to
   triage is not a delegation of this ruling, so it has no `ruled_by`. Its text holds the call and
@@ -1912,6 +1920,11 @@ raises the rest to the owner.
 
 No `git stash`. Workflows are tracked files. How to run each step, and how to delegate,
 persist and watch: `docs/runbooks/fan-out.md` (§7.5).
+
+**Long jobs.** A job that may outlive its command is launched detached, as one script, with its
+workers capped, and is stopped by process group and checked gone. The harness stops a background
+command at its timeout, 2 hours at most, so a waiter is shorter than that and is started again.
+Every tool whose output is committed is pinned, and the one that ran is recorded.
 
 **Model choice** is per-repo config (§8.0), with one rule that applies everywhere:
 - **Do not use `fable` subagents unless the owner asks for them or they are really necessary.**
@@ -2360,10 +2373,13 @@ first undo.
    recorded as a decision when it rules on the work.
 1. **Find what the session changed:** its commits in HEAD's history whose `Session:` trailer, as
    git parses trailers, names its key (a commit that only mentions the key in its body is not
-   its own); its op lines, committed or not; and its hand edits, committed or not, from its own
-   transcript (the engine cannot tell one writer's uncommitted edit from another's). A commit of
-   the session that carried another session's op lines (§5.5 rule 4) carried that session's
-   files too: those paths are the other session's.
+   its own); its op lines, committed or not; its committed hand edits; and its uncommitted ones,
+   only from its own live transcript (the engine cannot tell one writer's uncommitted edit from
+   another's, and after a compaction, for a subagent's edit or for a closed session, nothing
+   shows whose they are). A commit of the session that carried another session's op lines (§5.5
+   rule 4) carried that session's files too: those paths are the other session's. A renamed file's
+   two paths are one unit. What the session did outside the repo's tracked files (environments,
+   containers, CI runs, issues) is listed, never undone.
 2. **Sort each path into one class, the plan, and show it to the owner:**
    - **kept:** item 0's records; the op log, the ledger and what the engine regenerates (the
      decision index); housekeeping done for others (a close on another's trailer, stamps, stale
@@ -2374,36 +2390,55 @@ first undo.
      session; a field another session wrote since stays theirs;
    - **restored:** every other file the session changed, when every commit that touched it
      since the session's first change to it is the session's own, its working copy has no
-     uncommitted change but the session's, and no other session's uncommitted op line names it:
+     uncommitted change but the session's, as the session's own live transcript shows, and no
+     other session's uncommitted op line names it:
      back to its content before that first change, or deleted where the session created it;
    - **reverted by hunk:** a file another writer changed after the session did: only the
      session's own diffs, reversed, newest first, each after a check that it applies cleanly;
    - **left:** a file whose reversed hunks do not apply (they overlap another writer's work),
-     never forced.
+     never forced; and every uncommitted or untracked change not shown to be the session's.
    A file the session created and never committed is deleted only where the plan names it:
-   deleting untracked files is the owner's call, which the plan puts in front of them.
-3. **Undo the records**, each by its operation (item 2), so each undo logs its own op line.
-4. **Restore and revert the files**, in the working copy only: the index stays as other writers
-   left it.
-5. **Run the gate on the result.** A file put back can break what another session built on it
-   since: a red gate puts that file back to HEAD, moves it to **left**, and runs again.
+   deleting untracked files is the owner's call, which the plan puts in front of them. The
+   arbiter (§6.6), on fable, rules on each deletion of a file the session created.
+
+   **The unit is the commit.** Where one file of a commit is left, the whole commit is left unless
+   the owner chooses otherwise in the plan; a file it shares with an undone commit is then
+   reverted by hunk, for that commit alone.
+
+   The plan marks each commit local, pushed, tagged or released. A released commit is not rolled
+   back: its fix is the next version.
+
+   **The plan is a file**, `.scratch/rollback-<key>/plan.md`, with a done mark per step, and a
+   baton names its directory before the first undo, so a session that dies half way leaves a tree
+   someone can read. A retry reads the plan and never sorts again.
+3. **Restore and revert the files**, in the working copy only: the index stays as other writers
+   left it. Each file's checks are run again just before it is touched, and one that changed
+   since the plan was made is left.
+4. **Run the gate on the result.** A file put back can break what another session built on it
+   since: a red gate puts every file of that commit back to HEAD, marks the commit left, and runs
+   again.
+5. **Undo the records**, each by its operation (item 2), so each undo logs its own op line, from
+   the plan's final classes: a task whose files were all left is not reopened.
 6. **Commit by path**, through `context-engine commit`, titled `Roll back session <key>` (no
    task id first, so housekeeping does not read it as work on a task, §6.11), its body naming the
    commits it undoes; a deleted file is committed by path too.
 7. **Close** as a clean close (§6.3), whose `rows:` say how each item touched ended (`rolled
    back`), with one summary line `rolled back: <commits>; kept: <ids>; left: <paths or none>`,
-   and every **left** file in `Still owed:` and a baton. Push a branch freely and the main branch only with
+   and every **left** file in `Still owed:` and a baton. The plan's baton is ended, and where an
+   undone commit was pushed, the digest says the remote still carries it until the undo is pushed.
+   Push a branch freely and the main branch only with
    permission (§6.8).
 
 **Scope.** The session's own work, in its own live session. Work of a session already closed is
-rolled back by a follow-up session (`session start --follows <key>`, §6.3) doing items 0 to 6 for
+rolled back, committed work only, by a follow-up session (`session start --follows <key>`, §6.3) doing items 0 to 6 for
 that key, then its own close. A worktree session does it in its worktree, before the merge.
 
 **Not built:** the engine operation (a `session rollback` that prints item 2's plan and runs
 items 3 to 6, and a `kind: rollback` ledger entry in place of item 7's summary line). Deferred:
 every step is done today with the existing operations and git by path (`procedures.md` §
 Rollback and close is the by-hand fallback, P16), and no rollback had been needed when it was
-designed. Un-defer: the first rollback done by hand, or the owner asks; it waits on the board as
+designed. Un-defer: the first rollback done by hand, or the owner asks, or the rollback drill
+has run and its findings are in the runbook; it waits on the board as
 its own item.
 
 ### 6.14 Rerank (the sprint)

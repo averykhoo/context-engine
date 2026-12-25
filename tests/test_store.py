@@ -316,3 +316,25 @@ def test_a_deleted_newest_record_never_gives_its_id_away(repo, how):
     assert got == ([f"{prefix}-3", f"{prefix}-4"] if how == "reserve" else [f"{prefix}-3"])
     second.path.write_bytes(kept)
     assert [f for f in repo.lint() if f.guard == "G-D2"] == []
+
+
+def test_new_and_set_skips_a_reserved_id_and_numbers_two_new_ones_in_a_row(repo):
+    old, other = new_task(repo, "one"), new_task(repo, "two")
+    repo.reserve("task", 1, **KW)
+
+    def link(rid, rec):
+        return {"pri": "NEXT"}, lambda body: f"{body}\nsee {rid}\n"
+
+    fields = {"pri": "LATER", "state": "open"}
+    made = repo.new_and_set("task", [({"title": "a", **fields}, "A.", old.id, link), ({"title": "b", **fields}, "B.", other.id, link)], op="ask.answer", **KW)
+    assert [r.id for r in made] == ["CE-4", "CE-5"]
+    assert "see CE-4" in repo.get(old.id).doc.body and "see CE-5" in repo.get(other.id).doc.body
+    assert [(o["op"], o["id"]) for o in oplog(repo)][-4:] == [("new", "CE-4"), ("ask.answer", old.id), ("new", "CE-5"), ("ask.answer", other.id)]
+
+
+def test_new_and_set_skips_the_id_of_a_deleted_record(repo):
+    """CE-377, CE-209: an answer recorded in a batch never takes an id the op log shows used."""
+    old, gone = new_task(repo, "one"), new_task(repo, "two")
+    gone.path.unlink()
+    made = repo.new_and_set("task", [({"title": "a", "pri": "LATER", "state": "open"}, "A.", old.id, lambda rid, rec: ({"pri": "NEXT"}, lambda body: body))], op="ask.answer", **KW)
+    assert [r.id for r in made] == ["CE-3"]

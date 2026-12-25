@@ -58,7 +58,7 @@ These hold for every operation below. The per-operation sections only list what 
 | **Bump `updated`** | On every write to a board item (task or question), set `updated: <session key>`. | It is how a reader sees a record was touched this session without reading the op log. |
 | **Log the operation** | Append one line to `docs/ledger/ops.jsonl` (format below). | The op log is the audit trail: who changed which keys, in which session. G-W7 reads it. |
 | **Commit the write** | At a milestone, commit the op log with every path its uncommitted lines name, by path and at once; owner words and decisions wait for your next commit or the end of your turn, whichever is first; every other write stays uncommitted and goes into the close or your next `commit` with no paths (a commit of paths takes only the lines naming them, and your waiting ones). The recipe is § Committing a write ([write-commit.md](manual-mode/write-commit.md)). | Lint reads the op log and the records together (G-W7), so a record committed without its line fails lint on a clean checkout. By path, so what another session staged or left untracked stays as it was. At milestones, because what they commit is costly to lose or must be at HEAD now, while a write left uncommitted costs little to lose: the next commit carries it, whoever makes it (FRAMEWORK §5.5 rule 4). |
-| **Cite only tracked files** | Before writing a title, brief, body, comment, section, close, record, amendment, baton, pause evidence, a session close's rows, summary or owed lines, or a foreign entry's text, look for a path to a file under `.scratch/` or a harness's scratch folder, a line number or anchor after it included (a directory called `scratchpad` that this repo tracks is not one). Move what matters into a tracked evidence doc and cite that; to name the place and not the evidence, name the directory without the file. An owner's words, mechanical writes and commit messages are written as they are, and a section may keep a path it already held. | Scratch is ignored by git, so no other clone can open what is cited there (FRAMEWORK P10). |
+| **Cite only tracked files** | Before writing a title, brief, body, comment, section, close, reopen's message, record, amendment, baton, pause evidence, a session close's rows, summary or owed lines, or a foreign entry's text, look for a path to a file under `.scratch/` or a harness's scratch folder, a line number or anchor after it included (a directory called `scratchpad` that this repo tracks is not one). Move what matters into a tracked evidence doc and cite that; to name the place and not the evidence, name the directory without the file. An owner's words, mechanical writes and commit messages are written as they are, a pause's in-flight text and steps may name one, and a section may keep a path it already held. | Scratch is ignored by git, so no other clone can open what is cited there (FRAMEWORK P10). |
 | **Engine-owned keys** | Never hand-edit `type`, `id` or `body_sha` on an existing record. | Ids are never reused or renumbered (P3). `body_sha` pins an owner's words (G-D10). |
 
 **Op log line**, one JSON object per line, UTF-8, `\n` endings:
@@ -1830,6 +1830,29 @@ above, then, in place of steps 2 and 3:
 Never edit the `## Grant` words afterwards, nor write the section with `task section`: lint
 (G-W4) fails a question whose section is missing or whose text no longer hashes to its `grant`.
 
+**Several questions, one reply** (the engine takes the ids as one comma list, `ASK-1,ASK-2`,
+with one `--title` per id in the same order). Before writing anything, check every id: an open
+owner question with no `answered:` (step 1), one title each, no id named twice, and no ACTIVE-PLAN
+doc whose last open items are among them (freeze it first). Only then do steps 2 and 3 for each
+question, and in each decision follow the quote with a blank line and `The same reply answered
+ASK-1, ASK-2 and ASK-3.` Report step 4 once. A batch takes no grant, no delegated ruling and no
+question an agent decided: answer those one at a time.
+
+**The owner accepted the recommendation** (`--accepts-recommendation`: "yes", "okay to all"). Each
+decision's body ends with the question's Recommendation part as it stands, after a blank line:
+
+```
+## Accepted recommendation
+
+The Recommendation part of ASK-n, copied as it stood when the owner answered; only the quote above is the owner's words.
+
+> <each line of the part, led by "> "; a blank line is ">">
+```
+
+It is the agent's text, so it never goes inside the owner's quote. Stop if the part is missing,
+says nothing or is `none`, with `--grant` or a delegated ruling, or if the owner's words hold a
+`## Accepted recommendation` line.
+
 **Overturning an agent decision.** A question closed by § context-engine ask decide (closed, with
 `agent_decided: {decision: DEC-a}` and no `answered:`) takes the owner's answer, which overturns
 the agent's call. The inputs are the owner's words and a title, as above; stop before writing
@@ -3286,7 +3309,7 @@ green too; the scope's own definition is in the hash, so a changed glob matches 
 
 `context-engine gate run [--readers|--tests <id>...|--push [--fresh]] [--detach]` (CLI only). By hand: compute every id; run `[gate]
 command` from the root (`{python}` is the engine's interpreter, `{test-python}` the one named in
-`.context-engine/test-python`, and stop if that file does not name one; with `--readers`, every scope's
+`.context-engine/test-python`, and stop, for a command this run uses (push checks only with `--push`; only the parts run), if that file does not name one that exists; with `--readers`, every scope's
 readers appended to it, and only the `+readers` ids), its output to a log file; compute the ids
 again. Append one JSON line to `[gate] ledger` (default `.context/gate/runs.jsonl`): `started`,
 `seconds`, `status` (`PASSED` on exit 0, else `FAILED`; `INCONSISTENT`, with empty `scopes`, when
@@ -3357,7 +3380,8 @@ worktree is its own tree (G-V3).
 lines (`run` = the id) and the run's process (a process listing); the run is over when its process
 is gone. Exit 0 only when the lines it appended passed; a process gone with no line is abandoned
 (nonzero: run the gate again). Run under the harness's background run, it costs no tokens while
-it waits and re-invokes the caller once, when it ends.
+it waits and re-invokes the caller once, when it ends. The harness stops a background command at its
+timeout, 2 hours at most: the detached run goes on, so start the wait again.
 
 **Why:** the caller's job ends at "started, run id X"; a deterministic waiter, not a model polling,
 is what an agent's turn cannot afford.

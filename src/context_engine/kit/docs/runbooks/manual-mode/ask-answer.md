@@ -54,6 +54,29 @@ above, then, in place of steps 2 and 3:
 Never edit the `## Grant` words afterwards, nor write the section with `task section`: lint
 (G-W4) fails a question whose section is missing or whose text no longer hashes to its `grant`.
 
+**Several questions, one reply** (the engine takes the ids as one comma list, `ASK-1,ASK-2`,
+with one `--title` per id in the same order). Before writing anything, check every id: an open
+owner question with no `answered:` (step 1), one title each, no id named twice, and no ACTIVE-PLAN
+doc whose last open items are among them (freeze it first). Only then do steps 2 and 3 for each
+question, and in each decision follow the quote with a blank line and `The same reply answered
+ASK-1, ASK-2 and ASK-3.` Report step 4 once. A batch takes no grant, no delegated ruling and no
+question an agent decided: answer those one at a time.
+
+**The owner accepted the recommendation** (`--accepts-recommendation`: "yes", "okay to all"). Each
+decision's body ends with the question's Recommendation part as it stands, after a blank line:
+
+```
+## Accepted recommendation
+
+The Recommendation part of ASK-n, copied as it stood when the owner answered; only the quote above is the owner's words.
+
+> <each line of the part, led by "> "; a blank line is ">">
+```
+
+It is the agent's text, so it never goes inside the owner's quote. Stop if the part is missing,
+says nothing or is `none`, with `--grant` or a delegated ruling, or if the owner's words hold a
+`## Accepted recommendation` line.
+
 **Overturning an agent decision.** A question closed by § context-engine ask decide (closed, with
 `agent_decided: {decision: DEC-a}` and no `answered:`) takes the owner's answer, which overturns
 the agent's call. The inputs are the owner's words and a title, as above; stop before writing

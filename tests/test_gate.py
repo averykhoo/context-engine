@@ -1896,10 +1896,40 @@ def test_a_gate_without_its_test_python_is_refused_before_it_starts(repo, monkey
     if text is not None:
         _name_test_python(repo, text)
     monkeypatch.setattr(G.D, "spawn", lambda *a, **kw: pytest.fail("a run was started"))
-    for edits in ({"command": ON_TEST_PYTHON}, {"command": None, "parts": {"a": {"command": OK, "scope": "code"}}, "push": {"seen": {"command": ON_TEST_PYTHON}}}):
+    for edits, push in (({"command": ON_TEST_PYTHON}, False),
+                        ({"command": None, "parts": {"a": {"command": OK, "scope": "code"}}, "push": {"seen": {"command": ON_TEST_PYTHON}}}, True)):
         g = gate_of(repo, **edits)
         with pytest.raises(Refusal, match="does not name one interpreter"):
-            G.run(repo, g, detach=detach)
+            G.run(repo, g, detach=detach, push=push)
+    assert not (repo / ".context").exists()
+
+
+def test_a_word_only_a_push_check_uses_refuses_no_local_run(repo):
+    """CE-376: this clone names no test interpreter, and no local command asks for one."""
+    g = gate_of(repo, push={"seen": {"command": ON_TEST_PYTHON}})
+    assert G.run(repo, g)[0] == 0
+    g = gate_of(repo, command=None, parts={"a": {"command": OK, "scope": "code"}}, push={"seen": {"command": ON_TEST_PYTHON}})
+    for how in ({}, {"parts": ["a"]}, {"stale": True}):
+        assert G.run(repo, g, **how)[0] == 0, how
+    g = gate_of(repo, scopes={"code": {"exclude": EXCLUDE, "readers": ["test_r.py"]}}, push={"seen": {"command": ON_TEST_PYTHON}})
+    assert G.run(repo, g, readers=True)[0] == 0
+
+
+def test_only_the_parts_named_are_asked_for_their_interpreter(repo):
+    g = gate_of(repo, command=None, parts={"a": {"command": OK, "scope": "code"}, "b": {"command": ON_TEST_PYTHON, "scope": "code"}})
+    assert G.run(repo, g, parts=["a"])[0] == 0
+    for how in ({"parts": ["b"]}, {}):
+        with pytest.raises(Refusal, match="does not name one interpreter"):
+            G.run(repo, g, **how)
+
+
+@pytest.mark.parametrize("detach", [False, True])
+@pytest.mark.parametrize("named", ["gone/bin/python", "no-such-interpreter-ce376"])
+def test_a_test_interpreter_that_is_no_program_is_refused_before_the_run(repo, monkeypatch, named, detach):
+    _name_test_python(repo, named)
+    monkeypatch.setattr(G.D, "spawn", lambda *a, **kw: pytest.fail("a run was started"))
+    with pytest.raises(Refusal, match="which is no program here"):
+        G.run(repo, gate_of(repo, command=ON_TEST_PYTHON), detach=detach)
     assert not (repo / ".context").exists()
 
 

@@ -223,10 +223,11 @@ def build() -> argparse.ArgumentParser:
     ac.add_argument("words", nargs="?", help="the owner's words, verbatim (or --file)")
     ac.add_argument("--file", type=Path, help="read the owner's words from a file (they keep their line breaks)")
     aa = _sub(a, "answer", "record the owner's answer, verbatim, as a decision titled --title (or, with --grant, as a one-off permission that mints no decision), and close the question")
-    aa.add_argument("id", help="the question's id")
+    aa.add_argument("id", help="the question's id, or several with commas and no spaces: ASK-1,ASK-2")
     aa.add_argument("words", nargs="?", help="the owner's words, verbatim (or --file)")
     aa.add_argument("--file", type=Path, help="read the owner's words from a file (they keep their line breaks)")
-    aa.add_argument("--title", default="", help="the decision's title; required unless --grant")
+    aa.add_argument("--title", action="append", default=[], help="the decision's title; required unless --grant; one per id, in order")
+    aa.add_argument("--accepts-recommendation", action="store_true", help="the owner said yes to the recommendation: copy each question's into its decision, outside the owner's words")
     aa.add_argument("--grant", action="store_true", help="the words are a one-off permission (yes to one thing, no choice to keep): no decision is minted; they go verbatim under the question's ## Grant, and the session close's summary must quote them")
     aa.add_argument("--ruled-by", default="", help="the owner delegated the ruling: who made it (an agent's actor, never owner); needs --ruling, and the words are then the owner's delegating words")
     ru = aa.add_mutually_exclusive_group()
@@ -491,6 +492,8 @@ CLI_OPS = {
 def _params(args: argparse.Namespace) -> dict:
     """Turn the parsed arguments into the operation's parameters (lists, dicts, file bodies)."""
     a = vars(args)
+    if args.group == "ask" and a.get("op") == "answer" and len(a["title"]) < 2:  # CE-209: one title is a string
+        a["title"] = a["title"][0] if a["title"] else ""
     if a.get("query"):  # `decision find <text>`: the positional is --text (CE-76)
         if a.get("text") and a["text"] != a["query"]:
             raise Refusal(f"two search texts, {a['query']!r} and --text {a['text']!r}", "give the text once, as the argument or as --text")

@@ -163,7 +163,8 @@ MORE_CALLS = [("session_start", ["--continues", "2026-10-07b"], {"continues": "2
               ("gate_run", ["--stale"], {"stale": True}),
               ("gate_run", ["--tests", "a", "b"], {"tests": ["a", "b"]}),
               ("gate_run", ["--push", "--fresh", "--detach"], {"push": True, "fresh": True, "detach": True}),
-              ("decision_accept", ["DEC-1", "--gap"], {"ids": ["DEC-1"], "gap": True})]
+              ("decision_accept", ["DEC-1", "--gap"], {"ids": ["DEC-1"], "gap": True}),
+              ("ask_answer", ["ASK-1,ASK-2", "yes", "--title", "A", "--title", "B", "--accepts-recommendation"], {"id": "ASK-1,ASK-2", "words": "yes", "title": ["A", "B"], "accepts_recommendation": True})]
 
 
 @pytest.mark.criterion("AC-18")

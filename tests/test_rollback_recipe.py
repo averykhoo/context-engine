@@ -33,7 +33,11 @@ PATCH = "git diff --binary <c>^ <c> -- <path> > <patch>"
 CHECK = "git apply -R --check <patch>"
 APPLY = "git apply -R <patch>"
 BACK_TO_HEAD = "git restore --source=HEAD --worktree -- <path>"
-RECIPE = (FIND, TOUCHED, RESTORE, CREATED, PATCH, CHECK, APPLY, BACK_TO_HEAD)
+RENAMES = "git diff -M --name-status <c>^ <c>"
+PUSHED = "git branch -r --contains <c>"
+TAGGED = "git tag --contains <c>"
+CLEAN = "git diff --quiet HEAD -- <path>"
+RECIPE = (FIND, TOUCHED, RESTORE, CREATED, PATCH, CHECK, APPLY, BACK_TO_HEAD, RENAMES, PUSHED, TAGGED, CLEAN)
 # What no step's Engine or By hand cell may hold (the section's prose may forbid them by name).
 FORBIDDEN = ("git stash", "git reset", "git clean", "git revert", "git checkout", "add -A", "--3way")
 
@@ -204,3 +208,57 @@ def test_no_step_of_the_rollback_runs_a_command_the_shared_tree_forbids():
     assert [r[0] for r in rows] == [str(i) for i in range(8)], [r[0] for r in rows]
     bad = [(r[0], f) for r in rows for cell in (r[2], r[3]) for f in FORBIDDEN if re.search(re.escape(f), cell)]
     assert bad == [], f"a step of § {SECTION} runs what FRAMEWORK §6.13 forbids: {bad}"
+
+
+def _rename(repo: Repo) -> str:
+    """A commit of the session's that renames a.txt to b.txt."""
+    git(repo.root, "mv", "a.txt", "b.txt")
+    git(repo.root, "commit", "-q", "-m", f"rename\n\nSession: {A}", "--", "a.txt", "b.txt")
+    return git(repo.root, "rev-parse", "--short", "HEAD").stdout.strip()
+
+
+def test_a_rename_reads_as_one_row_with_both_paths(repo):
+    c = _rename(repo)
+    rows = [ln.split("\t") for ln in run(repo.root, RENAMES, c=c).stdout.decode().splitlines()]
+    assert [(r[0][0], r[1:]) for r in rows] == [("R", ["a.txt", "b.txt"])]
+
+
+def test_restoring_both_paths_of_a_rename_brings_the_old_file_back(repo):
+    c = _rename(repo)
+    for path in ("a.txt", "b.txt"):
+        p = run(repo.root, RESTORE, first=c, path=path)
+        assert p.returncode == 0, p.stderr
+    assert repo.lines("a.txt") == ["1", "A", "3"] and not (repo.root / "b.txt").exists()
+    assert repo.staged() == ["keep.txt"]
+
+
+def test_a_commit_is_marked_pushed_or_tagged_only_where_a_remote_or_tag_holds_it(repo, tmp_path):
+    git(tmp_path, "init", "-q", "--bare", "remote.git")
+    git(repo.root, "remote", "add", "origin", str(tmp_path / "remote.git"))
+    git(repo.root, "push", "-q", "origin", f"{repo.c1}:refs/heads/main")
+    git(repo.root, "tag", "v1", repo.c1)
+    assert "origin/main" in run(repo.root, PUSHED, c=repo.c1).stdout.decode()
+    assert run(repo.root, TAGGED, c=repo.c1).stdout.decode().split() == ["v1"]
+    assert run(repo.root, PUSHED, c=repo.c3).stdout.decode() == ""
+    assert run(repo.root, TAGGED, c=repo.c3).stdout.decode() == ""
+
+
+def test_the_rollback_undoes_files_then_runs_the_gate_then_undoes_records():
+    rows = {r[0]: " | ".join(r) for r in table_rows(_section())}
+    for step, needle in (("2", "context-engine baton add"), ("3", RESTORE), ("4", "context-engine gate run"),
+                         ("5", "context-engine task reopen"), ("7", "context-engine baton done")):
+        assert needle in rows[step], (step, needle)
+
+
+def test_framework_6_13_gives_the_same_order():
+    spec = (PROCEDURES.parents[1] / "framework" / "FRAMEWORK.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    spec = spec[spec.index("### 6.13 Rollback and close") : spec.index("**Scope.** The session's own work")]
+    heads = dict(re.findall(r"^(\d)\. \*\*(.+?)\*\*", spec, re.MULTILINE))
+    assert "files" in heads["3"] and "gate" in heads["4"] and "records" in heads["5"], heads
+
+
+def test_the_rollback_leaves_what_is_not_shown_to_be_the_sessions_and_checks_again():
+    rows = {r[0]: " ".join(" | ".join(r).split()) for r in table_rows(_section())}
+    assert "every other uncommitted or untracked change is left and listed" in rows["3"]
+    assert CLEAN in rows["3"]
+

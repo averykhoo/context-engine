@@ -232,6 +232,18 @@ component, procedure, guard and operation.
 - A record an agent writes may no longer cite a scratch file (`.scratch/...` or a harness's scratch
   folder, with a file extension): the write is refused with the remedy; an owner's words are never
   refused, and nothing already stored turns lint red (CE-370; no upgrade step).
+- One `ask answer` call takes several question ids with one title each, checked together and
+  written all or none; `--accepts-recommendation` copies each question's Recommendation into its
+  decision, outside the owner's quote (CE-209; no upgrade step).
+- A gate run asks for `{test-python}` only for the commands it runs, and refuses a path that is no
+  program; a close names the banner's refusals with the rest; a task's new title or brief and a
+  reopen's message may not cite a scratch file (CE-376; no upgrade step).
+- The fan-out runbook says how to run a long job: detached as one script, workers capped, stopped
+  by process group, committed-output tools pinned, waited for in bounded turns (CE-220; no upgrade
+  step).
+- Rollback and close: files first, then the gate, then records; the commit is the unit; the plan is
+  a file that a baton names before the first undo; uncommitted work not shown to be the session's
+  is left (CE-291; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 

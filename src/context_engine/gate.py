@@ -98,6 +98,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -147,7 +148,8 @@ def _argv(command: tuple[str, ...]) -> list[str]:
 def _test_python(root: Path, words: list[str]) -> list[str]:
     """``words`` with each `{test-python}` replaced by the interpreter on the one line of this
     clone's `.context-engine/test-python`; without one the run is refused, never given the
-    engine's (CE-316). Not checked: that the file is ignored, or that the interpreter exists."""
+    engine's (CE-316). Not checked: that the file is ignored, or that the interpreter exists
+    (``run`` checks that for the commands it uses)."""
     if TEST_PYTHON not in words:
         return words
     try:
@@ -684,8 +686,7 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
     _check_args(gate, readers, parts, stale, push, fresh, tests)
     if tests is not None:
         _check_tests(root, tests)
-    for command in (gate.command, *(p.command for p in gate.parts), *(c.command for c in gate.push)):
-        _test_python(root, list(command))
+    _check_test_python(root, gate, parts, push, tests)
     ledger = _ledger_path(root, gate)
     if detach:
         if push:
@@ -725,6 +726,23 @@ def run(root: Path, gate: Gate, *, readers: bool = False, parts: list[str] | Non
         if run_id and not D.state_path(ledger.parent, run_id).is_file():
             D.write_state(ledger.parent, run_id, {"id": run_id, "state": "refused", "reply": str(r)})  # the lock was taken: nothing ran
         raise
+
+
+def _check_test_python(root: Path, gate: Gate, parts: list[str] | None, push: bool, tests: list[str] | None) -> None:
+    """Refuse, before anything runs, a command this run uses whose `{test-python}` this clone does
+    not name, or names as no program here (CE-376). A command the run does not use asks nothing."""
+    used = [c.command for c in gate.push] if push else []
+    if gate.parts and tests is None:
+        used += [p.command for p in gate.parts if push or not parts or p.name in parts]
+    else:
+        used.append(gate.command)
+    for command in used:
+        if TEST_PYTHON not in command:
+            continue
+        path = _test_python(root, [TEST_PYTHON])[0]
+        if shutil.which(path) is None:
+            raise Refusal(f"{TEST_PYTHON_FILE} names {path}, which is no program here",
+                          "write the path of this clone's test interpreter on its one line")
 
 
 def _run_locked(root: Path, gate: Gate, ledger: Path, readers: bool, parts: list[str] | None, stale: bool, push: bool, fresh: bool,
