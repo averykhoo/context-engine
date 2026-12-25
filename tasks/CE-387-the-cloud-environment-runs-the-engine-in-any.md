@@ -1,0 +1,36 @@
+---
+type: Task
+id: CE-387
+title: The cloud environment runs the engine in any repo, and offers set-up where a repo has none
+brief: "PROVISIONAL: the question is asked only in cloud sessions, once, at a session's start"
+pri: LATER
+state: open
+deps: []
+goals: [G-1]
+source: session 2026-12-25b
+created: 2026-12-25
+moved: 2026-12-25b
+updated: 2026-12-25b
+---
+
+The owner's words: SAID-47.
+
+Done when:
+
+- the environment's setup script finds every checkout with a context.toml, installs the engine at that repo's own pin (this repo: from its clone), and a failure in one never stops the session;
+- in a repo without context.toml the plugin tells the agent, once at the session's start, to ask the owner whether to set it up; a yes goes to the bootstrap or adopt skill, a no means the engine is not used or raised again in that session;
+- the script was run in a clean folder against copies of the owner's two cloud repos, and seen in a real new session.
+
+## Traps
+
+- A PC with the plugin at user scope must not be asked in every folder.
+- A resume, /clear or compaction must not ask again.
+- Never write into a repo the owner said no to.
+
+## Read first
+
+- plugin/scripts/ce-engine; tools/cloud_setup.sh; kit README § Cloud sessions; tests/test_plugin.py
+
+## Log
+
+- 2026-12-25b (claude-code/opus-5.6): compared with CE-356 (--not-dup): not a duplicate
