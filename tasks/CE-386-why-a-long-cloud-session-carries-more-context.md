@@ -1,0 +1,29 @@
+---
+type: Task
+id: CE-386
+title: Why a long cloud session carries more context per reply, and what to change
+brief: 'Compare like with like: main conversation and subagents apart, same repo, same week'
+pri: NOW
+state: open
+deps: []
+goals: [G-1]
+source: session 2026-12-25b
+created: 2026-12-25
+moved: 2026-12-25b
+updated: 2026-12-25b
+---
+
+One repo's cloud session carried about 50% more context per reply this week than the same repo on a PC. The owner said yes to finding out why (SAID-46).
+
+Done when: the cause is measured (session length and compaction, starting context, model or share of main-conversation replies), and any change to the framework's rules it points to is filed or made.
+
+## Traps
+
+- Numbers stay in the owner's private sheet (tab 'Context study'), never here.
+- More context per reply is not waste by itself: compare the work done as well.
+
+## Read first
+
+- CE-380; docs/evidence/agent-startup-context-2026-11-26.md
+
+## Log
