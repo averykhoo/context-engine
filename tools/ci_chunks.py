@@ -10,13 +10,12 @@ names and the weights, so a red chunk is reproduced locally with the same files:
 The output is one line, spaces between the files and no trailing newline: on Windows a text-mode
 newline is `\r\n`, and bash's `$(...)` would keep the `\r` on the last file name.
 
-Weights are in tools/ci_chunk_weights.json (file -> weight). The table is NOT a timing: it holds
-file size in bytes plus 100 per collected test (`pytest --collect-only`, parametrized cases
-counted), a proxy taken 2026-12-20 because a whole timed run costs an hour on a loaded machine.
-A file the table lacks falls back to the same formula (size plus 100 per `def test_`), so a new
-test file lands in some chunk with no table edit. Balance is greedy longest-processing-time:
-heaviest file first into the lightest chunk, ties to the lowest chunk number. Replace the table
-with `pytest --durations` seconds when a CI run has measured them.
+Weights are in tools/ci_chunk_weights.json (file -> milliseconds), measured with `pytest --junitxml`
+over the whole suite on 2026-12-25 (Linux, 4 parts at once). By file size, the files that run real git
+piled into one chunk, which passed its time limit on Windows. Measure again when one chunk runs much
+longer than the others. A file the table lacks weighs its size in bytes plus 100 per `def test_`, so a new test
+file lands in some chunk with no table edit. Balance is greedy longest-processing-time:
+heaviest file first into the lightest chunk, ties to the lowest chunk number.
 """
 import argparse
 import json
