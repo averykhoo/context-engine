@@ -20,6 +20,7 @@ import functools
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -5665,6 +5666,18 @@ class Engine:
         note = C.gone_note(C._Git(self.root), "HEAD", pick)
         return [f"- {note}; then `context-engine commit <each file named here> -m \"...\"` takes their op lines, whoever wrote them"] if note else []
 
+    def undone_lines(self) -> list[str]:
+        """The commits that put older versions back while the tree holds the newer, with the files and the way back (``commit.undone``, CE-371)."""
+        out = []
+        for sha, title, paths in C.undone(self.root, self.store.config.oplog):
+            shown, more = paths[:8], len(paths) - 8
+            names = shlex.join(shown)
+            rest = f" and {more} more (`git show --stat {sha}` lists them)" if more > 0 else ""
+            out.append(f"- {sha} {_short(title, 60)} put back older versions of {', '.join(shown)}{rest}, while the files here still hold the newer ones "
+                       f"(a plain commit made from a stale index?): compare with `git diff HEAD -- {names}`; `context-engine commit {names} -m \"...\"` "
+                       f"commits the work again; if it was meant, make these files match HEAD")
+        return out
+
     def orient(self, session: str | None = None) -> str:
         """The session-start read in one response, never over ``orient_max_bytes`` (AC-17)."""
         led = self.read_ledger()
@@ -5679,6 +5692,9 @@ class Engine:
 
         if gone := self.gone_lines():  # CE-363: no commit takes these until the file is back
             sections.append(Part("Files deleted by hand: their op lines are not committed", "\n".join(gone), "`git diff HEAD -- " + self.store.config.oplog + "`", rank=0))
+
+        if undone := self.undone_lines():  # CE-371
+            sections.append(Part("Commits that undid others' work", "\n".join(undone), "`git show --stat <the commit>`", rank=0))
 
         waiting = self.waiting_lines()
         if waiting:  # CE-363

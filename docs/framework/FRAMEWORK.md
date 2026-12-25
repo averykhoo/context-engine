@@ -1201,7 +1201,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      and the records naming a criterion that is newly `manual` (G-T8). It never carries the deletion of a
      record, or of a file an op line names, that the caller did not name and no operation made: that file's lines
      wait, with what cannot go in without it, the rest is committed, and the reply, then `orient`, name the file and
-     how to bring it back; when what was asked for needs it, nothing is committed. A close and a pause complete all
+     how to bring it back; when what was asked for needs it, nothing is committed. `orient` also names a commit that put
+     older versions of files back while the tree still holds the newer, as a plain commit of a stale index does. A close and a pause complete all
      the same, and their own record goes in. Lint reads the op log and the records together
      (G-W7), so a record committed without the line that wrote it fails on a clean checkout of
      that commit, and a line committed without its record claims a write the commit does not

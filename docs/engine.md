@@ -74,7 +74,10 @@ ended too, and nothing says so: its changes stay in the tree.
 **The limit:** the other way round is not closed. Until the real index is reset, just after our commit
 lands, it holds our paths as they were; a plain `git commit` (after `git add`) that reads it by then
 undoes our commit, and only one that lands before the engine's last look at HEAD is named in a
-WARNING. So in a shared tree commit with `git commit -o <paths>` or `context-engine commit`, never a
+WARNING. `orient` names one that lands later (`commit.py::undone`). It reads the state, with no lock
+and no stored mark: a stale commit never touches the tree, so the tree still holds exactly what it
+replaced, while a revert leaves the tree equal to HEAD; so the name goes once the work is committed
+again. So in a shared tree commit with `git commit -o <paths>` or `context-engine commit`, never a
 plain `git commit`. `git commit --only` needs none of this: git builds it on the
 HEAD it lands on.
 

@@ -135,6 +135,9 @@ GIT_TIMEOUT = 120
 LOCK_RETRIES = 10  # git's own index.lock or HEAD ref lock, held for a moment by a session's own git command
 BUSY = ("index.lock", "cannot lock ref")
 STATUS_CHUNK = 200  # paths per `git status` call: it has no --pathspec-from-file, and Windows caps a command line
+# Commits of HEAD that `undone` looks back over (CE-371). Provenance: JUDGEMENT. Wrong if more than this land
+# between the undoing commit and the next orient.
+UNDONE_SCAN = 200
 CONFIG = "context.toml"
 # Set by git for a hook, or by hand: a commit would use that repo or index, not this tree's.
 GIT_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
@@ -1117,6 +1120,92 @@ def waiting(root: Path, oplog: str) -> list[dict]:
     return out
 
 
+def undone(root: Path, oplog: str) -> list[tuple[str, str, list[str]]]:
+    """(short hash, subject, paths) of each commit among HEAD's newest ``UNDONE_SCAN`` that put older
+    versions back while the tree still holds the newer, as a plain commit of a stale index does,
+    newest first (CE-371). Read from the state alone: a revert makes the tree match HEAD, so it is
+    not named, and the name goes once the work is committed again or the files match HEAD.
+
+    A commit of one parent is certain when, for a file, it is the newest change, it put back what an
+    earlier one replaced, and the tree holds exactly what it replaced; or, for the op log, when lines
+    it took out are missing at HEAD and still here. Not named: one that undid only op lines naming no
+    file, a file no op line names that was edited again since, and one older than the scan. Any
+    failure of git reads as nothing to name."""
+    if not _in_git_tree(root):
+        return []
+    try:
+        return _undone(_Git(root), root, oplog)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+
+def _undone(git: _Git, root: Path, oplog: str) -> list[tuple[str, str, list[str]]]:
+    p = git.run("log", "--first-parent", "-m", "-n", str(UNDONE_SCAN), "--raw", "--no-abbrev", "--no-renames", "--relative", "-z",
+                "--format=%x01%H%x1f%P%x1f%s")
+    if p.returncode != 0:
+        return []
+    commits: list[tuple[str, str, str]] = []  # hash, parents, subject; newest first
+    changes: dict[str, list[tuple[int, str, str]]] = {}  # path: (commit, blob before, blob after), newest first
+    for entry in p.stdout.split("\x01")[1:]:
+        head, *rest = [f.lstrip("\n") for f in entry.split("\0")]
+        commits.append(tuple(head.split("\x1f", 2)))
+        for meta, path in zip(rest[::2], rest[1::2]):
+            _, _, before, after, _ = meta.split()
+            changes.setdefault(path, []).append((len(commits) - 1, before, after))
+
+    def put_back(path: str, k: int) -> bool:
+        """Change ``k`` of ``path``, by a commit of one parent, gave it what an older change replaced."""
+        c, before, after = changes[path][k]
+        return len(commits[c][1].split()) == 1 and before != after and any(o[1] == after for o in changes[path][k + 1:])
+
+    back = [path for path in changes if path != oplog and put_back(path, 0)]
+    logged = [k for k in range(len(changes.get(oplog, ()))) if put_back(oplog, k)]
+    if not back and not logged:
+        return []
+    top = git.run("rev-parse", "--show-prefix")
+    if top.returncode != 0:
+        return []
+    prefix, changed = top.stdout.strip(), set()
+    asked = back + ([oplog] if logged else [])
+    for i in range(0, len(asked), STATUS_CHUNK):
+        st = git.run("--literal-pathspecs", "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--", *asked[i:i + STATUS_CHUNK])
+        if st.returncode != 0:
+            return []
+        changed |= {e[3:][len(prefix):] for e in st.stdout.split("\0") if len(e) > 3}
+    back = [path for path in back if path in changed]
+    certain = set()
+    files = [path for path in back if (root / path).is_file() and not (root / path).is_symlink()]
+    for i in range(0, len(files), STATUS_CHUNK):  # as arguments, so the path's filters apply below the top too
+        h = git.run("hash-object", "--", *files[i:i + STATUS_CHUNK])
+        if h.returncode != 0:
+            return []
+        for path, blob in zip(files[i:i + STATUS_CHUNK], h.stdout.split()):
+            c, before, _ = changes[path][0]
+            if blob == before:
+                certain.add(c)
+    for path in back:
+        c, before, _ = changes[path][0]
+        if not before.strip("0") and not (root / path).exists() and not (root / path).is_symlink():
+            certain.add(c)
+    log = root / oplog
+    if logged and log.is_file():
+        here = log.read_bytes().decode("utf-8", errors="replace")
+        at_head_text = _head_oplog(git, oplog) or ""
+        for k in logged:
+            c, before, _ = changes[oplog][k]
+            if before.strip("0"):
+                lost = new_lines(git.run("cat-file", "blob", before).stdout, at_head_text)
+                if lost and not new_lines("\n".join(lost), here):
+                    certain.add(c)
+    out = []
+    for c in sorted(certain):
+        paths = sorted(path for path in back if changes[path][0][0] == c)
+        if paths:
+            short = git.run("rev-parse", "--short", commits[c][0]).stdout.strip()
+            out.append((short or commits[c][0], commits[c][2], paths))
+    return out
+
+
 def carried_paths(root: Path, oplog: str, session: str, given: tuple[str, ...] = (), sweep: bool = False,
                   lane: str | None = None, waiting: bool = True) -> set[str]:
     """The paths, relative to ``root``, a commit by ``session`` (of ``lane``) of ``given`` would carry: those,
@@ -1398,8 +1487,8 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
     hook's tag or push of ours stays, and is named. A merge begun as git starts is ended by ours without
     its content: ours stays, with a WARNING; a cherry-pick or revert is ended unnamed.
     The real index is stale for our paths until ``_reset``: a plain ``git commit`` that reads it before
-    then undoes ours, named only when it lands before our last look at HEAD, so others in the tree
-    commit with ``git commit -o <paths>`` or the engine. ``_reset`` unstages what others staged on
+    then undoes ours, named in the reply when it lands before our last look at HEAD, else by orient
+    (``undone``, CE-371), so others in the tree commit with ``git commit -o <paths>`` or the engine. ``_reset`` unstages what others staged on
     these same paths meanwhile (the tree keeps it), and what a hook itself commits or adds through
     our index stays stale in the real one."""
     alt = _Git(git.root)

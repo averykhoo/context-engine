@@ -23,6 +23,12 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    then, only when an uncommitted op line, whoever wrote it, names a file that is gone and that no operation
    took away, a `Files deleted by hand: their op lines are not committed` part: each such file, what waits
    with it and how to bring it back (§ Committing a write);
+   then, only when a commit put an older version back while the tree still holds the newer (a plain commit
+   made from a stale index does that), a `Commits that undid others' work` part: each such commit, its
+   files, `git diff HEAD -- <files>`, and that a commit of those files by path commits the work again (its
+   bytes come with parts 0, 2, 3 and 5's). By hand: for each file `git diff --name-only HEAD` lists, `git
+   log -2 --raw -- <file>`: the newest put back the version before the one it replaced, and the file here
+   is still the replaced one;
    then, only when an op line with `"waits": true` is uncommitted (`git diff HEAD -- <op log>`), an
    `Owner words not committed yet` part (its bytes come with parts 0, 2, 3 and 5's): one line with how
    many records, their ids, whose, how long the oldest has waited, and what commits them (§ Committing a

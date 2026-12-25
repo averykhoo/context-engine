@@ -17,6 +17,9 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **Orient names a commit that undid another's work.** When a recent commit put older versions of files back while the
+  tree still holds the newer (a plain commit made from a stale index does this), `orient` names the commit, the files
+  and the way back. A revert, which leaves the tree matching HEAD, is not named. No upgrade step. FRAMEWORK §5.5; CE-371.
 - **The close removes the .gitkeep files `init` wrote.** `hk run close`, which `session close` runs, deletes an empty,
   committed .gitkeep once its directory holds another committed file; a directory with nothing else keeps it. No
   upgrade step. FRAMEWORK §6.11; CE-357.

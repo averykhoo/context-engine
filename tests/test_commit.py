@@ -2233,3 +2233,123 @@ def test_a_partial_commit_is_built_from_one_reading_of_head(mrepo, monkeypatch):
     assert "; committed" in line and "its banner only" in line, line
     built = calls[:next(i for i, c in enumerate(calls) if c[1] == "commit")]
     assert [c[2] for c in built if c[1] in ("show", "read-tree")] == [f"{base}:./ops.jsonl", f"{base}:./HANDOFF.md", base]
+
+
+# -- a commit that put older versions back is named afterwards (CE-371) ------------------------
+
+UNDID = "## Commits that undid others' work"
+
+
+def _undid(root, c) -> str:
+    """Orient's part on commits that undid others' work, or "" when there is none."""
+    said = eng(root).orient(c.session)
+    return said.split(UNDID, 1)[1].split("\n## ", 1)[0] if UNDID in said else ""
+
+
+def _stale(root, base: str) -> str:
+    """A plain commit of an index read at ``base``, as one begun before the index was reset makes; the tree is not touched."""
+    env = {**os.environ, "GIT_INDEX_FILE": str(root / ".git" / "stale-index")}
+    for args in (("read-tree", base), ("commit", "-q", "-m", "stale")):
+        subprocess.run(["git", *args], cwd=root, env=env, check=True, capture_output=True)
+    git(root, "reset", "-q")
+    return head(root)
+
+
+@pytest.mark.parametrize("after", ["again", "meant"])
+def test_a_plain_commit_that_undid_ours_after_the_reply_is_named_by_orient_until_the_work_is_back(repo, tmp_path, after):
+    """Real processes: a plain commit started from our post-commit hook reads the index before it is reset, and lands after we answered."""
+    a = _shared(repo)
+    wait = "n=0; while [ ! -e .git/{} ] && [ $n -lt 600 ]; do sleep 0.05; n=$((n+1)); done"
+    _hook(repo, "[ -e .git/once ] && exit 0\ntouch .git/once\n"
+                "( unset GIT_INDEX_FILE GIT_DIR GIT_PREFIX; git commit -q -m plain >.git/plain.log 2>&1 ) &\n" + wait.format("started"), "post-commit")
+    _hook(repo, 'grep -q plain "$1" || exit 0\ntouch .git/started\n' + wait.format("go"), "commit-msg")
+    line = _commit(repo, a, "a.py")
+    ours = head(repo)
+    assert line.startswith(f"committed {ours}:") and "WARNING" not in line, line
+    (repo / ".git" / "go").touch()
+    end = time.time() + 20
+    while git(repo, "log", "-1", "--format=%s").strip() != "plain" or (repo / ".git" / "index.lock").exists():
+        assert time.time() < end, (repo / ".git" / "plain.log").read_text()
+        time.sleep(0.05)
+    assert git(repo, "show", "HEAD:a.py") == "1\n" and (repo / "a.py").read_text() == "2\n"
+    part = _undid(repo, a)
+    assert f"- {head(repo)} plain put back older versions of a.py," in part and "`context-engine commit a.py -m" in part, part
+    if after == "again":
+        _commit(repo, a, "a.py")
+        assert git(repo, "show", "HEAD:a.py") == "2\n"
+        clone = tmp_path / "clone"
+        git(tmp_path, "-c", "core.autocrlf=false", "clone", "-q", str(repo), str(clone))
+        assert [str(f) for f in eng(clone).lint() if f.guard in ("G-W7", "G-D3")] == []
+    else:
+        (repo / "a.py").write_text("1\n", encoding="utf-8")
+    assert _undid(repo, a) == ""
+
+
+@pytest.mark.parametrize("how", ["git revert", "an old version by hand", "git revert of an engine write", "git rm --cached and an ignore line", "a new version staged and never written"])
+def test_a_deliberate_revert_is_never_named(repo, how):
+    c = start(repo)
+    for text in ("1\n", "2\n"):
+        (repo / "a.py").write_text(text, encoding="utf-8")
+        git(repo, "add", "a.py")
+        git(repo, "commit", "-q", "-m", text.strip())
+    if how == "git revert":
+        git(repo, "revert", "--no-edit", "HEAD")
+    elif how == "an old version by hand":
+        (repo / "a.py").write_text("1\n", encoding="utf-8")
+        git(repo, "commit", "-q", "-m", "back", "-o", "a.py")
+    elif how == "git revert of an engine write":
+        run(repo, "task_new", c, title="Undone on purpose")
+        git(repo, "revert", "--no-edit", "HEAD")
+    elif how == "a new version staged and never written":  # the tree still holds what it replaced, but nothing was put back
+        (repo / "a.py").write_text("3\n", encoding="utf-8")
+        git(repo, "add", "a.py")
+        (repo / "a.py").write_text("2\n", encoding="utf-8")
+        git(repo, "commit", "-q", "-m", "three")
+    else:
+        git(repo, "rm", "-q", "--cached", "a.py")
+        (repo / ".git" / "info").mkdir(exist_ok=True)
+        (repo / ".git" / "info" / "exclude").write_text("a.py\n", encoding="utf-8")
+        git(repo, "commit", "-q", "-m", "out of git")
+    assert _undid(repo, c) == ""
+    (repo / "later.txt").write_text("3\n", encoding="utf-8")
+    assert _undid(repo, c) == ""
+
+
+def test_a_banner_a_stale_commit_undid_is_named(mrepo):
+    """The orientation note is committed as HEAD's plus the banner, so no commit holds the file the tree has."""
+    b = _opened(mrepo)
+    _hand_edit(mrepo)
+    base = git(mrepo, "rev-parse", "HEAD").strip()
+    _banner(mrepo, b)
+    stale = _stale(mrepo, base)
+    part = _undid(mrepo, b)
+    assert f"- {stale} stale put back older versions of HANDOFF.md," in part, part
+
+
+def test_a_record_a_stale_commit_undid_is_named_though_it_was_edited_since(mrepo):
+    c = _opened(mrepo)
+    run(mrepo, "task_new", c, title="Mine")
+    run(mrepo, "commit", c, message="new")
+    base = git(mrepo, "rev-parse", "HEAD").strip()
+    run(mrepo, "task_comment", c, id="CE-1", text="first")
+    run(mrepo, "commit", c, message="first")
+    stale = _stale(mrepo, base)
+    run(mrepo, "task_comment", c, id="CE-1", text="second")
+    part = _undid(mrepo, c)
+    assert f"- {stale} stale put back older versions of tasks/CE-1-mine.md," in part, part
+
+
+def test_a_file_the_undone_commit_added_or_removed_is_named_below_the_top_of_the_work_tree(tmp_path):
+    top = tmp_path / "top"
+    root = top / "sub"
+    _write_target(root)
+    (root / "gone file.py").write_text("r\n", encoding="utf-8")
+    _init(top)
+    base = git(top, "rev-parse", "HEAD").strip()
+    (root / "new.py").write_text("n\n", encoding="utf-8")
+    git(root, "rm", "-q", "gone file.py")
+    git(root, "add", "new.py")
+    git(root, "commit", "-q", "-m", "work")
+    stale = _stale(top, base)
+    assert C.undone(root, "ops.jsonl") == [(stale, "stale", ["gone file.py", "new.py"])]
+    assert "`git diff HEAD -- 'gone file.py' new.py`" in eng(root).undone_lines()[0]
