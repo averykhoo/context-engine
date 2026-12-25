@@ -3,13 +3,15 @@ type: Task
 id: CE-236
 title: "Close plan check's two (new)-mark edge cases: a shared basename, a wrong-case path on Windows"
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-11-13a
 created: 2026-11-13
-moved: 2026-11-13a
-updated: 2026-11-13a
+moved: 2026-12-24b
+updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Close two edge cases verify-2 found in `plan check`'s ` (new)` mark (CE-225, DEC-341).
@@ -32,3 +34,6 @@ Each fix: a test with these inputs, a row in `tools/sabotage_ce225.py`.
 - `src/context_engine/guards.py::plan_problems`, `src/context_engine/guards.py::path_exists`
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): closed: plan check closes both (new)-mark edge cases (849b64e2)
+  residual risk: none

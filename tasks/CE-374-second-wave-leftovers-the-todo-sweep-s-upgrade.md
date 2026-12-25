@@ -3,13 +3,15 @@ type: Task
 id: CE-374
 title: "Second wave leftovers: the todo sweep's upgrade step and the small gaps"
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-24
 moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 What the second wave's verifiers left unfixed. The upgrade step comes first, since adopters need it.
@@ -29,3 +31,6 @@ What the second wave's verifiers left unfixed. The upgrade step comes first, sin
 - DEC-492, DEC-493, DEC-494
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): closed: the sweep's upgrade step, the by-hand grep, freeze_problem and the two task find tests are done (d327a985)
+  residual risk: none

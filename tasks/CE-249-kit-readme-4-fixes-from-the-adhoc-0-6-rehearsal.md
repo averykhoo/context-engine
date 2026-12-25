@@ -4,13 +4,15 @@ id: CE-249
 title: Kit README § 4 fixes from the adhoc 0.6 rehearsal
 brief: 'Items 1, 4 done (6c7a373); 2, 3, 5, 6 and Log gaps (a)-(d) left; none blocks a live upgrade: do before the next round'
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-11-19a
 created: 2026-11-19
-moved: 2026-11-20d
+moved: 2026-12-24b
 updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Kit README § 4 fixes from the adhoc 0.6 rehearsal (CE-241)
@@ -37,3 +39,5 @@ Before audio-workspace's upgrade, at least 1 and 4.
 - 2026-12-11b (claude-code/sonnet-5.5): feedback 2026-12-11b (python-peass, 2026-12-07 adoption review, bullet 3): adopt does not say to commit via context-engine commit; kit README fix.
 - 2026-12-24b (claude-code/opus-5.6): The scratch notes this item cites are now tracked: docs/evidence/scratch-ce241-adhoc-log-2026-11-19.md and docs/evidence/scratch-ce241-audio-log-2026-11-19.md (private details cut); the two verify.md files it also names were not fetched
 - 2026-12-24b (claude-code/sonnet-5.6): CE-319's kit README § 3 'Files the adoption retires', item 1, partly covers the Log item here on scripts that read a frozen ledger; this item stays open.
+- 2026-12-24b (claude-code/sonnet-5.6): closed: the remaining kit README items and the adopt skill's commit line are in (8e504f96; items 1 and 4 in 6c7a373)
+  residual risk: none

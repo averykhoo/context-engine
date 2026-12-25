@@ -10,7 +10,7 @@ goals: [G-6, G-2]
 source: session 2026-11-17b
 created: 2026-11-17
 moved: 2026-11-17b
-updated: 2026-11-17b
+updated: 2026-12-24b
 ---
 
 G-D3 checks every id-section citation on a line, not only the first (INV-262).
@@ -24,3 +24,5 @@ G-D3 checks every id-section citation on a line, not only the first (INV-262).
 - none yet
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): Built and merged (841f2a0a, 469e1aaf; DEC-500; AC-301), CI green on 724da530. Stays open: the brief asks for the new reds to be measured in each adopter, read-only, before landing, and no adopter repo was on the build machine. That needs a machine that holds them, before main moves to this code. Residual to file at the close: in a stamped record at rest only the first citation on a line is checked (INV-262 is retired).

@@ -4,13 +4,15 @@ id: CE-243
 title: Open owner questions are listed twice in orient and share NEXT's cap with work
 brief: states the problem; decide the design first, none is pre-decided
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-11-17b
 created: 2026-11-17
-moved: 2026-11-17b
-updated: 2026-11-17b
+moved: 2026-12-24b
+updated: 2026-12-24b
+status: deprecated
+closed: 2026-12-24b
 ---
 
 Open owner questions are listed twice in orient and share NEXT's cap with work.
@@ -30,3 +32,6 @@ This task states the problem only; the design is open (DEC-100, answered questio
 - working.py::Engine._cap_check, working.py::Engine._pending_asks; DEC-100
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): closed: below NOW questions and work are capped apart and orient shows each question once (47209bca, 724da530, DEC-501)
+  residual risk: none
