@@ -183,6 +183,9 @@ readers = [
     "tests/test_release_notes.py::test_every_upgrade_step_is_stamped_and_listed_by_pin",
     "tests/test_review.py::test_the_runbook_carries_the_review_template_verbatim",
     "tests/test_rollback_recipe.py::test_no_step_of_the_rollback_runs_a_command_the_shared_tree_forbids",
+    "tests/test_rollback_recipe.py::test_the_rollback_undoes_files_then_runs_the_gate_then_undoes_records",  # reads procedures.md (CE-291)
+    "tests/test_rollback_recipe.py::test_framework_6_13_gives_the_same_order",  # reads FRAMEWORK §6.13 (CE-291)
+    "tests/test_rollback_recipe.py::test_the_rollback_leaves_what_is_not_shown_to_be_the_sessions_and_checks_again",  # reads procedures.md (CE-291)
     "tests/test_rollback_recipe.py::test_the_runbook_gives_the_commands_these_tests_run",
     "tests/test_roster.py::test_the_build_ladder_puts_only_a_pinned_code_build_on_the_reading_tier",
     "tests/test_roster.py::test_the_roster_defines_every_delegated_role_with_every_column_filled",

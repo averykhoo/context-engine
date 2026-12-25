@@ -229,6 +229,9 @@ component, procedure, guard and operation.
 - The fan-out runbook says how to run a long job: detached as one script, workers capped, stopped
   by process group, committed-output tools pinned, waited for in bounded turns (CE-220; no upgrade
   step).
+- Rollback and close: files first, then the gate, then records; the commit is the unit; the plan is
+  a file that a baton names before the first undo; uncommitted work not shown to be the session's
+  is left (CE-291; no upgrade step).
 
 ## 0.6, from 2026-11-07: PROVISIONAL is split; the contract changes
 
