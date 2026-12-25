@@ -2117,3 +2117,31 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** the ledger's hashes are read from free text
 - **control:** individual: orient's foreign-commit lines and reading the entry written
 - **from:** CE-322, session 2026-12-24b
+
+## INV-300: Words that wait are lost to a hand git checkout, reset or clean
+
+- **affects:** owners whose words were just recorded
+- **why not eliminated:** they are only in the working tree until committed
+- **control:** individual: orient and each reply name what waits
+- **from:** CE-363, session 2026-12-24b
+
+## INV-301: A turn killed in mid-way leaves its words uncommitted until the next taker
+
+- **affects:** owners whose words were just recorded
+- **why not eliminated:** no process is left to commit them
+- **control:** reduce: the next engine write past 30 minutes, session start or end of turn takes them
+- **from:** CE-363, session 2026-12-24b
+
+## INV-302: A checkout with no plugin that nobody uses again keeps waiting words with no time limit
+
+- **affects:** repos without the plugin
+- **why not eliminated:** nothing runs there
+- **control:** individual: the contract's end-of-turn commit and the eager close
+- **from:** CE-363, session 2026-12-24b
+
+## INV-303: A pause whose own text cites a deleted record no commit holds is committed, and HEAD is red on G-D3 until the file is back, which the reply does not say
+
+- **affects:** the next session
+- **why not eliminated:** a pause must complete whatever it cites
+- **control:** individual: lint names it and orient names the deleted file
+- **from:** CE-363, session 2026-12-24b
