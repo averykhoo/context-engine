@@ -433,11 +433,13 @@ setup() {
 
 export -f say no setup
 limit=${CE_SETUP_LIMIT:-240}  # seconds for one repo, all of it
-# KILL reaches everything the step started; a half-made env has no stamp, so the next run builds it again.
+# `timeout` leads a process group of its own, but not every version (Ubuntu 26.04's) kills all of it, so that is done
+# here. A half-made env has no stamp, so the next run builds it again.
 bounded() {
-  timeout -s KILL "$limit" bash -c 'setup "$1"' setup "$1" < /dev/null
-  local code=$?
-  case $code in 124|137) say "$1: not set up: stopped after $limit seconds" ;; esac
+  timeout -s KILL "$limit" bash -c 'setup "$1"' setup "$1" < /dev/null &
+  local group=$! code=0
+  wait "$group" 2>/dev/null || code=$?
+  case $code in 124|137) kill -KILL -- "-$group" 2>/dev/null; say "$1: not set up: stopped after $limit seconds" ;; esac
   return "$code"
 }
 

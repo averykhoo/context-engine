@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -192,8 +193,23 @@ def test_a_failed_install_is_one_line_and_leaves_no_env(cloud):
     assert not cloud.engine(SHA).parents[1].exists() and not _pointer(a).exists() and _clean(a)
 
 
-def test_an_install_that_hangs_is_stopped_and_said_so(cloud):
-    """Even one that ignores SIGTERM, and nothing of it runs on: its beat stops."""
+CHILD_ONLY = f"""#!{sys.executable}
+import os, subprocess, sys
+os.setpgid(0, 0)
+p = subprocess.Popen(sys.argv[4:])
+try:
+    sys.exit(p.wait(float(sys.argv[3])))
+except subprocess.TimeoutExpired:
+    p.kill()
+    sys.exit(137)
+"""
+
+
+@pytest.mark.parametrize("timeout", [None, CHILD_ONLY], ids=["this-machine's", "kills-its-child-only"])
+def test_an_install_that_hangs_is_stopped_and_said_so(timeout, cloud):
+    """Even one that ignores SIGTERM, and nothing of it runs on, whichever `timeout` the machine has: its beat stops."""
+    if timeout:
+        cloud.fake("timeout", timeout)
     _checkout(cloud.work / "a", f"{URL}{SHA}\n")
     beat = cloud.tmp / "beat"
     began = time.monotonic()
