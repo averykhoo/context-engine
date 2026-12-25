@@ -236,13 +236,13 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-197 | An op line written with a lane (CE_AGENT, the global --agent or the MCP `agent`) carries `lane` right after `session`; a commit takes only its own session's lines of its own lane (no lane: the coordinator's, legacy lines included), the session's close, pause and pause record take every lane of the session and never another session's, and the coordinator-only ops and a malformed lane are refused before any write | DEC-84 | tested |
 | AC-270 | `context-engine commit` counts against `[gate] require` only the given paths no op line it takes names: a record an engine write names commits while uncovered code is dirty, and a path no line names is still refused | DEC-316 | tested |
 | AC-271 | `context-engine commit <paths>` takes only the op lines, any session's or lane's, naming a path it carries (to a fixed point over the paths they name), leaving the session's other lines uncommitted and named in the reply; with no paths it takes the session's own lane's lines as before | DEC-457 | tested |
-| AC-308 | Waiting lines go in with the same session and lane's next commit of any kind, at the end of a turn by the plugin's hook, at `session start`, or with any engine write once the oldest has waited 30 minutes | DEC-481, DEC-502 | planned |
-| AC-309 | A flush commits each session's and lane's waiting lines as its own commit under that session's key and co-author, taking them and the lines on the same files and no other | DEC-481, DEC-502 | planned |
-| AC-310 | The plugin's end-of-turn hook never blocks the turn: what it cannot commit is named to the user and goes on waiting | DEC-481, DEC-502 | planned |
-| AC-311 | A task close takes its own call's op lines, the waiting ones and any line on the same files, never another task's half-done records; the session's close takes the rest | DEC-481, DEC-502 | planned |
-| AC-312 | An engine commit's subject says what changed in one short line, naming the committing session's records, and falls back to the operation list where no title can be read | DEC-481, DEC-502 | planned |
-| AC-313 | A flush, or a commit narrowed to paths or to its own call, takes the new records and criterion sources its records cite, so it lints clean on a clean checkout | DEC-481, DEC-502 | planned |
-| AC-314 | No commit deletes a record nobody named: a file deleted by hand is left out and named, what needs it waits, the way back the reply gives ends green, and a removal goes in only where the caller names the file or an operation made it | DEC-481, DEC-502 | planned |
+| AC-308 | Waiting lines go in with the same session and lane's next commit of any kind, at the end of a turn by the plugin's hook, at `session start`, or with any engine write once the oldest has waited 30 minutes | DEC-481, DEC-502 | tested |
+| AC-309 | A flush commits each session's and lane's waiting lines as its own commit under that session's key and co-author, taking them and the lines on the same files and no other | DEC-481, DEC-502 | tested |
+| AC-310 | The plugin's end-of-turn hook never blocks the turn: what it cannot commit is named to the user and goes on waiting | DEC-481, DEC-502 | tested |
+| AC-311 | A task close takes its own call's op lines, the waiting ones and any line on the same files, never another task's half-done records; the session's close takes the rest | DEC-481, DEC-502 | tested |
+| AC-312 | An engine commit's subject says what changed in one short line, naming the committing session's records, and falls back to the operation list where no title can be read | DEC-481, DEC-502 | tested |
+| AC-313 | A flush, or a commit narrowed to paths or to its own call, takes the new records and criterion sources its records cite, so it lints clean on a clean checkout | DEC-481, DEC-502 | tested |
+| AC-314 | No commit deletes a record nobody named: a file deleted by hand is left out and named, what needs it waits, the way back the reply gives ends green, and a removal goes in only where the caller names the file or an operation made it | DEC-481, DEC-502 | tested |
 
 ## CI parity (CE-67)
 

@@ -18,3 +18,4 @@ DEC-397: DEC-306 kept the housekeeper repo-only because the kit shipped no named
 
 - 2026-12-22d (claude-code/opus-5.6): Planned, not started (DEC-472 stops new tasks before the move to another machine). Plan: docs/evidence/next-batch-kit-small-plan-2026-12-23.md
 - 2026-12-24b (claude-code/sonnet-5.6): Built in bfd7efb0 and 9b17d23f; DEC-483 supersedes DEC-306. Stays open for the live run of context-engine:housekeeper, which needs an updated plugin and a restart and is wanted before this is released. INV-235 is retired only if that run passes.
+- 2026-12-24b (claude-code/sonnet-5.6): Also waiting for the same restart: a live plugin session has not run the end-of-turn hooks (Stop, StopFailure, Interrupt) that commit waiting words; they are tested only by calling the scripts (CE-363).

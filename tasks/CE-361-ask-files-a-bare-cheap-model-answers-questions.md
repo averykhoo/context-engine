@@ -3,14 +3,14 @@ type: Task
 id: CE-361
 title: 'ask-files: a bare cheap model answers questions about files with checked line ranges, and a hook stops big whole-file reads'
 brief: 'Provisional: kept only if the trial shows its answers are not misleading'
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-22d
 created: 2026-12-23
-moved: 2026-12-22d
-updated: 2026-12-22d
+moved: 2026-12-24b
+updated: 2026-12-24b
 ---
 
 The owner asked about Spotify's `shunt` plugin (https://github.com/spotify/portal-ai-plugins/blob/main/plugins/shunt/README.md, README read 2026-12-23, code not read). It blocks whole-file reads over 350 lines and sends the files and a question to a cheap model. It needs Spotify's Portal, so only the idea is taken. The owner's yes and their condition (not if the answer is misleading or wrong) are in the decision this task's Log names. Provisional: it stays on only if the trial below holds up.

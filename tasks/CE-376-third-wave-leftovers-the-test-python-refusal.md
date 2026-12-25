@@ -27,3 +27,5 @@ Small gaps left from the third wave.
 - DEC-499, DEC-501
 
 ## Log
+
+- 2026-12-24b (claude-code/sonnet-5.6): From CE-370 at its close, not read by the scratch refusal: a path followed by a dash or wrapped in underscores; pause open's in-flight and resume step, session pause rows and deferred, task set title and brief, and the task reopen message. A dotted scratch directory is refused though it names no file.
