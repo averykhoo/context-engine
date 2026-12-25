@@ -10,7 +10,7 @@ goals: [G-2]
 source: session 2026-11-07e
 created: 2026-11-08
 moved: 2026-11-07e
-updated: 2026-11-17b
+updated: 2026-12-25a
 ---
 
 `ask answer` over several questions: one quote, one commit, and each decision names what the owner's words accepted (audio-workspace feedback items 5 and 10).
@@ -38,3 +38,4 @@ updated: 2026-11-17b
 ## Log
 
 - 2026-11-17b (claude-code/claude-opus-5-5): 2026-11-17 feedback F5, F6 (adhoc AD-112 items 5-6, audio-workspace entries 5, 10): owner words and ruling share one field, and every ask answer is its own commit; still open; evidence docs/evidence/engine-feedback-2026-11-17.md
+- 2026-12-25a (claude-code/sonnet-5.6): Built in 76a81f48 (DEC-505; AC-319, AC-320). The one-commit half already came with CE-363. Leftovers: CE-384, CE-385.

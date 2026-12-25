@@ -9,7 +9,7 @@ goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-24
 moved: 2026-12-24b
-updated: 2026-12-24b
+updated: 2026-12-25a
 ---
 
 Small gaps left from the third wave.
@@ -29,3 +29,4 @@ Small gaps left from the third wave.
 ## Log
 
 - 2026-12-24b (claude-code/sonnet-5.6): From CE-370 at its close, not read by the scratch refusal: a path followed by a dash or wrapped in underscores; pause open's in-flight and resume step, session pause rows and deferred, task set title and brief, and the task reopen message. A dotted scratch directory is refused though it names no file.
+- 2026-12-25a (claude-code/sonnet-5.6): Built in 44ad639c (DEC-505; AC-306 and AC-307 amended). Per point: the word a push check alone uses no longer refuses a local run; a missing interpreter is refused; the gitignore check is left out, since init ignores the whole directory; the banner's refusals joined the list; the close race has a test; scratch paths with a dash or underscores are read and a dotted directory is no longer refused; task set title and brief and task reopen are read; pause texts stay unread.

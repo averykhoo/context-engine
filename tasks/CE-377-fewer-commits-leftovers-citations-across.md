@@ -9,7 +9,7 @@ goals: [G-6]
 source: session 2026-12-24b
 created: 2026-12-25
 moved: 2026-12-24b
-updated: 2026-12-24b
+updated: 2026-12-25a
 ---
 
 Small gaps left from the fewer-commits work (CE-343, CE-351, CE-363).
@@ -31,3 +31,5 @@ Small gaps left from the fewer-commits work (CE-343, CE-351, CE-363).
 - DEC-502
 
 ## Log
+
+- 2026-12-25a (claude-code/sonnet-5.6): Built in 9991bf91, and 7c0c20fa for ask answer's batch (DEC-504; AC-317, AC-313 widened, AC-314). Dropped on purpose: a cited record with broken YAML goes on holding back words and path commits (the refusal names the file, nothing is lost, and the other way is a HEAD that fails lint); the silent end-of-turn hook in a linked worktree with no .context-engine (the session-start hook there already says so and gives the fix). A half-edited board record already stops a session close through hk run close, so the half-edit test uses a decision.
