@@ -800,7 +800,7 @@ class Store:
         ``older_than`` seconds: one commit for each session and lane, under its own key and co-author,
         holding only its waiting lines and any line on the same files. It never raises for a commit
         that fails: those writes go on waiting, and ``flushed`` says so (CE-363). A write whose file is
-        gone goes on waiting too, and is named: committing its line would delete the record at HEAD."""
+        gone goes on waiting too, with what needs it, and is named (``commit._choose``)."""
         out: list[commit_mod.Outcome] = []
         if self.config.commit != "milestones" or not self._held and not commit_mod.waiting(self.root, self.config.oplog):
             return out  # with nothing waiting it takes no lock
@@ -819,25 +819,20 @@ class Store:
                 if not mine:
                     continue  # an earlier one carried them: they name the same files
                 whose = commit_mod.label(*key)
-                gone = {p for o in mine for p in commit_mod.op_paths(o) if not (self.root / p).exists()}
-                if gone:
-                    lost = commit_mod.Outcome(note=f"{', '.join(sorted(gone))} {'is' if len(gone) == 1 else 'are'} gone (deleted by hand?): restore it, or `context-engine commit -m` commits its removal")
-                    out.append(lost)
-                    self.flushed += f"; WARNING: owner words of {whose} are not committed: {lost.note}"
-                    mine = [o for o in mine if not gone.intersection(commit_mod.op_paths(o))]
-                    if not mine:
-                        continue
                 try:
-                    done = commit_mod.commit(self.root, self.config.oplog, key[0], lane=key[1],
-                                             only=lambda ln, o, gone=gone: commit_mod.waits(ln, o) and not gone.intersection(commit_mod.op_paths(o)),
+                    done = commit_mod.commit(self.root, self.config.oplog, key[0], lane=key[1], only=commit_mod.waits,
                                              co_author=commit_mod.co_author(str(mine[-1].get("actor") or ""), strict=False))
                 except Exception as exc:
                     done = commit_mod.Outcome(note=f"the commit raised {type(exc).__name__}: {exc}")
                 out.append(done)
-                failed += not done.sha
-                ids = ids_text(waiting_ids(mine)) or "op lines"
+                failed += not done.sha and not done.gone
+                kept = [o for o in mine if not set(done.held).isdisjoint(commit_mod.op_paths(o))]
+                ids = ids_text(waiting_ids([o for o in mine if not done.sha or o not in kept])) or "op lines"
                 self.flushed += (f"; committed owner words {whose} left uncommitted: {ids} ({done.sha}{f'; WARNING: {done.warn}' if done.warn else ''})" if done.sha
                                  else f"; WARNING: owner words of {whose} are not committed and go on waiting: {ids} ({done.note or 'git made no commit'})")
+                if done.sha and done.gone:
+                    out.append(commit_mod.Outcome(note=done.gone, gone=done.gone))
+                    self.flushed += f"; WARNING: owner words of {whose} are not committed and go on waiting: {ids_text(waiting_ids(kept)) or 'none'} ({done.gone})"
         return out
 
     def overdue(self) -> bool:

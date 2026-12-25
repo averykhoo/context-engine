@@ -3475,6 +3475,8 @@ class Engine:
         if out.left:
             extra.append(C.left_behind(out.left, C.label(session, lane)))
         extra += [C.banner_kept(p) for p in out.banner_only]  # the orientation note's banner only (CE-175)
+        if out.gone:
+            extra.append(f"WARNING: {out.gone}")
         if out.warn:
             extra.append(f"WARNING: {out.warn}")
         n = len(out.paths)
@@ -3486,13 +3488,18 @@ class Engine:
         still reports it. Read without the lock: a write landing meanwhile is checked by the next
         commit, or the gate."""
         oplog = self.store.config.oplog
-        carried = C.carried_paths(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False)  # owner words that wait never refuse a commit of paths (CE-363)
+        pick = C.chosen(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False)  # owner words that wait never refuse a commit of paths (CE-363)
+        carried = {*pick.given, *pick.named(oplog)}
         dirs = tuple(r.rstrip("/") + "/" for r in rels)
-        bad = [f for f in self.lint() if f.path in carried or f.path.startswith(dirs)]
+        bad = [f for f in self.lint() if f.path in carried or f.path.startswith(dirs) and f.path not in pick.held]
+        git = C._Git(self.root)
+        gone = {f: m[1] for f in bad if f.path == oplog and (m := _GONE_FILE.search(f.message))}
+        # a missing file whose removal this commit does not carry is no failure of the commit, unless HEAD lacks it already
+        bad = [f for f in bad if f not in gone or gone[f] in carried or not pick.leaves(gone[f]) and not C.at_head(git, gone[f])]
         if any(_unparseable_oplog(f, oplog) for f in bad):
             # G-W7's parse failure is for the working op log; the commit leaves out another
             # session's broken line, so refuse only for one it would take, and name it (CE-128)
-            taken = C.unparseable(C.taken_lines(self.root, oplog, session, tuple(rels), sweep, lane, waiting=False))
+            taken = C.unparseable(pick.taken)
             named = []
             if taken:
                 lines = (self.root / oplog).read_bytes().decode("utf-8", errors="replace").splitlines()
@@ -3506,7 +3513,10 @@ class Engine:
         if bad:
             f = bad[0]
             more = f" (and {len(bad) - 1} more: `context-engine lint`)" if len(bad) > 1 else ""
-            raise Refusal(f"lint fails on what this commit carries: {f.guard} {f.path}: {f.message}{more}", f"{f.remedy}; then commit again (nothing was committed)")
+            remedy = f"{f.remedy}; {C.gone_note(git, 'HEAD', pick)}" if pick.gone else f.remedy
+            if f in gone:  # it carries the removal: how to bring the file back
+                remedy = C.restore_note(git, "HEAD", {gone[f]: C._gone(self.root, pick.taken).get(gone[f], [])})
+            raise Refusal(f"lint fails on what this commit carries: {f.guard} {f.path}: {f.message}{more}", f"{remedy}; then commit again (nothing was committed)")
 
     def _commit_path(self, given: str) -> str:
         """A path for ``commit``, relative to the root with forward slashes. The whole root and
@@ -6567,6 +6577,9 @@ class Part(NamedTuple):
 
 
 TOML_STRING_RE = re.compile(r'"((?:[^"\\]|\\.)*)"|\'([^\']*)\'')  # a basic or a literal TOML string
+
+
+_GONE_FILE = re.compile(r"\) (?:names|and \d+ more names?) (.+), which is not in the tree: ")  # the file G-W7 misses (guards.py::op_records)
 
 
 def _unparseable_oplog(f: Failure, oplog: str) -> bool:

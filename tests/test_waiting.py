@@ -577,6 +577,259 @@ def test_an_op_log_an_older_engine_wrote_still_commits(mrepo):
     assert git(mrepo, "status", "--porcelain").strip() == "" and count(mrepo) == n + 2
 
 
+# -- a file deleted by hand: no commit carries its removal unasked -----------------------------
+
+
+def rel(root, kind_dir: str, rid: str) -> str:
+    return next((root / kind_dir).glob(f"{rid}-*.md")).relative_to(root).as_posix()
+
+
+def holds(root, path: str, rev="HEAD") -> bool:
+    return bool(git(root, "ls-tree", "--name-only", rev, path).strip())
+
+
+def code(root, c, *paths, text="x = 1\n") -> str:
+    (root / "a.py").write_text(text, encoding="utf-8")
+    return run(root, "commit", c, paths=["a.py", *paths], message="CE-9: the code")[1]
+
+
+@pytest.mark.parametrize("how", ["commit", "flush", "baton_add"])
+def test_no_commit_deletes_an_amended_decision_whose_file_is_gone(mrepo, tmp_path, how):
+    """The commit names it, leaves its line waiting and takes the rest; the remedy it gives ends the wait."""
+    c = start(mrepo)
+    words(mrepo, c, "One")
+    flush(mrepo)
+    run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
+    words(mrepo, c, "Two")
+    gone = rel(mrepo, "decisions", "DEC-1")
+    (mrepo / gone).unlink()
+    if how == "commit":
+        said = code(mrepo, c)
+        assert "a.py" in files_at(mrepo), said
+    elif how == "flush":
+        said = flush(mrepo)
+    else:
+        said = run(mrepo, "baton_add", c, step="Run the gate", why="no time")[1]
+    back = f"git checkout HEAD -- {gone}"
+    assert f"{gone} is gone (deleted by hand?)" in said and f"`{back}`, then do again what its uncommitted op lines record (amend DEC-1)" in said, said
+    assert how == "flush" or "left uncommitted: 1 op line of this session" in said, "the start's line alone: a held one is not for `commit -m`"
+    assert holds(mrepo, gone) and waiting(mrepo) == ["DEC-1"] and "new DEC-2" in [f"{o['op']} {o['id']}" for o in added(mrepo)]
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+    git(mrepo, *back.split()[1:])
+    run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
+    assert "WARNING" not in flush(mrepo) and waiting(mrepo) == [] and "wider" in git(mrepo, "show", f"HEAD:{gone}")
+
+
+@pytest.mark.parametrize("how", ["commit", "flush"])
+@pytest.mark.parametrize("at_head", [True, False])
+def test_a_deleted_task_holds_back_the_words_that_need_it_and_nothing_else(mrepo, tmp_path, how, at_head):
+    """Cited by a section HEAD's copy lacks, or in no commit at all: the decision waits with it."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    if at_head:
+        run(mrepo, "commit", c, message="Board")
+        run(mrepo, "task_section", c, id="CE-1", name="Plan", text="Do it.")
+    run(mrepo, "record_new", c, kind="decision", title="By the plan", body="As CE-1 § Plan says." if at_head else "CE-1 first.", fields=OWNER)
+    run(mrepo, "record_new", c, kind="decision", title="On that", body="It follows DEC-1.", fields=OWNER)
+    words(mrepo, c, "Apart")
+    gone = rel(mrepo, "tasks", "CE-1")
+    kept = (mrepo / gone).read_bytes()
+    (mrepo / gone).unlink()
+    said = code(mrepo, c) if how == "commit" else flush(mrepo)
+    assert f"{gone} is gone (deleted by hand?), so its removal is not committed, nor is what needs it (decisions/DEC-1" in said and "decisions/DEC-2" in said, said
+    assert waiting(mrepo) == ["DEC-1", "DEC-2"] and [o["id"] for o in added(mrepo)] == ["DEC-3"] and holds(mrepo, gone) is at_head
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+    if at_head:
+        assert f"`git checkout HEAD -- {gone}`, then do again what its uncommitted op lines record (section CE-1)" in said, said
+        git(mrepo, "checkout", "HEAD", "--", gone)
+        run(mrepo, "task_section", c, id="CE-1", name="Plan", text="Do it.")
+    else:
+        assert f"no commit holds {gone}: put a copy back, or write it again at that path by hand" in said, said
+        (mrepo / gone).write_bytes(kept)
+    assert "WARNING" not in flush(mrepo) and waiting(mrepo) == [] and holds(mrepo, gone) and lint_at(mrepo, tmp_path, head(mrepo)) == []
+
+
+def test_words_alone_that_need_a_deleted_file_make_no_commit_and_say_why(mrepo):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    run(mrepo, "record_new", c, kind="decision", title="Order", body="CE-1 first.", fields=OWNER)
+    (mrepo / rel(mrepo, "tasks", "CE-1")).unlink()
+    n, said = count(mrepo), flush(mrepo)
+    assert count(mrepo) == n and "go on waiting: DEC-1 (tasks/CE-1-work.md is gone" in said, said
+
+
+def test_both_halves_of_a_supersession_wait_when_one_is_gone(mrepo, tmp_path):
+    c = start(mrepo)
+    words(mrepo, c, "Old")
+    flush(mrepo)
+    words(mrepo, c, "New")
+    flush(mrepo)
+    run(mrepo, "decision_supersede", c, old="DEC-1", new="DEC-2")
+    gone = rel(mrepo, "decisions", "DEC-1")
+    (mrepo / gone).unlink()
+    n, said = count(mrepo), flush(mrepo)
+    assert count(mrepo) == n and "nor is what needs it (decisions/DEC-2-new.md)" in said and holds(mrepo, gone), said
+
+
+def test_a_path_asked_for_that_needs_a_deleted_file_is_refused(mrepo):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    run(mrepo, "task_new", c, title="Next", body="After CE-1.")
+    kept = rel(mrepo, "tasks", "CE-2")
+    gone = mrepo / rel(mrepo, "tasks", "CE-1")
+    text = gone.read_bytes()
+    gone.unlink()
+    n = count(mrepo)
+    with pytest.raises(Refusal) as r:
+        code(mrepo, c, kept)
+    assert count(mrepo) == n and "tasks/CE-1-work.md is gone" in str(r.value) and "put a copy back" in str(r.value), r.value
+    out = Store(mrepo).commit_paths("CE-2: next", [kept], c.session)  # below the lint: the commit itself refuses too
+    assert not out.sha and out.note.startswith(f"{kept} cannot go in alone: tasks/CE-1-work.md is gone") and count(mrepo) == n, out
+    gone.write_bytes(text)
+    code(mrepo, c, kept)
+    assert kept in files_at(mrepo) and "tasks/CE-1-work.md" in files_at(mrepo)
+
+
+def test_a_record_that_shares_an_op_line_with_a_deleted_one_waits_with_it(mrepo):
+    """One `decision accept` line stands for both: it cannot go in with half of what it wrote."""
+    c = start(mrepo)
+    for t in ("One", "Two"):
+        run(mrepo, "record_new", c, kind="decision", title=t, body="A call.", fields={"actor": "agent"})
+    flush(mrepo)
+    run(mrepo, "decision_accept", ops.Caller(c.session, "human:owner"), ids=["DEC-1..2"])
+    gone, kept = (rel(mrepo, "decisions", f"DEC-{n}") for n in (1, 2))
+    (mrepo / gone).unlink()
+    n, out = count(mrepo), Store(mrepo).commit_paths("DEC-2", [kept], c.session)
+    assert not out.sha and out.note.startswith(f"{kept} cannot go in alone: {gone} is gone") and count(mrepo) == n and holds(mrepo, gone), out
+
+
+def test_a_milestone_whose_own_record_needs_a_deleted_file_commits_nothing(mrepo):
+    """Its title and trailers speak of that record, so the rest never goes in under them."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    words(mrepo, c, "Apart")
+    (mrepo / rel(mrepo, "tasks", "CE-1")).unlink()
+    n = count(mrepo)
+    said = run(mrepo, "baton_add", c, step="Finish CE-1", why="no time")[1]
+    assert count(mrepo) == n and "cannot go in alone: tasks/CE-1-work.md is gone" in said and waiting(mrepo) == ["DEC-1"], said
+
+
+@pytest.mark.parametrize("logged", [True, False])
+def test_a_commit_of_a_directory_leaves_the_records_deleted_below_it(mrepo, tmp_path, logged):
+    c = start(mrepo)
+    for t in ("One", "Two"):
+        run(mrepo, "task_new", c, title=t)
+    run(mrepo, "commit", c, message="Board")
+    (mrepo / "tasks" / "notes.txt").write_text("kept\n", encoding="utf-8")
+    (mrepo / "tasks" / "old.txt").write_text("x\n", encoding="utf-8")
+    git(mrepo, "add", "tasks")
+    git(mrepo, "commit", "-q", "-m", "a file no operation wrote")
+    gone = rel(mrepo, "tasks", "CE-1")
+    if logged:
+        run(mrepo, "task_comment", c, id="CE-1", text="a note")
+    run(mrepo, "task_comment", c, id="CE-2", text="a note")
+    run(mrepo, "task_new", c, title="Three")
+    (mrepo / gone).unlink()
+    (mrepo / "tasks" / "old.txt").unlink()  # no record: naming its directory takes its removal, as git does
+    (mrepo / "tasks" / "notes.txt").write_text("changed\n", encoding="utf-8")
+    said = run(mrepo, "commit", c, paths=["tasks"], message="CE-2: the board")[1]
+    assert f"{gone} is gone" in said and holds(mrepo, gone), said
+    assert {"tasks/notes.txt", "tasks/old.txt", rel(mrepo, "tasks", "CE-2"), rel(mrepo, "tasks", "CE-3")} <= set(files_at(mrepo)) and not holds(mrepo, "tasks/old.txt")
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+@pytest.mark.parametrize("renamed", [False, True])
+def test_a_directory_leaves_a_record_no_commit_holds_and_what_cites_it(mrepo, tmp_path, renamed):
+    c = start(mrepo)
+    for title, body in (("One", "text"), ("Two", "After CE-1."), ("Three", "text")):
+        run(mrepo, "task_new", c, title=title, body=body)
+    gone = mrepo / rel(mrepo, "tasks", "CE-1")
+    if renamed:
+        gone.rename(gone.with_name("CE-1-other.md"))
+    else:
+        gone.unlink()
+    said = run(mrepo, "commit", c, paths=["tasks"], message="CE-3: the board")[1]
+    assert "tasks/CE-1-one.md is gone" in said and "tasks/CE-2-two.md" in said and ("tasks/CE-1-other.md" in said) is renamed, said
+    assert [f for f in files_at(mrepo) if "/" in f] == ["tasks/CE-3-three.md"] and lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+def test_a_removal_goes_in_only_when_the_caller_names_the_file(mrepo):
+    """Lint refuses it all the same while an op line names the file (G-W7), with a remedy that works."""
+    c = start(mrepo)
+    words(mrepo, c, "One")
+    flush(mrepo)
+    run(mrepo, "record_amend", c, id="DEC-1", text="wider", speaker="owner")
+    gone = rel(mrepo, "decisions", "DEC-1")
+    (mrepo / gone).unlink()
+    for kw in ({"paths": [gone]}, {"paths": []}):
+        with pytest.raises(Refusal) as r:
+            run(mrepo, "commit", c, message="gone", **kw)
+        assert "G-W7" in r.value.message and f"`git checkout HEAD -- {gone}`, then do again what its uncommitted op lines record (amend DEC-1)" in r.value.remedy, r.value
+    assert Store(mrepo).commit_paths("gone", [gone], c.session).sha and not holds(mrepo, gone)
+
+
+@pytest.mark.parametrize("how", ["path", "directory", "close"])
+def test_the_file_an_operation_moves_away_still_goes(mrepo, how):
+    """`doc archive` and the `.gitkeep` sweep remove files themselves: their removal is committed."""
+    d = mrepo / "docs" / "evidence"
+    d.mkdir(parents=True)
+    (d / ".gitkeep").write_bytes(b"")
+    (d / "old.md").write_text("LIVING.\n\n# Old\n\ntext\n", encoding="utf-8")
+    git(mrepo, "add", "docs")
+    git(mrepo, "commit", "-q", "-m", "docs")
+    c = start(mrepo)
+    run(mrepo, "doc_archive", c, path="docs/evidence/old.md", to="docs/archive", why="replaced")
+    assert not (d / "old.md").exists()
+    if how == "close":
+        (d / "kept.txt").write_text("x\n", encoding="utf-8")
+        git(mrepo, "add", "docs/evidence/kept.txt")
+        git(mrepo, "commit", "-q", "-m", "kept", "--", "docs/evidence/kept.txt")
+        run(mrepo, "session_close", c, rows="none", summary=["ok"], guards="gate 3 passed", read="board")
+        assert not holds(mrepo, "docs/evidence/.gitkeep")
+    else:
+        moved = next(json.loads(ln)["path"] for ln in (mrepo / "ops.jsonl").read_text(encoding="utf-8").splitlines() if '"archived"' in ln)
+        said = run(mrepo, "commit", c, paths=["docs"] if how == "directory" else ["docs/evidence/old.md", moved], message="Archive the old doc")[1]
+        assert "is gone" not in said, said
+    assert not holds(mrepo, "docs/evidence/old.md")
+
+
+# -- what a commit's own lint reads --------------------------------------------------------------
+
+
+def test_words_that_cite_a_task_head_holds_leave_its_uncommitted_lines(mrepo, tmp_path):
+    """HEAD answers for the citation, so another half-done edit of the task stays out."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Work")
+    run(mrepo, "commit", c, message="Board")
+    run(mrepo, "task_comment", c, id="CE-1", text="a note")
+    run(mrepo, "record_new", c, kind="decision", title="Order", body="CE-1 goes first.", fields=OWNER)
+    flush(mrepo)
+    assert [o["id"] for o in added(mrepo)] == ["DEC-1"] and not [f for f in files_at(mrepo) if f.startswith("tasks/")]
+    assert lint_at(mrepo, tmp_path, "HEAD") == []
+
+
+def test_a_commit_is_refused_for_a_red_record_it_takes_because_another_cites_it(mrepo):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Cited")
+    run(mrepo, "task_new", c, title="Asked for", body="After CE-1.")
+    cited = rel(mrepo, "tasks", "CE-1")
+    f = mrepo / cited
+    f.write_text(f.read_text(encoding="utf-8").replace("\n---\n", "\n---\n\nIt cites CE-77.\n", 1), encoding="utf-8")
+    n = count(mrepo)
+    with pytest.raises(Refusal, match=cited):
+        run(mrepo, "commit", c, paths=[rel(mrepo, "tasks", "CE-2")], message="CE-2: filed")
+    assert count(mrepo) == n
+
+
+def test_a_flush_is_titled_by_the_words_and_not_by_the_task_they_cite(mrepo):
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="The cited task")
+    run(mrepo, "record_new", c, kind="decision", title="The owner's order", body="CE-1 goes first.", fields=OWNER)
+    flush(mrepo)
+    title, body = git(mrepo, "log", "-1", "--format=%s").strip(), git(mrepo, "log", "-1", "--format=%b")
+    assert title == "Record DEC-1: The owner's order" and "Ops: new DEC-1, new CE-1" in body, (title, body)
+
+
 # -- two sessions and a lane at once, in processes of their own -----------------------------------
 
 WORKER = """

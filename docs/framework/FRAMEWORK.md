@@ -1184,7 +1184,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
 
    What commits another session's waiting words makes one commit for each session and lane, under that
    session's own key and co-author, of its waiting lines and any line on the same files, never its
-   board edits. Where it cannot commit (a detached HEAD, a merge, a record's file deleted by hand), it says so
+   board edits. Where it cannot commit (a detached HEAD, a merge, a file deleted by hand), it says so
    and the words go on waiting; so does the write's own reply. `orient` counts and names what waits.
 
    Every other write (a task's new, set, comment, touch, section, dep, promote and reopen; a
@@ -1198,7 +1198,10 @@ These records are not ephemeral: they are tracked and committed, and they *expir
      carries another's half-done records; the session's close and pause, and a `commit` with no
      paths, take all the session's lines. A commit of only some lines also takes each new record
      its records cite, and what those cite, so that a clean checkout passes G-D3; one of a criteria file takes the new source its rows cite,
-     and the records naming a criterion that is newly `manual` (G-T8). Lint reads the op log and the records together
+     and the records naming a criterion that is newly `manual` (G-T8). It never carries the deletion of a
+     record, or of a file an op line names, that the caller did not name and no operation made: that file's lines
+     wait, with what cannot go in without it, the rest is committed, and the reply names the file and how to
+     bring it back; when what was asked for needs it, nothing is committed. Lint reads the op log and the records together
      (G-W7), so a record committed without the line that wrote it fails on a clean checkout of
      that commit, and a line committed without its record claims a write the commit does not
      hold; the engine makes neither. Another session's lines stay in the tree, and the reply

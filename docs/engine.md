@@ -23,7 +23,10 @@ session's next commit (`commit.py::select`), the plugin's hook at the end of a t
 start`. The last three are `store.py::Store.flush_waiting`: one commit for each session and lane, under
 its own key, so words are never committed under another's name. Lint and the gate check only what a
 commit's paths bring, so a waiting record they would fail does not refuse the session's commit of paths; one whose
-frontmatter does not parse does, since the commit carries it. A commit of only some lines also takes the
+frontmatter does not parse does, since the commit carries it. A record file deleted by hand is never
+deleted at HEAD by a commit of paths or a flush that nobody told to (`commit.py::_choose`): its lines, and what
+cannot go in without it, wait, and the reply gives the remedy. A removal cannot be the remedy, since the op line stands and
+G-W7 fails without its file. A commit of only some lines also takes the
 new records its records cite (`commit.py::_needs`), or a clean checkout of it fails G-D3. The hook commits
 in the project and in the linked worktree of it the turn ended in (`hook.py::checkouts`), never in another
 repository, which may pin another engine.
