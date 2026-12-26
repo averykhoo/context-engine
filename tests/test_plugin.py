@@ -539,7 +539,10 @@ def test_the_workflow_hooks_remedy_names_the_plugins_types_a_workflow_agent_can_
     ('agent("mention agentType: here")', [1]),
     ('agent(\n  "p",\n  { label: "a" }\n)', [1]),
     ('agent("a")\nagent("b", {agentType: "w"})\nagent("c")', [1, 3]),
-], ids=["prompt-only", "options-untyped", "third-line", "template", "parallel", "mentioned-in-string", "multiline", "two"])
+    ("agent(`a ${p ? `, agentType: 'w'` : ''} b`, { label: 'x' })", [1]),
+    ("agent(`a ${p ? `it's` : ''} b`)\nagent('b', { agentType: 'w' })", [1]),
+    ("const n = a / b; agent('x'); const q = c / 2", [1]),
+], ids=["prompt-only", "options-untyped", "third-line", "template", "parallel", "mentioned-in-string", "multiline", "two", "mentioned-in-nested", "nested-then-typed", "between-divisions"])
 def test_the_workflow_hook_denies_an_untyped_agent_call_with_the_remedy(script, lines, tmp_path):
     """agent() has a prompt-only form, options as a second argument (the spike's q4a): the hook parses
     calls, not `agent({`. It never answers allow (that would skip the owner's workflow review)."""
@@ -571,6 +574,14 @@ def test_the_workflow_hook_denies_through_the_launcher(tmp_path):
     'myagent("x")',
     'obj.agent("x")',
     'agent("then call agent(y)", {agentType: "w"})',
+    # a template inside another's `${...}`, whose text holds a quote, a parenthesis or a brace
+    "const v = (L, n) => agent(`You are ${L.name}. ${common(L.k)} report${L.plan ? `, the plan's ${S}/plan.md` : ''} end.`, { label: `verify:${L.name}:${n}`, agentType: 'w' })",
+    "agent(`a ${p ? `1) read` : `x}`} b`, { agentType: 'w' })",
+    "agent(`a ${p ? `b ${q ? `c)` : `it's`}` : ''}`, { agentType: 'w' })",
+    "agent(`a ${[{a: '}`'}, `)`].length} it's)`, { agentType: 'w' })",
+    "agent(`a ${x /* } ` */} b)`, { agentType: 'w' })",
+    "agent(`a ${x.replace(/'/g, '`')} b)`, { agentType: 'w' })",
+    "agent(`a \\${ \\` it's)`, { agentType: 'w' })",
     "return 1",
     "",
 ])

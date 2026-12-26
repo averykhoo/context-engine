@@ -26,14 +26,16 @@ the hook must never block on its own failure. It imports only the standard libra
 every such call (`stop` loads the engine only when words wait). It is not an operation: it writes nothing
 and logs nothing.
 
-The Workflow check reads JavaScript with a mask, not a parser: comments and the contents of string
-and template literals turn to spaces (so `agent(` in a prompt string does not count, and `agentType`
+The Workflow check reads JavaScript with a mask, not a parser: comments and the contents of string,
+template and regex literals turn to spaces (so `agent(` in a prompt string does not count, and `agentType`
 mentioned in a string does not type a call; a string whose whole content is `agentType`, a quoted
-key, is kept), then each `agent(` call's parenthesised arguments must name `agentType`. Its known
-limits, accepted (CE-261): a regex literal holding a quote can desynchronise the mask; an `agent()` inside a template's
-`${...}` is not seen; an untyped call wrapping a typed one reads as typed; options passed only by a
-variable or a spread (`agent(p, opts)`), and a local `function agent(`, are refused (the remedy says to
-name `agentType` inline); a workflow `name` is not resolved to its file.
+key, is kept), then each `agent(` call's parenthesised arguments must name `agentType`. A template is
+masked whole, the templates and strings inside its `${...}` too. Its known limits, accepted (CE-261): a
+regex literal that follows a `)`, a `}`, `<` or an arithmetic operator is read as a division, so a quote
+in it can desynchronise the mask; an `agent()` inside a template's `${...}` is not seen; an untyped call
+wrapping a typed one reads as typed; options passed only by a variable or a spread (`agent(p, opts)`),
+and a local `function agent(`, are refused (the remedy says to name `agentType` inline); a workflow
+`name` is not resolved to its file.
 """
 
 from __future__ import annotations
@@ -59,6 +61,9 @@ REASON = (
     "such as 'Explore'; then run the workflow again."
 )
 
+# what a `/` follows when it opens a regex literal and does not divide, and such a literal
+_REGEX_AFTER = re.compile(r"(?:^|[(,=:\[!&|?{;>]|(?<![\w$.])(?:return|typeof|case|in|of))$")
+_REGEX = re.compile(r"/(?:[^\\/\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/")
 _CALL = re.compile(r"(?<![\w$.])agent\s*\(")
 _TYPED = re.compile(r"(?<![\w$])agentType(?![\w$])")
 
@@ -71,46 +76,63 @@ def agent_rewrite(tool_input: dict) -> dict | None:
     return None
 
 
+def _token_end(s: str, i: int) -> int:
+    """The offset after the comment, string, template or regex literal that starts at `i`; `i` when none does."""
+    c, n = s[i], len(s)
+    if c in "'\"":
+        j = i + 1
+        while j < n and s[j] not in (c, "\n"):
+            j += 2 if s[j] == "\\" else 1
+        return min(j + (s[j:j + 1] == c), n)
+    if c == "`":
+        j = i + 1
+        while j < n and s[j] != "`":
+            j = _hole_end(s, j + 2) if s.startswith("${", j) else j + (2 if s[j] == "\\" else 1)
+        return min(j + 1, n)
+    if s.startswith("//", i):
+        j = s.find("\n", i)
+        return n if j < 0 else j
+    if s.startswith("/*", i):
+        j = s.find("*/", i + 2)
+        return n if j < 0 else j + 2
+    if c == "/":
+        k = i
+        while k and s[k - 1].isspace():
+            k -= 1
+        if _REGEX_AFTER.search(s[max(0, k - 7):k]) and (m := _REGEX.match(s, i)):
+            return m.end()
+    return i
+
+
+def _hole_end(s: str, j: int) -> int:
+    """The offset after the `}` that closes a template's `${` whose expression starts at `j`."""
+    depth, n = 1, len(s)
+    while j < n and depth:
+        k = _token_end(s, j)
+        if k == j:
+            depth += {"{": 1, "}": -1}.get(s[j], 0)
+            k += 1
+        j = k
+    return j
+
+
 def mask(script: str) -> str:
-    """`script` with comments and the contents of its string and template literals turned to spaces,
-    the same length and every newline kept, so offsets and line numbers survive. A literal whose whole
-    content is `agentType` keeps it."""
-    out = list(script)
-    n, i = len(script), 0
-
-    def blank(a: int, b: int) -> None:
-        for k in range(a, b):
-            if out[k] != "\n":
-                out[k] = " "
-
-    while i < n:
-        c = script[i]
-        if script.startswith("//", i):
-            j = script.find("\n", i)
-            j = n if j < 0 else j
-            blank(i, j)
-            i = j
-        elif script.startswith("/*", i):
-            j = script.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            blank(i, j)
-            i = j
-        elif c in "'\"`":
-            j = i + 1
-            while j < n:
-                d = script[j]
-                if d == "\\":
-                    j += 2
-                    continue
-                if d == c or (d == "\n" and c != "`"):
-                    break
-                j += 1
-            end = min(j, n)  # the closing quote, a newline, or the end of the text
-            if script[i + 1:end] != "agentType":
-                blank(i + 1, end)
-            i = end + 1 if end < n and script[end] == c else end
-        else:
+    """`script` with comments and the contents of its string, template and regex literals turned to
+    spaces, the same length and every newline kept, so offsets and line numbers survive. A template is one
+    literal up to its own closing backtick, whatever its `${...}` holds. A literal whose whole content is
+    `agentType` keeps it."""
+    out, i = list(script), 0
+    while i < len(script):
+        end = _token_end(script, i)
+        if end == i:
             i += 1
+            continue
+        a, b = i, end
+        if script[i] in "'\"`":
+            a, b = i + 1, end - (end - i > 1 and script[end - 1] == script[i])
+        if script[a:b] != "agentType":
+            out[a:b] = ["\n" if x == "\n" else " " for x in script[a:b]]
+        i = end
     return "".join(out)
 
 
