@@ -4,13 +4,15 @@ id: CE-387
 title: The cloud environment runs the engine in any repo, and offers set-up where a repo has none
 brief: "PROVISIONAL: the question is asked only in cloud sessions, once, at a session's start"
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-12-25b
 created: 2026-12-25
 moved: 2026-12-25b
 updated: 2026-12-25b
+status: deprecated
+closed: 2026-12-25b
 ---
 
 The owner's words: SAID-47.
@@ -37,3 +39,5 @@ Done when:
 - 2026-12-25b (claude-code/opus-5.6): built and independently verified (3 rounds: FAIL, PASS, PASS on the last delta): plugin/scripts/cloud-setup, run by the environment and by ce-engine in cloud sessions; 48 sabotages red; open calls in DEC-507. Left: main, the environment's setup script, and a real new cloud session
 - 2026-12-25b (claude-code/opus-5.6): CI green on 2e2e4b6b (run 51822417773), after a red run on a4340693: Ubuntu 26.04's timeout killed only its child. The owner approved the environment's new setup script on its card and it is saved. Left: main, then a real new cloud session
 - 2026-12-25b (claude-code/opus-5.6): 2e2e4b6b is on main, on the owner's yes. Left: a real new cloud session, which the owner is starting on the Zanzibar repo
+- 2026-12-25b (claude-code/opus-5.6): closed: seen working in two real new cloud sessions on two other repos: engine at each repo's pin, plugin and its agent types loaded
+  residual risk: none
