@@ -2535,6 +2535,18 @@ def test_a_revert_a_whole_commit_ended_is_named(repo, monkeypatch):
 
 
 @pytest.mark.criterion("AC-316")
+@pytest.mark.parametrize("op", ["cherry-pick", "revert"])
+def test_one_begun_after_a_whole_commit_landed_goes_on_and_is_no_warning(repo, monkeypatch, op):
+    """Its conflicts are new, but git still knows of it: our commit did not end it (CE-383)."""
+    a, args = _to_conflict(repo, op, whole=True)
+    with monkeypatch.context() as m:
+        _around(m, "commit", after=lambda: git(repo, *args, check=False))
+        line = _commit(repo, a, "a.py")
+    assert (repo / ".git" / f"{op.upper().replace('-', '_')}_HEAD").exists() and "UU c.txt" in git(repo, "status", "--porcelain")
+    assert line.startswith(f"committed {head(repo)}:") and "WARNING" not in line, line
+
+
+@pytest.mark.criterion("AC-316")
 @pytest.mark.parametrize("whole", [False, True])
 def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo, whole):
     a, _ = _to_conflict(repo, "revert", whole)
@@ -2688,6 +2700,30 @@ def test_a_close_a_revert_stops_is_not_told_to_run_again(mrepo, monkeypatch, par
         _, line = run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py", "test_a.py"])
     assert "a revert began while this commit was being made, so nothing was committed: when it is done, finish the close, which is written but not committed, with `context-engine commit " in line, line
     assert "run it again" not in line and "by hand" not in line, line
+
+
+@pytest.mark.criterion("AC-318")
+@pytest.mark.parametrize("how", ["a note with no remedy", "an exception"])
+def test_a_close_whose_commit_fails_in_any_other_way_says_how_to_finish(mrepo, monkeypatch, how):
+    """CE-385: once, whichever way the commit after the close fails."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    _work(mrepo)
+    real = C.commit
+
+    def commit(*args, **kw):
+        if not kw.get("finish"):  # the check before the close is written
+            return real(*args, **kw)
+        if how == "an exception":
+            raise OSError("disk full")
+        return C.Outcome(note="a.py is gitignored")
+
+    with monkeypatch.context() as m:
+        m.setattr(C, "commit", commit)
+        _, line = run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py", "test_a.py"])
+    note = "the commit raised OSError: disk full" if how == "an exception" else "a.py is gitignored"
+    assert f"not committed: {note}; finish the close, which is written but not committed, with `context-engine commit " in line, line
+    assert line.count("finish the close") == 1 and "by hand" not in line, line
 
 
 @pytest.mark.criterion("AC-318")

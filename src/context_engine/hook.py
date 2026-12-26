@@ -61,9 +61,8 @@ REASON = (
     "such as 'Explore'; then run the workflow again."
 )
 
-# what a `/` follows when it opens a regex literal and does not divide, and such a literal
+# what a `/` follows when it opens a regex literal and does not divide
 _REGEX_AFTER = re.compile(r"(?:^|[(,=:\[!&|?{;>]|(?<![\w$.])(?:return|typeof|case|in|of))$")
-_REGEX = re.compile(r"/(?:[^\\/\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/")
 _CALL = re.compile(r"(?<![\w$.])agent\s*\(")
 _TYPED = re.compile(r"(?<![\w$])agentType(?![\w$])")
 
@@ -76,8 +75,27 @@ def agent_rewrite(tool_input: dict) -> dict | None:
     return None
 
 
-def _token_end(s: str, i: int) -> int:
-    """The offset after the comment, string, template or regex literal that starts at `i`; `i` when none does."""
+def _regex_ends(s: str) -> list[int]:
+    """For each offset, the offset after the regex literal whose body goes on there, 0 when none closes on
+    that line. One pass from the end, so unclosed literals cost no rescans (CE-385)."""
+    n = len(s)
+    body, cls = [0] * (n + 2), [0] * (n + 2)  # outside a character class, and inside one, where `/` is text
+    for i in range(n - 1, -1, -1):
+        c = s[i]
+        if c == "\n":
+            continue
+        if c == "\\":
+            if s[i + 1:i + 2] != "\n":
+                body[i], cls[i] = body[i + 2], cls[i + 2]
+            continue
+        body[i] = i + 1 if c == "/" else cls[i + 1] if c == "[" else body[i + 1]
+        cls[i] = body[i + 1] if c == "]" else cls[i + 1]
+    return body
+
+
+def _token_end(s: str, i: int, regex: list[int]) -> int:
+    """The offset after the comment, string, template or regex literal that starts at `i`; `i` when none
+    does. `regex` is `_regex_ends(s)`."""
     c, n = s[i], len(s)
     if c in "'\"":
         j = i + 1
@@ -85,35 +103,47 @@ def _token_end(s: str, i: int) -> int:
             j += 2 if s[j] == "\\" else 1
         return min(j + (s[j:j + 1] == c), n)
     if c == "`":
-        j = i + 1
-        while j < n and s[j] != "`":
-            j = _hole_end(s, j + 2) if s.startswith("${", j) else j + (2 if s[j] == "\\" else 1)
-        return min(j + 1, n)
+        return _template_end(s, i, regex)
     if s.startswith("//", i):
         j = s.find("\n", i)
         return n if j < 0 else j
     if s.startswith("/*", i):
         j = s.find("*/", i + 2)
         return n if j < 0 else j + 2
-    if c == "/":
+    if c == "/" and regex[i + 1]:
         k = i
         while k and s[k - 1].isspace():
             k -= 1
-        if _REGEX_AFTER.search(s[max(0, k - 7):k]) and (m := _REGEX.match(s, i)):
-            return m.end()
+        if _REGEX_AFTER.search(s[max(0, k - 7):k]):
+            return regex[i + 1]
     return i
 
 
-def _hole_end(s: str, j: int) -> int:
-    """The offset after the `}` that closes a template's `${` whose expression starts at `j`."""
-    depth, n = 1, len(s)
-    while j < n and depth:
-        k = _token_end(s, j)
-        if k == j:
-            depth += {"{": 1, "}": -1}.get(s[j], 0)
-            k += 1
-        j = k
-    return j
+def _template_end(s: str, i: int, regex: list[int]) -> int:
+    """The offset after the template that opens at `i`. It keeps its own stack, so no depth of nesting
+    raises: 0 is a template's text, and 1 or more the open braces of a `${...}`."""
+    stack, j, n = [0], i + 1, len(s)
+    while j < n and stack:
+        c = s[j]
+        if stack[-1] == 0:
+            if s.startswith("${", j):
+                stack.append(1)
+                j += 2
+            else:
+                if c == "`":
+                    stack.pop()
+                j += 2 if c == "\\" else 1
+        elif c == "`":
+            stack.append(0)
+            j += 1
+        elif (end := _token_end(s, j, regex)) > j:
+            j = end
+        else:
+            stack[-1] += {"{": 1, "}": -1}.get(c, 0)
+            if stack[-1] == 0:
+                stack.pop()
+            j += 1
+    return min(j, n)
 
 
 def mask(script: str) -> str:
@@ -121,9 +151,9 @@ def mask(script: str) -> str:
     spaces, the same length and every newline kept, so offsets and line numbers survive. A template is one
     literal up to its own closing backtick, whatever its `${...}` holds. A literal whose whole content is
     `agentType` keeps it."""
-    out, i = list(script), 0
+    out, i, regex = list(script), 0, _regex_ends(script)
     while i < len(script):
-        end = _token_end(script, i)
+        end = _token_end(script, i, regex)
         if end == i:
             i += 1
             continue

@@ -590,6 +590,32 @@ def test_the_workflow_hook_is_silent_on_typed_calls_and_on_text_that_only_mentio
 
 
 @pytest.mark.criterion("AC-215")
+@pytest.mark.parametrize("script", [
+    *(f"x = y {before} /'/; agent('p')" for before in ("return", "typeof", "case", "in", "of", *"(,=:[!&|?{;>")),
+    "/'/.test(x); agent('p')",
+    *(f"x = {name} / 2; agent('p'); y = c / 2" for name in ("o.return", "$of", "margin")),
+    "s.split(/[/']/); agent('p')",
+    "s.split(/[\\]/']/); agent('p')",
+    "s.split(/\\/'/); agent('p')",
+    "s.split(/[a]'[b]/); agent('p')",
+    "x = (/[ / 2; agent('p')",
+])
+def test_the_workflow_hook_tells_a_regex_literal_from_a_division(script, tmp_path):
+    """CE-385: read the wrong way, the quote or the slash hides the untyped call that follows on the line."""
+    assert hook.untyped_agent_calls(script) == [1], hook.mask(script)
+
+
+@pytest.mark.criterion("AC-215")
+@pytest.mark.parametrize("script", ["(/[" * 20_000, "(/[" * 20_000 + "]x", "`${" * 20_000 + "1" + "}`" * 20_000], ids=["unclosed", "closed-late", "nested"])
+def test_the_workflow_hook_answers_on_a_pathological_script(script, tmp_path):
+    """CE-385: no rescans of an unclosed regex literal, and no depth of templates that raises: `main` would
+    swallow the error, and the call would start unchecked."""
+    began = time.monotonic()
+    assert hook.untyped_agent_calls(f"{script}\nagent('p')") == [2]
+    assert time.monotonic() - began < 5  # it took 18 s when each start was scanned anew, and takes under 0.1 s
+
+
+@pytest.mark.criterion("AC-215")
 def test_the_workflow_hook_reads_script_path_and_passes_name_or_resume_alone(tmp_path):
     """scriptPath wins over script (the Workflow tool's own precedence); a file it cannot read, a
     `name` or a `resumeFromRunId` alone carry no script, and pass: the tool reports its own error."""
