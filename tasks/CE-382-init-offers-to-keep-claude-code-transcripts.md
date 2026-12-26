@@ -4,13 +4,15 @@ id: CE-382
 title: 'init offers to keep Claude Code transcripts longer: a month, a year or forever'
 brief: "The setting is outside the repo and covers every project: write it only on the owner's answer"
 pri: NEXT
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-25a
 created: 2026-12-25
 moved: 2026-12-25b
 updated: 2026-12-25b
+status: deprecated
+closed: 2026-12-25b
 ---
 
 Claude Code deletes local transcripts after 30 days by default, and with them the token history the engine is tuned by. The owner wants `init` to lengthen that or ask to: a month, a year, or basically forever (SAID-44).
@@ -35,3 +37,5 @@ Done when: the flag writes the setting, keeping everything else in the file; wit
 ## Log
 
 - 2026-12-25a (claude-code/opus-5.6): Docs checked 2026-12-25: the setting is wider than transcripts. It also sets when file-history, tool results, plans, debug files and orphaned worktrees are cleared, so a long value keeps those too; measure a busy PC's whole ~/.claude before recommending forever. Minimum 1; no maximum stated; transcripts are not encrypted, and nothing says they are compressed.
+- 2026-12-25b (claude-code/opus-5.6): closed: init --keep-transcripts month, year or forever; written outside the repo only when asked (AC-322, DEC-508)
+  residual risk: none
