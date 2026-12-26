@@ -1581,6 +1581,9 @@ cannot be recovered:
    it.
 3. **A pause record** (§5.4): in flight, resume step, uncommitted paths and branch, and the
    deferred steps. **Committed by path.**
+4. **Nothing this session started is still running:** it launches nothing new, stops polling, stops
+   only its own agents, workflows and programs, confirms each has stopped, and names in the pause
+   record any that would not, and any detached job left on for the resume step. Done before item 1.
 
 **Deferred, not dropped:** the gate, the commit of the work itself, re-ranking, banner
 replacement, runbook filing.
@@ -2435,6 +2438,8 @@ first undo.
    undone commit was pushed, the digest says the remote still carries it until the undo is pushed.
    Push a branch freely and the main branch only with
    permission (§6.8).
+8. **Stop what the session still has running**, as a pause does (§6.4 item 4), before item 1: an agent
+   that is still writing changes files the plan has sorted. Any that would not stop is named in the plan.
 
 **Scope.** The session's own work, in its own live session. Work of a session already closed is
 rolled back, committed work only, by a follow-up session (`session start --follows <key>`, §6.3) doing items 0 to 6 for

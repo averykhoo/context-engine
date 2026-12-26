@@ -193,6 +193,7 @@ readers = [
     "tests/test_roster.py::test_the_build_ladder_puts_only_a_pinned_code_build_on_the_reading_tier",
     "tests/test_roster.py::test_the_roster_defines_every_delegated_role_with_every_column_filled",
     "tests/test_roster.py::test_the_roster_keeps_fable_to_the_arbiter_explore_to_a_scout_that_need_not_persist_and_hk_to_its_tools",
+    "tests/test_runbook.py::test_a_pause_and_a_rollback_first_stop_what_this_session_started",  # reads procedures.md and FRAMEWORK §6 (CE-379)
     "tests/test_runbook.py::test_a_question_is_triaged_before_it_reaches_the_owner",
     "tests/test_runbook.py::test_every_cli_operation_has_a_runbook_section_with_its_reason",
     "tests/test_runbook.py::test_every_framework_procedure_has_a_procedures_section",

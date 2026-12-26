@@ -14,6 +14,7 @@ repo's contract names (`<engine-python> -m context_engine`, with `CE_ACTOR` and 
 
 What sessions miss here, word for word from the runbook (the engine's gate checks each line):
 - **Only on the owner's word**, and only after showing them the plan (step 2).
+- Stop what this session still has running, before you look at what it changed
 - The op log and the ledger are never rolled back, and a record is never put back or deleted by
   hand: its operation undoes it
 - `--worktree` leaves the index as other writers staged it; a reversed hunk that does not apply

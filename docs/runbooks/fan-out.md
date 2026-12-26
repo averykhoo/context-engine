@@ -99,7 +99,7 @@ pays for its whole context again.
 - **The coordinator waits,** with `context-engine gate wait <id>` as its `run_in_background`
   command: it costs no tokens while it waits and re-invokes the session once, when the run ends.
   A run that outlives the wait goes on: wait again. A verifier reads `gate status --require <scope>`
-  (`+push` before a push), never a report's claim.
+  (`+push` before a push), never a report's claim. The coordinator may start the run too.
 - **A killed or abandoned run writes no row and never reads green** (`gate status` says
   ABANDONED): start it again. One run holds a tree's lock at a time.
 - **A script a session reuses lives in the repo's one maintained tools place** (its
@@ -158,7 +158,7 @@ call that is the owner's becomes a question, not a ruling.
 ## Worktrees for parallel builders
 
 - One worktree and one branch per builder; the task agent merges and a verifier checks the merge.
-- **Create each worktree from current main,** not `origin/main`, which can be far behind it.
+- **Create each worktree from current main,** not the older `origin/main`; rebase a stale one first.
 - **Gitignored inputs (models, data, fixtures) are absent in a worktree:** point the env vars that
   name them at the main tree, or expect skipped tests and say which in the report.
 - **A builder's Write tool can be confined to its worktree:** it persists its report in the

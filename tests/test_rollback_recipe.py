@@ -205,7 +205,7 @@ def test_the_runbook_gives_the_commands_these_tests_run():
 
 def test_no_step_of_the_rollback_runs_a_command_the_shared_tree_forbids():
     rows = table_rows(_section())
-    assert [r[0] for r in rows] == [str(i) for i in range(8)], [r[0] for r in rows]
+    assert [r[0] for r in rows] == ["0", "8", *"1234567"], [r[0] for r in rows]
     bad = [(r[0], f) for r in rows for cell in (r[2], r[3]) for f in FORBIDDEN if re.search(re.escape(f), cell)]
     assert bad == [], f"a step of § {SECTION} runs what FRAMEWORK §6.13 forbids: {bad}"
 

@@ -13,6 +13,8 @@ disagrees with the runbook the repo is pinned to. `context-engine` means the eng
 repo's contract names (`<engine-python> -m context_engine`, with `CE_ACTOR` and `CE_SESSION` set).
 
 What sessions miss here, word for word from the runbook (the engine's gate checks each line):
+- stop only the agents, workflows and programs this session started, never another session's.
+  Confirm that each has stopped
 - Move evidence out of `.scratch/` into a tracked doc ... scratch is ignored by git, so anything
   only there is already lost
 - every uncommitted path and the deferred steps; committed by path at once

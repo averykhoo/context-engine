@@ -261,6 +261,25 @@ def test_every_framework_step_a_procedure_cites_exists():
             assert set(want) <= items, f"§ {name} step {label}: FRAMEWORK §{cited[0]} has items {sorted(items)}"
 
 
+def test_a_pause_and_a_rollback_first_stop_what_this_session_started():
+    """CE-379: both stop only this session's own agents and programs, by id, and confirm it, before the step
+    a running agent would spoil (the evidence and the record; the search for what changed)."""
+    have, six = procedures(), framework_six()
+    for name, label, before in (("Pause", "4", {"1", "3"}), ("Rollback and close", "8", {"1", "2", "3"})):
+        rows = table_rows(have[name][1])
+        labels = [r[0] for r in rows]
+        assert labels.count(label) == 1 and all(labels.index(label) < labels.index(b) for b in before), (name, labels)
+        do = rows[labels.index(label)][1]
+        for want in ("launch nothing new", "stop polling", "only the agents, workflows and programs this session started",
+                     "Confirm that each has stopped", "any that would not"):
+            assert want in do, f"§ {name} step {label} lost {want!r}"
+    by_hand = {r[0]: r[3] for r in table_rows(have["Pause"][1])}["4"]
+    for want in ("`TaskStop`", "`kill <pid>`", "`Stop-Process -Id <pid>`", "never by name", "`ps -p <pid>`"):
+        assert want in by_hand, f"§ Pause step 4, by hand, lost {want!r}"
+    assert {r[0]: r[3] for r in table_rows(have["Rollback and close"][1])}["8"] == "as § Pause, step 4"
+    assert "**Nothing this session started is still running:**" in six["6.4"] and "§6.4 item 4" in six["6.13"]
+
+
 @pytest.mark.criterion("AC-36")
 def test_procedures_runbook_names_every_mcp_tool_its_naming_rule_misses():
     """procedures.md says the MCP tool for `context-engine <group> <verb>` is `<group>_<verb>`: every
