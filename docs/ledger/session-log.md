@@ -7,12 +7,37 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-25b · kind: open
+## 2026-12-25b · kind: close
 
-- **opened:** 2026-12-25T08:52:50+00:00 by claude-code/opus-5.6
 - **continues:** 2026-12-25a
-- **start head:** 387133948725ca2287a9906e45147ad1dfe4305d
 - **tasks:** CE-361, CE-386, CE-387, CE-274, CE-382, CE-378, CE-379, CE-383, CE-384, CE-385
+- **rows:** CE-361 (closed); CE-386 (closed); CE-387 (closed); CE-382 (closed); CE-378 (closed);
+  CE-379 (closed); CE-383 (closed); CE-384 (closed); CE-385 (closed); CE-274 (open, waits for a
+  first real issue); CE-388 (filed)
+- **receipts:**
+  - guards: targeted: gate run --tests 2643 passed, lint clean; the whole gate is CI on the close's
+    commit; whole gate last green at g1/code:870149530a828689 (commit 8887d49,
+    2026-12-14T07:42:36+08:00)
+  - read: orient, CE-274, CE-378, CE-379, CE-382 to CE-387
+  - asked: none
+  - banner: kept 2026-12-25a
+  - ci: c0a5bd3f: green, run 51933733836
+- **summary** (the owner digest):
+  - The cloud environment runs the engine and its plugin in any repo; seen in new Zanzibar and
+    Interval sessions, whose subagents start small again. Not seen: orient's text at their very
+    start.
+  - init can keep Claude Code transcripts for a month, a year or forever, only when asked.
+  - CI also asks Claude Code itself whether it accepts the plugin.
+  - A pause and a rollback first stop what the session still has running; commits, answers and the
+    workflow hook lost several small faults.
+  - Engine issues have a template and commands that work in cloud sessions; none has been posted
+    yet. Other repos get this when they upgrade.
+  - For the owner to review: DEC-507, DEC-508 and DEC-509, agents' calls. To answer: which repos are
+    free to upgrade.
+- **Still owed:**
+  - CI on the close's commit, then main: the owner said yes on 2026-12-26
+  - 3c1d3604 was a branch push with no CI run of its own; the close's commit contains it
+- **start head:** 387133948725ca2287a9906e45147ad1dfe4305d
 
 ---
 

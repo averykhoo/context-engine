@@ -1,0 +1,32 @@
+---
+type: Task
+id: CE-388
+title: 'Batch leftovers: a slow workflow hook on unclosed calls, a crash on nested settings, and three untested rules'
+brief: Small; none loses work
+pri: LATER
+state: open
+deps: []
+goals: [G-6]
+source: session 2026-12-25b
+created: 2026-12-26
+moved: 2026-12-25b
+updated: 2026-12-25b
+---
+
+Small gaps two verifiers left on 2026-12-26; none loses work, all are older than that batch.
+
+- `hook.py::untyped_agent_calls` is quadratic on thousands of unclosed `agent(`: past the hook's 30 s limit the workflow would start unchecked.
+- `init --merge-settings` on a very deeply nested settings file raises RecursionError from `bootstrap.py::merged_settings` instead of refusing; nothing is written.
+- No test goes red when these are broken: the two newline rules of `hook.py::_regex_ends`; the whose-commit check of `working.py::_session_scope_files`; `not _in_progress` in `commit.py::_commit_partial`.
+
+Done when: each is fixed or has a test seen red.
+
+## Traps
+
+- Check each against the code first: later commits may have closed it.
+
+## Read first
+
+- DEC-508, DEC-509
+
+## Log
