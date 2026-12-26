@@ -268,3 +268,16 @@ def test_the_rollback_leaves_what_is_not_shown_to_be_the_sessions_and_checks_aga
     assert "every other uncommitted or untracked change is left and listed" in rows["3"]
     assert CLEAN in rows["3"]
 
+
+@pytest.mark.criterion("AC-321")
+def test_the_rollback_plan_goes_by_whole_commits_and_is_filed_before_the_first_undo():
+    """CE-384: the plan's row says what a session that dies half way, or one that retries it, leans on."""
+    rows = [" ".join(" | ".join(r).split()) for r in table_rows(_section())]
+    plan = next(i for i, r in enumerate(rows) if "Sort each path into one class" in r)
+    first_undo = next(i for i, r in enumerate(rows) if RESTORE in r)
+    assert plan < first_undo
+    for said in ("The unit is the commit: where one of its files is left, leave the whole commit unless the owner chooses otherwise",
+                 "a released one is not rolled back, its fix is the next version",
+                 "before the first undo, file the baton",
+                 "A retry reads the plan and never sorts again"):
+        assert said in rows[plan], said

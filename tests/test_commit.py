@@ -2362,6 +2362,34 @@ def test_a_file_the_undone_commit_added_or_removed_is_named_below_the_top_of_the
 
 
 @pytest.mark.criterion("AC-315")
+def test_a_file_only_removed_by_the_undone_commit_is_named(repo):
+    """Alone, so nothing else in the stale commit makes it certain (CE-384)."""
+    (repo / "gone.py").write_text("r\n", encoding="utf-8")
+    git(repo, "add", "gone.py")
+    git(repo, "commit", "-q", "-m", "a file")
+    base = git(repo, "rev-parse", "HEAD").strip()
+    git(repo, "rm", "-q", "gone.py")
+    git(repo, "commit", "-q", "-m", "work")
+    stale = _stale(repo, base)
+    assert C.undone(repo, "ops.jsonl") == [(stale, "stale", ["gone.py"])]
+
+
+@pytest.mark.criterion("AC-315")
+def test_a_merge_that_brings_an_older_version_is_never_named(repo):
+    """CE-384: whoever merged chose that side; the commit of one parent on it is not on the first-parent line."""
+    for text in ("1\n", "2\n"):
+        (repo / "a.py").write_text(text, encoding="utf-8")
+        git(repo, "add", "a.py")
+        git(repo, "commit", "-q", "-m", text.strip())
+    git(repo, "checkout", "-q", "-b", "side")
+    git(repo, "revert", "--no-edit", "HEAD")
+    git(repo, "checkout", "-q", "main")
+    git(repo, "merge", "-q", "--no-ff", "--no-edit", "side")
+    (repo / "a.py").write_text("2\n", encoding="utf-8")
+    assert C.undone(repo, "ops.jsonl") == []
+
+
+@pytest.mark.criterion("AC-315")
 def test_a_commit_subject_may_hold_a_control_byte(repo):
     """CE-383: a separator byte in a subject made orient fail, or hid the commit below it."""
     c = start(repo)
@@ -2642,6 +2670,23 @@ def test_a_close_whose_commit_a_hook_refuses_says_how_to_finish(mrepo):
     assert trailers(mrepo)[:2] == ["Closes: CE-1", f"Session: {c.session}"]
     assert {"a.py", "test_a.py", "tasks/CE-1-build.md"} <= set(files_at(mrepo))
     assert git(mrepo, "status", "--porcelain", "--", "a.py", "test_a.py", "tasks") == ""
+
+
+@pytest.mark.criterion("AC-318")
+@pytest.mark.parametrize("which", ["the item", "the register"])
+def test_a_close_with_paths_checks_the_files_the_close_itself_writes(mrepo, which):
+    """CE-384: a staged mode git would drop refuses the commit, so it must refuse before the close is written."""
+    c = _crit_repo(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    run(mrepo, "commit", c, message="Board")
+    git(mrepo, "config", "core.filemode", "false")
+    rel = "tasks/CE-1-build.md" if which == "the item" else "register.md"
+    git(mrepo, "update-index", "--chmod=+x", rel)
+    _work(mrepo)
+    before = _state(mrepo)
+    with pytest.raises(Refusal, match=f"CE-1 is not closed: the commit would be refused: .*{re.escape(rel)}"):
+        run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py"], residual=["r | rung: collective | why: w | control: c | affects: a"])
+    assert _state(mrepo) == before
 
 
 @pytest.mark.criterion("AC-318")

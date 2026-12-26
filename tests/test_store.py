@@ -340,3 +340,23 @@ def test_new_and_set_skips_the_id_of_a_deleted_record(repo):
     gone.path.unlink()
     made = repo.new_and_set("task", [({"title": "a", "pri": "LATER", "state": "open"}, "A.", old.id, lambda rid, rec: ({"pri": "NEXT"}, lambda body: body))], op="ask.answer", **KW)
     assert [r.id for r in made] == ["CE-3"]
+
+
+def test_new_and_set_writes_nothing_when_the_changed_record_would_break_its_schema(repo):
+    """CE-384: the changed record is checked as well as the new one, before the first write."""
+    old = new_task(repo, "one")
+    files = lambda: {p: p.read_bytes() for p in repo.root.rglob("*") if p.is_file() and ".context" not in p.parts}  # noqa: E731
+    before = files()
+    link = lambda rid, rec: ({"pri": "SOON"}, lambda body: body)  # noqa: E731
+    with pytest.raises(Refusal, match="SOON"):
+        repo.new_and_set("task", [({"title": "a", "pri": "LATER", "state": "open"}, "A.", old.id, link)], op="ask.answer", **KW)
+    assert files() == before
+
+
+@pytest.mark.criterion("AC-317")
+def test_a_deleted_imported_records_id_stays_taken(repo):
+    """CE-384: an import's op line holds an id as a new record's does."""
+    new_task(repo, "one")
+    made = repo.create_many("task", [("CE-7", {"title": "kept number", "pri": "LATER", "state": "open"}, "Body.")], op="import", **KW)
+    made[0].path.unlink()
+    assert "CE-7" in repo.created_ids() and repo.next_number(repo.config.kind("task")) == 8
