@@ -4,13 +4,15 @@ id: CE-389
 title: 'Does scoping a reader make its answers reliable: readers bare and scoped, and the ask-files tool with its top 3'
 brief: The scoped briefs are written blind to the answer key
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-26a
 created: 2026-12-26
 moved: 2026-12-26a
 updated: 2026-12-26a
+status: deprecated
+closed: 2026-12-26a
 ---
 
 CE-361's trial gave a cheap model a bare question and whole files, estimated the reader agent's cost, and never tested its answers. The owner asks for that comparison, and whether scoping a reader, or taking only its top 3 places, makes its answers reliable (SAID-49).
@@ -34,3 +36,4 @@ Done when:
 ## Log
 
 - 2026-12-26a (claude-code/opus-5.6): compared with CE-361 (--not-dup): not a duplicate
+- 2026-12-26a (claude-code/opus-5.6): closed: a scoped reader did no better than a bare one (18 of 20 each), so no briefing rule; top 3 passed on weak evidence and is put to the owner
