@@ -104,6 +104,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-34 | `banner show` on an orientation note with no banner gives hash `none`; `banner set --seen none` writes the first banner just before the orientation note's first `## ` section (creating the orientation note if absent), and refuses any other hash while there is no banner | US-15 | tested |
 | AC-115 | Line endings change nothing init writes or lint checks in an adopting repo: init run from a kit checked out CRLF writes the same bytes as from an LF one, and a checkout of an initialised repo whose text files are CRLF (core.autocrlf=true) lints clean and a re-run of init creates nothing and changes no byte, so an adopting repo needs no `eol=lf` attribute (CE-46) | US-9 | tested |
 | AC-116 | Besides AC-31's files, `init` appends to one more: the repo's `.gitattributes` gets the op log's `<op log> merge=union` line (the path `context.toml` names) appended after a blank line, keeping its bytes and line endings, or is created holding it, only when no line there gives the op log `merge=union` as git reads it (erring toward appending), refusing one edited after the plan, leaving a non-UTF-8 one or an op log path that needs quoting with a warning; so two branches that both appended op lines merge without a conflict (CE-53) | US-9 | tested |
+| AC-322 | `init` writes outside the repo only with `--keep-transcripts`, which sets `cleanupPeriodDays` in the user's Claude Code settings, never shortening it and changing no other byte; a file it cannot edit safely is left untouched and named; without the flag it says when the setting is absent | DEC-508 | planned |
 
 ## Versioning (CE-21)
 
@@ -248,7 +249,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-313 | Every commit but the `--sweep` one takes the new records and criterion sources its records cite, another session's too, so it lints clean on a clean checkout; where a cited file is gone or does not parse, a close or pause says so and any other commit holds the words or refuses | DEC-481, DEC-502, DEC-504 | tested |
 | AC-314 | No commit deletes a record nobody named: a file deleted by hand is left out and named, what needs it waits, the way back the reply gives ends green, and a removal goes in only where the caller names the file or an operation made it | DEC-481, DEC-502 | tested |
 | AC-315 | `orient` names a commit among HEAD's newest 200 first-parent commits that put older versions back while the tree holds the newer, and never a deliberate revert | DEC-504 | tested |
-| AC-316 | An engine commit built from its own index refuses a cherry-pick or revert seen begun before its `git commit`, warns of one it ended, and restores nothing | DEC-504 | tested |
+| AC-316 | An engine commit refuses a cherry-pick or revert seen begun before its `git commit`, warns of one it ended, and restores nothing | DEC-504 | tested |
 | AC-318 | `task close --paths` makes one commit of the work and the close, titled with the item's id and carrying `Closes:`, under every commit policy, with every check before any write | DEC-504 | tested |
 
 ## CI parity (CE-67)

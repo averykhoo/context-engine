@@ -17,6 +17,19 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **`init` can keep Claude Code's transcripts longer.** Claude Code deletes them after 30 days. `init --keep-transcripts
+  month|year|forever` (30, 365 or 9999 days) sets that in your own `~/.claude/settings.json`, for every project on the
+  machine, and never shortens it; without the flag `init` only says the setting is absent. In a repo already set up:
+  `init --skip-settings --keep-transcripts year`. No upgrade step. FRAMEWORK §6.9; CE-382.
+- **A pause and a rollback first stop what is still running.** The agents, workflows and programs the session started are
+  stopped and seen to have stopped; a pause may leave a detached job its resume step waits for. No upgrade step.
+  FRAMEWORK §6.4, §6.13; CE-379.
+- **Engine feedback is posted with `gh api`.** It works in Claude cloud sessions too, where `gh issue` is refused. No
+  upgrade step. FRAMEWORK §6.12; CE-274.
+- **An owner's answer that is only a question id can be recorded.** Pass it with `ask answer --file`; typed as an argument
+  it is still refused as a likely slip. No upgrade step. CE-385.
+- **The workflow hook reads templates inside templates.** It no longer refuses a script whose `agent()` calls all name a
+  type because of a quote or a parenthesis in a nested template. No upgrade step. FRAMEWORK §6.6.
 - **A commit may name the model or not.** The contract says both are fine, since cloud sessions are told both to name it in
   the co-author line and never to; agents keep what the engine writes. No upgrade step. FRAMEWORK §6.10; SAID-48.
 - **A cloud session installs the engine by itself.** On a repo with a `context.toml`, the plugin installs the engine at the pin
@@ -31,8 +44,8 @@ component, procedure, guard and operation.
   commit of a record removed or renamed by hand is refused. No upgrade step. FRAMEWORK §5.5; CE-377.
 - **A cherry-pick or revert begun during an engine commit is refused or named.** Seen before git commits, the commit is
   refused and the operation left as it is; one that our commit ends is named with the conflicts it left. This
-  covers a commit that leaves another session's lines out; one made with nothing to leave out can still end a revert
-  unsaid. No upgrade step. FRAMEWORK §5.5; CE-372.
+  covers every engine commit. Not named: a revert begun in the instant git starts, whose only conflict is in a file the
+  commit carries. No upgrade step. FRAMEWORK §5.5; CE-372, CE-383.
 - **Orient names a commit that undid another's work.** When a recent commit put older versions of files back while the
   tree still holds the newer (a plain commit made from a stale index does this), `orient` names the commit, the files
   and the way back. A revert, which leaves the tree matching HEAD, is not named. No upgrade step. FRAMEWORK §5.5; CE-371.
