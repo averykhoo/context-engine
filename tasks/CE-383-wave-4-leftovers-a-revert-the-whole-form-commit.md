@@ -4,13 +4,15 @@ id: CE-383
 title: 'Wave 4 leftovers: a revert the whole-form commit ends silently, and orient failing on a control byte'
 brief: The release note claims a refusal or a warning the --only form does not give
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-25a
 created: 2026-12-25
-moved: 2026-12-25a
-updated: 2026-12-25a
+moved: 2026-12-25b
+updated: 2026-12-25b
+status: deprecated
+closed: 2026-12-25b
 ---
 
 A cherry-pick or revert and the undone-commit scan have two gaps.
@@ -27,3 +29,6 @@ A cherry-pick or revert and the undone-commit scan have two gaps.
 - DEC-504
 
 ## Log
+
+- 2026-12-25b (claude-code/opus-5.6): closed: every engine commit now refuses or names a revert begun during it, and a commit subject can hold any byte
+  residual risk: none
