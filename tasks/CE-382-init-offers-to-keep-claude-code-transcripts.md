@@ -3,14 +3,14 @@ type: Task
 id: CE-382
 title: 'init offers to keep Claude Code transcripts longer: a month, a year or forever'
 brief: "The setting is outside the repo and covers every project: write it only on the owner's answer"
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-25a
 created: 2026-12-25
-moved: 2026-12-25a
-updated: 2026-12-25a
+moved: 2026-12-25b
+updated: 2026-12-25b
 ---
 
 Claude Code deletes local transcripts after 30 days by default, and with them the token history the engine is tuned by. The owner wants `init` to lengthen that or ask to: a month, a year, or basically forever (SAID-44).

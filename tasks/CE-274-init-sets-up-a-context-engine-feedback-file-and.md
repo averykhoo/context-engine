@@ -3,14 +3,14 @@ type: Task
 id: CE-274
 title: "Engine feedback goes to this repo's GitHub issues: the kit's rule, and new issues shown at session start"
 brief: "DEC-479: replaces the feedback file per repo; owner's issues become tasks, others are raised and triaged"
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 goals: [G-6, G-4]
 source: session 2026-12-03b
 created: 2026-12-03
-moved: 2026-12-24b
-updated: 2026-12-24b
+moved: 2026-12-25b
+updated: 2026-12-25b
 ---
 
 init sets up a context-engine feedback file and its CLAUDE.md rule in every adopting repo (US-28).
