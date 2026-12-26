@@ -7,6 +7,30 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-26b · kind: close
+
+- **continues:** 2026-12-26a
+- **rows:** CE-390 (closed); AC-323 (tested)
+- **receipts:**
+  - guards: targeted: 1500 passed, lint clean; the whole gate is CI's on the pushed commit; whole
+    gate last green at g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, the reader trial of 2026-12-26, the agent types and their tests
+  - asked: none
+  - banner: kept 2026-12-25a
+- **summary** (the owner digest):
+  - The reader agent type starts without CLAUDE.md and the contract: 5.8k tokens at the start
+    instead of 15.0k, about $0.07 a question instead of $0.095
+  - 20 blind-graded answers were no worse than the old reader's (19 correct against 18); plans,
+    rankings and reviews still read the rules first
+  - DEC-510 (PROVISIONAL): only the reader; the other agent types keep the rules
+- **Still owed:**
+  - CI's verdict on this close (406be482 was records only and started no run), then the owner's yes
+    for main
+  - the re-rank: NEXT is empty
+- **start head:** 406be482ec92834857ca374f0c128e8f1b90fcba
+
+---
+
 ## 2026-12-26a · kind: close
 
 - **continues:** 2026-12-25b
