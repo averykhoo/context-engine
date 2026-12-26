@@ -2661,8 +2661,9 @@ def test_a_close_whose_commit_a_hook_refuses_says_how_to_finish(mrepo):
     _hook(mrepo, "exit 1")
     n = count(mrepo)
     _, line = run(mrepo, "task_close", c, id="CE-1", msg="the parser", paths=["a.py", "test_a.py"])
-    assert count(mrepo) == n and "the close is written but not committed" in line, line
-    said = shlex.split(line.split("`context-engine commit ", 1)[1].split("` commits both", 1)[0])
+    assert count(mrepo) == n and "; finish the close, which is written but not committed, with `context-engine commit " in line, line
+    assert "by hand" not in line and line.count("`context-engine commit ") == 1, line  # one remedy (CE-385)
+    said = shlex.split(line.split("`context-engine commit ", 1)[1].split("`", 1)[0])
     at = said.index("-m")
     (mrepo / ".git" / "hooks" / "pre-commit").unlink()
     run(mrepo, "commit", c, paths=said[:at], message="\n\n".join(said[at + 1::2]))
@@ -2670,6 +2671,23 @@ def test_a_close_whose_commit_a_hook_refuses_says_how_to_finish(mrepo):
     assert trailers(mrepo)[:2] == ["Closes: CE-1", f"Session: {c.session}"]
     assert {"a.py", "test_a.py", "tasks/CE-1-build.md"} <= set(files_at(mrepo))
     assert git(mrepo, "status", "--porcelain", "--", "a.py", "test_a.py", "tasks") == ""
+
+
+@pytest.mark.criterion("AC-318")
+@pytest.mark.parametrize("partial", [False, True])
+def test_a_close_a_revert_stops_is_not_told_to_run_again(mrepo, monkeypatch, partial):
+    """A close already written cannot be run again, so the command that commits it takes that remedy's place (CE-385)."""
+    c = start(mrepo)
+    run(mrepo, "task_new", c, title="Build")
+    if partial:
+        run(mrepo, "task_new", start(mrepo), title="Theirs")
+    _work(mrepo)
+    marker = mrepo / ".git" / "REVERT_HEAD"
+    with monkeypatch.context() as m:
+        _around(m, "read-tree" if partial else "add", after=lambda: (mrepo / "ops.jsonl").read_text(encoding="utf-8").count('"close"') and marker.write_text(git(mrepo, "rev-parse", "HEAD"), encoding="utf-8"))
+        _, line = run(mrepo, "task_close", c, id="CE-1", msg="done", paths=["a.py", "test_a.py"])
+    assert "a revert began while this commit was being made, so nothing was committed: when it is done, finish the close, which is written but not committed, with `context-engine commit " in line, line
+    assert "run it again" not in line and "by hand" not in line, line
 
 
 @pytest.mark.criterion("AC-318")

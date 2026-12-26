@@ -552,7 +552,10 @@ def run(argv: list[str] | None = None) -> tuple[int, str]:
     args = _parse(argv)
     o = ops.OPS[CLI_OPS[(args.group, getattr(args, "op", None))]]
     a = _params(args)
-    return o.call(o.target(args.root), ops.Caller(args.session, args.actor, args.agent), **{p.name: a[p.name] for p in o.params})
+    target = o.target(args.root)
+    if o.name == "ask_answer" and a.get("file") is None:
+        target.no_ids_as_words(a["words"])
+    return o.call(target, ops.Caller(args.session, args.actor, args.agent), **{p.name: a[p.name] for p in o.params})
 
 
 def main(argv: list[str] | None = None) -> int:

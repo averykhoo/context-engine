@@ -2157,6 +2157,7 @@ def test_a_write_that_fails_on_the_second_question_leaves_nothing(eng, monkeypat
 @pytest.mark.criterion("AC-319")
 @pytest.mark.parametrize("ids,over,said", [
     ("{a},{b},{c}", {"title": ["A", "B"]}, "2 titles for 3 questions"),
+    ("{a},{b}", {"title": "A"}, "1 title for 2 questions"),
     ("{a},{b},{a}", {"title": ["A", "B", "C"]}, "named twice"),
     ("{a},{b}", {"title": [], "grant": True}, "one question at a time"),
     ("{a},{b}", {"title": ["A", "B"], "ruling": "B", "ruled_by": ACTOR}, "one question at a time"),
@@ -2172,14 +2173,26 @@ def test_a_batch_that_is_put_wrongly_writes_nothing(eng, ids, over, said):
 
 
 @pytest.mark.criterion("AC-319")
-def test_question_ids_are_not_taken_for_the_owners_words(eng):
-    """An unquoted `ASK-1, ASK-2` in a shell makes the second id the words."""
+@pytest.mark.parametrize("way", ["argument", "file", "engine"])
+def test_question_ids_are_the_owners_words_only_where_no_shell_split_them(eng, capsys, tmp_path, way):
+    """An unquoted `ASK-1, ASK-2` in a shell makes the second id the words; a file holds what was said (CE-385)."""
     key = started(eng)
     a, b = _asked(eng, key, 2)
     before = _bytes(eng.root)
-    with pytest.raises(Refusal, match="nothing but question ids"):
-        eng.ask_answer(f"{a.id},", b.id, title="A", **kw(key))
-    assert _bytes(eng.root) == before
+    base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key, "ask", "answer", f"{a.id},", "--title", "A"]
+    if way == "argument":
+        assert main([*base, b.id]) == 2
+        said = capsys.readouterr().err
+        assert "nothing but question ids" in said and "pass `--file`" in said and _bytes(eng.root) == before, said
+        return
+    if way == "file":
+        words = tmp_path / "words.md"
+        words.write_text(f"{b.id}\n", encoding="utf-8")
+        assert main([*base, "--file", str(words)]) == 0, capsys.readouterr()
+    else:  # as MCP calls it
+        eng.ask_answer(a.id, b.id, title="A", **kw(key))
+    assert f'Owner, answering {a.id}: *"{b.id}"*' in _decisions_by_answer(eng)[a.id].doc.body
+    assert eng.store.get(b.id).doc.get("state") == "open"
 
 
 @pytest.mark.criterion("AC-320")
@@ -5057,6 +5070,7 @@ SCRATCH_WRITES = {
     "close verdict": lambda e, k, i: e.close(i, "done", verdict=f"PASS: {SCRATCH}", **kw(k)),
     "close residual": lambda e, k, i: e.close(i, "done", residuals=[f"r | rung: collective | why: {SCRATCH} | control: c | affects: a"], **kw(k)),
     "record new title": lambda e, k, i: e.record_new("decision", SCRATCH, "why", {"actor": "agent (x)"}, **kw(k)),
+    "record new --set": lambda e, k, i: e.record_new("decision", "A call", "why", {"actor": "agent (x)", "reopen_if": SCRATCH}, **kw(k)),
     "record new body": lambda e, k, i: e.record_new("decision", "A call", SCRATCH, {"actor": "agent (x)"}, **kw(k)),
     "amend": lambda e, k, i: e.amend(e.record_new("decision", "A call", "why", {"actor": "agent (x)"}, **kw(k)).id, SCRATCH, **kw(k)),
     "ask decide": lambda e, k, i: _decide(e, k, ask(e, k, "Which?").id, [_owner(e, k).id], why=SCRATCH),

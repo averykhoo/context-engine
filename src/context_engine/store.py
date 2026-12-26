@@ -216,10 +216,11 @@ def log_line(session: str, actor: str, text: str) -> str:
 
 
 def _finish_by_hand(given: tuple[str, ...], wrote: set[str] | frozenset[str], title: str | None, trailers: list[str]) -> str:
-    """The command that commits a close written but refused by its commit, with the work's paths (CE-375)."""
+    """The remedy of a close written but refused by its commit: the command that commits it with the
+    work's paths (CE-375). A phrase that can follow ``; `` or ``when it is done, `` (CE-385)."""
     paths = dict.fromkeys([*given, *(p for ln in wrote for p in commit_mod._paths_of(ln))])
     said = " ".join(f"-m {shlex.quote(x)}" for x in (title or "work and close", *trailers))
-    return f"the close is written but not committed: when that is fixed, `context-engine commit {shlex.join(sorted(paths))} {said}` commits both"
+    return f"finish the close, which is written but not committed, with `context-engine commit {shlex.join(sorted(paths))} {said}`"
 
 
 class Store:
@@ -884,15 +885,16 @@ class Store:
         # a milestone but the session's end takes its own lines and those that wait, not every line of its lane (CE-343)
         narrow = (given or policy == "milestones" and milestone) and not (every or always)
         only = (lambda ln, o: ln in wrote or commit_mod.waits(ln, o)) if narrow else None
+        finish = _finish_by_hand(given, wrote, title, trailers) if given else ""
         try:
             co = commit_mod.co_author(actor, strict=False)  # a bad CE_CO_AUTHOR cannot refuse a write already made
             self.last_commit = commit_mod.commit(self.root, self.config.oplog, session, title=title, lead=tuple(lead), body=body,
                                                  trailers=tuple(trailers), co_author=co, lane=commit_mod.EVERY_LANE if every else self.lane,
-                                                 handoff=self._handoff(), only=only, wrote=wrote, paths=given)
+                                                 handoff=self._handoff(), only=only, wrote=wrote, paths=given, finish=finish)
         except Exception as exc:  # a commit never undoes, or hides, the write it follows
-            self.last_commit = commit_mod.Outcome(note=f"the commit raised {type(exc).__name__}: {exc}; commit the op log and the paths its uncommitted lines name by hand")
-        if given and not self.last_commit.sha:
-            self.last_commit.note += f"; {_finish_by_hand(given, wrote, title, trailers)}"
+            self.last_commit = commit_mod.Outcome(note=f"the commit raised {type(exc).__name__}: {exc}; {finish or 'commit the op log and the paths its uncommitted lines name by hand'}")
+        if finish and not self.last_commit.sha and finish not in self.last_commit.note:  # a note with a remedy of its own
+            self.last_commit.note += f"; {finish}"
         if always and not self.last_commit.sha:
             self._missed = self.last_commit
         if policy == "milestones" and not flushed:

@@ -3148,6 +3148,14 @@ class Engine:
         self._board_set(rid, {"last_asked": session}, session=session, actor=actor, body=body, check=check, op="ask.comment")
         return f"{rid}: the owner's words recorded under ## {OWNER_WORDS}, last_asked {session}, still open"
 
+    def no_ids_as_words(self, words: str) -> None:
+        """Refuse question ids where the CLI's `ask answer` takes the owner's words as an argument: a space in
+        an id list makes the second id the words. Words from a file or over MCP are not split, so not asked (CE-385)."""
+        series = self.store.config.kind(self._role("question")).id_re
+        if (named := [t for t in re.split(r"[,\s]+", words) if t]) and all(series.match(t) for t in named):
+            raise Refusal(f"the owner's words are nothing but question ids ({_one(named)})",
+                          "several ids are one argument, with commas and no spaces (ASK-1,ASK-2), then the owner's words; if the owner's whole answer is an id, write it to a file and pass `--file`")
+
     @_waits
     def ask_answer(self, rid: str, words: str, *, title: str | list[str] = "", ruling: str = "", ruled_by: str = "", grant: bool = False, accept: bool = False, session: str, actor: str) -> str:
         """Record the owner's words verbatim as a decision (`actor: owner`), close the question,
@@ -3172,10 +3180,6 @@ class Engine:
         really are a one-off permission."""
         self._check(session, actor)
         ids = [i for i in re.split(r"[,\s]+", rid) if i]
-        series = self.store.config.kind(self._role("question")).id_re
-        if (named := [t for t in re.split(r"[,\s]+", words) if t]) and all(series.match(t) for t in named):
-            raise Refusal(f"the owner's words are nothing but question ids ({_one(named)})",
-                          "several ids are one argument, with commas and no spaces (ASK-1,ASK-2); then pass the owner's words, or `--file`")
         if len(ids) > 1:
             return self._answer_several(ids, words, title, ruling, ruled_by, grant, accept, session, actor)
         rid = ids[0] if ids else rid
@@ -3246,7 +3250,7 @@ class Engine:
             raise Refusal("a grant or a delegated ruling over several questions", "answer it one question at a time")
         titles = title if isinstance(title, list) else [title] if title else []
         if len(titles) != len(ids):
-            raise Refusal(f"{len(titles)} titles for {len(ids)} questions", "give one --title per id, in the same order")
+            raise Refusal(f"{len(titles)} title{'' if len(titles) == 1 else 's'} for {len(ids)} questions", "give one --title per id, in the same order")
         if not words.strip():
             raise Refusal("no owner words", "pass the owner's answer verbatim")
         wrong: list[Refusal] = []
@@ -3810,7 +3814,7 @@ class Engine:
             raise Refusal("the decision has no `actor`: who decided is never guessed",
                           f"the owner's own words or choice: `--set actor=owner`; your own call: `--set \"actor={committed_actor(actor)}\"`, born {D.PROVISIONAL} (over MCP, the `actor` key of `fields`)")
         if kind != self.store.config.guards.words and not _owner_actor(fields.get("actor")):
-            self._no_scratch([("title", title), ("body", body)])
+            self._no_scratch([("title", title), *((f"`{key}`", str(v)) for key, v in raw.items()), ("body", body)])
         self._stale_after_check(fields, can_unset=False)
         if kind == self.store.config.guards.stories:
             self._story_checks(fields)  # after the defaults: a story recorded today needs no `--set date`

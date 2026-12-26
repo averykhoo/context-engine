@@ -723,7 +723,7 @@ def _others(lines: list[dict], session: str, lane: str | None = None) -> tuple[s
 def commit(root: Path, oplog: str, session: str, *, title: str | None = None, lead: tuple[str, ...] = (), body: str = "",
            trailers: tuple[str, ...] = (), text: str | None = None, paths: tuple[str, ...] = (), sweep: bool = False,
            co_author: str | None = None, lane: str | None = None, handoff: str | None = None,
-           only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False) -> Outcome:
+           only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False, finish: str = "") -> Outcome:
     """Commit ``session``'s uncommitted op lines of ``lane`` (``select``: None is the
     coordinator's, ``EVERY_LANE`` every lane; with ``sweep``, every line) with the files they
     name; with ``only``, those of them it holds for (``select``). ``wrote``: the lines of the operation this
@@ -736,11 +736,13 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     value (``co_author()``), None for none. ``handoff`` is the orientation note's path
     (``[working] handoff``): carried for ``banner.set`` lines alone, it goes with its banner only
     (``_banner_grafts``, CE-175). With ``check`` it writes nothing and returns no ``sha``: an empty
-    ``note`` means the commit may run, as far as can be told before the write (CE-375)."""
+    ``note`` means the commit may run, as far as can be told before the write (CE-375). ``finish``: the remedy a refusal names in place of
+    the by-hand commit, for a write that is not made again (CE-385)."""
     asked = text is not None
     remedy = (f"commit by hand: `git commit -o {oplog} <the paths its uncommitted lines name>` with a "
               f"last trailer paragraph of `Session: {session}` and, for an agent, its `Co-Authored-By:` "
               f"(docs/runbooks/manual-mode/commit.md)")
+    remedy = finish or remedy
     set_env = [v for v in GIT_ENV if os.environ.get(v)]
     if set_env:
         return Outcome(note=f"{', '.join(set_env)} is set (inside a git hook?), so a commit would go to that repo or index; outside it, {remedy}")
@@ -769,7 +771,7 @@ def commit(root: Path, oplog: str, session: str, *, title: str | None = None, le
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:  # a killed hook may still hold a file
         try:
             how = dict(title=title, lead=tuple(lead), body=body, trailers=tuple(trailers), co_author=co_author, lane=lane, title_of=lambda p: _title(root / p))
-            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff, only, wrote, check)
+            return _commit(git, root, oplog, session, prefix.strip(), Path(tmp), remedy, how, text, tuple(paths), sweep, handoff, only, wrote, check, bool(finish))
         except subprocess.TimeoutExpired:
             lock = gitdir / "index.lock"
             left = f"; it left {lock} behind: remove it once no git command is running" if lock.exists() and lock.stat().st_mtime >= started - 1 else ""
@@ -1277,7 +1279,7 @@ def _detached(git: _Git, gitdir: Path) -> bool:
 
 def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: Path, remedy: str, how: dict,
             text: str | None, given: tuple[str, ...], sweep: bool = False, handoff: str | None = None,
-            only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False) -> Outcome:
+            only: Callable[[str, dict], bool] | None = None, wrote: frozenset[str] | set[str] = frozenset(), check: bool = False, finish: bool = False) -> Outcome:
     lane = how.get("lane")
     log = root / oplog
     fresh: list[str] = []
@@ -1382,7 +1384,7 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
         if partial:  # another session's lines, or hand edits beside a banner, stay out: a temporary index
             c = _commit_partial(git, tmp, prefix, oplog, head_text, fresh, paths, msg, base, grafts)
             if isinstance(c, Outcome):
-                return dataclasses.replace(c, note=_again(c.note, remedy), left=whose)
+                return dataclasses.replace(c, note=_again(c.note, remedy, finish), left=whose)
         else:
             if untracked:
                 a = git.write("add", f"--pathspec-from-file={_pathspec(tmp, 'add', untracked)}", "--pathspec-file-nul")
@@ -1391,7 +1393,7 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
             conflicts = _unmerged(git)
             if what := _in_progress(git.gitdir):  # git itself lets this form end a revert (CE-383)
                 _unstage(git, tmp, untracked)
-                return Outcome(note=_again(BEGAN.format(what=what), remedy), left=whose)
+                return Outcome(note=_again(BEGAN.format(what=what), remedy, finish), left=whose)
             c = git.write("commit", "--only", "-F", str(msg), f"--pathspec-from-file={_pathspec(tmp, 'commit', paths)}", "--pathspec-file-nul")
     except subprocess.TimeoutExpired:
         sha = "" if partial else _landed(git, before, msg)  # `_commit_partial` looked for its own
@@ -1616,9 +1618,12 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
     return subprocess.CompletedProcess("landed", 0, f"[{found}]", "; ".join(warn))
 
 
-def _again(note: str, remedy: str) -> str:
-    """``note`` with ``remedy``, the other way where it already ends in "run it again"."""
-    return f"{note}{', or ' if note.endswith('run it again') else '; '}{remedy}"
+def _again(note: str, remedy: str, finish: bool) -> str:
+    """``note`` with ``remedy``: beside its "run it again", or in place of it where the command cannot
+    be run twice (a close that is already written, ``finish``)."""
+    if not note.endswith("run it again"):
+        return f"{note}; {remedy}"
+    return note.removesuffix("run it again") + remedy if finish else f"{note}, or {remedy}"
 
 
 def _ended(git: _Git, ours: str, conflicted: set[str]) -> str:

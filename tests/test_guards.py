@@ -1544,6 +1544,7 @@ def test_g_d15_flags_exactly_the_c0_bytes_and_del_less_tab_lf_cr():
         ("see _.scratch/a.md_ now", [".scratch/a.md"]),
         ("in .scratch/v0.6 and .scratch/v0.6-notes, and my.scratch/a.md", []),  # CE-376: a dotted directory is no file
         ("read .scratch/v1-final.md", [".scratch/v1-final.md"]),
+        ("in .scratch/run.7z, .scratch/a.3GP and .scratch/v0.7z1", [".scratch/run.7z", ".scratch/a.3GP"]),  # CE-385
     ],
 )
 def test_scratch_cites_finds_files_not_directories(text, expect):

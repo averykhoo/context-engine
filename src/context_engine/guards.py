@@ -1724,17 +1724,18 @@ SCRATCH_RE = re.compile(r"(?<![^\W_])(?<![.-])(?:\.scratch|[^\s`'\"()]*[/\\]scra
 
 
 WEB_URL_RE = re.compile(r"\bhttps?://[^\s`'\"()<>]*")
-CITED_FILE_RE = re.compile(r"([^:#]*\w\.[A-Za-z][A-Za-z0-9]{0,7})(?:[:#–—].*|[-_*]+)?")  # a path's last part, and what may trail it
+CITED_FILE_RE = re.compile(r"([^:#]*\w\.(?:[A-Za-z][A-Za-z0-9]{0,7}|(?i:7z|3gp|3mf)))(?:[:#–—].*|[-_*]+)?")  # a path's last part, and what may trail it
 
 
 def scratch_cites(text: str) -> list[str]:
     """The scratch files ``text`` cites: paths into a scratch folder whose last part has an
-    extension that starts with a letter, without what trails it (a `:<line>`, a `#<anchor>`, a long
-    dash, dashes or underscores), read as ``log_id_problems`` reads a text, inline code included. A directory named without a file, and a web address, are not
-    citations (CE-370).
+    extension that starts with a letter (or is `.7z`, `.3gp` or `.3mf`), without what trails it (a
+    `:<line>`, a `#<anchor>`, a long dash, dashes or underscores), read as ``log_id_problems`` reads a
+    text, inline code included. A directory named without a file, and a web address, are not citations
+    (CE-370).
 
-    Not checked: a scratch path with no extension or one that starts with a digit (`.7z`), other temporary folders, and files git ignores
-    elsewhere."""
+    Not checked: a scratch path with no extension or another one that starts with a digit (`v0.6` is a
+    version), other temporary folders, and files git ignores elsewhere."""
     out: list[str] = []
     for _, line in prose("\n" + "\n".join(text.strip().splitlines()), history=True):
         for m in SCRATCH_RE.finditer(WEB_URL_RE.sub("", line)):
