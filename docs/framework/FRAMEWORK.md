@@ -2073,6 +2073,13 @@ The housekeeping agent lists only its two `hk_` tools and needs both at once, so
 The default type stays what the hook starts an untyped call as, and the fallback for a task that needs a tool no
 role type has (an MCP tool). A type that lacks a tool fails quietly mid-task, so a role type's list changes only after a real task of
 that role has run on it.
+The reader also starts without the repo's `CLAUDE.md` and the contract it imports, or the user's own and local
+`CLAUDE.md` files (`omitClaudeMd: true`): most
+of their rules are for agents that build, commit or coordinate, and they were 61% of what it started with (15.0k tokens
+to 5.8k). Its own prompt keeps the few that bind any reader, and sends a planner, a ranking agent, an arbiter, a review of
+a change and an audit against the rules to read both files first. A task that needs another of this repo's rules states it. Every other role type
+that builds, verifies or delegates keeps them. A client older than Claude Code 2.1.271 ignores the setting and loads
+them, which costs tokens and breaks nothing.
 
 ### 6.7 Promotion and demotion
 

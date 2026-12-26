@@ -22,7 +22,7 @@ and cheaper models, for one) are in its `CLAUDE.md`.
   Then delegate it and take back a table. A lookup of a known file and symbol is done inline there.
 - **The prompt names** the question, the verdict form (each claim with its locator: `file::symbol`,
   or a document's page or line; never file dumps), the one file the agent persists to, and a task
-  agent's lane (`CE_AGENT=<task id>`).
+  agent's lane (`CE_AGENT=<task id>`); for a `reader`, any repo rule it needs too (§6.6).
 - **Give an agent a type, not a model:** each type names its own model (FRAMEWORK §6.6), so no
   agent inherits its caller's; name a model only to leave the type's tier (a planner, a builder
   on the most tier, an arbiter).

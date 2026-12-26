@@ -17,6 +17,10 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **The reader starts without `CLAUDE.md` and the contract.** Its prompt keeps the few rules any reader needs and says when
+  to read both files; put any other rule a reading task needs in its brief. It needs Claude Code 2.1.271; an older one
+  loads them as before. No upgrade step: the type comes with the plugin, and an upgrade replaces the copy in
+  `.claude/agents/`. FRAMEWORK §6.6; DEC-510.
 - **A file the engine rewrites keeps its permissions**, `.claude/settings.local.json` under `init --merge-settings`
   included. No upgrade step. DEC-509.
 - **Odd commit text no longer confuses the engine.** Signatures shown by `log.showSignature` and control bytes in a

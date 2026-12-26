@@ -323,6 +323,11 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   | `context-engine:watcher` | Bash, Write, ToolSearch, Monitor, TaskStop | haiku | CI watcher |
   | `context-engine:lead` | Agent and the builder's | sonnet | a task owner that delegates, started through the Agent tool (a workflow agent gets no Agent tool) |
 
+  The reader starts without any `CLAUDE.md`: the repo's with the contract, your own `~/.claude/CLAUDE.md` and
+  `CLAUDE.local.md` (`omitClaudeMd`, Claude Code 2.1.271 or later). A rule of yours or the repo's that a reading task
+  depends on goes in that task's prompt. For a plan, a ranking, a ruling, a review of a change or an audit against the
+  rules it reads the repo's two files itself.
+
 - **the housekeeping agent**, `context-engine:housekeeper` (haiku; FRAMEWORK §6.11): its only tools are the
   server's `hk_run` and `hk_comment`; start it with your session key.
 

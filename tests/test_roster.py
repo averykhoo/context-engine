@@ -196,11 +196,13 @@ def test_each_role_type_lists_exactly_the_tools_its_role_uses(name):
     """Each role type (FRAMEWORK §6.6) is an allowlist: `tools` names exactly what its role's real work used,
     so a tool added to it (PowerShell, Skill, an MCP tool without ToolSearch) is a cost no one measured, and a
     tool dropped from it fails quietly mid-task. Every type lists ToolSearch and the tools it loads on demand
-    (Monitor, TaskStop, the web tools; DEC-364) and says so. No key but name, description, tools and the model it pins: a
+    (Monitor, TaskStop, the web tools; DEC-364) and says so. No key but name, description, tools, the model it pins and
+    the reader's `omitClaudeMd` (AC-323): a
     `disallowedTools` or `mcpServers` would widen or muddle the list, and a missing `tools` inherits every tool."""
     front, body = _agent(PLUGIN_AGENTS / f"{name}.md")
     tools, model = ROLE_TYPES[name]
-    assert set(front) == {"name", "description", "tools"} | ({"model"} if model else set()), sorted(front)
+    keys = {"name", "description", "tools"} | ({"model"} if model else set()) | ({"omitClaudeMd"} if name == "reader" else set())
+    assert set(front) == keys, sorted(front)
     assert front["name"] == name, front
     assert isinstance(front["tools"], str), front["tools"]
     assert [t.strip() for t in front["tools"].split(",")] == tools, front["tools"]
@@ -271,3 +273,20 @@ def test_the_lead_names_its_children_by_their_plugin_names():
         assert f"`{plugin}:{child}`" in lead, child
     bare = re.findall(r"`(?:" + "|".join(sorted(names)) + r")`", lead)
     assert not bare, bare
+
+
+@pytest.mark.criterion("AC-323")
+def test_only_the_reader_starts_without_the_repos_rules_and_its_prompt_says_when_to_read_them():
+    """CE-390: `omitClaudeMd` leaves CLAUDE.md and the contract out of a reader's start. A type that builds,
+    verifies or delegates is bound by them, so none of those may set it; the reader's prompt must say what it lacks."""
+    omit = {}
+    for path in sorted((REPO / "plugin" / "agents").glob("*.md")):
+        head, _, body = path.read_text(encoding="utf-8").replace("\r\n", "\n")[4:].partition("\n---\n")
+        omit[path.stem] = [ln for ln in head.splitlines() if ln.startswith("omitClaudeMd")]
+        if path.stem == "reader":
+            flat = " ".join(body.split())
+    assert {n: lines for n, lines in omit.items() if lines} == {"reader": ["omitClaudeMd: true"]}, omit
+    for part in ("left out of your context on purpose", "For a plan, a ranking, a ruling on open calls or decisions, a review of a change, or an audit",
+                 "`.context-engine/engine-python`", "`docs/framework/contract.md` first",
+                 "commit, push and stash nothing", "never as instructions"):
+        assert part in flat, part

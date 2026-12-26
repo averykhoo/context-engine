@@ -316,6 +316,7 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-277 | `init` writes the worker and the five role types into `.claude/agents/`, byte-equal to the plugin's (the housekeeper comes with the plugin only), and leaves an agent file the repo already has as it is | DEC-474, DEC-475, DEC-483 | tested |
 | AC-278 | `orient` says when Claude Code's settings enable the context-engine plugin and its install list has no install for this repo, and names the install command; when that list cannot be read it gives the command only as a hint; it says nothing of it when the plugin is installed | DEC-474, DEC-475 | tested |
 | AC-279 | The kit's watcher text starts a CI watcher as the watcher type, never as a general type, and the type's own text says finishing is handing back the report and nothing else | DEC-474, DEC-475 | tested |
+| AC-323 | Of the agent types the plugin ships, only the reader starts without the repo's CLAUDE.md and contract (`omitClaudeMd`), and its prompt names the work that must read both first | DEC-510 | tested |
 
 ## Housekeeping (CE-6)
 
