@@ -35,3 +35,4 @@ Done when:
 
 - 2026-12-25b (claude-code/opus-5.6): compared with CE-356 (--not-dup): not a duplicate
 - 2026-12-25b (claude-code/opus-5.6): built and independently verified (3 rounds: FAIL, PASS, PASS on the last delta): plugin/scripts/cloud-setup, run by the environment and by ce-engine in cloud sessions; 48 sabotages red; open calls in DEC-507. Left: main, the environment's setup script, and a real new cloud session
+- 2026-12-25b (claude-code/opus-5.6): CI green on 2e2e4b6b (run 51822417773), after a red run on a4340693: Ubuntu 26.04's timeout killed only its child. The owner approved the environment's new setup script on its card and it is saved. Left: main, then a real new cloud session
