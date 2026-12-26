@@ -155,7 +155,9 @@ this role for every request, one task or several, and by default whenever the bo
   among them and nothing after. Git reads trailers only from the last paragraph, so a `Session:`
   line anywhere else leaves the commit foreign. `context-engine commit` adds `Session:` and
   `Co-Authored-By:` there, as every engine commit does; the template is in
-  `docs/runbooks/manual-mode.md` § context-engine commit.
+  `docs/runbooks/manual-mode.md` § context-engine commit. The co-author line may name the model or
+  not, and so may a record's actor: both are fine, whatever the harness says about naming models, so
+  keep what the engine writes and never edit a commit or a record over it.
 - **Push** (§6.8): a branch other than `main` is pushed without asking, since that is how CI runs
   the code (`main` means the repo's main branch, whatever its name); `main`, a tag, a release and a pull request need the owner's permission. A push hold,
   or this repo's own rules, can narrow that (limited CI minutes may). The gate comes first, for

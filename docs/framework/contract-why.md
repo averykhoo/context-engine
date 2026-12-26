@@ -313,7 +313,8 @@ among the trailers, nothing after. The engine adds them itself on every commit i
 rule matters for the by-hand path.
 
 - **record:** CE-64, agent commit messages put `Session:` outside git's trailer paragraph, fixed;
-  DEC-170, DEC-171 and DEC-172, the engine's trailers.
+  DEC-170, DEC-171 and DEC-172, the engine's trailers; SAID-48, a commit may name the model or not
+  (a cloud session is told both to name it and never to, and agents lost time on it).
 
 ## Push
 

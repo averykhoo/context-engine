@@ -17,6 +17,8 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A commit may name the model or not.** The contract says both are fine, since cloud sessions are told both to name it in
+  the co-author line and never to; agents keep what the engine writes. No upgrade step. FRAMEWORK §6.10; SAID-48.
 - **A cloud session installs the engine by itself.** On a repo with a `context.toml`, the plugin installs the engine at the pin
   the repo's `CLAUDE.md` names, where the machine lacks it, so no cloud environment names a repo or a ref; a setup script
   (kit README § Cloud sessions) only saves time. On a repo without `context.toml` the plugin has the agent ask once whether to
