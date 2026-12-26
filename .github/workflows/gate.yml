@@ -80,10 +80,34 @@ jobs:
           files=$(python tools/ci_chunks.py --chunk ${{ matrix.chunk }} --of 4)
           python -m pytest -q $files
 
+  # Claude Code's own check of the plugin and the marketplace manifest (CE-378). It needs no login. The
+  # version is pinned exactly: a newer one can add a check that fails here with no change of ours.
+  # By hand: the same commands in a scratch copy of the repo.
+  plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DISABLE_AUTOUPDATER: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.358
+      # The plugin has no `version` on purpose, and --strict fails on that warning: this checkout alone
+      # gets a placeholder, so any other warning still fails.
+      - name: Placeholder version
+        run: |
+          sed -i '0,/{/s//{"version": "0.0.0",/' plugin/.claude-plugin/plugin.json
+      - name: Validate the plugin
+        run: claude plugin validate --strict plugin
+      - name: Validate the marketplace
+        run: claude plugin validate --strict .
+
   # The one required check: green only when every job above succeeded (a skipped or cancelled job is not green).
   gate:
     if: always()
-    needs: [lint, tests]
+    needs: [lint, plugin, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

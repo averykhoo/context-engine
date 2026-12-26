@@ -59,7 +59,7 @@ minutes; DEC-428, CE-306) or a whole run; the whole gate runs at a batch's end a
 its tests. After a hand edit outside the scope, `gate run --readers`; `tests/conftest.py` fails tests that read them.
 `[gate.ci]` makes CI (`.github/workflows/gate.yml`) the whole gate here, never a workflow's existence (DEC-458, CE-339):
 on a `ci/**` push, Linux and Windows, Python 3.12 (the `requires-python` floor), `pip install -e ".[dev]"`, 4 chunks
-(`tools/ci_chunks.py`), `lint`, one `gate` job; `tests/test_ci.py` pins it to this section and `pyproject.toml`. **To
+(`tools/ci_chunks.py`), `lint`, `plugin`, a `gate` job; `tests/test_ci.py` pins it to this section and `pyproject.toml`. **To
 push:** HEAD to `ci/<sha>` with a CI watcher (DEC-464: no local whole run); once `gate status --require code+push --rev
 <sha>` is green (it reads CI), `git push origin <sha>:main` (fast-forward), then delete the branch. A red CI run is a
 red gate. Without `[gate.ci]` (limited minutes) CI is a partial check: a whole `gate run` is the push gate, then

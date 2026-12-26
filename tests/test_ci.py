@@ -1,6 +1,7 @@
 """The CI workflow runs exactly the gate, in chunks on both OSes, at the declared Python floor, on every ci/ push (CE-10, CE-339)."""
 
 import importlib.util
+import json
 import re
 import shutil
 import subprocess
@@ -126,10 +127,33 @@ def test_the_gate_job_is_green_only_when_every_other_job_is_success():
     jobs = _jobs()
     gate = jobs["gate"]
     assert gate["if"] == "always()", "a skipped aggregate reads as a pass to branch protection"
-    assert sorted(gate["needs"]) == sorted(set(jobs) - {"gate"}) == ["lint", "tests"], gate["needs"]
+    assert sorted(gate["needs"]) == sorted(set(jobs) - {"gate"}) == ["lint", "plugin", "tests"], gate["needs"]
     (step,) = gate["steps"]
     assert step["env"]["RESULTS"] == "${{ join(needs.*.result, ' ') }}", step["env"]
     assert '[ "$r" = success ] || ' in step["run"] and "exit 1" in step["run"], step["run"]
+
+
+def test_the_plugin_job_validates_both_manifests_strictly_with_one_pinned_claude_code():
+    """CE-378: an exact version, no updater and no secret; the plugin directory and the marketplace are
+    both checked. The placeholder step is there only while plugin.json has no `version`."""
+    job = _jobs()["plugin"]
+    assert job["runs-on"] == "ubuntu-latest" and job["env"] == {"DISABLE_AUTOUPDATER": "1"}, job
+    install, placeholder, *validate = [s["run"].strip() for s in job["steps"] if "run" in s]
+    assert re.fullmatch(r"npm install --global @anthropic-ai/claude-code@\d+\.\d+\.\d+", install), install
+    manifest = "plugin/.claude-plugin/plugin.json"
+    assert placeholder == f"""sed -i '0,/{{/s//{{"version": "0.0.0",/' {manifest}""", placeholder
+    assert "version" not in json.loads((REPO / manifest).read_text(encoding="utf-8")), "drop the placeholder step"
+    assert validate == ["claude plugin validate --strict plugin", "claude plugin validate --strict ."], validate
+    assert (REPO / ".claude-plugin" / "marketplace.json").is_file(), "what validating `.` reads"
+    (checkout,) = [s for s in job["steps"] if "uses" in s]
+    assert checkout["uses"].startswith("actions/checkout@") and checkout["with"] == {"persist-credentials": False}, checkout
+    assert "secrets." not in WORKFLOW.read_text(encoding="utf-8")
+
+
+def test_claude_md_names_every_job_of_the_workflow():
+    gate_section = (REPO / "CLAUDE.md").read_text(encoding="utf-8").split("\n## Gate\n", 1)[1].split("\n## ", 1)[0]
+    unnamed = [j for j in _jobs() if j != "tests" and f"`{j}`" not in gate_section]  # tests: "4 chunks"
+    assert unnamed == [], unnamed
 
 
 def test_ci_chunks_split_the_test_files_exactly_once_for_every_n():
@@ -404,7 +428,7 @@ def test_this_repo_declares_its_ci_workflow_as_the_whole_gate_and_no_local_push_
     gate = tomllib.loads((REPO / "context.toml").read_text(encoding="utf-8"))["gate"]
     assert gate["ci"] == {"workflow": WORKFLOW.relative_to(REPO).as_posix()}, gate
     assert "push" not in gate, gate
-    assert "gate" in _jobs() and _jobs()["gate"]["needs"] == ["lint", "tests"], _jobs()["gate"]
+    assert "gate" in _jobs() and _jobs()["gate"]["needs"] == ["lint", "plugin", "tests"], _jobs()["gate"]
 
 
 def test_the_push_runbook_and_claude_md_ask_no_local_whole_run_where_ci_is_the_gate():

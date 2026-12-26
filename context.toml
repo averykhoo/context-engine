@@ -139,6 +139,7 @@ readers = [
     # the framework spec, the runbooks, the contract or engine.md, now outside `code` (CE-273, US-27): each test below reads one, so it re-runs on every file
     "tests/test_ci.py::test_the_procedures_runbook_gives_ci_s_by_hand_fallback_and_the_contract_names_the_workflow",
     "tests/test_ci.py::test_the_workflow_installs_dev_and_runs_exactly_the_gate",
+    "tests/test_ci.py::test_claude_md_names_every_job_of_the_workflow",  # reads CLAUDE.md (CE-378)
     "tests/test_ci.py::test_the_push_runbook_and_claude_md_ask_no_local_whole_run_where_ci_is_the_gate",  # reads procedures.md and CLAUDE.md (CE-339)
     "tests/test_release_workflow.py::test_the_runbooks_name_the_workflows_as_optional_and_keep_the_by_hand_commands",  # reads release.md and procedures.md (CE-365)
     "tests/test_keep_transcripts.py::test_the_docs_name_the_question",  # reads procedures.md (CE-382)
