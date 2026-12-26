@@ -2361,13 +2361,50 @@ def test_a_file_the_undone_commit_added_or_removed_is_named_below_the_top_of_the
     assert "`git diff HEAD -- 'gone file.py' new.py`" in eng(root).undone_lines()[0]
 
 
+@pytest.mark.criterion("AC-315")
+def test_a_commit_subject_may_hold_a_control_byte(repo):
+    """CE-383: a separator byte in a subject made orient fail, or hid the commit below it."""
+    c = start(repo)
+    for text in ("1\n", "2\n"):
+        (repo / "a.py").write_text(text, encoding="utf-8")
+        git(repo, "add", "a.py")
+        git(repo, "commit", "-q", "-m", text.strip())
+    env = {**os.environ, "GIT_INDEX_FILE": str(repo / ".git" / "stale-index")}
+    for args in (("read-tree", "HEAD^"), ("commit", "-q", "-F", "-")):
+        subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True, input=b"stale\x01one\x1ftwo\n")
+    git(repo, "reset", "-q")
+    assert C.undone(repo, "ops.jsonl") == [(head(repo), "stale one two", ["a.py"])]
+    assert f"- {head(repo)} stale one two put back older versions of a.py," in _undid(repo, c)
+
+
+@pytest.mark.criterion("AC-315")
+def test_a_signed_commit_is_named_where_git_shows_signatures(repo):
+    """CE-383: with `log.showSignature` git writes the check's result ahead of the commit's own fields."""
+    c = start(repo)
+    for text in ("1\n", "2\n"):
+        (repo / "a.py").write_text(text, encoding="utf-8")
+        git(repo, "add", "a.py")
+        git(repo, "commit", "-q", "-m", text.strip())
+    _stale(repo, git(repo, "rev-parse", "HEAD^").strip())
+    head_part, _, rest = git(repo, "cat-file", "commit", "HEAD").partition("\n\n")
+    signed = f"{head_part}\ngpgsig -----BEGIN SSH SIGNATURE-----\n x\n -----END SSH SIGNATURE-----\n\n{rest}"
+    made = subprocess.run(["git", "hash-object", "-t", "commit", "-w", "--stdin"], cwd=repo, check=True, capture_output=True, input=signed.encode())
+    git(repo, "update-ref", "HEAD", made.stdout.decode().strip())
+    for key, value in (("log.showSignature", "true"), ("gpg.format", "ssh")):
+        git(repo, "config", key, value)
+    assert git(repo, "log", "-1", "--format=%s").strip() != "stale"  # the premise: git does write it
+    assert C.undone(repo, "ops.jsonl") == [(head(repo), "stale", ["a.py"])]
+    assert f"- {head(repo)} stale put back older versions of a.py," in _undid(repo, c)
+
+
 # -- a cherry-pick or revert begun while we commit is refused, or named (CE-372) ----------------
 
 SIDE_AUTHOR = "Someone <someone@example.com>"
 
 
-def _to_conflict(repo, op: str):
-    """``_shared`` with nothing staged, and the git command ``op`` that conflicts in ``c.txt``."""
+def _to_conflict(repo, op: str, whole: bool = False):
+    """``_shared`` with nothing staged, and the git command ``op`` that conflicts in ``c.txt``. ``whole``:
+    no other session's line is left out, so the commit is a ``git commit --only``."""
     def put(text, *how):
         (repo / "c.txt").write_text(text, encoding="utf-8")
         git(repo, "add", "c.txt")
@@ -2385,6 +2422,14 @@ def _to_conflict(repo, op: str):
         second = head(repo)
         put("3\n")
         args = ["revert", "--no-edit", second]
+    if whole:
+        code = repo / "a.py"
+        code.write_text("1\n", encoding="utf-8")
+        git(repo, "add", "a.py")
+        git(repo, "commit", "-q", "-m", "files")
+        a = start(repo)
+        code.write_text("2\n", encoding="utf-8")
+        return a, args
     a = _shared(repo)
     git(repo, "reset", "-q", "--", "staged.txt")
     return a, args
@@ -2432,8 +2477,39 @@ def test_a_cherry_pick_or_revert_our_commit_ended_is_named(repo, monkeypatch, op
 
 
 @pytest.mark.criterion("AC-316")
-def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo):
-    a, _ = _to_conflict(repo, "revert")
+@pytest.mark.parametrize("op", ["cherry-pick", "revert"])
+def test_a_cherry_pick_or_revert_begun_before_a_whole_commit_refuses_it(repo, monkeypatch, op):
+    """CE-383: `git commit --only`, which itself refuses in a cherry-pick and silently ends a revert."""
+    a, args = _to_conflict(repo, op, whole=True)
+    (repo / "new.py").write_text("n\n", encoding="utf-8")
+    before = head(repo)
+    with monkeypatch.context() as m:
+        _around(m, "status", before=lambda: git(repo, *args, check=False))
+        with pytest.raises(Refusal, match=f"a {op} began while this commit was being made, so nothing was committed: when it is done, run it again, or commit by hand"):
+            _commit(repo, a, "a.py", "new.py")
+    marker = repo / ".git" / f"{op.upper().replace('-', '_')}_HEAD"
+    status = git(repo, "status", "--porcelain")
+    assert head(repo) == before and marker.exists() and "UU c.txt" in status and "?? new.py" in status, status
+    git(repo, op, "--abort")
+    assert _commit(repo, a, "a.py", "new.py").startswith(f"committed {head(repo)}:") and head(repo) != before
+
+
+@pytest.mark.criterion("AC-316")
+def test_a_revert_a_whole_commit_ended_is_named(repo, monkeypatch):
+    """Begun after the last look: git ends it, so the reply says which files still hold its conflicts."""
+    a, args = _to_conflict(repo, "revert", whole=True)
+    before = head(repo)
+    with monkeypatch.context() as m:
+        _around(m, "commit", before=lambda: git(repo, *args, check=False))
+        line = _commit(repo, a, "a.py")
+    assert head(repo) != before and line.startswith(f"committed {head(repo)}:") and line.count("WARNING") == 1, line
+    assert not (repo / ".git" / "REVERT_HEAD").exists() and "its conflicts are still in c.txt (" in line, line
+
+
+@pytest.mark.criterion("AC-316")
+@pytest.mark.parametrize("whole", [False, True])
+def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo, whole):
+    a, _ = _to_conflict(repo, "revert", whole)
     (repo / "c.txt").write_text("stashed\n", encoding="utf-8")
     git(repo, "stash", "push", "-q", "--", "c.txt")
     (repo / "c.txt").write_text("moved\n", encoding="utf-8")

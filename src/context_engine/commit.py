@@ -150,6 +150,7 @@ IN_PROGRESS = (
     ("BISECT_LOG", "a bisect"),
 )
 SHA_RE = re.compile(r"^\[.*?\b([0-9a-f]{4,64})\](?: |$)", re.MULTILINE)  # `[main (root-commit) abc1234] title`, as short as `core.abbrev` allows; a branch name may hold `]`, never a space
+BEGAN = "{what} began while this commit was being made, so nothing was committed: when it is done, run it again"
 MOVED = "another commit landed while this one was being made, and this one would have undone it, so nothing was committed"
 EVERY_LANE = "*"  # select's lane for a commit that takes every lane of its session (a close, a pause); `store.LANE_RE` never matches it
 LANE_LABEL = " lane "  # in a label (`label`): `<key> lane <lane>`
@@ -1166,17 +1167,19 @@ def undone(root: Path, oplog: str) -> list[tuple[str, str, list[str]]]:
 
 def _undone(git: _Git, root: Path, oplog: str) -> list[tuple[str, str, list[str]]]:
     p = git.run("log", "--first-parent", "-m", "-n", str(UNDONE_SCAN), "--raw", "--no-abbrev", "--no-renames", "--relative", "-z",
-                "--format=%x01%H%x1f%P%x1f%s")
+                "--no-show-signature", "--format=%H%x1f%P")  # no subject: it may hold any byte but NUL (CE-383)
     if p.returncode != 0:
         return []
-    commits: list[tuple[str, str, str]] = []  # hash, parents, subject; newest first
+    commits: list[list[str]] = []  # hash, parents; newest first
     changes: dict[str, list[tuple[int, str, str]]] = {}  # path: (commit, blob before, blob after), newest first
-    for entry in p.stdout.split("\x01")[1:]:
-        head, *rest = [f.lstrip("\n") for f in entry.split("\0")]
-        commits.append(tuple(head.split("\x1f", 2)))
-        for meta, path in zip(rest[::2], rest[1::2]):
-            _, _, before, after, _ = meta.split()
-            changes.setdefault(path, []).append((len(commits) - 1, before, after))
+    fields = iter(p.stdout.split("\0"))
+    for f in fields:
+        f = f.lstrip("\n")
+        if f.startswith(":"):  # a change; the field after it is its path, whatever bytes that holds
+            _, _, before, after, _ = f.split()
+            changes.setdefault(next(fields), []).append((len(commits) - 1, before, after))
+        elif f:
+            commits.append(f.split("\x1f"))
 
     def put_back(path: str, k: int) -> bool:
         """Change ``k`` of ``path``, by a commit of one parent, gave it what an older change replaced."""
@@ -1226,8 +1229,8 @@ def _undone(git: _Git, root: Path, oplog: str) -> list[tuple[str, str, list[str]
     for c in sorted(certain):
         paths = sorted(path for path in back if changes[path][0][0] == c)
         if paths:
-            short = git.run("rev-parse", "--short", commits[c][0]).stdout.strip()
-            out.append((short or commits[c][0], commits[c][2], paths))
+            short, _, subject = git.run("log", "-1", "--no-show-signature", "--format=%h%x1f%s", commits[c][0]).stdout.rstrip("\n").partition("\x1f")
+            out.append((short or commits[c][0], "".join(ch if ch.isprintable() else " " for ch in subject), paths))
     return out
 
 
@@ -1379,12 +1382,16 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
         if partial:  # another session's lines, or hand edits beside a banner, stay out: a temporary index
             c = _commit_partial(git, tmp, prefix, oplog, head_text, fresh, paths, msg, base, grafts)
             if isinstance(c, Outcome):
-                return dataclasses.replace(c, note=f"{c.note}{', or ' if c.note.endswith('run it again') else '; '}{remedy}", left=whose)
+                return dataclasses.replace(c, note=_again(c.note, remedy), left=whose)
         else:
             if untracked:
                 a = git.write("add", f"--pathspec-from-file={_pathspec(tmp, 'add', untracked)}", "--pathspec-file-nul")
                 if a.returncode != 0:
                     return Outcome(note=f"`git add` failed ({_first_error(a)}); {remedy}")
+            conflicts = _unmerged(git)
+            if what := _in_progress(git.gitdir):  # git itself lets this form end a revert (CE-383)
+                _unstage(git, tmp, untracked)
+                return Outcome(note=_again(BEGAN.format(what=what), remedy), left=whose)
             c = git.write("commit", "--only", "-F", str(msg), f"--pathspec-from-file={_pathspec(tmp, 'commit', paths)}", "--pathspec-file-nul")
     except subprocess.TimeoutExpired:
         sha = "" if partial else _landed(git, before, msg)  # `_commit_partial` looked for its own
@@ -1407,6 +1414,8 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
     m = SHA_RE.search(c.stdout)
     sha = m.group(1) if m else git.run("rev-parse", "--short", "HEAD").stdout.strip()
     warn = c.stderr if c.args == "landed" else ""
+    if not partial and (ended := _unmerged(git) - conflicts) and not _in_progress(git.gitdir):
+        warn = "; ".join(x for x in (warn, _ended(git, sha, ended)) if x)
     if pick.unmet:
         said = (f"it cites what it leaves out ({', '.join(pick.unmet)}: gone, or a hand edit that does not parse), "
                 "so lint at this commit fails G-D3 until a commit carries it")
@@ -1557,7 +1566,7 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
     warn = []
     before = _unmerged(git)  # read ahead of the look for an operation, so a conflict between the two is refused
     if what := _in_progress(git.gitdir):
-        return Outcome(note=f"{what} began while this commit was being made, so nothing was committed: when it is done, run it again")
+        return Outcome(note=BEGAN.format(what=what))
     try:
         c = alt.write("commit", "-F", str(msg), base=base)
         if c.args == "head-moved":
@@ -1605,6 +1614,11 @@ def _commit_partial(git: _Git, tmp: Path, prefix: str, oplog: str, head_text: st
         warn.append(f"HEAD has moved on to {now[:12]}, which holds these otherwise than this commit: {', '.join(gone)}; "
                     "compare each with `git diff HEAD -- <path>`, and commit it again if its work is missing")
     return subprocess.CompletedProcess("landed", 0, f"[{found}]", "; ".join(warn))
+
+
+def _again(note: str, remedy: str) -> str:
+    """``note`` with ``remedy``, the other way where it already ends in "run it again"."""
+    return f"{note}{', or ' if note.endswith('run it again') else '; '}{remedy}"
 
 
 def _ended(git: _Git, ours: str, conflicted: set[str]) -> str:

@@ -80,7 +80,9 @@ and no stored mark: a stale commit never touches the tree, so the tree still hol
 replaced, while a revert leaves the tree equal to HEAD; so the name goes once the work is committed
 again. So in a shared tree commit with `git commit -o <paths>` or `context-engine commit`, never a
 plain `git commit`. `git commit --only` needs none of this: git builds it on the
-HEAD it lands on.
+HEAD it lands on. But git lets it end a revert (it refuses in a cherry-pick itself), so the same look is
+taken just before it, and a revert begun later is named by the conflicts left in files the commit did not
+carry; one whose only conflict is in a file it carried is not seen (CE-383).
 
 **By path, under the lock:** `git commit --only` on those paths leaves what another session
 staged or left untracked exactly as it was, and a `git add` of a new file is taken back if the
