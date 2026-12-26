@@ -24,8 +24,9 @@ import json
 import os
 import re
 import shlex
+import shutil
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterator
@@ -221,6 +222,14 @@ def _finish_by_hand(given: tuple[str, ...], wrote: set[str] | frozenset[str], ti
     paths = dict.fromkeys([*given, *(p for ln in wrote for p in commit_mod._paths_of(ln))])
     said = " ".join(f"-m {shlex.quote(x)}" for x in (title or "work and close", *trailers))
     return f"finish the close, which is written but not committed, with `context-engine commit {shlex.join(sorted(paths))} {said}`"
+
+
+def _keep_mode(path: Path, tmp: Path) -> None:
+    """Give ``tmp`` the mode of the file it is about to replace: that file may be the owner's, made private
+    or shared by hand. Not on Windows, whose only such bit, read-only, would stop the replace's cleanup."""
+    if os.name == "posix":
+        with suppress(FileNotFoundError):  # a new file
+            shutil.copymode(path, tmp)
 
 
 class Store:
@@ -956,6 +965,7 @@ class Store:
     def _put(self, path: Path, data: bytes) -> None:
         tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
         tmp.write_bytes(data)
+        _keep_mode(path, tmp)
         for attempt in range(50):  # Windows refuses a replace while a reader has the file open
             try:
                 os.replace(tmp, path)
@@ -972,6 +982,7 @@ class Store:
             return
         tmp = path.with_name(f".{path.name}.{os.getpid()}.undo.tmp")
         tmp.write_bytes(data)
+        _keep_mode(path, tmp)
         for attempt in range(50):
             try:
                 os.replace(tmp, path)

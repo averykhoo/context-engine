@@ -1,6 +1,8 @@
 """The record store: ids under a lock, write-time refusal, the op log, append-only bodies."""
 
 import json
+import os
+import sys
 import threading
 import time
 
@@ -360,3 +362,34 @@ def test_a_deleted_imported_records_id_stays_taken(repo):
     made = repo.create_many("task", [("CE-7", {"title": "kept number", "pri": "LATER", "state": "open"}, "Body.")], op="import", **KW)
     made[0].path.unlink()
     assert "CE-7" in repo.created_ids() and repo.next_number(repo.config.kind("task")) == 8
+
+
+# -- a write keeps the file's mode ------------------------------------------------------
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows keeps no such mode")
+@pytest.mark.parametrize("mode", [0o600, 0o664])
+def test_a_write_and_its_undo_keep_the_files_mode(repo, monkeypatch, mode):
+    """A record or a note may be the owner's own file, made private or shared by hand."""
+    umask = os.umask(0o022)
+    try:
+        a, b = new_task(repo), new_task(repo, "Another")
+        assert a.path.stat().st_mode & 0o777 == 0o644  # a new file takes the umask's
+        a.path.chmod(mode)
+        repo.write_text(a.path, a.path.read_text(encoding="utf-8") + "more\n")
+        assert a.path.stat().st_mode & 0o777 == mode and a.path.read_text(encoding="utf-8").endswith("more\n")
+
+        was, real = a.path.read_bytes(), repo._write
+
+        def write(path, doc):
+            if path == b.path:
+                a.path.chmod(mode)
+                raise OSError("disk full")
+            real(path, doc)
+
+        monkeypatch.setattr(repo, "_write", write)
+        with pytest.raises(OSError, match="disk full"):
+            repo._write_all([a, b], lambda rec: None)
+        assert a.path.read_bytes() == was and a.path.stat().st_mode & 0o777 == mode
+    finally:
+        os.umask(umask)

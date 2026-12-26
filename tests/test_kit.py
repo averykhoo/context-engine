@@ -4,6 +4,7 @@ nor FRAMEWORK carries this repo's ids or paths."""
 
 import dataclasses
 import re
+import sys
 import tomllib
 from pathlib import Path
 from types import SimpleNamespace
@@ -439,6 +440,16 @@ def test_merge_settings_adds_only_the_hook_keeping_every_key_and_its_order_and_i
     B.init(x, TASK, merge_settings=True)
     starts = json.loads((x / B.SETTINGS).read_text(encoding="utf-8"))["hooks"]["SessionStart"]
     assert starts == [json.loads(other)["hooks"]["SessionStart"][0], B.hook_entry(x)], "an existing SessionStart entry is kept, first"
+
+
+@pytest.mark.criterion("AC-57")
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows keeps no such mode")
+@pytest.mark.parametrize("mode", [0o644, 0o640, 0o600])
+def test_merge_settings_keeps_the_files_mode(tmp_path, mode):
+    p = _settings(tmp_path)
+    p.chmod(mode)
+    B.init(tmp_path, TASK, merge_settings=True)
+    assert p.stat().st_mode & 0o777 == mode and b"SessionStart" in p.read_bytes()
 
 
 @pytest.mark.criterion("AC-57")

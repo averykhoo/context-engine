@@ -828,7 +828,7 @@ def _write(root: Path, rel: str, text: str, seen: dict[str, str], done: list[str
     """Create ``rel``, refusing if it appeared after the plan; or, for a file the plan read, write
     it only if it still holds the text the plan read. ``CLAUDE.md`` is written in place, so a
     linked one stays linked. A settings file the hook is merged into is written to a temp file,
-    re-read, and replaced whole, atomically: Claude Code writes the owner's permission grants into
+    re-read, and replaced whole, atomically and with its mode: Claude Code writes the owner's permission grants into
     it, and a grant written before the re-read is kept by refusing. One written in the instant
     between the re-read and the replace is lost: there is no lock shared with Claude Code."""
     path = root / rel
@@ -848,6 +848,8 @@ def _write(root: Path, rel: str, text: str, seen: dict[str, str], done: list[str
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
                 f.write(text)
+            if target.exists():
+                shutil.copymode(target, tmp)  # mkstemp makes it 0600
             if _current(path) != seen[rel]:
                 raise Refusal(f"{rel} changed while init ran, so nothing was written to it", so_far)
             try:
