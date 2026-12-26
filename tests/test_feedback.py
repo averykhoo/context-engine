@@ -65,6 +65,16 @@ def test_the_feedback_steps_cover_privacy_posting_and_a_repo_that_cannot_post():
     assert any("§ Housekeeping, Engine feedback" in r[3] for r in close)
 
 
+@pytest.mark.criterion("AC-233")
+def test_the_steps_and_the_web_template_ask_for_the_same_parts():
+    template = _read(REPO / ".github" / "ISSUE_TEMPLATE" / "engine-feedback.md")
+    parts = re.findall(r"^(?:\*\*\w+:\*\*|## .+)", template, re.M)
+    assert len(parts) == 7
+    text = _read(bootstrap.KIT / "docs" / "runbooks" / "procedures.md")
+    write = table_rows(text[text.index("\n### Engine feedback\n") :])[0][1]
+    assert re.findall(r"`(\*\*\w+:\*\*|## [^`]+)`", write) == parts
+
+
 @pytest.mark.criterion("AC-234")
 def test_this_repo_reads_new_issues_at_session_start_and_no_adopter_does():
     claude = _read(REPO / "CLAUDE.md")
