@@ -20,8 +20,8 @@ What sessions miss here, word for word from the runbook (the engine's gate check
 - Ask the owner for the task prefix first, 2 to 5 capitals naming the board
 - Ask the owner how long Claude Code keeps its transcripts on this machine: a month, a year or forever, saying beside the
   question that transcripts are plain text and can hold secrets, that the setting covers every project on the machine,
-  and that it also keeps file history, tool results, plans and debug files. In a cloud session skip the question: the
-  machine is thrown away
+  and that it also keeps file history, tool results, plans, debug files and orphaned worktrees. In a cloud session skip
+  the question: the machine is thrown away
 - put the real test command into `CLAUDE.md` § Gate
 - Lint is green, then commit the kit's files by path, before the first session
 - Every number you add there (a cap, a budget, a window) needs one ... then the literal words

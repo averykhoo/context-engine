@@ -75,13 +75,14 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    never install anything into the repo's environment (the engine's own is `.context-engine/env/`,
    made before init, kit README § 1).
 7. How long Claude Code keeps transcripts (skip this in a cloud session: the machine is thrown
-   away). Ask the owner: a month, a year or forever, saying that transcripts are plain text and can
-   hold secrets, that the setting covers every project on this machine, and that it also keeps file
-   history, tool results, plans and debug files. On an answer, open `~/.claude/settings.json`
-   (`$CLAUDE_CONFIG_DIR/settings.json` when that is set) and set `cleanupPeriodDays` to 30, 365 or
-   9999, keeping every other key; create the file as `{"cleanupPeriodDays": 365}` (with the chosen
-   number) if it is absent; leave a longer value as it is; leave a file that is not valid JSON and
-   name it to the owner; check that it still parses afterwards. With no answer, touch nothing
+   away). Ask the owner: a month, a year or forever, saying that transcripts are plain text and
+   can hold secrets, that the setting covers every project on this machine, and that it also
+   keeps file history, tool results, plans, debug files and orphaned worktrees. On an answer,
+   open `~/.claude/settings.json` (`$CLAUDE_CONFIG_DIR/settings.json` when that is set) and set
+   `cleanupPeriodDays` to 30, 365 or 9999, keeping every other key; create the file as
+   `{"cleanupPeriodDays": 365}` (with the chosen number) if it is absent; leave a longer value as
+   it is; leave a file that is not valid JSON, or whose value is not a whole number of 1 or more,
+   and name it to the owner; check that it still parses afterwards. With no answer, touch nothing
    outside the repo, and say so when the setting is absent. The engine's flag is
    `--keep-transcripts`.
 

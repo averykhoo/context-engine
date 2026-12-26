@@ -902,8 +902,8 @@ def _user_settings(path: Path) -> tuple[str | None, float | int | None]:
     if CLEANUP not in doc:
         return text, None
     days = doc[CLEANUP]
-    if isinstance(days, bool) or not isinstance(days, (int, float)) or days < 1:  # never replaced: it may have meant less
-        raise _Unusable(f"sets {CLEANUP} to {json.dumps(days)}, which is not a number of days of 1 or more")
+    if isinstance(days, bool) or not isinstance(days, (int, float)) or days < 1 or days % 1:  # never replaced: it may have meant less
+        raise _Unusable(f"sets {CLEANUP} to {json.dumps(days)}, which is not a whole number of days of 1 or more")
     return text, days
 
 

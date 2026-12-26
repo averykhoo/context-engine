@@ -264,7 +264,8 @@ each session did and what it cost. Before `init`, ask the owner how long to keep
 year or forever. Say beside the question:
 - transcripts are plain text and can hold secrets: whatever a tool read or printed is in them;
 - the setting covers every project on this machine, not only this repo;
-- it also keeps file history, tool results, plans and debug files as long, so the folder grows.
+- it also keeps file history, tool results, plans, debug files and orphaned worktrees as long, so
+  they take more disk space.
 
 In a cloud session skip the question: the machine is thrown away, and its transcripts with it.
 
@@ -276,7 +277,7 @@ The flag sets `cleanupPeriodDays` in `~/.claude/settings.json` (in `CLAUDE_CONFI
 set), and it is the only thing `init` writes outside the repo. It never shortens a longer value and
 changes nothing else in the file. It follows a symlink and names the file it wrote. Before writing
 anything, it refuses a file it cannot read or edit safely: not UTF-8, not JSON, not an object, a
-value that is no number of days of 1 or more, a link to nothing, a hard-linked or read-only file, or
+value that is no whole number of days of 1 or more, a link to nothing, a hard-linked or read-only file, or
 another user's. Without the flag, outside a cloud session, `init` only says when the setting is
 absent or the file cannot be read.
 

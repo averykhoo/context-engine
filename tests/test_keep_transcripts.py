@@ -91,6 +91,16 @@ def test_each_choice_writes_its_days(home, repo_dir, keep, days):
     assert f"transcripts: set cleanupPeriodDays to {days} in {p.as_posix()} (it was not set), for every project on this machine" in out
 
 
+@pytest.mark.skipif(os.name != "posix", reason="Windows keeps no such mode")
+def test_a_new_home_is_the_users_alone(home, repo_dir):
+    umask = os.umask(0o022)
+    try:
+        run(repo_dir, "year")
+    finally:
+        os.umask(umask)
+    assert stat.S_IMODE(home.stat().st_mode) == 0o700
+
+
 def test_the_home_is_dot_claude_without_the_variable(tmp_path, repo_dir, monkeypatch):
     monkeypatch.delenv("CLAUDE_CONFIG_DIR")
     monkeypatch.setenv("HOME", str(tmp_path / "me"))
@@ -103,6 +113,7 @@ def test_the_home_is_dot_claude_without_the_variable(tmp_path, repo_dir, monkeyp
 @pytest.mark.parametrize("old, new", [
     (b'{}\n', b'{\n  "cleanupPeriodDays": 365\n}\n'),
     (b'{ }', b'{\n  "cleanupPeriodDays": 365\n}'),
+    (b'{\r\n}\r\n', b'{\r\n  "cleanupPeriodDays": 365\r\n}\r\n'),
     (b' \n', b'{\n  "cleanupPeriodDays": 365\n}\n'),
     (b'\xef\xbb\xbf{\r\n\t"a": {"cleanupPeriodDays": 3, "b":[1, 2]},\r\n\t"c": "\\u00e9 }{"\r\n}\r\n',
      b'\xef\xbb\xbf{\r\n\t"a": {"cleanupPeriodDays": 3, "b":[1, 2]},\r\n\t"c": "\\u00e9 }{",\r\n\t"cleanupPeriodDays": 365\r\n}\r\n'),
@@ -110,7 +121,7 @@ def test_the_home_is_dot_claude_without_the_variable(tmp_path, repo_dir, monkeyp
     (b'{"cleanupPeriodDays" : 7 , "z": 1e3}', b'{"cleanupPeriodDays" : 365 , "z": 1e3}'),
     (b'{"a": "x",\n "clean\\u0075pPeriodDays": 7\n}', b'{"a": "x",\n "clean\\u0075pPeriodDays": 365\n}'),
     (b'\n {\n    "q": {}\n}', b'\n {\n    "q": {},\n    "cleanupPeriodDays": 365\n}'),
-], ids=["empty", "spaced", "blank", "bom-crlf-nested", "one-line", "shorter", "escaped-name", "indented"])
+], ids=["empty", "spaced", "empty-crlf", "blank", "bom-crlf-nested", "one-line", "shorter", "escaped-name", "indented"])
 def test_only_the_number_changes(home, repo_dir, old, new):
     p = settings(home, old)
     run(repo_dir, "year")
@@ -119,12 +130,12 @@ def test_only_the_number_changes(home, repo_dir, old, new):
     assert json.loads(new.decode("utf-8-sig")) == {**(json.loads(was) if was else {}), "cleanupPeriodDays": 365}
 
 
-@pytest.mark.parametrize("have, keep", [("9999", "year"), ("30", "month"), ("400.5", "year")])
+@pytest.mark.parametrize("have, keep", [("9999", "year"), ("30", "month"), ("1e3", "year")])
 def test_a_longer_or_equal_value_is_never_shortened(home, repo_dir, have, keep):
     p = settings(home, f'{{"cleanupPeriodDays": {have}}}'.encode())
     out = run(repo_dir, keep)
     assert p.read_bytes() == f'{{"cleanupPeriodDays": {have}}}'.encode()
-    assert f"already keeps them {have} days, so --keep-transcripts {keep} ({B.KEEP_DAYS[keep]}) changed nothing" in out
+    assert f"already keeps them {json.loads(have)} days, so --keep-transcripts {keep} ({B.KEEP_DAYS[keep]}) changed nothing" in out
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Windows keeps no such mode")
@@ -158,6 +169,8 @@ BAD = {
     "not-utf8": (b'{"a": "\xff"}', "is not UTF-8"),
     "string": (b'{"cleanupPeriodDays": "7"}', 'sets cleanupPeriodDays to "7", which is not'),
     "zero": (b'{"cleanupPeriodDays": 0}', "sets cleanupPeriodDays to 0, which is not"),
+    "fraction": (b'{"cleanupPeriodDays": 400.5}', "sets cleanupPeriodDays to 400.5, which is not a whole number of days"),
+    "deep": (b'{"a": ' + b"[" * 200_000 + b"]" * 200_000 + b"}", "is not JSON init can edit"),
     "bool": (b'{"cleanupPeriodDays": true}', "sets cleanupPeriodDays to true, which is not"),
     "null": (b'{"cleanupPeriodDays": null}', "sets cleanupPeriodDays to null, which is not"),
     "directory": (None, "is not a regular file"),
@@ -278,6 +291,19 @@ def test_a_change_after_the_plan_is_kept(home, repo_dir, monkeypatch):
     assert "CLAUDE.md" in e.value.remedy and "init --skip-settings --keep-transcripts year" in e.value.remedy
 
 
+def test_a_file_made_after_the_plan_is_kept(home, repo_dir, monkeypatch):
+    real = B._write
+
+    def write(*a):
+        settings(home, b'{"model": "x"}')
+        real(*a)
+
+    monkeypatch.setattr(B, "_write", write)
+    with pytest.raises(Refusal, match="changed while init ran, so cleanupPeriodDays was not set"):
+        run(repo_dir, "year")
+    assert (home / "settings.json").read_bytes() == b'{"model": "x"}' and names(home) == ["settings.json"]
+
+
 def test_a_failed_replace_leaves_the_file(home, repo_dir, monkeypatch):
     p = settings(home, b'{"a": 1}')
 
@@ -340,7 +366,9 @@ def test_the_docs_name_the_question(home, repo_dir):
     rows = (REPO / "docs" / "runbooks" / "procedures.md").read_text(encoding="utf-8")
     row = next(ln for ln in rows.splitlines() if "how long Claude Code keeps its transcripts" in ln)
     skills = [(REPO / "plugin" / "skills" / s / "SKILL.md").read_text(encoding="utf-8") for s in ("bootstrap", "adopt")]
-    for where in (section, row, *skills):
+    by_hand = (REPO / "docs" / "runbooks" / "manual-mode" / "init.md").read_text(encoding="utf-8")
+    step = by_hand.split("\n7. How long Claude Code keeps transcripts")[1].split("\n\n")[0]
+    for where in (section, row, step, *skills):
         flat = " ".join(where.split())
-        for words in ("plain text", "secrets", "every project", "file history", "cloud session"):
+        for words in ("plain text", "secrets", "every project", "file history", "orphaned worktrees", "cloud session"):
             assert words in flat, (words, flat[:80])
