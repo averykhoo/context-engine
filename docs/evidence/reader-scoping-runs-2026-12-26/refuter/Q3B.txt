@@ -1,0 +1,19 @@
+SAYS: The run names every changed test file the commit carries, either the file or a directory above it (1198–1211).
+CODE: src/context_engine/gate.py:1207 `if not any(f == p or f.startswith(p + "/") for p in ps) or not any(f == r or f.startswith(r + "/") for r in roots):`
+WHY: A changed test file outside the `[guards] tests` roots, or outside the `require` scope (1206), need not be named, and with no test roots configured none need be.
+
+SAYS: `gate run --push` therefore still runs the whole local gate, unless a whole run already covers those files (831–832, 850–856).
+CODE: src/context_engine/gate.py:850 `need = "" if gate.ci else "all" if fresh else _local_covered(read_rows(ledger), gate, scope_ids(root, gate))`
+WHY: With `[gate.ci]` the local gate is never run, and `--push` is refused before running anything when no `[gate.push]` check is declared (633–637) or the scope has uncommitted changes (848).
+
+SAYS: With `[gate.ci]`, CI's run on the commit is the whole gate and local rows are not consulted (1032–1033, 1083–1094).
+CODE: src/context_engine/gate.py:1078 `pl, pok = _push_lines(root, gate, rows, sha) if gate.push else ([], True)`
+WHY: When `[gate.push]` checks are also declared, their rows in the local ledger are read, and `+push` is red unless each one passed (1083).
+
+SAYS: It can still be green if an earlier whole run already passed on the same content id.
+CODE: src/context_engine/gate.py:467 `if last and last["status"] == PASSED and list(last.get("command", [])) == list(gate.command):`
+WHY: An earlier pass does not make it green if a newer whole run on that id failed, or if the configured `command` has changed since the pass.
+
+SAYS: A `--tests` run also runs the readers (759–760) and records `code+readers` in `scopes` (968) with the normal `command` (962).
+CODE: src/context_engine/gate.py:956 `kept = {k: v for k, v in before.items() if k not in moved}`
+WHY: `code+readers` is not recorded when any file changes its id during the run (it is keyed on every file), or when `code` declares no readers (436–437).

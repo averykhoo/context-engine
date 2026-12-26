@@ -1,0 +1,15 @@
+SAYS: Each scope id that moved is dropped from the row and the unmoved ones are kept, so a whole or part run is `INCONSISTENT` when none is kept (and can read `PASSED` with some scope unrecorded), while a `--tests` run is `INCONSISTENT` when the `require` scope's id is not kept.
+CODE: src/context_engine/gate.py:745 `keep = (lambda k: k.endswith("+readers")) if readers else (lambda k: True)` (also 763, and 968 `row["scopes"] = {k: v for k, v in kept.items() if k != gate.require}`)
+WHY: "The unmoved ones are kept" is false for a `--readers` run, which drops unmoved non-reader ids, and for a `--tests` run, which keeps only the reader and `require` ids and records the `require` id under `tested`, not `scopes`.
+
+SAYS: Scope ids are taken before the command starts and again after it ends (an after-snapshot that is refused leaves it empty, so each id counts as moved), and these lines take no snapshot while the command runs, so by inference an edit undone before the end would not show.
+CODE: src/context_engine/gate.py:860 `content = _head_content(root, gate, sha)  # right before each check: a long local gate lets HEAD or the files move` (and 891 `"status": PASSED if code == 0 else FAILED`)
+WHY: A `[gate.push]` check run by `gate run --push` takes its content id only before the command, takes none afterwards, and is never marked `INCONSISTENT` if files change while it runs.
+
+SAYS: For a gate without parts, the reply to a whole or readers run says either that it counts for nothing and must be run again, or gives its status with the ids it was and was not recorded on, and the exit code is 0 for a `PASSED` run even if some ids moved.
+CODE: src/context_engine/gate.py:700 `return D.spawn(root, ledger.parent, argv + ["gate", "run", *flags, "--run-id", rid], rid)`
+WHY: With `detach`, the call returns at once with a run id (docstring lines 679-680), so its immediate reply gives neither the status nor the recorded ids.
+
+SAYS: `covering` 459-469 and `tests_covering` 476-484 (a row counts for a matching id and command)
+CODE: src/context_engine/gate.py:467 `if last and last["status"] == PASSED and list(last.get("command", [])) == list(gate.command):` (also 482)
+WHY: A row with a matching id and command does not count if it failed, or if a newer finished row on that id failed or ran another command.

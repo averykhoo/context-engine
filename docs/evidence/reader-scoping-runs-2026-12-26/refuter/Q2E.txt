@@ -1,0 +1,11 @@
+SAYS: For an existing settings file in skip mode, this branch records a skip label and, if the file holds this repo's hook, calls `_ensure_ignore` with `write=False`.
+CODE: src/context_engine/bootstrap.py:716 `return "--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start", False`
+WHY: A file that holds this repo's hook and also sets `disableAllHooks: true` returns `ours=False` before `_hook_state` is consulted, so `_ensure_ignore` is not called.
+
+SAYS: The strict read and merge of the settings file sit in the `else` branch, which skip mode does not take.
+CODE: src/context_engine/bootstrap.py:712 `doc = _strict_json(_read_text(root / SETTINGS).removeprefix("\ufeff"))`
+WHY: Skip mode also reads the existing file strictly, through `_skip_label` (called at line 426); only the merge, and the refusals it raises, are skipped.
+
+SAYS: A stale orient hook yields a label asking the owner to replace it, and other non-matching states yield the add-by-hand label.
+CODE: src/context_engine/bootstrap.py:715 `if isinstance(doc, dict) and doc.get("disableAllHooks") is True:`
+WHY: With `disableAllHooks: true`, a file with a stale hook or no matching hook gets the `disableAllHooks` label instead, because this check returns first.

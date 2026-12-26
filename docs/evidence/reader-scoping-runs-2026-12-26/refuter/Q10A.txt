@@ -1,0 +1,3 @@
+SAYS: That run was a 46.7k subprocess main agent, not a bridge subagent (lines 17, 91).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:20 `| R6 | no MCP at all (...) | 41,700 | -4,988 |`; line 17 `| R3 | baseline in the repo (...) | 46,688 | 0 |`
+WHY: The run that removed the MCP servers (R6) started at 41.7k; 46.7k is the R3 baseline it was compared against, with the servers still present.

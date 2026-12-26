@@ -1,0 +1,3 @@
+none
+
+Only `src/context_engine/config.py` was provided, so I couldn't check the claims or line citations that rest on `store.py`, `working.py` or `context.toml.template`. This includes the actual commit behaviour, the explicit `context-engine commit` command and the text search for overrides.

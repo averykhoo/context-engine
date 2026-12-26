@@ -1,0 +1,11 @@
+SAYS: The run records nothing for it, even if other ids were kept.
+CODE: src/context_engine/gate.py:914-915 `for p in chosen:` / `row, moved, kept, log = _run_one(root, gate, ledger, p.argv(), p.command, p.name, lambda k: True, [], session, actor, p.name, run_id)`
+WHY: In a gate split into parts, if the scope's files change during an early part and then hold still, each later part of the same run records that scope's new id.
+
+SAYS: Each part takes its own before and after ids, and later parts still run (lines 914–920).
+CODE: src/context_engine/gate.py:935 `before = {k: v for k, v in scope_ids(root, gate).items() if keep(k)}`
+WHY: If a file becomes unreadable or a scope stops matching any file during one part and stays that way, the next part's unguarded "before" pass raises `Refusal`, which ends the loop, so later parts do not run.
+
+SAYS: If a part's own scope moved, that part isn't fresh on the new content, so `gate run --stale` runs it again (lines 555–558).
+CODE: src/context_engine/gate.py:529 `return [r for r in rows if r.get("part") == part.name and r.get("scopes", {}).get(key) == here and r.get("status") in (PASSED, FAILED)]`
+WHY: If the change during the run returns the files to content this part already passed on (such as undoing an edit), the earlier row makes it fresh, and `--stale` skips it provided it also covers the `require` scope.

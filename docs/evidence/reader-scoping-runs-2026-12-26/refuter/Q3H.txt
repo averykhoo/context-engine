@@ -1,0 +1,15 @@
+SAYS: A `--tests` row records the `require` scope's id under `tested` and leaves it out of `scopes`, which is where `covering` (lines 463-469) looks, so it cannot by itself turn `gate status --require code` green when `code` is that scope.
+CODE: src/context_engine/gate.py:967 `row["tested"] = {gate.require: kept[gate.require]} if gate.require in kept else {}`
+WHY: The first clause is false when the `require` scope's files change during the `--tests` run, because the row is then `INCONSISTENT` and records `tested` as `{}`, with no id for that scope.
+
+SAYS: For the push check `--require code+push`, a configured `[gate.ci]` hands the verdict to CI's status function, and otherwise the local requirement is the scope plus its parts or readers where configured, judged by `_status`, so the `--tests` row does not supply the scope's own coverage.
+CODE: src/context_engine/gate.py:1028-1029 `if not gate.push and not gate.ci:` / `raise Refusal(...)`
+WHY: With neither `[gate.ci]` nor any `[gate.push]` check, "otherwise" does not hold: `--require code+push` is refused and `_status` judges nothing.
+
+SAYS: covering 459-469 (an earlier whole-run pass on the same id still counts for status)
+CODE: src/context_engine/gate.py:465-467 `if row.get("scopes", {}).get(key) == here and row.get("status") in (PASSED, FAILED):` / `last = row` / `if last and last["status"] == PASSED and list(last.get("command", [])) == list(gate.command):`
+WHY: An earlier pass does not count if a later whole run on the same id failed, or if the configured command has changed since the pass.
+
+SAYS: _ci_status 1078-1094 (CI verdict, push checks and clean tree)
+CODE: src/context_engine/gate.py:1079 `dirty = [] if rev else _dirty_in(root, gate.scopes[name])`
+WHY: With `--rev`, the working tree is not checked, so the result can be green with uncommitted changes in the scope.

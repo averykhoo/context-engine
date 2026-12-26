@@ -1,0 +1,362 @@
+{
+ "Q1A": [
+  "bare",
+  1
+ ],
+ "Q1B": [
+  "old-sonnet",
+  2
+ ],
+ "Q1C": [
+  "bare",
+  2
+ ],
+ "Q1D": [
+  "scoped",
+  2
+ ],
+ "Q1E": [
+  "old-direct",
+  1
+ ],
+ "Q1F": [
+  "scoped",
+  1
+ ],
+ "Q1G": [
+  "top3",
+  1
+ ],
+ "Q1H": [
+  "old-sonnet",
+  1
+ ],
+ "Q1I": [
+  "top3",
+  2
+ ],
+ "Q2A": [
+  "old-direct",
+  1
+ ],
+ "Q2B": [
+  "scoped",
+  2
+ ],
+ "Q2C": [
+  "top3",
+  1
+ ],
+ "Q2D": [
+  "bare",
+  1
+ ],
+ "Q2E": [
+  "old-sonnet",
+  2
+ ],
+ "Q2F": [
+  "top3",
+  2
+ ],
+ "Q2G": [
+  "scoped",
+  1
+ ],
+ "Q2H": [
+  "old-sonnet",
+  1
+ ],
+ "Q2I": [
+  "bare",
+  2
+ ],
+ "Q3A": [
+  "old-sonnet",
+  2
+ ],
+ "Q3B": [
+  "old-direct",
+  1
+ ],
+ "Q3C": [
+  "old-sonnet",
+  1
+ ],
+ "Q3D": [
+  "scoped",
+  1
+ ],
+ "Q3E": [
+  "scoped",
+  2
+ ],
+ "Q3F": [
+  "bare",
+  2
+ ],
+ "Q3G": [
+  "top3",
+  2
+ ],
+ "Q3H": [
+  "top3",
+  1
+ ],
+ "Q3I": [
+  "bare",
+  1
+ ],
+ "Q4A": [
+  "bare",
+  1
+ ],
+ "Q4B": [
+  "top3",
+  2
+ ],
+ "Q4C": [
+  "old-sonnet",
+  2
+ ],
+ "Q4D": [
+  "scoped",
+  1
+ ],
+ "Q4E": [
+  "old-sonnet",
+  1
+ ],
+ "Q4F": [
+  "old-direct",
+  1
+ ],
+ "Q4G": [
+  "scoped",
+  2
+ ],
+ "Q4H": [
+  "bare",
+  2
+ ],
+ "Q4I": [
+  "top3",
+  1
+ ],
+ "Q5A": [
+  "old-sonnet",
+  2
+ ],
+ "Q5B": [
+  "bare",
+  2
+ ],
+ "Q5C": [
+  "top3",
+  2
+ ],
+ "Q5D": [
+  "top3",
+  1
+ ],
+ "Q5E": [
+  "old-direct",
+  1
+ ],
+ "Q5F": [
+  "scoped",
+  1
+ ],
+ "Q5G": [
+  "scoped",
+  2
+ ],
+ "Q5H": [
+  "old-sonnet",
+  1
+ ],
+ "Q5I": [
+  "bare",
+  1
+ ],
+ "Q6A": [
+  "top3",
+  1
+ ],
+ "Q6B": [
+  "scoped",
+  2
+ ],
+ "Q6C": [
+  "bare",
+  1
+ ],
+ "Q6D": [
+  "top3",
+  2
+ ],
+ "Q6E": [
+  "old-direct",
+  1
+ ],
+ "Q6F": [
+  "old-sonnet",
+  2
+ ],
+ "Q6G": [
+  "bare",
+  2
+ ],
+ "Q6H": [
+  "scoped",
+  1
+ ],
+ "Q6I": [
+  "old-sonnet",
+  1
+ ],
+ "Q7A": [
+  "bare",
+  1
+ ],
+ "Q7B": [
+  "old-sonnet",
+  2
+ ],
+ "Q7C": [
+  "scoped",
+  1
+ ],
+ "Q7D": [
+  "scoped",
+  2
+ ],
+ "Q7E": [
+  "top3",
+  1
+ ],
+ "Q7F": [
+  "old-direct",
+  1
+ ],
+ "Q7G": [
+  "top3",
+  2
+ ],
+ "Q7H": [
+  "bare",
+  2
+ ],
+ "Q7I": [
+  "old-sonnet",
+  1
+ ],
+ "Q8A": [
+  "bare",
+  2
+ ],
+ "Q8B": [
+  "old-sonnet",
+  2
+ ],
+ "Q8C": [
+  "scoped",
+  1
+ ],
+ "Q8D": [
+  "top3",
+  2
+ ],
+ "Q8E": [
+  "old-sonnet",
+  1
+ ],
+ "Q8F": [
+  "scoped",
+  2
+ ],
+ "Q8G": [
+  "bare",
+  1
+ ],
+ "Q8H": [
+  "old-direct",
+  1
+ ],
+ "Q8I": [
+  "top3",
+  1
+ ],
+ "Q9A": [
+  "old-sonnet",
+  2
+ ],
+ "Q9B": [
+  "old-direct",
+  1
+ ],
+ "Q9C": [
+  "scoped",
+  2
+ ],
+ "Q9D": [
+  "old-sonnet",
+  1
+ ],
+ "Q9E": [
+  "top3",
+  2
+ ],
+ "Q9F": [
+  "bare",
+  1
+ ],
+ "Q9G": [
+  "bare",
+  2
+ ],
+ "Q9H": [
+  "scoped",
+  1
+ ],
+ "Q9I": [
+  "top3",
+  1
+ ],
+ "Q10A": [
+  "old-direct",
+  1
+ ],
+ "Q10B": [
+  "scoped",
+  2
+ ],
+ "Q10C": [
+  "old-sonnet",
+  1
+ ],
+ "Q10D": [
+  "old-sonnet",
+  2
+ ],
+ "Q10E": [
+  "bare",
+  1
+ ],
+ "Q10F": [
+  "top3",
+  1
+ ],
+ "Q10G": [
+  "scoped",
+  1
+ ],
+ "Q10H": [
+  "top3",
+  2
+ ],
+ "Q10I": [
+  "bare",
+  2
+ ]
+}

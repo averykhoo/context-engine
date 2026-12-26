@@ -1,0 +1,15 @@
+SAYS: Contents are compared, not timestamps (396, 418).
+CODE: src/context_engine/gate.py:389 `return b"dir"  # a submodule's gitlink: its content is not this repo's`
+WHY: For a submodule path (or a directory that raises PermissionError, line 392) only the marker `dir` is hashed, so content changes inside it during a run move no id.
+
+SAYS: A commit needs the required scope covered, not the readers (1247-1250, 1232-1233).
+CODE: src/context_engine/gate.py:1255 `if row and miss is None:`
+WHY: In a gate without parts, a commit is also accepted when the scope is not covered, if a passing `--tests` row on the current id names every changed test file the commit carries.
+
+SAYS: A later local push re-runs just the readers if only they are missing (831-835).
+CODE: src/context_engine/gate.py:850 `need = "" if gate.ci else "all" if fresh else _local_covered(read_rows(ledger), gate, scope_ids(root, gate))  # CI is the whole gate: never a local run (DEC-464)`
+WHY: With `[gate.ci]` a push runs no local readers at all, and with `--fresh` (and no CI) it re-runs the whole local gate.
+
+SAYS: Keep the scope you need still, and repeat only what was not recorded.
+CODE: src/context_engine/gate.py:745 `keep = (lambda k: k.endswith("+readers")) if readers else (lambda k: True)`
+WHY: In a single-command gate with several scopes, if one non-readers scope's id was not recorded, there is no way to re-run just that scope, so you re-run the whole command (or, for a commit only, `--tests`).

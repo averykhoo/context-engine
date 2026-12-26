@@ -1,0 +1,15 @@
+SAYS: A `Workflow` call is denied if its script, inline or from `scriptPath`, has an `agent()` call naming no `agentType` (src/context_engine/hook.py:171-177).
+CODE: src/context_engine/hook.py:33-34 "an `agent()` inside a template's `${...}` is not seen; an untyped call wrapping a typed one reads as typed"; hook.py:139-145 `if isinstance(path, str) and path.strip():` … `return None`
+WHY: Untyped calls in those two cases are not denied, and neither is an untyped inline `script` when a non-blank `scriptPath` is also given and names a typed or unreadable file, because the path wins.
+
+SAYS: Options passed as a variable or spread are also refused (hook.py:35-36).
+CODE: src/context_engine/hook.py:35 "options passed only by a variable or a spread"; hook.py:131 `if not _TYPED.search(args):`
+WHY: `agent(p, {agentType: 'Explore', ...opts})` uses a spread and is not refused, since `agentType` appears in the arguments.
+
+SAYS: The only repository configuration checked before running is that `context.toml` exists (plugin/scripts/ce-engine:51).
+CODE: plugin/scripts/ce-engine:52 `engine_python || exit 0`; ce-engine:32-33 `if [ -f "$dir/engine-python" ]; then` / `py=$(sed -n '1{s/\r$//;p;}' "$dir/engine-python")`
+WHY: The launcher also reads the repo's `.context-engine/engine-python` pointer (or looks for its env), and a pointer naming a non-file stops the hook even if a working env exists.
+
+SAYS: `orient`, by contrast, prints why the interpreter is missing (ce-engine:193-199).
+CODE: plugin/scripts/ce-engine:182 `[ -n "$why" ] || exit 0`
+WHY: If a settings-file SessionStart orient hook passes the launcher's checks (for example, its program is another `python` on PATH), the plugin's `orient` exits silently before it checks for the pinned interpreter.

@@ -1,0 +1,15 @@
+SAYS: This covers uncommitted, still-existing files under the commit's paths and the test roots (1198-1211).
+CODE: src/context_engine/gate.py:1206 `for f in _dirty(root, gate):` (with 783: `out += [x for x in paths if scope.matches(x)]`)
+WHY: Only files in the `require` scope are checked, so a changed test file that the scope excludes can be committed without the `--tests` run naming it, which also makes "names every changed test file the commit carries" too broad.
+
+SAYS: A `--tests` run records the require scope's id under `tested`, not `scopes` (966-968), so it never counts as whole-gate coverage (459-469).
+CODE: src/context_engine/gate.py:968 `row["scopes"] = {k: v for k, v in kept.items() if k != gate.require}` (with 833-834: `key = f"{gate.require}+readers"` / `if key in ids and covering(rows, gate, key, ids[key]) is None:`)
+WHY: The row keeps the `+readers` ids and the configured command, so when an earlier whole run covers the scope but the readers' id has since moved, a green `--tests` run counts as readers coverage and `gate run --push` does not re-run the readers.
+
+SAYS: Without `[gate.ci]`, `gate run --push` still runs the whole local gate unless whole or readers-only coverage already exists (824-836, 850-856).
+CODE: src/context_engine/gate.py:831-832 `if covering(rows, gate, gate.require, ids[gate.require]) is None:` / `return "all"` (and 850: `"all" if fresh else _local_covered(...)`)
+WHY: Readers-only coverage, such as a `--tests` run leaves, does not prevent the whole run when the scope itself is uncovered, and `--fresh` runs the whole gate even when it is covered.
+
+SAYS: `--require code+push` needs green CI on the commit, any declared push checks passed, and, when checking HEAD, a clean scope (1069-1084).
+CODE: src/context_engine/gate.py:1079 `dirty = [] if rev else _dirty_in(root, gate.scopes[name])`
+WHY: With `--rev` set to HEAD's own hash, HEAD's commit is checked but uncommitted changes in the scope are ignored.

@@ -1,0 +1,31 @@
+SAYS: **`CLAUDE.md`**: appends the kit block if no kit block of any version is present (bootstrap.py:385-405).
+CODE: src/context_engine/bootstrap.py:385 `old = claude.read_bytes().decode("utf-8")`
+WHY: If `CLAUDE.md` is not UTF-8, this raises an uncaught `UnicodeDecodeError`, so nothing is appended even when no kit block is present.
+
+SAYS: **`.gitignore`**: appends `.context-engine/` unless already ignored (563-571).
+CODE: src/context_engine/bootstrap.py:563 `if _engine_ignored(old):`
+WHY: Only the root `.gitignore` text is checked, so the line is appended even when `.git/info/exclude` or a global excludes file already ignores `.context-engine/`.
+
+SAYS: **`.gitattributes`**: appends `<oplog> merge=union` unless already set, using the path from any existing `context.toml` (471, 630-638).
+CODE: src/context_engine/bootstrap.py:658 `if words[0].lstrip("/") == oplog or words[0] == base:`
+WHY: If a wildcard pattern such as `*` with `merge=union` already gives the op log that attribute, `init` does not recognize it and appends the line anyway.
+
+SAYS: **`.claude/.gitignore`**: appends `worktrees/` unless already ignored, whatever the settings flags (470, 577-596).
+CODE: src/context_engine/bootstrap.py:591-592 `except UnicodeDecodeError:` / `return`
+WHY: A non-UTF-8 `.claude/.gitignore` that does not ignore `worktrees/` is silently left alone.
+
+SAYS: A missing `settings.local.json` line only draws a warning (738-740).
+CODE: src/context_engine/bootstrap.py:428 `if ours:`
+WHY: With `--skip-settings` and an existing settings file that lacks this repo's hook, `_ensure_ignore` is never called, so the missing line draws no warning.
+
+SAYS: `--merge-settings` adds a `SessionStart` hook and re-serializes the whole JSON, so formatting can change (276-283).
+CODE: src/context_engine/bootstrap.py:804-805 `if target.stat().st_nlink > 1:` / `raise Refusal(f"{SETTINGS} is hard-linked, and replacing it would split the link, so it was left untouched", remedy)`
+WHY: A hard-linked or unwritable settings file (also line 806) is refused even with `--merge-settings`, so no hook is added.
+
+SAYS: With neither flag, the whole run refuses before writing anything (439-443, 908-914).
+CODE: src/context_engine/bootstrap.py:436 `elif settings == "preview":  # a dry run shows the question with the plan, never refuses on it`
+WHY: With `--dry-run` and neither flag, a settings file that only lacks the hook produces a warning and the planned output, not a refusal.
+
+SAYS: Without `--skip-settings`, a stale hook, invalid JSON or `disableAllHooks` refuses the run (261-271).
+CODE: src/context_engine/bootstrap.py:216-217 `if h.get("command") == want["command"] and h.get("args") == want["args"] and ...:` / `return "ours", ""`
+WHY: If the file holds a stale orient hook and also the correct one, the state is `ours` and the run does not refuse.

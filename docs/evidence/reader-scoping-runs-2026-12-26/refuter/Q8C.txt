@@ -1,0 +1,3 @@
+SAYS: API or network failure is `unknown` (ci.py:183-194).
+CODE: src/context_engine/ci.py:183 `except (OSError, ValueError) as exc:  # URLError, TimeoutError, ConnectionError are OSErrors`
+WHY: A truncated response body (`r.read()` at line 119 raising `http.client.IncompleteRead`, which in Python's standard library is neither an `OSError` nor a `ValueError`) escapes this handler, so `verdict` raises instead of returning `unknown`.

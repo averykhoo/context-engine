@@ -1,0 +1,27 @@
+SAYS: An existing `CLAUDE.md` with no kit begin marker gets the kit block appended, without the Gate stub if it has its own Gate section.
+CODE: src/context_engine/bootstrap.py:385 `old = claude.read_bytes().decode("utf-8")`
+WHY: A `CLAUDE.md` with no marker that isn't valid UTF-8 raises an uncaught `UnicodeDecodeError` here, so nothing is appended.
+
+SAYS: An existing settings file gets the hook merged in when it lacks it and the mode is `merge`, while a preview warns and an unset mode refuses.
+CODE: src/context_engine/bootstrap.py:432 `new = merged_settings(root, old)`
+WHY: This runs before the preview branch, so a dry run on a file with a stale orient hook (or `disableAllHooks`, or invalid JSON) refuses instead of warning.
+
+SAYS: The merge appends the orient hook and re-serializes the JSON, returns None if the hook is already there, and refuses on `disableAllHooks`, a stale orient hook or an unexpected shape.
+CODE: src/context_engine/bootstrap.py:217 `return "ours", ""`
+WHY: A file holding this repo's exact hook as well as a stale one is not refused for the stale one, because the match makes the merge return None (line 225 reports "stale" only when no exact hook was found first).
+
+SAYS: A settings file that is hard-linked or not writable is refused rather than replaced.
+CODE: src/context_engine/bootstrap.py:433-434 `if new is None:` / `skipped.append(f"{SETTINGS} (holds the orient hook)")`
+WHY: A hard-linked or read-only file that already holds the hook is skipped without reaching `_replaceable` (line 445), as is one under `skip` or a dry run.
+
+SAYS: The ignore check reads the root `.gitignore` and `.claude/.gitignore` to decide whether a `.claude` entry is ignored.
+CODE: src/context_engine/bootstrap.py:791-792 `if parent:` / `return True`
+WHY: When the root `.gitignore` excludes `.claude` itself, `.claude/.gitignore` is never read.
+
+SAYS: An existing `context.toml` is loaded and listed as skipped.
+CODE: src/context_engine/bootstrap.py:323 `raise Refusal(f"{C.CONFIG_NAME} exists and does not load: {e.message}", e.remedy + "; then run init again") from None`
+WHY: An existing `context.toml` that doesn't load, isn't TOML, or disagrees with a given `--prefix` (lines 325, 329) makes `init` refuse instead of listing it as skipped.
+
+SAYS: A planned-from file outside the appended list, such as the merged settings file, is replaced through a temp file unless it changed since planning.
+CODE: src/context_engine/bootstrap.py:850 `raise Refusal(f"{rel} could not be replaced ({e.strerror or e}), so nothing was written to it", f"close whatever holds it open, then run init again; {so_far}") from None`
+WHY: An unchanged file is still not replaced if `os.replace` raises `OSError`, for example when something holds it open.

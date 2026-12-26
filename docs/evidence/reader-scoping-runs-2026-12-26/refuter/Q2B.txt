@@ -1,0 +1,19 @@
+SAYS: Wrong shapes fall through to the same by-hand label (215-225, 723).
+CODE: src/context_engine/bootstrap.py:225 `return ("stale", stale) if stale else ("none", "")` (also 216-217 `return "ours", ""`)
+WHY: A match found before the malformed part survives, so `"SessionStart": [<entry with this repo's orient hook>, 5]` is labelled "holds the orient hook", and a stale hook placed before the `5` gets the stale label.
+
+SAYS: **Without the flag:** unparseable, non-UTF-8 and wrong-shape files refuse (262-275, 431-432, 814), again before any write.
+CODE: src/context_engine/bootstrap.py:274 `if not isinstance(starts, list):`
+WHY: Only the container types are checked, so with `--merge-settings` a file with `"SessionStart": [5]` is merged and written without refusing (a plain run refuses it only to ask for consent, at 439-442).
+
+SAYS: `--dry-run` alone also refuses on them, because the merge check precedes the preview branch (432-436).
+CODE: src/context_engine/bootstrap.py:436-438 `elif settings == "preview":  # a dry run shows the question with the plan, never refuses on it`
+WHY: A wrong-shaped file such as `{"hooks": {"SessionStart": [5]}}` passes `merged_settings`, so a dry run alone only warns and does not refuse.
+
+SAYS: No hook gets written, so they need the Claude Code plugin's hook or must add one by hand after repairing the file (73, 710).
+CODE: src/context_engine/bootstrap.py:719-720 `if state == "ours":` / `return "holds the orient hook", True`
+WHY: A wrong-shaped file that already holds this repo's orient hook ahead of the bad entry needs no added hook.
+
+SAYS: With a broken file, `init` also skips its check that git ignores the file (428-429).
+CODE: src/context_engine/bootstrap.py:428-429 `if ours:` / `_ensure_ignore(root, writes, skipped, warnings, write=False)`
+WHY: For that same wrong-shaped file with the orient hook ahead of the bad entry, `ours` is true and the check does run.

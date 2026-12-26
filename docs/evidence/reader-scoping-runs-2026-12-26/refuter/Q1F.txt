@@ -1,0 +1,19 @@
+SAYS: | `.gitattributes` | init's check finds no `merge=union` for the configured op log (630) | Comment and line appended (633-638) |
+CODE: src/context_engine/bootstrap.py:615 `if oplog[0] in "#!" or ATTR_SPECIAL & set(oplog):`
+WHY: If the op log path starts with `#` or `!`, or contains a space or another special character, an existing `.gitattributes` is left unchanged with only a warning, even if it has no `merge=union` line for that path.
+
+SAYS: | `.claude/settings.local.json` | It lacks the orient hook and you pass `--merge-settings` (424-448) | Hook added; whole file re-serialised (276-283) and replaced (840-849) |
+CODE: src/context_engine/bootstrap.py:270 `if state == "stale":` (line 271 raises `Refusal`; see also 263, 265, 275, 282, 805, 807)
+WHY: A file can lack this repo's hook and still be refused despite `--merge-settings`, for example if it holds a stale orient hook, sets `disableAllHooks`, is not strict JSON, or is hard-linked or read-only.
+
+SAYS: **Settings:** formatting may change; keys, BOM and line endings are kept (278-283).
+CODE: src/context_engine/bootstrap.py:283 `return ("\ufeff" if old.startswith("\ufeff") else "") + (text.replace("\n", "\r\n") if "\r\n" in old else text)`
+WHY: In a file with mixed line endings, any one CRLF turns every line ending into CRLF, so the original LF endings are not kept.
+
+SAYS: With neither flag, init refuses before writing anything (439-443, 908-914).
+CODE: src/context_engine/bootstrap.py:436 `elif settings == "preview":  # a dry run shows the question with the plan, never refuses on it`
+WHY: With neither flag, init does not give this refusal on a dry run, or when the settings file already holds the orient hook (line 433).
+
+SAYS: A removed or no-longer-matching addition can be appended again.
+CODE: src/context_engine/bootstrap.py:271 `raise Refusal(f"{SETTINGS} holds a SessionStart hook running the engine's orient with another command ({other}), so it was left untouched", ...` (see also 392 and 394)
+WHY: A hook that no longer matches (such as after the repo moves) is never appended again, and neither is a kit block that has an older version marker or has lost its `@` import.

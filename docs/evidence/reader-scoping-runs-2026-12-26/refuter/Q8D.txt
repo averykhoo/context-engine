@@ -1,0 +1,3 @@
+SAYS: Runs are ranked by `created_at`, then `run_attempt`, then `id`, so a later failed attempt with the same `created_at` outranks an earlier success and makes the verdict red.
+CODE: src/context_engine/ci.py:148 `return max(runs, key=lambda r: (str(r.get("created_at") or ""), int(r.get("run_attempt") or 0), int(r.get("id") or 0)))`
+WHY: The failed attempt does not make the verdict red if another counted run on that commit has a later `created_at` and succeeded (for example, a later `workflow_dispatch` run), because `created_at` is compared before `run_attempt`, so that run decides and the verdict is green.

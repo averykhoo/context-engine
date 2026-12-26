@@ -1,0 +1,15 @@
+SAYS: A changed test file under the commit's paths and test roots that the run did not name is returned, which stops the `--tests` row from allowing the commit.
+CODE: src/context_engine/gate.py:1209 `if (root / f).is_file() and not any(...)`, inside the loop at 1206 `for f in _dirty(root, gate):`
+WHY: A deleted test file that the run did not name is not returned, and neither is a changed one outside the `require` scope, so neither stops the commit.
+
+SAYS: `gate status --require` decides green from the `_verdict` results, which rest on `covering`, so a `--tests` row does not make `--require code` green.
+CODE: src/context_engine/gate.py:1107-1108 `if gate.parts:` / `return _status_parts(root, gate, require)`
+WHY: For a gate split into parts, `--require` is decided by `covered`/`part_covering` (lines 1159 and 1169), not by `_verdict` or `covering`.
+
+SAYS: Status reports a passing `--tests` run on a separate line, as covering a commit and not the push.
+CODE: src/context_engine/gate.py:1032-1033 `if gate.ci:` / `return _ci_status(root, gate, require, name, rev, rows, ledger_dir)`
+WHY: With `[gate.ci]`, `gate status --require <scope>+push` never calls `_status` or `_tests_line`, so it prints no line for a passing `--tests` run.
+
+SAYS: With `[gate.ci]`, the `+push` status is green from CI's verdict, the push checks and a clean scope, with no `--tests` row consulted.
+CODE: src/context_engine/gate.py:1079 `dirty = [] if rev else _dirty_in(root, gate.scopes[name])`
+WHY: With `--rev`, the working tree is not checked, so the status can be green while the scope has uncommitted changes.

@@ -1,0 +1,7 @@
+SAYS: A whole run is `INCONSISTENT`, counting for nothing, only if every recorded id moved (`:957`) (`:750-751`).
+CODE: src/context_engine/gate.py:956-957 `kept = {k: v for k, v in before.items() if k not in moved}` / `status = INCONSISTENT if not kept else PASSED if code == 0 else FAILED`
+WHY: A moved id is never recorded, so "every recorded id moved" is false as written; the condition is that every id taken before the run (and selected by `keep`) moved, leaving none to record.
+
+SAYS: A part whose own scope id moved isn't fresh, so `--stale` runs it again (`:555-558`), even if its row says passed.
+CODE: src/context_engine/gate.py:536-538 `seen = _part_rows(rows, part, key, here)` / `if seen and seen[-1]["status"] == PASSED and list(seen[-1].get("command", [])) == list(part.command):`
+WHY: If the files are later restored to a state where an earlier run of this part passed with the same command, that older row makes the part fresh, and `--stale` skips it (provided it also covers the `require` scope).

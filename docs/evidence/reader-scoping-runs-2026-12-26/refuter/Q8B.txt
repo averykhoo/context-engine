@@ -1,0 +1,11 @@
+SAYS: The newest counted run is the one that decides the verdict, so an earlier success does not override a later run.
+CODE: src/context_engine/ci.py:148 `return max(runs, key=lambda r: (str(r.get("created_at") or ""), int(r.get("run_attempt") or 0), int(r.get("id") or 0)))`
+WHY: "Newest" is ranked by `created_at` before `run_attempt`, so if an older-created run is re-run and fails after a newer-created run succeeded, the earlier success still decides and the verdict is `GREEN`.
+
+SAYS: A completed newest run with conclusion `success` is `GREEN`, and any other conclusion, including a failure after an earlier success, is `RED`.
+CODE: src/context_engine/ci.py:148 `return max(runs, key=lambda r: (str(r.get("created_at") or ""), int(r.get("run_attempt") or 0), int(r.get("id") or 0)))`
+WHY: A failure that happens later in time is not `RED` when it is a re-run of a run whose `created_at` is older than that of the successful run.
+
+SAYS: The newest counted run is the one that decides the verdict, so an earlier success does not override a later run.
+CODE: src/context_engine/ci.py:175 `url = f"{API}/repos/{repo}/actions/runs?head_sha={sha}&per_page=100"`
+WHY: Only one page is fetched, so if a commit has more than 100 runs, a newer counted run left off that page is never read and cannot decide the verdict.

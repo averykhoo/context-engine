@@ -1,0 +1,27 @@
+SAYS: The newest `--tests` run on the required scope's current content must have passed with the configured command (476-483, 1253).
+CODE: src/context_engine/gate.py:1248-1250 `ok, missing = covered(rows, gate, scope.name, here)` / `if ok:` / `return`
+WHY: When a whole run already covers the current content, the commit goes through with no `--tests` run, or even after a failed one, and the answer never says a whole run suffices for a commit.
+
+SAYS: It must name every changed, still-existing test file the commit carries under the test roots.
+CODE: src/context_engine/gate.py:1206 `for f in _dirty(root, gate):` (with line 783, `out += [x for x in paths if scope.matches(x)]`)
+WHY: A changed test file under the test roots but outside the `require` scope, such as an excluded one, does not have to be named.
+
+SAYS: Editing any file in the scope afterwards, committed or not, voids the run (1247, 473).
+CODE: src/context_engine/gate.py:473 `(r.get("tested") or {}).get(key) == here`
+WHY: The match is on content, so if the edit is reverted, the old id returns and the run counts again.
+
+SAYS: A run during which scope files changed counts for nothing (765-766).
+CODE: src/context_engine/gate.py:955 `moved = sorted(k for k in before if before[k] != after.get(k))`
+WHY: Only the ids before and after the run are compared, so a file changed and then restored while the tests run leaves the run counted.
+
+SAYS: It does record `+readers` (968).
+CODE: src/context_engine/gate.py:956 `kept = {k: v for k, v in before.items() if k not in moved}`
+WHY: If any file in the repo's listing changes during the run while the `require` scope stays the same, the `+readers` id moves and is not recorded, although the run can still pass.
+
+SAYS: Without `[gate.ci]`: `code` needs a whole run (or all parts fresh), readers must be covered where declared, push checks must pass, and the scope must be clean (1036-1046).
+CODE: src/context_engine/gate.py:1180 `if n in missing[name] or (plus and n in unfresh)`
+WHY: All parts can be fresh on their own scopes while a part has not passed on `code`'s current id, and the push is then red, so both conditions are needed.
+
+SAYS: With `[gate.ci]`: local runs are ignored.
+CODE: src/context_engine/gate.py:1078 `pl, pok = _push_lines(root, gate, rows, sha) if gate.push else ([], True)`
+WHY: Where `[gate.push]` checks are declared, their results come from local runs recorded in the local ledger, so only the local gate runs are ignored.

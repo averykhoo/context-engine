@@ -1,0 +1,15 @@
+SAYS: **`.gitignore`**: the `.context-engine/` line is appended when the file is UTF-8 and does not already ignore that directory (:557-571).
+CODE: src/context_engine/bootstrap.py:685 `elif neg and ("/" not in raw or fnmatch.fnmatchcase(ENGINE_DIR, top)):` followed by :686 `state = False`
+WHY: With `.context-engine/` followed by `!env/`, git still ignores the directory (it cannot re-include files under an excluded directory), but `init` treats it as not ignored and appends the line.
+
+SAYS: **`.gitattributes`**: `<oplog> merge=union` and a comment are appended when an op log is configured, its path needs no quoting, the file is UTF-8 and the op log is not already union-merged (:612-637).
+CODE: src/context_engine/bootstrap.py:658 `if words[0].lstrip("/") == oplog or words[0] == base:`
+WHY: If only a wildcard rule that matches the op log gives it `merge=union` (e.g. `* merge=union`), it is already union-merged, yet `init` still appends the line.
+
+SAYS: Without either flag, a real run refuses (:439-443).
+CODE: src/context_engine/bootstrap.py:433 `if new is None:` followed by :434 `skipped.append(f"{SETTINGS} (holds the orient hook)")`
+WHY: When the settings file already holds this repo's orient hook, a real run with neither flag does not refuse; it skips the file and carries on.
+
+SAYS: If a file being changed differs from what the plan read, `init` refuses to write it, though earlier writes remain (:830-846).
+CODE: src/context_engine/bootstrap.py:826-827 `it, and a grant written before the re-read is kept by refusing. One written in the instant` / `between the re-read and the replace is lost: there is no lock shared with Claude Code.`
+WHY: A change made after the comparison (:845) but before the replace (:848) is not detected and is overwritten.

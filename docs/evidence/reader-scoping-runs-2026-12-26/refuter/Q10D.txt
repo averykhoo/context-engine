@@ -1,0 +1,3 @@
+SAYS: In the exception case without `ToolSearch`, the 145 MCP schemas went inline and added 66,947 tokens.
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:8 "If those same tools were sent inline they would cost ~87k (R9 minus R12)", with lines 23-24 showing R9 at 113,635 and R12 at 26,728.
+WHY: 66,947 is R9's net change against the baseline, which had 28 built-in tools where R9 had 3, so it is false as the amount the inlined MCP schemas added (about 87k).

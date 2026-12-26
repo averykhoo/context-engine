@@ -1,0 +1,7 @@
+SAYS: **Your own servers:** removing all MCP in a subprocess, connectors included, saved 4,988 tokens from a 46,688 baseline (`:19`, `:20`).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:17 `| R3 | baseline in the repo (...) | 46,688 | 0 |`; :19 `| R5 | empty temp dir: no repo CLAUDE.md or contract.md, no context-engine MCP | 37,792 | -8,896 |`
+WHY: The citation is wrong for the baseline, because `:19` is the R5 empty-directory run and the 46,688 baseline is on `:17`.
+
+SAYS: Without it, every MCP schema goes inline; one run added 67k (`:23`, `:78`).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:68 `(tools `hk_run` and `hk_comment`, plus `SubagentHandback`) started at **21,152** tokens`; :70 `With a `tools` allowlist (`ctx_agent_tools`), the MCP tools and the skill listing disappear entirely`
+WHY: In a custom agent with a `tools` allowlist and no `ToolSearch`, which is the remedy the answer recommends, unlisted MCP tools are dropped rather than inlined; the +67k comes from a `--tools` run (R9), and line 78's "every MCP schema" wording is too broad against these two lines.

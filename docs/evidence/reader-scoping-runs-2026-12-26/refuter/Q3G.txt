@@ -1,0 +1,7 @@
+SAYS: Commit: without parts, `check_commit` accepts a passing `--tests` row from `tests_covering` (newest on the current scope id, same configured command) if `_unnamed` finds no changed test file in the commit that the row fails to name.
+CODE: src/context_engine/gate.py:473 `return [r for r in rows if r.get("kind") == TESTS and (r.get("tested") or {}).get(key) == here and r.get("status") in (PASSED, FAILED)]`
+WHY: The row need only be the newest `--tests` row on that id, not the newest row, so after a passing `--tests` run, a later FAILED whole run on the same files still leaves the commit accepted (`covered` fails at 1248, then 1253-1256 takes the older targeted pass).
+
+SAYS: Push with `[gate.ci]`: `--require <scope>+push` turns green on CI's green run of the commit, passed push checks and no uncommitted change in the scope, with no local whole run asked here.
+CODE: src/context_engine/gate.py:1079 `dirty = [] if rev else _dirty_in(root, gate.scopes[name])`
+WHY: With `--rev <sha>`, the working tree is not checked, so the result can be green despite uncommitted changes in the scope.

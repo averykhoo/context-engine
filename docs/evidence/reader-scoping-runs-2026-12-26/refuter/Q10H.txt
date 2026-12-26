@@ -1,0 +1,3 @@
+SAYS: MORE: 6: line 8 and line 23 (R9: without `ToolSearch` MCP schemas go inline, +66,947 tokens, so tool loading mode changes the answer); lines 53 and 57-58 (real bridge subagent started at 81,688 tokens, with bridge rows estimated); lines 68-70 (a tools allowlist gave a 21,152-token haiku start and removes MCP tools).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:78 "Include `ToolSearch` whenever the agent needs any MCP tool, or every MCP schema goes inline (R9: +67k)."
+WHY: "A tools allowlist ... removes MCP tools" is too broad, because an allowlisted agent can still have MCP tools, and a `--tools` allowlist like R9's (line 23) keeps all 145 and sends them inline.

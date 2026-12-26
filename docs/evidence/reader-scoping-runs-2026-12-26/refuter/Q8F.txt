@@ -1,0 +1,5 @@
+SAYS: These change which runs are read, not the accepted events or ranking.
+CODE: src/context_engine/ci.py:85 `if provider != "github":` (also :100 `if ci.repo:`)
+WHY: `provider` can never change which runs are read, since any value other than `github` (or empty, which becomes `github`) is refused, and `remote` has no effect when `repo` is set.
+
+Not checked: the last sentence ("Before pushing: …") cites `src/context_engine/gate.py:1078-1083`, which isn't among the files provided, so I could neither confirm nor refute it.

@@ -1,0 +1,7 @@
+SAYS: Coverage counts a row for an id it recorded and whose status is `PASSED` or `FAILED`, so a moved id or an `INCONSISTENT` run gives no coverage.
+CODE: src/context_engine/gate.py:467 `if last and last["status"] == PASSED and list(last.get("command", [])) == list(gate.command):`
+WHY: `FAILED` rows are read only so that the newest one can override an earlier pass, so a row gives no coverage if it is `FAILED`, or if it is `PASSED` but ran a command other than the one configured now.
+
+SAYS: A push check is an exception: its status comes from the exit code alone, and its row is keyed on the commit rather than on working-tree scope ids.
+CODE: src/context_engine/gate.py:805 `and (r.get("commit") == sha or (want and all((r.get("content") or {}).get(k) == v for k, v in want.items())))]`
+WHY: The row is also keyed on the `require` scope's content id, computed from the clean working tree (gate.py:797), so it can cover a different commit with the same content in that scope.

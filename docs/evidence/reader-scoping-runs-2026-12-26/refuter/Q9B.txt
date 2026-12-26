@@ -1,0 +1,3 @@
+SAYS: An agent never waits on a gate.
+CODE: docs/runbooks/fan-out.md:70 "**Each watcher makes one bounded blocking wait** (the adhoc trial used 9 minutes or less), then" (with line 60, "A background watcher (CI after a push, a release run, a long job) only watches", and lines 85-86, "CI is the whole gate")
+WHY: With `[gate.ci]`, where CI is the whole gate, a watcher agent is sent to watch CI after a push and does block on it in bounded waits, an exception to line 79's wording that the answer states nowhere.

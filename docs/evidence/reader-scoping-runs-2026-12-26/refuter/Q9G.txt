@@ -1,0 +1,7 @@
+SAYS: **Who waits:** the coordinator, not the agent doing the work.
+CODE: docs/runbooks/fan-out.md:70 "**Each watcher makes one bounded blocking wait** (the adhoc trial used 9 minutes or less), then" (with :60 "A background watcher (CI after a push, a release run, a long job) only watches" and :85-86 "with `[gate.ci]`, CI is the whole gate")
+WHY: With `[gate.ci]` the long gate is CI, which a watcher agent may wait on in bounded blocking waits, so the coordinator is not the only one that waits.
+
+SAYS: An agent never waits on a gate: a subagent that blocks on a long run returns at once and the run is abandoned, and one idling past the five-minute prompt-cache TTL pays for its whole context again (`docs/runbooks/fan-out.md:79-81`).
+CODE: docs/runbooks/fan-out.md:70-71 "**Each watcher makes one bounded blocking wait** (the adhoc trial used 9 minutes or less), then / returns `finished` and `alive`; the loop starts the next watcher until `finished`."
+WHY: A watcher agent watching a CI gate after a push does block on a long run, by design, and the answer states this exception nowhere, although line 79 of the file is worded just as absolutely.

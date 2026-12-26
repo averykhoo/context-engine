@@ -1,0 +1,35 @@
+SAYS: **`CLAUDE.md`**: the kit block is appended when the file has no kit begin marker of any version (:385-405).
+CODE: src/context_engine/bootstrap.py:385 `old = claude.read_bytes().decode("utf-8")`
+WHY: A `CLAUDE.md` with no marker that is not UTF-8 gets no block, because this decode raises `UnicodeDecodeError` and the run stops.
+
+SAYS: If the file has its own Gate heading, the block goes in without the Gate stub (:398-402).
+CODE: src/context_engine/bootstrap.py:76 `GATE_RE = re.compile(r"^ {0,3}#{1,2}[ \t]+Gate(?:[ \t]*[(:\u2013\u2014].*|[ \t]+-.*)?[ \t]*$", re.MULTILINE | re.IGNORECASE)`
+WHY: A `### Gate` heading, or one inside a code fence or HTML comment, does not count, so the stub is still appended.
+
+SAYS: **`.gitignore`**: `.context-engine/` is appended when the file is UTF-8 and does not already ignore it (:556-570).
+CODE: src/context_engine/bootstrap.py:685 `elif neg and ("/" not in raw or fnmatch.fnmatchcase(ENGINE_DIR, top)):  # a `*` or `**` top matches too`
+WHY: With `.context-engine/` followed by `!env/`, git still ignores the directory, but `init` judges it not ignored and appends the line.
+
+SAYS: A missing `settings.local.json` line is only warned about, never appended (:732-740).
+CODE: src/context_engine/bootstrap.py:428 `if ours:`
+WHY: With `--skip-settings` and a settings file that lacks this repo's orient hook, a missing line gets no warning at all.
+
+SAYS: **`.gitattributes`**: the op log's `merge=union` line is appended when the file doesn't already give it.
+CODE: src/context_engine/bootstrap.py:658 `if words[0].lstrip("/") == oplog or words[0] == base:`
+WHY: If only a wildcard pattern such as `* merge=union` gives the op log union merging, `init` still appends the line.
+
+SAYS: Without either settings flag a real run refuses (:439-443), and `--skip-settings` leaves the file alone (:425-429).
+CODE: src/context_engine/bootstrap.py:433 `if new is None:`
+WHY: A real run with neither flag does not refuse when the settings file already holds the orient hook.
+
+SAYS: A new repo with no task prefix is refused (:905-907).
+CODE: src/context_engine/bootstrap.py:906 `if unchosen and not dry_run:  # keyed on dry_run, not on plan's settings: nothing is written`
+WHY: A dry run on such a repo is not refused and only warns.
+
+SAYS: A file that changes between planning and writing is refused (:831-846), although files written earlier in that run stay written.
+CODE: src/context_engine/bootstrap.py:827 `between the re-read and the replace is lost: there is no lock shared with Claude Code."""`
+WHY: A change to the settings file made after the re-read at line 845 but before `os.replace` is not refused and is overwritten.
+
+SAYS: Other existing files, including `context.toml`, are skipped (:370-376, :408-423).
+CODE: src/context_engine/bootstrap.py:323 `raise Refusal(f"{C.CONFIG_NAME} exists and does not load: {e.message}", e.remedy + "; then run init again") from None`
+WHY: An existing `context.toml` that does not load, or that disagrees with a given `--prefix` (line 329), makes `init` refuse instead of skipping it.

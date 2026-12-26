@@ -1,0 +1,7 @@
+SAYS: No parts and no `require`: "`--tests` but [gate] sets no `require`" (:648-649).
+CODE: src/context_engine/gate.py:631, `if not gate.command and not gate.parts:`, which raises at :632 before :648 is reached.
+WHY: With no parts, no `require` and also no `command` (a config `from_dict` accepts), `--tests` is refused with "[gate] has no `command`", not with this message.
+
+SAYS: The path before `::` is empty, contains `\` or `..`, starts with `/`, or has a drive letter: "`--tests` id … is not a path relative to the repo root" (`_check_rel`, :315-316, called at :659).
+CODE: src/context_engine/gate.py:315, `".." in path.split("/")`.
+WHY: Only a whole `..` path segment is refused, so an existing file such as `tests/test_a..b.py` contains `..` and is accepted.

@@ -1,0 +1,7 @@
+SAYS: While the re-run is still going, the verdict is `running`, despite the earlier success (lines 165-166).
+CODE: src/context_engine/ci.py:148 `return max(runs, key=lambda r: (str(r.get("created_at") or ""), int(r.get("run_attempt") or 0), int(r.get("id") or 0)))`
+WHY: Only the run that sorts newest has its status read (lines 163-166), so if the re-run is of an older run A that keeps its earlier `created_at` (the answer's own premise) while a newer run B has succeeded, the verdict stays `green` during the re-run, and the closing caveat only qualifies the "failed re-run is red" rule.
+
+SAYS: The newest counted run decides (line 163), ordered by `created_at`, then `run_attempt`, then `id` (lines 147-148).
+CODE: src/context_engine/ci.py:175 `url = f"{API}/repos/{repo}/actions/runs?head_sha={sha}&per_page=100"`
+WHY: Only one page of at most 100 runs is fetched, with no pagination, so when a commit has more than 100 runs, a newer counted run that isn't on that page cannot decide the verdict.

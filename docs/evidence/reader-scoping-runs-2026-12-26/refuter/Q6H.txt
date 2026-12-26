@@ -1,0 +1,3 @@
+none
+
+Only `src/context_engine/config.py` was provided, so "none" covers what that file can disprove. I could not check the claims that rest on `store.py`, `working.py` or `kit/context.toml.template`, or the search for an environment variable or command-line override. These include decisions waiting like owner words, the explicit `context-engine commit` behaviour and the cited line numbers in those files.

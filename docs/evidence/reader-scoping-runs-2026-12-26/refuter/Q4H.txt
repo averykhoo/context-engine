@@ -1,0 +1,3 @@
+SAYS: `check_commit`'s refusals mention `--tests` but belong to `commit` (gate.py:1259-1262).
+CODE: src/context_engine/gate.py:1260, `"run `context-engine gate run --stale` (the stale parts, recorded), then commit; `context-engine gate status` says what is covered")`
+WHY: When the gate declares `parts`, `check_commit` raises the refusal at gate.py:1259-1260, which never mentions `--tests`; only the other one, at gate.py:1261-1263, does.

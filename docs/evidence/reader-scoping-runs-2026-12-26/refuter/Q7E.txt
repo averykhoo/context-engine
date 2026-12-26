@@ -1,0 +1,3 @@
+SAYS: MORE: 4: `hook.py` 166-170 (`Agent`/`Task` input is rewritten to the worker type, not denied), `hook.py` 139-147 (an unreadable `scriptPath` yields no script, so no deny), `hook.py` 29-36 (accepted parser limits, including some refusals of calls whose options come from a variable or spread), and `ce-engine` 21-24 (an unrecognised mode exits 2).
+CODE: src/context_engine/hook.py:69-71 `if t is None or (isinstance(t, str) and t.strip() in DEFAULT_TYPES):` … `return None`
+WHY: An `Agent`/`Task` call with another type, such as `Explore` or `context-engine:reader`, is not rewritten to the worker type (it is not denied either), because only a missing, empty, `general-purpose` or `claude` type is rewritten.

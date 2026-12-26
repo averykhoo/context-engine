@@ -1,0 +1,7 @@
+SAYS: **Six refusals are specific to `gate run --tests`** (all in `src/context_engine/gate.py`; `_check_tests` also uses the helper `_check_rel`):
+CODE: src/context_engine/gate.py:620, 622, 640, 649, 657, 316 (reached from 659), 661; for example, 661 is `raise Refusal(f"`--tests` id {t!r}: {path} is not in the repo", ...)`
+WHY: There are seven such refusals, not six, as the answer's own table and its later correction show, so the opening count is false.
+
+SAYS: `INCONSISTENT` (exit 1) if the `require` scope's files change during the run (958-959, 765-766).
+CODE: src/context_engine/gate.py:955 `moved = sorted(k for k in before if before[k] != after.get(k))`, comparing only the ids taken at 935 and 949
+WHY: A file in the `require` scope that is edited during the run and restored before it ends leaves the two ids equal, so the run is recorded as `PASSED` or `FAILED`, not `INCONSISTENT`.

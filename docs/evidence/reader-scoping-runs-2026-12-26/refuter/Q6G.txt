@@ -1,0 +1,3 @@
+none
+
+Note: only `src/context_engine/config.py` was provided, so I couldn't check the claims citing `store.py` or `working.py`. These cover the later commit of long-waiting owner words, the behaviour behind `every-write` and the pause exception, and the explicit `context-engine commit`. `none` doesn't confirm those citations.

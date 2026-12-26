@@ -1,0 +1,5 @@
+SAYS: It returns `permissionDecision: "deny"` when the script has an `agent()` call that names no `agentType` (src/context_engine/hook.py:171-177).
+CODE: src/context_engine/hook.py:131 `if not _TYPED.search(args):` (also :110 `blank(i + 1, end)`, and the limits stated at :33-34)
+WHY: An untyped `agent()` call is not denied when it sits inside a template literal's `${...}`, which the mask blanks, or when it wraps a typed call, as in `agent(agent('x', {agentType: 'Explore'}))`, whose outer arguments contain `agentType`.
+
+The answer also cites `plugin/hooks/hooks.json` (lines 21 and 22), which is not among the files provided, so I could not check the configured mode argument or the 30-second timeout against it.

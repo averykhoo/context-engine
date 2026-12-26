@@ -1,0 +1,19 @@
+SAYS: It names every changed test file the commit carries: uncommitted, still present, and under the test roots.
+CODE: src/context_engine/gate.py:1206, `for f in _dirty(root, gate):` (with line 783, `out += [x for x in paths if scope.matches(x)]`)
+WHY: A changed, uncommitted test file under the test roots but outside the `require` scope (for example, one the scope excludes) need not be named, even if the commit carries it.
+
+SAYS: A targeted row puts the `require` scope's id in `tested` and leaves it out of `scopes` (gate.py:967-968).
+CODE: src/context_engine/gate.py:967, `row["tested"] = {gate.require: kept[gate.require]} if gate.require in kept else {}`
+WHY: If the `require` scope's files change during the run, the row is `INCONSISTENT` and the id is in neither `tested` nor `scopes`.
+
+SAYS: Status reads only `scopes` (gate.py:465, 1117, 1123), so it stays red unless a whole run already covers that id.
+CODE: src/context_engine/gate.py:1120, `out += _tests_line(rows, gate, ids[gate.require])` (which reaches line 473, `(r.get("tested") or {}).get(key) == here`)
+WHY: Status also reads `tested` to print the `--tests` line, so only its covered or red verdict relies on `scopes` alone.
+
+SAYS: This assumes `code` is the `require` scope, as the refusal logic implies.
+CODE: src/context_engine/gate.py:1241, `scope = gate.scopes[gate.require]`
+WHY: The refusal logic uses whichever declared scope `require` names, so it does not imply that this is `code`.
+
+SAYS: Green needs CI green on the commit, any declared push checks passed, and, when checking HEAD, no uncommitted change in the scope (gate.py:1077-1084).
+CODE: src/context_engine/gate.py:1079, `dirty = [] if rev else _dirty_in(root, gate.scopes[name])`
+WHY: With `--rev HEAD`, or `--rev` set to HEAD's hash, HEAD is checked but uncommitted changes are ignored.

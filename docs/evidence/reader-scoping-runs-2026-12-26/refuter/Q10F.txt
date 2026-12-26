@@ -1,0 +1,3 @@
+SAYS: The small cost depends on deferred loading: an agent with a tool list lacking `ToolSearch` gets the MCP schemas inline, which changes the picture greatly.
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:70: "With a `tools` allowlist (`ctx_agent_tools`), the MCP tools and the skill listing disappear entirely, and the memory files stay." (line 68: the `housekeeper` allowlist, with no `ToolSearch`, started at 21,152 tokens)
+WHY: It is false for a custom agent whose `tools` allowlist omits `ToolSearch`, because unlisted MCP tools are dropped rather than inlined (the +67k in R9 came from the `--tools` flag), and the answer's later "line 70" pointer does not say it limits this sentence.

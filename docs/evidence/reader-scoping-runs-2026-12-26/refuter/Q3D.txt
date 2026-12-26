@@ -1,0 +1,15 @@
+SAYS: It names every changed, existing test file under the commit paths and test roots (1203-1210).
+CODE: src/context_engine/gate.py:783 `out += [x for x in paths if scope.matches(x)]` (the list that line 1206 iterates, via `_dirty`)
+WHY: A changed test file under the commit paths and test roots but outside the `require` scope (for example, excluded by its globs) does not have to be named.
+
+SAYS: The id covers the whole scope, not just the committed paths (1247); `git add` and commit don't move it (15-16).
+CODE: src/context_engine/gate.py:378 `raw = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")`
+WHY: `git add -f` of a gitignored file that matches the scope adds it to the listing, so that `git add` moves the id.
+
+SAYS: Gitignored files and the environment are unseen (26).
+CODE: src/context_engine/gate.py:378 `raw = _git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")`
+WHY: A file that matches an ignore rule but is tracked is listed through `--cached`, so it is hashed if the scope matches it.
+
+SAYS: Commits touching no `code` path need no run; files named by the commit's op lines are exempt (1243-1245).
+CODE: src/context_engine/gate.py:1209 `if (root / f).is_file() and not any(f == n or f.startswith(n + "/") for n in named):` (here `named` is the `--tests` ids; op-line files are not excluded)
+WHY: Op-line files are exempt only from triggering the check, so when another file triggers it, a changed test file named by an op line must still be named by `--tests`.

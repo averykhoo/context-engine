@@ -1,0 +1,15 @@
+SAYS: **Loading mode changes the answer:** without `ToolSearch`, all 145 MCP schemas load inline, adding 66,947 tokens (:23).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:8 "If those same tools were sent inline they would cost ~87k (R9 minus R12)."
+WHY: 66,947 is R9's net change against the baseline, after `--tools` also cut the built-ins to three, so it understates what inlining the MCP schemas adds (~87k).
+
+SAYS: **Loading mode changes the answer:** without `ToolSearch`, all 145 MCP schemas load inline, adding 66,947 tokens (:23).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:70 "With a `tools` allowlist (`ctx_agent_tools`), the MCP tools and the skill listing disappear entirely"
+WHY: A custom agent whose `tools` allowlist omits both `ToolSearch` and the MCP tools does not load all 145 schemas; `housekeeper` started at 21,152 tokens (:68).
+
+SAYS: The estimated saving from allowlists is 50-60k (:78).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:78 "Estimated saving **~50-60k per agent** (from ~82k to ~20-30k; the housekeeper's real start was 21k). Include `ToolSearch` whenever the agent needs any MCP tool, or every MCP schema goes inline (R9: +67k)."
+WHY: The figure applies to bridge agents starting at ~82k, so it is false for a plain-CLI agent, whose whole start is 46,688 tokens (:17).
+
+SAYS: The document advises keeping context-engine and disconnecting only unused connectors (:81).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:81 "Connectors off (`ENABLE_CLAUDEAI_MCP_SERVERS=false`, or disconnect the unused ones): **-3.6k** (R7)."
+WHY: The document also offers turning all claude.ai connectors off, so "only unused connectors" is false.

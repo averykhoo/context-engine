@@ -1,0 +1,11 @@
+SAYS: The owner's MCP servers cost a few thousand tokens while deferred, but far more if inlined, which happens when a tool list lacks `ToolSearch`.
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:70 "With a `tools` allowlist (`ctx_agent_tools`), the MCP tools and the skill listing disappear entirely, and the memory files stay."
+WHY: A custom agent whose `tools` allowlist names neither `ToolSearch` nor the owner's MCP tools does not get those tools inlined, because they are left out altogether (the inlining was measured with the `--tools` flag, R9 at line 23).
+
+SAYS: Without `ToolSearch`, the 145 MCP schemas go inline and add about 67k, so MCP servers are expensive in that configuration.
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:8 "If those same tools were sent inline they would cost ~87k (R9 minus R12)."
+WHY: The 67k is R9's net change against the baseline, which also dropped most built-in tools (line 23), so the inlined MCP schemas themselves cost about 87k.
+
+SAYS: A tools allowlist, rather than removing servers, is estimated to save 50-60k per agent.
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:76 "## Levers, ranked by estimated saving per agent start (opus, this bridge setup)"
+WHY: The estimate holds only for bridge agents starting at about 82k, since a non-bridge agent started at 46.7k in total (line 79) and so cannot save 50-60k.

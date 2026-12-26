@@ -1,0 +1,482 @@
+{
+ "Q7-scoped-2": {
+  "start": 18358,
+  "total": 52040,
+  "out": 2070,
+  "cw": 26471,
+  "cr": 25565,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q2-bare-1": {
+  "start": 18263,
+  "total": 166333,
+  "out": 2262,
+  "cw": 34842,
+  "cr": 131481,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q2-bare-2": {
+  "start": 18263,
+  "total": 167872,
+  "out": 2313,
+  "cw": 36262,
+  "cr": 131600,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q5-scoped-1": {
+  "start": 18324,
+  "total": 137052,
+  "out": 2458,
+  "cw": 52031,
+  "cr": 85013,
+  "calls": 5,
+  "turns": 4,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q3-bare-2": {
+  "start": 18259,
+  "total": 177509,
+  "out": 2476,
+  "cw": 32213,
+  "cr": 145284,
+  "calls": 7,
+  "turns": 6,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q3-scoped-2": {
+  "start": 18340,
+  "total": 293586,
+  "out": 3499,
+  "cw": 62455,
+  "cr": 231119,
+  "calls": 8,
+  "turns": 6,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q10-scoped-1": {
+  "start": 18340,
+  "total": 45195,
+  "out": 1884,
+  "cw": 19644,
+  "cr": 25547,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q9-bare-1": {
+  "start": 18247,
+  "total": 45262,
+  "out": 922,
+  "cw": 19804,
+  "cr": 25454,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q5-bare-1": {
+  "start": 18243,
+  "total": 169078,
+  "out": 2104,
+  "cw": 31178,
+  "cr": 137888,
+  "calls": 7,
+  "turns": 6,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q10-scoped-2": {
+  "start": 18340,
+  "total": 45193,
+  "out": 1753,
+  "cw": 19642,
+  "cr": 25547,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q7-scoped-1": {
+  "start": 18358,
+  "total": 110956,
+  "out": 2803,
+  "cw": 29102,
+  "cr": 81846,
+  "calls": 4,
+  "turns": 4,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q2-scoped-2": {
+  "start": 18344,
+  "total": 124160,
+  "out": 2542,
+  "cw": 35339,
+  "cr": 88813,
+  "calls": 3,
+  "turns": 4,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q4-bare-2": {
+  "start": 18246,
+  "total": 127930,
+  "out": 1607,
+  "cw": 32896,
+  "cr": 95026,
+  "calls": 3,
+  "turns": 4,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q1-bare-2": {
+  "start": 18249,
+  "total": 87749,
+  "out": 1909,
+  "cw": 39754,
+  "cr": 47989,
+  "calls": 3,
+  "turns": 3,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q2-scoped-1": {
+  "start": 18344,
+  "total": 176357,
+  "out": 2753,
+  "cw": 39768,
+  "cr": 136579,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q6-scoped-1": {
+  "start": 18331,
+  "total": 145624,
+  "out": 2006,
+  "cw": 29960,
+  "cr": 115654,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q4-scoped-2": {
+  "start": 18327,
+  "total": 220513,
+  "out": 2988,
+  "cw": 38603,
+  "cr": 181898,
+  "calls": 6,
+  "turns": 6,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q3-scoped-1": {
+  "start": 18340,
+  "total": 278301,
+  "out": 3429,
+  "cw": 57788,
+  "cr": 220501,
+  "calls": 5,
+  "turns": 6,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q6-bare-2": {
+  "start": 18250,
+  "total": 140395,
+  "out": 1633,
+  "cw": 28826,
+  "cr": 111559,
+  "calls": 5,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q5-scoped-2": {
+  "start": 18324,
+  "total": 111771,
+  "out": 2470,
+  "cw": 35744,
+  "cr": 76019,
+  "calls": 6,
+  "turns": 4,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q8-scoped-1": {
+  "start": 18334,
+  "total": 107839,
+  "out": 1804,
+  "cw": 26744,
+  "cr": 81087,
+  "calls": 3,
+  "turns": 4,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q4-scoped-1": {
+  "start": 18327,
+  "total": 219135,
+  "out": 2693,
+  "cw": 36928,
+  "cr": 182195,
+  "calls": 6,
+  "turns": 6,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q1-scoped-2": {
+  "start": 18330,
+  "total": 272738,
+  "out": 3640,
+  "cw": 49101,
+  "cr": 223623,
+  "calls": 8,
+  "turns": 7,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q1-scoped-1": {
+  "start": 18330,
+  "total": 222991,
+  "out": 3343,
+  "cw": 45397,
+  "cr": 177582,
+  "calls": 6,
+  "turns": 6,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q8-bare-2": {
+  "start": 18253,
+  "total": 44628,
+  "out": 991,
+  "cw": 19164,
+  "cr": 25460,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q4-bare-1": {
+  "start": 18246,
+  "total": 125958,
+  "out": 1436,
+  "cw": 32215,
+  "cr": 93735,
+  "calls": 3,
+  "turns": 4,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q5-bare-2": {
+  "start": 18243,
+  "total": 143583,
+  "out": 1971,
+  "cw": 32178,
+  "cr": 111395,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q1-bare-1": {
+  "start": 18249,
+  "total": 169394,
+  "out": 2493,
+  "cw": 49128,
+  "cr": 120256,
+  "calls": 6,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q6-scoped-2": {
+  "start": 18331,
+  "total": 137677,
+  "out": 2173,
+  "cw": 27915,
+  "cr": 109752,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q9-scoped-2": {
+  "start": 18328,
+  "total": 45654,
+  "out": 1399,
+  "cw": 20115,
+  "cr": 25535,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q7-bare-1": {
+  "start": 18277,
+  "total": 51610,
+  "out": 1394,
+  "cw": 26122,
+  "cr": 25484,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q10-bare-2": {
+  "start": 18259,
+  "total": 44784,
+  "out": 1124,
+  "cw": 19314,
+  "cr": 25466,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q9-bare-2": {
+  "start": 18247,
+  "total": 65570,
+  "out": 870,
+  "cw": 17407,
+  "cr": 48157,
+  "calls": 2,
+  "turns": 3,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q3-bare-1": {
+  "start": 18259,
+  "total": 154149,
+  "out": 1733,
+  "cw": 35774,
+  "cr": 118365,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q6-bare-1": {
+  "start": 18250,
+  "total": 69528,
+  "out": 950,
+  "cw": 21828,
+  "cr": 47694,
+  "calls": 3,
+  "turns": 3,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q8-scoped-2": {
+  "start": 18334,
+  "total": 139073,
+  "out": 1882,
+  "cw": 25808,
+  "cr": 113255,
+  "calls": 4,
+  "turns": 5,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q9-scoped-1": {
+  "start": 18328,
+  "total": 45690,
+  "out": 1257,
+  "cw": 20151,
+  "cr": 25535,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q8-bare-1": {
+  "start": 18253,
+  "total": 44628,
+  "out": 1013,
+  "cw": 19164,
+  "cr": 25460,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q10-bare-1": {
+  "start": 18259,
+  "total": 44692,
+  "out": 1158,
+  "cw": 19222,
+  "cr": 25466,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ },
+ "Q7-bare-2": {
+  "start": 18277,
+  "total": 51612,
+  "out": 1215,
+  "cw": 26124,
+  "cr": 25484,
+  "calls": 1,
+  "turns": 2,
+  "model": [
+   "claude-sonnet-5-6"
+  ]
+ }
+}

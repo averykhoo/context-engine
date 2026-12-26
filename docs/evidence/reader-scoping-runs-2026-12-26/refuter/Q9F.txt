@@ -1,0 +1,15 @@
+SAYS: **Who waits:** the coordinator, not the builder or any other agent.
+CODE: docs/runbooks/fan-out.md:70 "**Each watcher makes one bounded blocking wait** (the adhoc trial used 9 minutes or less), then"
+WHY: With `[gate.ci]`, CI is the whole gate (lines 85-86), and a watcher agent may watch CI after a push (line 60) and block while waiting on it.
+
+SAYS: An agent never waits on a gate.
+CODE: docs/runbooks/fan-out.md:60 "A background watcher (CI after a push, a release run, a long job) only watches: no fix, no"
+WHY: Although line 79 uses these words, a watcher agent on a CI gate does wait on it, in bounded blocking waits (line 70), and the answer states no such exception.
+
+SAYS: If the task needs the whole gate, `context-engine gate run --detach`, or `--push --detach` before a push (docs/runbooks/fan-out.md:84-85).
+CODE: docs/runbooks/fan-out.md:85-86 "`context-engine gate run --detach` (before a push `--push --detach`; not with `[gate.ci]`, CI is / the whole gate)"
+WHY: In a repo with `[gate.ci]`, CI is the whole gate, so a builder needing it does not run it locally with `--detach`.
+
+SAYS: With `[gate.ci]`, no local detached push run, because CI is the whole gate (docs/runbooks/fan-out.md:85-86).
+CODE: docs/runbooks/fan-out.md:85-86 "not with `[gate.ci]`, CI is / the whole gate"
+WHY: The reason given, that CI is the whole gate, rules out the local whole-gate run generally, so limiting the exception to the push run wrongly implies that plain `gate run --detach` still applies.

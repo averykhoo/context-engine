@@ -1,0 +1,15 @@
+SAYS: A changed test file that the commit carries, still in the work tree and not named by the run's ids or a directory above it, is returned as unnamed, so that run does not suffice.
+CODE: src/context_engine/gate.py:1206 `for f in _dirty(root, gate):` (and 783 `out += [x for x in paths if scope.matches(x)]`)
+WHY: A changed, unnamed test file that the `require` scope excludes or does not include is never examined, so the run can still suffice for the commit.
+
+SAYS: A targeted row stores the require scope's id under `tested` and leaves it out of `scopes`.
+CODE: src/context_engine/gate.py:967 `row["tested"] = {gate.require: kept[gate.require]} if gate.require in kept else {}`
+WHY: If the require scope's files change during the run, its id is not stored at all (`tested` is `{}` and the row is `INCONSISTENT`).
+
+SAYS: For a push, a require scope lacking `covering` still needs the whole local gate, while a `+readers` id already covered (which a targeted row can do) is not re-run.
+CODE: src/context_engine/gate.py:831-832 `if covering(rows, gate, gate.require, ids[gate.require]) is None:` / `return "all"`
+WHY: When the require scope is not covered, `"all"` is returned before the readers are checked, and the whole gate runs, readers included (lines 854 and 1232-1233), even if a targeted row already covers `+readers`.
+
+SAYS: `gate run --push` runs what the local gate still needs, except that with `[gate.ci]` it runs no local gate.
+CODE: src/context_engine/gate.py:850 `need = "" if gate.ci else "all" if fresh else _local_covered(...)`
+WHY: With `--push --fresh` and no `[gate.ci]`, the whole local gate is re-run even when nothing is needed.

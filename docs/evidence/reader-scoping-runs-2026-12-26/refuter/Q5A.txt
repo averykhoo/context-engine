@@ -1,0 +1,11 @@
+SAYS: Whole-gate coverage counts PASSED or FAILED rows that record the current id, so an INCONSISTENT row does not count.
+CODE: src/context_engine/gate.py:467: `if last and last["status"] == PASSED and list(last.get("command", [])) == list(gate.command):`
+WHY: A FAILED row, or a PASSED row from a different command, is looked at but gives no coverage, because only the newest finished row on the id decides and it must have passed with the current command.
+
+SAYS: A part's run counts for a scope id if its row recorded that id with a PASSED or FAILED status.
+CODE: src/context_engine/gate.py:537: `if seen and seen[-1]["status"] == PASSED and list(seen[-1].get("command", [])) == list(part.command):`
+WHY: A FAILED part run, an older PASSED run followed by a FAILED one, or a run of a since-changed command does not count toward coverage.
+
+SAYS: A push check's status comes from its exit code and its row is keyed on the commit, with no comparison of files before and after the check.
+CODE: src/context_engine/gate.py:805: `and (r.get("commit") == sha or (want and all((r.get("content") or {}).get(k) == v for k, v in want.items())))]`
+WHY: The row is also matched on the `require` content id (stored at line 892), so a passed check can cover a different commit with the same code content.

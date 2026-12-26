@@ -1,0 +1,3 @@
+SAYS: **Your servers:** removing all of them, connectors included, saved 4,988 tokens from a 46,688 baseline (`:17`, `:21`).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:21 `| R7 | claude.ai connectors off (...) | 43,098 | -3,590 |`; the figure is at :20 `| R6 | no MCP at all (...) | 41,700 | -4,988 |`
+WHY: The figures are right but the citation is wrong: `:21` is the connectors-only run (3,590 saved), so it should be `:20`.

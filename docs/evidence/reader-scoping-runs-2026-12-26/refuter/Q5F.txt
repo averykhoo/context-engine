@@ -1,0 +1,15 @@
+SAYS: A non-reader file edited outside `code` keeps `code` but drops `code+readers`.
+CODE: src/context_engine/gate.py:287-288 `if out and any(s.readers for s in scopes.values()):` then `raise Refusal("[gate] declares `parts` and a scope with `readers`", ...)`
+WHY: The sentence sits under "Whole run or part", but a gate split into parts cannot have readers, so during a part run there is no `code+readers` to drop.
+
+SAYS: That still allows a code commit (gate.py:1247-1250), but `--require code+readers` needs `gate run --readers` (gate.py:1126-1127).
+CODE: src/context_engine/gate.py:467 `if last and last["status"] == PASSED and list(last.get("command", [])) == list(gate.command):`
+WHY: If the run kept `code` but FAILED, which the preceding sentence allows, `code` is not covered and a commit in the `require` scope is refused unless a passing `--tests` run covers it.
+
+SAYS: That still allows a code commit (gate.py:1247-1250), but `--require code+readers` needs `gate run --readers` (gate.py:1126-1127).
+CODE: src/context_engine/gate.py:547-548 `missing = [p.name for p in gate.parts if part_covering(rows, p, key, here) is None]` then `return not missing, missing`
+WHY: A single passing part that keeps `code` does not allow the commit while any other part has not passed on that same `code` ID.
+
+SAYS: That still allows a code commit (gate.py:1247-1250), but `--require code+readers` needs `gate run --readers` (gate.py:1126-1127).
+CODE: src/context_engine/gate.py:745 `keep = (lambda k: k.endswith("+readers")) if readers else (lambda k: True)`
+WHY: `gate run --readers` is not the only way to get `code+readers` covered, because a passing whole `gate run` whose files hold still records it too.

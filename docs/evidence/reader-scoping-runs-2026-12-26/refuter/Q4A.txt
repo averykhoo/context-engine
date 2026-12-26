@@ -1,0 +1,3 @@
+SAYS: `check_commit` rejects a commit when the `--tests` run does not name a changed test file.
+CODE: src/context_engine/gate.py:1249-1250 `if ok:` / `return`
+WHY: When a green whole-gate run covers the `require` scope's current id, the commit is accepted before any `--tests` row or its named files are looked at, so a `--tests` run that omits a changed test file causes no rejection.

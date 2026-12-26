@@ -1,0 +1,15 @@
+SAYS: | `CLAUDE.md` | Kit block appended (395–405) | It holds no kit begin marker of any version (386–395) |
+CODE: src/context_engine/bootstrap.py:385 `old = claude.read_bytes().decode("utf-8")`
+WHY: A `CLAUDE.md` with no kit marker that isn't UTF-8 gets no block, because this strict decode raises `UnicodeDecodeError` and `init` fails.
+
+SAYS: A missing `settings.local.json` line is never added to an existing file. `init` only warns (738–740).
+CODE: src/context_engine/bootstrap.py:428 `if ours:`
+WHY: With `--skip-settings` and a settings file that lacks this repo's hook, `_ensure_ignore` is never called, so an existing `.claude/.gitignore` without the line gets no warning.
+
+SAYS: **Concurrent edits:** if a file changes between planning and writing, `init` refuses to write it (831–834, 845–846).
+CODE: src/context_engine/bootstrap.py:826-827 `into it, and a grant written before the re-read is kept by refusing. One written in the instant` / `between the re-read and the replace is lost: there is no lock shared with Claude Code."""`
+WHY: An edit to the settings file after the re-read at line 845 but before `os.replace` at line 848 is overwritten without a refusal.
+
+SAYS: That holds for its keys and values, but not necessarily for the file itself:
+CODE: src/context_engine/bootstrap.py:233 `value = float(token)` (re-serialized at line 278)
+WHY: A number with more precision than a float holds, such as `0.10000000000000000001`, or one that underflows, such as `1e-400`, is written back with a different value (`0.1`, `0.0`).

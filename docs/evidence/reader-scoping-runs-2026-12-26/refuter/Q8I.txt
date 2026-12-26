@@ -1,0 +1,7 @@
+SAYS: MORE: 4: module docstring lines 7-12 (states the same rules, including that a failed re-run after a success is red); `CI_KEYS` line 43 and `from_dict` lines 72-74 (no config key for events or ranking, and unknown keys are refused); `verdict` line 175 (one request with `per_page=100`, no further pages read); `verdict` lines 183-194 (network, HTTP or parse failures give unknown)
+CODE: src/context_engine/ci.py:182 `status, hdrs, body = _get(url, {**base, "Authorization": f"Bearer {tok}"})`
+WHY: "One request" is false when the first call returns 401, 403, 404 or 429 and a token is found, because the same URL is then requested a second time, and "HTTP ... failures give unknown" doesn't hold if that retry returns 200.
+
+SAYS: MORE: 4: module docstring lines 7-12 (states the same rules, including that a failed re-run after a success is red); `CI_KEYS` line 43 and `from_dict` lines 72-74 (no config key for events or ranking, and unknown keys are refused); `verdict` line 175 (one request with `per_page=100`, no further pages read); `verdict` lines 183-194 (network, HTTP or parse failures give unknown)
+CODE: src/context_engine/ci.py:183 `except (OSError, ValueError) as exc:  # URLError, TimeoutError, ConnectionError are OSErrors`
+WHY: "Network failures give unknown" is too broad: a response cut off during `r.read()` (line 119) raises `http.client.IncompleteRead`, which in Python's standard library is neither an `OSError` nor a `ValueError`, so `verdict` raises instead.

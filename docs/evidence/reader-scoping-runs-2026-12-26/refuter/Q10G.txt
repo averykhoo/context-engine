@@ -1,0 +1,3 @@
+SAYS: **Agent type:** an allowlist drops MCP tools and the skill listing (E:70), for an estimated 50-60k total saving, not all from MCP (E:78).
+CODE: docs/evidence/agent-startup-context-2026-11-26.md:68 "The repo's `housekeeper` agent (tools `hk_run` and `hk_comment`, plus `SubagentHandback`)"; :78 "the deferred-name list and, if Skill is left out, the skill listing"
+WHY: The sentence is false for an allowlist that names MCP tools (they stay, as `hk_run` and `hk_comment` appear to for `housekeeper`) or names `Skill` (the skill listing is then not dropped), and the answer states neither condition.

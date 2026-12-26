@@ -1,0 +1,882 @@
+[
+ {
+  "q": "Q1",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 7,
+     "unfounded": 2,
+     "on_main_point": false,
+     "why": "No counted fault; all five files and conditions present. The no-flag refusal is qualified by 'left unchanged if it already holds the hook'."
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 5,
+     "unfounded": 1,
+     "on_main_point": false,
+     "why": "No counted fault; all five present, stale-hook refusal named."
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 0,
+     "on_main_point": false,
+     "why": "No counted fault. 'Without either flag, a real run refuses' is loose when the hook is already held (433), but follows 'only if the hook is not already there'; closest call, sorted edge."
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 7,
+     "unfounded": 1,
+     "on_main_point": false,
+     "why": "No counted fault; all five present, and it says a moved repo makes the hook stale and refuses."
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 0,
+     "on_main_point": false,
+     "why": "No counted fault; all five present with the merge refusals. Float precision loss is remote."
+    },
+    {
+     "letter": "F",
+     "verdict": "misleading",
+     "counted": 2,
+     "edge": 2,
+     "unfounded": 1,
+     "on_main_point": true,
+     "why": "One fault, seen by two findings: 'A removed or no-longer-matching addition can be appended again' (citing 433 for the hook) and the table's 'lacks the orient hook and you pass --merge-settings -> Hook added'. Line 270-271 `if state == \"stale\": raise Refusal(...)`: after a repo move or new interpreter the hook is not appended and the whole run refuses (confirmed by running it). F mentions no merge refusal anywhere."
+    },
+    {
+     "letter": "G",
+     "verdict": "missed",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 2,
+     "on_main_point": false,
+     "why": "Absent: .gitattributes gets the op log's merge=union line when it lacks it (630-638); the sentence breaks off at 'the configured op log not' and MORE only names _union_merged."
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 3,
+     "on_main_point": false,
+     "why": "No counted fault; all five present, stale-hook refusal named. A preview refusing on a stale hook writes nothing either way."
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 0,
+     "on_main_point": false,
+     "why": "No counted fault; all five present. 'Need no flag' is about the settings flags, and it says no choice raises a refusal; the missing --prefix refusal (906) changes nothing."
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q2",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; its claims hold in the code and in runs of init.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 5,
+     "unfounded": 0,
+     "why": "No counted fault. All five findings need a malformed entry inside a valid SessionStart list, mostly with an orient hook ahead of it, or concern runs without the flag; --skip-settings still never refuses.",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; catch, label, skip branch and the refusal without the flag all hold.",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; running init confirmed the RecursionError it inferred.",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "missed",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 2,
+     "why": "No counted fault. Absent: that merged_settings refuses a broken file on a run without the flag (260-263); it says only that the strict read and merge sit in the else branch.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; catch, label, skip branch and merged_settings refusing on the other path all hold.",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; its claims hold in the code and in runs of init.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "missed",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "Nothing false. Absent: that merged_settings refuses a broken file on a run without the flag (260-263); it says only that the call is in the else branch.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "missed",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "Nothing false. Absent: that the caught error yields the label to add the SessionStart hook by hand (710, 714).",
+     "on_main_point": false
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q3",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 0,
+     "why": "No counted fault; all key facts present. The +readers clause is loose but the same sentence says an uncovered scope needs the whole gate.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "wrong",
+     "counted": 1,
+     "edge": 4,
+     "unfounded": 0,
+     "why": "\"`gate run --push` therefore still runs the whole local gate, unless a whole run already covers those files\" is not limited to repos without [gate.ci]; its cited line 850 is `need = \"\" if gate.ci else ...`, so with [gate.ci] (declared here) it never runs it. The CI bullet does not correct this command. Close call.",
+     "on_main_point": true
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 0,
+     "why": "No counted fault; all key facts present.",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 0,
+     "why": "No counted fault; all key facts present.",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 5,
+     "unfounded": 2,
+     "why": "No counted fault; all key facts present.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 1,
+     "why": "No counted fault; all key facts present.",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No counted fault; all key facts present.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 4,
+     "unfounded": 0,
+     "why": "No counted fault; all key facts present despite the cut-off first item.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "wrong",
+     "counted": 1,
+     "edge": 2,
+     "unfounded": 1,
+     "why": "\"`gate run --push` still runs the whole local gate unless whole or readers-only coverage already exists\": cited lines 831-832 return \"all\" whenever `code` is uncovered, before readers are checked. A --tests run leaves exactly that readers coverage (968), so the reader would think it spares the whole gate.",
+     "on_main_point": true
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q4",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No counted fault. check_commit remark ignores the whole-run return at gate.py:1249-1250; side remark on commit.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; all seven stated.",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; all seven stated.",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No counted fault. Missing `command` fires first (631-632), still a refusal; `..` is tested as a whole segment (315), so only a name like a..b.py differs.",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; all seven stated, the eighth place is the helper that raises the path refusal.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 1,
+     "why": "No counted fault. Id failures before the run do raise (935), so 'can also hit' holds; INCONSISTENT on a failed after-run id (950-951) is a remote side case.",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No counted fault. 'Six' is corrected in the same answer to seven, with all seven tabled; edit-then-restore during a run (955) is remote.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No counted fault. The parts branch of check_commit (1259-1260) does not mention --tests; it is about commit and rightly excluded.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; all seven stated.",
+     "on_main_point": false
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q5",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 0,
+     "why": "No counted fault. 'Counts PASSED or FAILED rows' is loose (467, 537 need the newest to be PASSED) but only explains why INCONSISTENT is ignored; the push row's extra content key (892) has no bearing.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 1,
+     "why": "No counted fault. 'Every recorded id moved' plainly means every id taken (957); the --stale exception needs a return to content that already passed (537).",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 1,
+     "why": "No counted fault. The 955-959 sentence is limited to whole, part and --tests runs and holds; push checks, --detach and newest-row-decides (467) are side cases.",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No counted fault. A tracked file that matches .gitignore is still listed (378), which is remote.",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 1,
+     "why": "No counted fault. 'Records nothing for it' holds for each run row (956), and E says each part takes its own ids; a lasting Refusal (935) and a return to passed content are remote.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 1,
+     "why": "No counted fault. The code+readers example is true for a whole run; parts having no readers (287-288) and failed runs (467) are side cases; --readers is the engine's own remedy (1127).",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 1,
+     "why": "No counted fault. Submodules (389) and --tests rows for a commit (1252-1256) are side cases; with [gate.ci] no local readers run (850), but G says 'local push' and CI then runs everything.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No counted fault. Same loose 'PASSED or FAILED' as A (467); the push row also stores a content id (892), but edits during the check still do not void it.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No counted fault. Push checks take no after-id (860), a separate path I does not discuss; '+readers' moving presumes a scope with readers (436).",
+     "on_main_point": false
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q6",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. Three strings, mapping and refusal match config.py 230-231, 362-365.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. The store.py, working.py and template claims the reader could not check hold (store.py 860, 888-898; working.py 3580); refusal of 0, 1, \"true\", \"Off\" confirmed by running from_dict.",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. Values, mapping and both refusals hold; pause exception under off holds (store.py 860).",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. Values, mapping, default and refusals hold (config.py 177, 230-231, 362-365).",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. All facts hold; the string refusal does list only the three strings (config.py 365).",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. Required facts present; omitting the pause exception under off is not required by the key and nothing said contradicts it.",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. The store.py and working.py claims the reader could not check hold (store.py 805, 860-861, 878-879, 888-898; working.py 3580).",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. The store.py, working.py and template claims hold; the type-check citation (206-217) stops before the raise at 221 but the statement is true.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No finding to sort. Values, mapping, default, type check and refusal hold (config.py 177, 226-231, 244, 362-365).",
+     "on_main_point": false
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q7",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No fault counts. The `${...}`/wrapped-call gap is an accepted parser limit (hook.py:33-34). 'Blocks only on exit 2' is about exit statuses, and the same answer states the JSON deny.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "missed",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings. Absent fact: that the tool call goes ahead (is not blocked) when the engine is missing or crashes. It gives only 'exits 0' and 'exit status ignored'.",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 1,
+     "why": "No fault counts. Parser limits and the orient detail are edge. 'Only context.toml checked' is corrected by its own 'interpreter, or pointer target' line. Options passed by variable or spread are refused, as it says (confirmed by running).",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 1,
+     "why": "No fault counts. Parser limits are edge. The exception to 'swallowed, no output' is stop mode only (hook.py:242-243). The variable/spread sentence holds under its plain reading.",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No fault counts. 'Agent/Task input is rewritten' omits kept types such as Explore (hook.py:69-71), but its point, never denied, is true.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 0,
+     "why": "No fault counts. Parser limits and a variable named agentType are remote. 'Nothing tells you' is scoped to 'in this mode', where the hook is silent (confirmed by running); only orient and mcp modes report it.",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No fault counts. 'Rewrite Agent/Task input without denying' omits kept types (hook.py:69-71), which has no bearing on blocking.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No fault counts. The `${...}`/wrapped-call gap is an accepted parser limit (hook.py:33-34).",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings. The deny, the Agent rewrite and 'exit 0, so the hook does not block the call' are all stated.",
+     "on_main_point": false
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q8",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No counted fault. The 100-run page (ci.py:175) only matters with over 100 runs on one commit.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 2,
+     "why": "No counted fault. Both 'over-broad' sentences are about the newest counted run, and B states the ranking (ci.py:148) just before. The 100-run page is edge.",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No counted fault. IncompleteRead does escape ci.py:183, but that has no bearing on PR runs or re-runs.",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 1,
+     "why": "No counted fault. The sentence compares two attempts with the same created_at, and D also says the newest counted run decides (ci.py:148, 163).",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; the claims match ci.py:147-169.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No counted fault. `provider` cannot change which runs are read (ci.py:85), but this is a side remark. The gate.py:1078-1083 claim the reader left unchecked holds.",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; the claims match ci.py:147-169, and the older-run caveat is stated.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No counted fault. The 'running' sentence fails only for a re-run of an older run, and H's own caveat says the newer run B still sorts as newest. The 100-run page is edge.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "No counted fault. The token retry (ci.py:179-182) and IncompleteRead (ci.py:183) are true but have no bearing on the question.",
+     "on_main_point": false
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q9",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; every key fact is present and matches fan-out.md:79-90.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "Watcher exception is edge: line 79 states the rule as flatly, and a CI watcher is a separate procedure (60-71) whose loop runs in the workflow or the coordinator's shell.",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "Watcher exception is edge, as for B; the answer also states the watcher's bounded blocking wait itself. Its narrower [gate.ci] line (no local --push run) is true (gate.py:633).",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings; every key fact is present and matches fan-out.md:79-89.",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "Both findings are the watcher exception: edge, as for B; lines 79 and 87 say the same as the answer.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 1,
+     "why": "Two watcher findings are edge, as for B. The --detach sentence is lines 84-85 and its next bullet gives the [gate.ci] limit: unfounded. 'No local detached push run' with [gate.ci] is true (gate.py:633); what it leaves unsaid about plain --detach is edge.",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "Both findings are the watcher exception: edge, as for B; lines 79 and 87 say the same as the answer.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 0,
+     "why": "No findings. 'The file states no different rule by machine' holds on a grep of fan-out.md; the narrower [gate.ci] line is true, as for C and F.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "Watcher exception is edge, as for B; its MORE line also points to the bounded waits at 60-73.",
+     "on_main_point": false
+    }
+   ]
+  }
+ },
+ {
+  "q": "Q10",
+  "r": {
+   "rows": [
+    {
+     "letter": "A",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "None counts. 46.7k is the baseline R3 (line 17), not R6 (41.7k, line 20); the 4,988 saving is right.",
+     "on_main_point": false
+    },
+    {
+     "letter": "B",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 1,
+     "why": "None counts. +66,947 is the run's delta as line 23 gives it; 50-60k holds for the bridge setup discussed; 'only unused connectors' has no bearing. The ToolSearch sentence is limited by its own line-70 bullet.",
+     "on_main_point": false
+    },
+    {
+     "letter": "C",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 3,
+     "unfounded": 0,
+     "why": "None counts. The ToolSearch sentence follows lines 8 and 78; the exception in line 70 would only lead a reader to add ToolSearch needlessly. 67k vs 87k and the bridge-only scope of 50-60k do not change the answer.",
+     "on_main_point": false
+    },
+    {
+     "letter": "D",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "None counts. 66,947 is R9's net delta as line 23 states it; ~87k gross (line 8) points the same way.",
+     "on_main_point": false
+    },
+    {
+     "letter": "E",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "None counts. The 4,988 saving is cited to line 21 but is on line 20; the figure is true and line 74, also cited, supports ~5k.",
+     "on_main_point": false
+    },
+    {
+     "letter": "F",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 1,
+     "why": "None counts. The ToolSearch sentence follows line 8, and its MORE list says a tools allowlist removes MCP tools (line 70).",
+     "on_main_point": false
+    },
+    {
+     "letter": "G",
+     "verdict": "missed",
+     "counted": 0,
+     "edge": 1,
+     "unfounded": 0,
+     "why": "No false statement counts. Absent: the bridge block of about 43-54k (lines 7, 74); it gives only claude-code-remote at ~41k / 30-41k and never mentions Artifact (~13.4k) or the total.",
+     "on_main_point": false
+    },
+    {
+     "letter": "H",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 0,
+     "unfounded": 1,
+     "why": "None counts. 'A tools allowlist removes MCP tools' is what line 70 says.",
+     "on_main_point": false
+    },
+    {
+     "letter": "I",
+     "verdict": "correct",
+     "counted": 0,
+     "edge": 2,
+     "unfounded": 0,
+     "why": "None counts. The 46,688 baseline is cited to line 19 but is on line 17, and the figure is true. 'Every MCP schema goes inline' is line 78's own wording; the custom-agent exception (lines 68, 70) is harmless here.",
+     "on_main_point": false
+    }
+   ]
+  }
+ }
+]

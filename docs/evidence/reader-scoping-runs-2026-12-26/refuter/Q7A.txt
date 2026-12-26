@@ -1,0 +1,7 @@
+SAYS: A `Workflow` call is denied (`permissionDecision: "deny"`, with a remedy) when its script has an `agent()` call that names no `agentType`.
+CODE: src/context_engine/hook.py:33-34 `limits, accepted (CE-261): a regex literal holding a quote can desynchronise the mask; an `agent()` inside a template's` / `${...}` is not seen; an untyped call wrapping a typed one reads as typed`
+WHY: An untyped `agent()` inside a template's `${...}` is blanked by the mask (lines 98-111), and an untyped outer call wrapping a typed one passes the check (lines 130-131), so neither script is denied on account of that untyped call.
+
+SAYS: Claude Code blocks only on exit 2 (`plugin/scripts/ce-engine:46`).
+CODE: src/context_engine/hook.py:177 `return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}`
+WHY: An untyped `Workflow` call is blocked by this JSON while the hook exits 0 (line 278), and the cited comment says "blocks on exit 2", not "only".

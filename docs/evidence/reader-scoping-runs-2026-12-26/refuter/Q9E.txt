@@ -1,0 +1,7 @@
+SAYS: Agents are forbidden to wait on a gate, including by Monitor or sleep, because a blocked run is abandoned.
+CODE: docs/runbooks/fan-out.md:70 "**Each watcher makes one bounded blocking wait** (the adhoc trial used 9 minutes or less), then"
+WHY: With `[gate.ci]`, CI is the whole gate (lines 85-86), and a watcher agent for CI after a push (line 60) does block on it in bounded waits, an exception the answer never states.
+
+SAYS: The coordinator does the waiting through a background `gate wait`, may start the run itself the same way, and a verifier reads `gate status --require <scope>` (`+push` before a push) instead of relying on a report's claim.
+CODE: docs/runbooks/fan-out.md:60 "A background watcher (CI after a push, a release run, a long job) only watches: no fix, no"
+WHY: When the whole gate is CI (`[gate.ci]`, lines 85-86), the waiting can be done by watcher agents in a loop (lines 68-71), not only by the coordinator through `gate wait`.

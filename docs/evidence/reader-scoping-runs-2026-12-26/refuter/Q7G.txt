@@ -1,0 +1,3 @@
+SAYS: MORE: `ce-engine` lines 21-24 exit 2 on an unrecognised mode, before the fail-open branch; `hook.py` lines 166-170 rewrite `Agent`/`Task` input without denying; lines 144-145 and 173-175 let an unreadable or absent script pass; lines 10-27 and `ce-engine` lines 45-49 describe the intent in comments.
+CODE: src/context_engine/hook.py:69-71 `if t is None or (isinstance(t, str) and t.strip() in DEFAULT_TYPES):` … `return None`, and hook.py:168-169 `if new is None:` / `return None`
+WHY: The clause about lines 166-170 is too broad, because an `Agent`/`Task` call that names another type, such as `Explore`, is not rewritten and gets no output, and the answer states this exception nowhere.

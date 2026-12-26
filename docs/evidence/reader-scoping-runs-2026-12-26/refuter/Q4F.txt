@@ -1,0 +1,7 @@
+SAYS: **General refusals** that a `--tests` run can also hit: no `command` (631–632), a missing test interpreter (158), a bad run ledger (587), the run lock already held, and git, file or empty-scope failures while taking ids.
+CODE: src/context_engine/gate.py:950 `except Refusal:` followed by line 951 `after = {}`
+WHY: A git, file or empty-scope failure while taking the ids *after* the command has run is caught, not passed to the caller as a refusal, and the run records an `INCONSISTENT` row instead.
+
+SAYS: **An `INCONSISTENT` result** (lines 958–959 and 765–766): this happens when the `require` scope's files change during the run.
+CODE: src/context_engine/gate.py:951 `after = {}`, then line 959 `status = INCONSISTENT if gate.require not in kept else ...`
+WHY: If taking the after-run ids raises a `Refusal` (for example, git cannot run, or any scope now covers no file), the result is `INCONSISTENT` even when the `require` scope's files did not change.

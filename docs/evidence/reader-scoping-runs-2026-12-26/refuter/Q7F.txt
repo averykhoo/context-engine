@@ -1,0 +1,11 @@
+SAYS: A `Workflow` call is denied when its script has an `agent()` call that names no `agentType` (`src/context_engine/hook.py` lines 171-177).
+CODE: src/context_engine/hook.py:33-34 `a regex literal holding a quote can desynchronise the mask; an `agent()` inside a template's` / `${...}` is not seen; an untyped call wrapping a typed one reads as typed`
+WHY: An untyped `agent()` inside a template's `${...}`, or an untyped call wrapping a typed one, is not denied, and the answer states neither exception.
+
+SAYS: It also refuses options passed only through a variable or spread, and a local `function agent(` (lines 29-36).
+CODE: src/context_engine/hook.py:131 `if not _TYPED.search(args):`
+WHY: A local `function agent(p, agentType)`, or a call `agent(p, agentType)` passing options in a variable of that name, is not refused because the parenthesised text contains `agentType`.
+
+SAYS: The message about a missing engine (lines 193-202) is never reached in this mode, so **nothing tells you**.
+CODE: plugin/scripts/ce-engine:198 `say "orient did not run: $where. Run orient by hand and tell the owner; to fix, $fix."`
+WHY: The hook call itself is silent, but with `context.toml` present and no interpreter, the same launcher's `orient` mode reports it, and its `mcp` mode does too (line 201).

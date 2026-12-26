@@ -1,0 +1,3 @@
+SAYS: An agent is not to wait on a gate, because a subagent blocking on a long run has the run abandoned, and idling past the five-minute cache TTL is costly.
+CODE: docs/runbooks/fan-out.md:70 "**Each watcher makes one bounded blocking wait** (the adhoc trial used 9 minutes or less), then" (with line 60, watchers cover "CI after a push", and lines 85-86, "with `[gate.ci]`, CI is the whole gate")
+WHY: In a repo with `[gate.ci]`, a watcher agent watching CI does make a bounded wait on the whole gate, and although the answer's MORE line mentions watchers, it never states them as an exception to this rule.

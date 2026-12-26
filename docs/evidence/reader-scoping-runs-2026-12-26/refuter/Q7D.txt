@@ -1,0 +1,13 @@
+SAYS: `Workflow` is denied if its script, inline or from `scriptPath`, has an `agent()` call without `agentType` (hook.py:171-177).
+CODE: src/context_engine/hook.py:33-34 "an `agent()` inside a template's `${...}` is not seen; an untyped call wrapping a typed one reads as typed"; src/context_engine/hook.py:137 "The workflow's script text: the file `scriptPath` names (relative to `cwd`) when it is given,"
+WHY: An untyped call passes if it sits inside `${...}` or wraps a typed call, and an inline `script` with untyped calls also passes when a non-blank `scriptPath` names a fully typed file, because the inline text is then never checked.
+
+SAYS: Options passed by variable or spread are refused even if they contain a type (hook.py:34-35).
+CODE: src/context_engine/hook.py:34-35 "options passed only by a variable or a spread (`agent(p, opts)`)"; src/context_engine/hook.py:131 `if not _TYPED.search(args):`
+WHY: `agent(p, {...base, agentType: 'x'})` passes options by spread and is allowed, since only calls whose arguments never name `agentType` are refused.
+
+SAYS: Exceptions inside `main` are swallowed, with no output (hook.py:259-278).
+CODE: src/context_engine/hook.py:242-243 `except Exception as exc:` / `why = [f"{type(exc).__name__}: {exc}"]`
+WHY: In `stop` mode, an exception from the store while flushing words is caught inside `main`'s call chain and printed as a `systemMessage`, so the claim holds for `pre-tool-use` but not for all of `main`.
+
+`plugin/hooks/hooks.json` was not among the files provided, so I did not check the claims that cite it (the matcher, the 30 s limit and the shipped arguments).

@@ -1,0 +1,15 @@
+SAYS: On a first or repeat run, with no settings flag needed, an existing UTF-8 `.gitignore` (line 569), `.claude/.gitignore` (line 594) and `.gitattributes` (line 636) each get lines appended if the code's check finds the engine directory not ignored, `worktrees` not ignored, or the configured op log not
+CODE: src/context_engine/bootstrap.py:440 `raise Refusal(` (under `elif settings != "merge":`, before the append planners at 469-471)
+WHY: A real run on a repo whose `settings.local.json` lacks the orient hook, with neither `--merge-settings` nor `--skip-settings`, refuses during planning, so none of the three files is appended to.
+
+SAYS: On a first or repeat run, with no settings flag needed, an existing UTF-8 `.gitignore` (line 569), `.claude/.gitignore` (line 594) and `.gitattributes` (line 636) each get lines appended if the code's check finds the engine directory not ignored, `worktrees` not ignored, or the configured op log not
+CODE: src/context_engine/bootstrap.py:615 `if oplog[0] in "#!" or ATTR_SPECIAL & set(oplog):`
+WHY: If the op log's path needs quoting (for example, it holds a space), an existing `.gitattributes` without the union line is left alone with a warning.
+
+SAYS: An existing `.claude/settings.local.json` is rewritten with the hook merged in when it lacks the hook, `merge_settings` was chosen and the merge checks pass; `skip` leaves it alone, and with neither choice a real run refuses.
+CODE: src/context_engine/bootstrap.py:433-434 `if new is None:` / `skipped.append(f"{SETTINGS} (holds the orient hook)")`
+WHY: With neither choice, a settings file that already holds the orient hook is skipped, not refused.
+
+SAYS: An existing `CLAUDE.md` gets the kit block appended when no kit begin marker of any version is found in it, without the Gate stub if it has its own Gate section, and is skipped when a marker is found.
+CODE: src/context_engine/bootstrap.py:385 `old = claude.read_bytes().decode("utf-8")`
+WHY: A `CLAUDE.md` with no marker that is not valid UTF-8 raises `UnicodeDecodeError` here, so nothing is appended.

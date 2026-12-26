@@ -1,0 +1,23 @@
+SAYS: An existing `CLAUDE.md` with no `ANY_BEGIN` match gets the block added after its old text, keeping CRLF line endings if the file has them.
+CODE: src/context_engine/bootstrap.py:385 `old = claude.read_bytes().decode("utf-8")`
+WHY: A `CLAUDE.md` with no kit marker that is not valid UTF-8 raises `UnicodeDecodeError` here, so nothing is appended.
+
+SAYS: An existing settings file is rewritten with the hook merged in when `settings` is `merge` and it lacks the hook, while `skip`, `preview` and an already present hook leave it out of the writes, and an empty choice refuses if the hook is missing.
+CODE: src/context_engine/bootstrap.py:814 `raise Refusal(f"{path.name} is not UTF-8 ({e.reason} at byte {e.start}), so it was left untouched", "save it as UTF-8, then run init again") from None`
+WHY: Under `merge`, a settings file that is not UTF-8 is refused rather than rewritten, even if it lacks the hook.
+
+SAYS: The merge adds a `SessionStart` entry and re-serializes the JSON with a 2-space indent, keeping any BOM and CRLF, and refuses invalid JSON, `disableAllHooks`, a stale orient hook, a wrong shape or a lone surrogate.
+CODE: src/context_engine/bootstrap.py:248 `raise ValueError(f"the key {dup[0]!r} appears twice")`
+WHY: A settings file with a duplicate key, or a number such as `1e999` that overflows a float (line 235), is syntactically valid JSON and none of the listed cases, yet the merge refuses it.
+
+SAYS: Files are written when `dry_run` is false, and `--merge-settings` is what selects the `merge` setting.
+CODE: src/context_engine/bootstrap.py:906-907 `if unchosen and not dry_run:` / `raise Refusal("init needs the task prefix: the kit gives tasks none of their own", ...)`
+WHY: With `dry_run` false, a repo with no `context.toml` and no `--prefix task=` is refused and no file is written.
+
+SAYS: Another previously read file, such as the settings file, is replaced through a temp file if it still matches the planned text.
+CODE: src/context_engine/bootstrap.py:850 `raise Refusal(f"{rel} could not be replaced ({e.strerror or e}), so nothing was written to it", ...)`
+WHY: If `os.replace` raises `OSError`, the file is not replaced even though it still matches the planned text.
+
+SAYS: An existing `context.toml` is loaded and listed as skipped, not added to the writes.
+CODE: src/context_engine/bootstrap.py:323 `raise Refusal(f"{C.CONFIG_NAME} exists and does not load: {e.message}", e.remedy + "; then run init again") from None`
+WHY: A `context.toml` that does not load, or that disagrees with a given `--prefix` (lines 328-332), makes `init` refuse instead of listing it as skipped.

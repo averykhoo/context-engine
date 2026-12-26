@@ -1,0 +1,7 @@
+SAYS: Each content id is judged separately: it is taken before the command (src/context_engine/gate.py:935) and again afterwards (gate.py:949).
+CODE: src/context_engine/gate.py:860 `content = _head_content(root, gate, sha)  # right before each check: a long local gate lets HEAD or the files move`
+WHY: For a `[gate.push]` check run by `gate run --push`, the `require` content id is taken only before the command and written to the row without being retaken (gate.py:869, 886-892), so files that change during the check don't discard it.
+
+SAYS: In the other direction, an edit outside the code scope moves `+readers` but leaves the code scope's result recorded (gate.py:952-956).
+CODE: src/context_engine/gate.py:436 `if s.readers:` (also gate.py:287-288 `raise Refusal("[gate] declares `parts` and a scope with `readers`", ...)` and gate.py:378 `"--exclude-standard"`)
+WHY: With no scope readers (always the case for a gate split into parts) there is no `+readers` id to move, and an edit to a gitignored file outside the code scope moves no `+readers` id even when readers exist.
