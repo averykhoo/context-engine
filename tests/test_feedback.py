@@ -14,6 +14,13 @@ from test_runbook import procedures, table_rows
 from context_engine import bootstrap, ledger
 
 REPO = Path(__file__).resolve().parents[1]
+ISSUES = "gh api repos/averykhoo/context-engine/issues"
+CREATE = f'{ISSUES} -f title="<title>" -F "body=@<file>"'
+COMMENT = f'{ISSUES}/<n>/comments -F "body=@<file>"'
+VISIBILITY = 'gh api "repos/{owner}/{repo}" --jq .visibility'
+SEARCH = 'gh api -X GET search/issues -f q="repo:averykhoo/context-engine is:issue <a few words>"'
+# These use GitHub's GraphQL API, which a Claude cloud session refuses: the steps give `gh api` REST (CE-274).
+GRAPHQL = re.compile(r"gh (?:issue|repo|pr) [a-z]+")
 
 
 def _read(path: Path) -> str:
@@ -46,7 +53,9 @@ def test_the_feedback_steps_cover_privacy_posting_and_a_repo_that_cannot_post():
     text = _read(bootstrap.KIT / "docs" / "runbooks" / "procedures.md")
     rows = table_rows(text[text.index("\n### Engine feedback\n") :])
     assert len(rows) == 6  # the section is the file's last, so these are its rows alone
-    assert any("gh issue create" in r[3] and "/issues/new" in r[3] for r in rows)
+    assert any(CREATE in r[3] and COMMENT in r[3] and "/issues/new" in r[3] for r in rows)
+    assert any(VISIBILITY in r[3] for r in rows) and any(SEARCH in r[3] for r in rows)
+    assert GRAPHQL.findall(text[text.index("\n| § |", text.index("\n### Engine feedback\n")) :]) == []
     cannot = [r for r in rows if r[1].startswith("Where you cannot post")]
     assert cannot and cannot[0][2].startswith("`context-engine task new")
     assert any("no clear answer means private" in _flat(r[1]) for r in rows)
@@ -72,6 +81,20 @@ def test_this_repo_reads_new_issues_at_session_start_and_no_adopter_does():
         assert said in doc, said
     shipped = [p for p in bootstrap.KIT.rglob("*") if p.is_file() and b"feedback-issues" in p.read_bytes()]
     assert shipped == []
+
+
+@pytest.mark.criterion("AC-234")
+def test_issues_are_listed_commented_and_closed_by_rest_commands_a_cloud_session_can_run():
+    doc = _read(REPO / "docs" / "feedback-issues.md")
+    assert GRAPHQL.findall(doc) == []
+    listing = next(ln for ln in doc.split("\n") if "gh api --paginate" in ln and "state=open" in ln)
+    assert "select(.pull_request == null)" in listing and "author: .user.login" in listing, listing
+    close = doc[doc.index("\n## Closing one\n") :]
+    patch = "gh api -X PATCH repos/averykhoo/context-engine/issues/<n> -f state=closed -f state_reason=<reason>"
+    assert 0 < close.index(COMMENT) < close.index(patch), "the reason is written before the issue closes"
+    for reason in ("**Fixed:**", "**Refused:** `not_planned`", "**Duplicate:** `duplicate`"):
+        assert f"- {reason}" in close, reason
+    assert "`completed`" in close and "-F duplicate_issue_id=<id>" in close and f"{ISSUES}/<m> --jq .id" in close
 
 
 @pytest.mark.criterion("AC-234")
