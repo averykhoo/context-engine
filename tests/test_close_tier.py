@@ -565,3 +565,18 @@ def test_a_red_close_with_neither_owed_line_nor_baton_names_both(repo):
     with pytest.raises(Refusal) as r:
         _close(e, key, "red: 1 failed")
     assert "no Still owed line" in r.value.message and "no open `whole gate` baton" in r.value.message
+
+
+@pytest.mark.criterion("AC-262")
+@pytest.mark.parametrize("name, also", [("a.py", "Session: a\x1eb\n"), ("caf\u00e9.py", "")], ids=["a-separator-byte", "a-name-git-quotes"])
+def test_not_run_is_refused_whatever_the_commits_trailers_or_paths_hold(repo, name, also):
+    """CE-383: the session's commit in the scope is found all the same, and so are commits with no path around it."""
+    e = _engine(repo)
+    key = e.session_start(actor=ACTOR)
+    git(repo, "commit", "-q", "--allow-empty", "-m", "empty", "-m", f"Session: {key}")
+    (repo / "src" / name).write_text("a = 2\n", encoding="utf-8")
+    git(repo, "add", "--", f"src/{name}")
+    git(repo, "commit", "-q", "-m", "work", "-m", f"{also}Session: {key}", "--", f"src/{name}")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "empty", "-m", f"Session: {key}")
+    with pytest.raises(Refusal, match=rf"the close says `not run`, but src/{name} \(commit [0-9a-f]+\) of this session is in the `code` scope"):
+        _close(e, key, "not run: records only")

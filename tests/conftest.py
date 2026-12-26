@@ -116,6 +116,23 @@ def _val(v):
     return str(v)
 
 
+def sign_commits(root: Path, program: Path) -> None:
+    """From now on every commit in ``root`` is signed, and `git log` shows each check, as a user's own
+    settings can ask. ``program`` stands in for gpg: a stub that signs anything and finds it good."""
+    program.write_bytes(b"""#!/bin/sh
+case "$*" in *--verify*) echo 'gpg: Good signature' >&2; echo '[GNUPG:] GOODSIG 1 x'; exit 0;; esac
+cat >/dev/null
+echo '[GNUPG:] SIG_CREATED D' >&2
+printf '%s\\n' '-----BEGIN PGP SIGNATURE-----' '' x '-----END PGP SIGNATURE-----'
+""")
+    program.chmod(0o755)
+    for key, value in (("gpg.program", program.as_posix()), ("commit.gpgsign", "true"), ("log.showSignature", "true")):
+        subprocess.run(["git", "config", key, value], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "signed", "-m", "Session: none"], cwd=root, check=True)
+    shown = subprocess.run(["git", "log", "-1", "--format=%s"], cwd=root, check=True, capture_output=True, text=True).stdout
+    assert shown != "signed\n" and shown.endswith("signed\n"), shown  # the premise: git does write the check's text
+
+
 def run_workers(root: Path, jobs: list[list[str]]) -> None:
     """Start one OS process per job, release them together, and require every one to succeed."""
     gate = root / "go"

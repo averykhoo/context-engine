@@ -13,7 +13,7 @@ from context_engine.cli import main
 from context_engine.errors import Refusal
 from context_engine.working import Engine
 
-from conftest import ASK_BODY, _pause_record, _toml
+from conftest import ASK_BODY, _pause_record, _toml, sign_commits
 from test_working import ACTOR, ADHOC, CONFIG, _closes, _git, _repo, eng, kw, receipts, started, task  # noqa: F401  (eng is a fixture)
 
 
@@ -981,3 +981,38 @@ def test_with_no_baseline_commit_nothing_is_named(eng):
     _git(eng.root, "commit", "-q", "-m", "history")  # the ledger is in no commit, so a first session has no baseline
     now = started(eng)
     assert "not done: CE-800" not in eng.hk_run("start", **kw(now)) and _unlogged(eng, now) == []
+
+
+# -- a commit's text is read whatever it holds (CE-383) -------------------------------------------
+
+
+def test_hk_comment_reads_a_title_that_holds_a_separator_byte(eng):
+    me, a, b = _board(eng)
+    one = _agent_commit(eng.root, f"{a.id}: one\x1ftwo\x1ethree", me, "1.txt")
+    two = _agent_commit(eng.root, f"{b.id}: four\x1ffive", me, "2.txt")
+    assert eng._commit_facts(two) == (two, f"{b.id}: four five", [], True)
+    eng.session_close(me, actor=ACTOR, rows="none", summary=["worked"], receipts=receipts())
+    out = eng.hk_comment(scan=True, **kw(started(eng))).splitlines()
+    assert out[:2] == [f"{a.id}: comment {one[:7]}: {a.id}: one two three", f"{b.id}: comment {two[:7]}: {b.id}: four five"], out
+
+
+def test_a_dead_sessions_commit_is_counted_whatever_its_trailers_hold(eng, monkeypatch):
+    _repo(eng.root)
+    dead = started(eng)
+    t = task(eng, dead, "Its work")
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2090-01-01T00:00:00Z")  # later than its op lines, of the same second
+    sha = _commit(eng.root, f"work\n\nCloses: {t.id}\nCloses: x\x1fy\nSession: a\x1eb\nSession: {dead}\n")
+    assert eng.last_active([dead])[dead][1] == f"commit {sha[:7]}"
+    eng.session_abandon(dead, force=True, **kw(started(eng)))
+    assert eng.read_ledger().get(dead).field("derived digest").startswith(f"1 commit with `Session: {dead}` ({sha[:7]}); `Closes:` {t.id}, x y; ")
+
+
+def test_housekeeping_reads_signed_commits_where_git_shows_the_check(eng, tmp_path_factory):
+    me, a, b = _board(eng)
+    sign_commits(eng.root, tmp_path_factory.mktemp("gpg") / "gpg")
+    one = _agent_commit(eng.root, f"{b.id}: step", me, "1.txt")
+    fin = _agent_commit(eng.root, f"{a.id}: finish it", me, "2.txt", closes=a.id)
+    assert eng._commit_facts(fin) == (fin, f"{a.id}: finish it", [a.id], True) and eng._closes_trailers(fin) == [a.id]
+    out = eng.hk_comment(scan=True, since=f"{one}~1", **kw(me)).splitlines()
+    assert out[0] == f"{b.id}: comment {one[:7]}: {b.id}: step", out
+    assert eng.hk_close(scan=True, **kw(me)).startswith(f"{a.id}: closed (done in {fin[:7]}")

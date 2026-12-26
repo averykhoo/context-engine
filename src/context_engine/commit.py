@@ -1423,7 +1423,7 @@ def _commit(git: _Git, root: Path, oplog: str, session: str, prefix: str, tmp: P
                 "so lint at this commit fails G-D3 until a commit carries it")
         warn = f"{warn}; {said}" if warn else said
     if text is not None:  # the session's own commit reports what git committed, not what it was given
-        shown = git.run("show", "--name-only", "-z", "--format=", sha).stdout
+        shown = git.run("show", "--no-show-signature", "--name-only", "-z", "--format=", sha).stdout
         paths = [x.strip("\n") for x in shown.split("\0") if x.strip("\n")]
     return Outcome(sha=sha, paths=tuple(paths), left_out=tuple(left_out), carried=_others(ops, session, lane), left=whose, warn=warn,
                    banner_only=tuple(grafts), own=label(session, lane) if only else None, gone=gone, held=tuple(sorted(pick.held)))
@@ -1631,7 +1631,7 @@ def _ended(git: _Git, ours: str, conflicted: set[str]) -> str:
     said = (f"a cherry-pick, revert or merge begun at the same moment was ended by this commit: git no longer knows of it, and its conflicts are still in "
             f"{', '.join(sorted(conflicted))} (the conflict markers name the commit it was applying). Resolve them, `git add` them and commit; "
             "if more commits were to follow, then run its `--continue`")
-    author = git.run("log", "-1", "--format=%an <%ae>", ours).stdout.strip() if ours else ""
+    author = git.run("log", "-1", "--no-show-signature", "--format=%an <%ae>", ours).stdout.strip() if ours else ""
     if author and not git.run("var", "GIT_AUTHOR_IDENT").stdout.startswith(f"{author} "):
         said += f"; this commit carries that commit's author, {author}"
     return said
@@ -1645,7 +1645,7 @@ def _own_commit(git: _Git, base: str, msg: Path) -> str:
     """The newest commit HEAD has and ``base`` lacks whose message is ``msg``: ours, wherever it
     landed and whatever is on top of it. Empty when there is none, or a hook rewrote the message."""
     try:
-        log = git.run("log", "-z", "--format=%h%n%B", f"{base}..HEAD").stdout
+        log = git.run("log", "-z", "--no-show-signature", "--format=%h%n%B", f"{base}..HEAD").stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""
     want = _norm(msg.read_bytes().decode("utf-8"))
@@ -1690,7 +1690,7 @@ def _landed(git: _Git, before: str, msg: Path) -> str:
         now = _rev(git, "HEAD")
         if not now or now == before or _rev(git, "HEAD^") != before:
             return ""
-        body = git.run("log", "-1", "--format=%B", "HEAD").stdout
+        body = git.run("log", "-1", "--no-show-signature", "--format=%B", "HEAD").stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""
     if _norm(body) != _norm(msg.read_bytes().decode("utf-8")):

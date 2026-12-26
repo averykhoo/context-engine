@@ -272,12 +272,28 @@ SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
 
 
 def _git(root, *args: str) -> str | None:
-    """git's stdout, or None when git is missing or the command fails (no repo, no commits)."""
+    """git's stdout, or None when git is missing or the command fails (no repo, no commits). Never a
+    signature check's text, which `log.showSignature` puts ahead of a commit's fields (CE-383)."""
     try:
-        p = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL)
+        p = subprocess.run(["git", "-c", "log.showSignature=false", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
     except OSError:
         return None
     return p.stdout if p.returncode == 0 else None
+
+
+def log_rows(root, fields: tuple[str, ...], *args: str) -> list[list[str]] | None:
+    """`git log <args>` as each commit's ``fields`` (git's format placeholders), or None when it fails. They
+    end in NUL, the one byte no commit message or name can hold (CE-383)."""
+    out = _git(root, "log", "--format=" + "".join(f"{f}%x00" for f in fields), *args)
+    if out is None:
+        return None
+    parts, n = out.split("\0"), len(fields)
+    return [[parts[i].removeprefix("\n"), *parts[i + 1:i + n]] for i in range(0, len(parts) - 1, n)]
+
+
+def one_line(text: str) -> str:
+    """A commit's subject or author fit to print or record: each control byte a space."""
+    return "".join(ch if ch.isprintable() else " " for ch in text)
 
 
 def head_sha(root) -> str | None:
@@ -341,17 +357,12 @@ def foreign_commits(root, led: Ledger, key: str | None, ledger_path: str) -> lis
     line outside the trailer paragraph (an older layout) still makes the commit an agent's
     (procedures.md § Reconciling foreign commits)."""
     base, end = foreign_range(root, led, key, ledger_path)
-    out = _git(root, "log", "--reverse", "--format=%H%x1f%an%x1f%s%x1f%B%x1e", f"{base}..{end}" if base else end)
     named = reconciled(led)
     found = []
-    for rec in (out or "").split("\x1e"):
-        parts = rec.strip("\n").split("\x1f")
-        if len(parts) < 4:
-            continue
-        sha, author, subject, body = parts
+    for sha, author, subject, body in log_rows(root, ("%H", "%an", "%s", "%B"), "--reverse", f"{base}..{end}" if base else end) or []:
         if re.search(r"^Session:", body, re.MULTILINE) or any(sha.startswith(n) for n in named):
             continue
-        found.append((sha, author, subject))
+        found.append((sha, one_line(author), one_line(subject)))
     return found
 
 

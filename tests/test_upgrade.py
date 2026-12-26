@@ -15,6 +15,8 @@ from context_engine import upgrade as U
 from context_engine.cli import run
 from context_engine.errors import Refusal
 
+from conftest import sign_commits
+
 BLOCK = f"{B.BEGIN}{B.bootloader_body()}{B.END}"
 OLD_BLOCK = "<!-- context-engine kit 0.5 begin -->\nframework: 0.5\n\n@docs/framework/contract.md\n<!-- context-engine kit 0.5 end -->"
 
@@ -262,3 +264,8 @@ def test_a_pin_outside_the_new_history_is_a_warning(repo, clone):
     side = commit(clone["root"], "side")
     git(clone["root"], "checkout", "-q", "-")
     assert "\nwarning: the pin is not in " in report(repo, "--from", side)[1]
+
+
+def test_a_signed_engine_commit_is_dated_where_git_shows_signatures(clone, tmp_path_factory):
+    sign_commits(clone["root"], tmp_path_factory.mktemp("gpg") / "gpg")
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d", U._date("HEAD"))

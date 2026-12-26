@@ -31,7 +31,7 @@ from context_engine.lock import FileLock
 from context_engine.working import Engine
 
 from test_working import ACTOR, CONFIG, FRAMEWORK, LEDGER, NOTE, TODAY
-from conftest import ASK_BODY, _toml
+from conftest import ASK_BODY, _toml, sign_commits
 
 CLAUDE = "Claude <noreply@anthropic.com>"  # the Co-Authored-By value of ACTOR, `claude-code/test` (CE-197)
 EVERY = {**CONFIG, "engine": {**CONFIG["engine"], "commit": "every-write"}}  # the sweep's tests: each write commits
@@ -2423,6 +2423,31 @@ def test_a_signed_commit_is_named_where_git_shows_signatures(repo):
     assert git(repo, "log", "-1", "--format=%s").strip() != "stale"  # the premise: git does write it
     assert C.undone(repo, "ops.jsonl") == [(head(repo), "stale", ["a.py"])]
     assert f"- {head(repo)} stale put back older versions of a.py," in _undid(repo, c)
+
+
+@pytest.mark.criterion("AC-315")
+def test_our_own_signed_commit_is_known_where_git_shows_signatures(repo, tmp_path_factory):
+    """CE-383: the look for our commit after a timeout, and the paths the reply names."""
+    sign_commits(repo, tmp_path_factory.mktemp("gpg") / "gpg")
+    c, g = start(repo), C._Git(repo)
+    (repo / "a.py").write_text("1\n", encoding="utf-8")
+    git(repo, "add", "a.py")
+    out = eng(repo).store.commit_paths("CE-9: a", ["a.py"], c.session)
+    assert (out.sha, out.paths) == (head(repo), ("a.py",)), out
+    before, msg = C._rev(g, "HEAD"), tmp_path_factory.mktemp("msg") / "message"
+    msg.write_bytes(b"CE-9: mine\n\nSession: 2026-10-22b\n")
+    git(repo, "commit", "-q", "--allow-empty", "-F", str(msg))
+    assert C._landed(g, before, msg) == C._own_commit(g, before, msg) == head(repo)
+
+
+@pytest.mark.criterion("AC-316")
+def test_a_signed_commit_that_ended_a_revert_names_no_other_author(repo, monkeypatch, tmp_path_factory):
+    a, args = _to_conflict(repo, "revert", whole=True)
+    sign_commits(repo, tmp_path_factory.mktemp("gpg") / "gpg")
+    with monkeypatch.context() as m:
+        _around(m, "commit", before=lambda: git(repo, *args, check=False))
+        line = _commit(repo, a, "a.py")
+    assert "its conflicts are still in c.txt (" in line and "that commit's author" not in line, line
 
 
 # -- a cherry-pick or revert begun while we commit is refused, or named (CE-372) ----------------

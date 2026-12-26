@@ -12,7 +12,7 @@ from context_engine import ledger as L
 from context_engine.errors import Refusal
 from context_engine.working import Engine
 
-from conftest import _pause_record, _toml
+from conftest import _pause_record, _toml, sign_commits
 from test_working import ACTOR, CONFIG, LEDGER, NOTE, TODAY, receipts
 
 
@@ -291,3 +291,31 @@ def test_reconcile_refuses_a_text_citing_a_scratch_file(eng):
     with pytest.raises(Refusal, match="cites a scratch file"):
         reconcile(eng, key, text="see .scratch/a/notes.md")
     assert found(eng, key) == [h]
+
+
+# -- a commit's text is read whatever it holds (CE-383) -------------------------------------------
+
+
+def test_a_commit_may_hold_any_byte_and_is_still_read_whole(eng):
+    """A separator byte in a name, a subject or a body neither hides a commit nor makes an agent's foreign."""
+    root, key = eng.root, eng.session_start(actor=ACTOR)
+    git(root, "add", ".")
+    commit(root, "bookkeeping", session=key)
+    one = commit(root, "odd\x1fsub\x1eject", author="Hu\x1fman", body="a\x1eb\x1fc")
+    commit(root, "ours\x1f", session=key, body="cut\x1ehere\x1f")
+    tree = git(root, "rev-parse", "HEAD^{tree}")
+    raw = f"tree {tree}\nparent {git(root, 'rev-parse', 'HEAD')}\nauthor M <m@x> 1 +0000\ncommitter M <m@x> 1 +0000\n\n".encode() + b"caf\xe9\n"
+    made = subprocess.run(["git", "hash-object", "-t", "commit", "-w", "--stdin"], cwd=root, input=raw, capture_output=True, check=True)
+    two = made.stdout.decode().strip()
+    git(root, "update-ref", "HEAD", two)
+    nxt = eng.session_start(actor=ACTOR)
+    assert L.foreign_commits(root, eng.read_ledger(), nxt, "ledger.md") == [(one, "Hu man", "odd sub ject"), (two, "M", "caf\ufffd")]
+
+
+def test_a_signed_commit_is_read_without_its_check(eng, tmp_path_factory):
+    root = eng.root
+    eng.session_start(actor=ACTOR)
+    sign_commits(root, tmp_path_factory.mktemp("gpg") / "gpg")
+    sha = human(root, "a.txt", "by hand")
+    nxt = eng.session_start(actor=ACTOR)
+    assert L.foreign_commits(root, eng.read_ledger(), nxt, "ledger.md") == [(sha, "Human", "by hand")]

@@ -49,6 +49,8 @@ from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIT_MAX, WAIVE_COPY_REMEDY
 from .subject import RECORDS, cut, ids_text
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
+SESSION_TRAILERS = "%(trailers:key=Session,valueonly,separator=%x2C)"  # git's format for a commit's `Session:` values
+CLOSES_TRAILERS = "%(trailers:key=Closes,valueonly,separator=%x2C)"
 LEADING_IDS_RE = re.compile(r"\s*([A-Z]+-\d+\b(?:(?:[\s,&]|and\b)+[A-Z]+-\d+\b)*)\s*(?::|$)")  # the ids a `record retire --why` opens with, before its colon (CE-349)
 SILENT_PHRASE = "accepted silently"  # the count `session close` wants in the summary when a reviewer accepted calls unflagged (CE-237, DEC-391)
 KILL_BAR = "Kill bar"  # the board-item section holding a bar written before a run (CE-108)
@@ -677,14 +679,16 @@ class Engine:
         (CE-309), newest commit first; [] with no git history.
 
         Not checked: commits on another branch, or whose trailer is not in the last paragraph."""
-        out = L._git(self.root, "log", "-F", f"--grep=Session: {key}", "--name-only",
-                     "--format=%x1e%h%x1f%(trailers:key=Session,valueonly,separator=%x2C)%x1f", "HEAD")
+        out = L._git(self.root, "log", "-F", f"--grep=Session: {key}", "--name-only", "-z",
+                     f"--format=%x00%h%x00{SESSION_TRAILERS}", "HEAD")
         hits: list[tuple[str, str]] = []
-        for chunk in (out or "").split("\x1e"):
-            parts = chunk.split("\x1f")
-            if len(parts) != 3 or key not in [x.strip() for x in parts[1].split(",")]:
-                continue
-            hits += [(parts[0].strip(), f) for f in parts[2].splitlines() if f.strip() and scope.matches(f.strip())]
+        sha, mine = "", False
+        fields = iter(out.removesuffix("\0").split("\0") if out else [])
+        for f in fields:
+            if not f:  # opens a commit: its hash and trailers, then its paths, which are never empty
+                sha, mine = next(fields), key in [x.strip() for x in next(fields).split(",")]
+            elif mine and scope.matches(f.removeprefix("\n")):
+                hits.append((sha, f.removeprefix("\n")))
         return hits
 
     def _close_gate(self, key: str, guards: str, owed: list[str], ci: str = "") -> CloseGate | None:
@@ -1379,16 +1383,14 @@ class Engine:
 
         Not checked: commits on another branch, and commits whose trailer is not in the last
         paragraph (git does not read them as trailers; they are that session's all the same)."""
-        out = L._git(self.root, "log", "-F", f"--grep=Session: {key}",
-                     "--format=%h%x1f%(trailers:key=Session,valueonly,separator=%x2C)%x1f%(trailers:key=Closes,valueonly,separator=%x2C)%x1e", "HEAD")
+        rows = L.log_rows(self.root, ("%h", SESSION_TRAILERS, CLOSES_TRAILERS), "-F", f"--grep=Session: {key}", "HEAD")
         commits: list[str] = []
         closes: list[str] = []
-        for row in (out or "").split("\x1e"):
-            parts = row.strip("\n").split("\x1f")
-            if len(parts) != 3 or key not in [x.strip() for x in parts[1].split(",")]:
+        for sha, who, ids in rows or []:
+            if key not in [x.strip() for x in who.split(",")]:
                 continue
-            commits.append(parts[0].strip())
-            closes += [x.strip() for x in parts[2].split(",") if x.strip() and x.strip() not in closes]
+            commits.append(sha)
+            closes += [x.strip() for x in L.one_line(ids).split(",") if x.strip() and x.strip() not in closes]
         log = self.root / self.store.config.oplog
         lines = 0
         for ln in (log.read_bytes().decode("utf-8", errors="replace").splitlines() if log.is_file() else []):
@@ -2297,7 +2299,7 @@ class Engine:
     def _closes_trailers(self, sha: str) -> list[str] | None:
         """The ids in commit ``sha``'s ``Closes:`` trailers, as git parses them (only the
         message's last paragraph is trailers), or None when git cannot show the commit."""
-        out = L._git(self.root, "log", "-1", "--format=%(trailers:key=Closes,valueonly,separator=%x2C)", sha, "--")
+        out = L._git(self.root, "log", "-1", f"--format={CLOSES_TRAILERS}", sha, "--")
         if out is None:
             return None
         return [x.strip() for x in out.replace("\n", ",").split(",") if x.strip()]
@@ -2377,15 +2379,14 @@ class Engine:
 
         Not checked, with ``dry``: a close that the evidence allows but `close` itself would refuse
         (a plan not frozen, a kill bar's verdict owed, a hazard row's unstated resolution), which the run then lists as not closed."""
-        out = L._git(self.root, "log", "-F", "--grep=Closes:", "--format=%H%x1f%(trailers:key=Closes,valueonly,separator=%x2C)%x1e", "HEAD")
-        if out is None:
+        rows = L.log_rows(self.root, ("%H", CLOSES_TRAILERS), "-F", "--grep=Closes:", "HEAD")
+        if rows is None:
             raise Refusal("git cannot read this repo's history", "run it in a git checkout with at least one commit")
         open_tasks = {r.id for r in self._open_board() if not (self.w.question and r.kind.name == self.w.question)}
         named: dict[str, list[str]] = {}
-        for row in out.split("\x1e"):
-            sha, _, ids = row.strip("\n").partition("\x1f")
+        for sha, ids in rows:
             for i in (x.strip() for x in ids.replace("\n", ",").split(",")):
-                if i in open_tasks and sha:
+                if i in open_tasks:
                     named.setdefault(i, []).append(sha)  # newest first
         done: list[tuple[str, str]] = []
         skipped: list[str] = []
@@ -2502,10 +2503,8 @@ class Engine:
             raise Refusal(f"git knows no commit {commit!r}", "name a commit in this repo's history (`git log --oneline`)")
         if L._git(self.root, "merge-base", "--is-ancestor", full, "HEAD") is None:
             raise Refusal(f"{full[:7]} is not in HEAD's history", "comment only on a commit that is in this branch's history")
-        out = L._git(self.root, "log", "-1", "--format=%s%x1f%(trailers:key=Closes,valueonly,separator=%x2C)%x1f%B", full, "--") or ""
-        subject, _, rest = out.partition("\x1f")
-        closes, _, msg = rest.partition("\x1f")
-        return full, subject.strip(), [x.strip() for x in closes.replace("\n", ",").split(",") if x.strip()], bool(re.search(r"^Session:", msg, re.MULTILINE))
+        subject, closes, msg = (L.log_rows(self.root, ("%s", CLOSES_TRAILERS, "%B"), "-1", full, "--") or [["", "", ""]])[0]
+        return full, L.one_line(subject).strip(), [x.strip() for x in closes.replace("\n", ",").split(",") if x.strip()], bool(re.search(r"^Session:", msg, re.MULTILINE))
 
     def _hk_comment_range(self, session: str, since: str) -> tuple[str | None, str]:
         """``(baseline, end)`` a scan reads: ``since``..HEAD when given, else this session's
@@ -2550,17 +2549,14 @@ class Engine:
         unless its `Closes:` names the task or the task's log already cites the hash; commit
         bodies are not read for ids (DEC-303)."""
         base, end = self._hk_comment_range(session, since)
-        out = L._git(self.root, "log", "--reverse", "--format=%H%x1f%s%x1f%(trailers:key=Closes,valueonly,separator=%x2C)%x1f%B%x1e", f"{base}..{end}" if base else end)
-        if out is None:
+        rows = L.log_rows(self.root, ("%H", "%s", CLOSES_TRAILERS, "%B"), "--reverse", f"{base}..{end}" if base else end)
+        if rows is None:
             raise Refusal("git cannot read this repo's history", "run it in a git checkout with at least one commit")
         heads = {r.id: r for r in self.board_heads()}
         todo: list[tuple[str, str, str]] = []
         skipped: list[str] = []
-        for row in out.split("\x1e"):
-            parts = row.strip("\n").split("\x1f")
-            if len(parts) < 4 or not parts[0]:
-                continue
-            full, subject, closes_raw, msg = parts[0], parts[1].strip(), parts[2], parts[3]
+        for full, subject, closes_raw, msg in rows:
+            subject = L.one_line(subject).strip()
             lead = [i for i in self.leading_ids(subject) if i in heads]
             named = [i for i in dict.fromkeys(ID_RE.findall(subject)) if i in heads and i not in lead]
             if not lead and named and self._records_only(full, subject):
@@ -6052,9 +6048,7 @@ class Engine:
                 if isinstance(o, dict) and o.get("session") in want and o.get("at"):
                     note(str(o["session"]), str(o["at"]), f"op {o.get('op')}")
         since = min(keys, key=key_order)[:10]
-        out = L._git(self.root, "log", f"--since={since}T00:00:00", "--format=%h%x09%cI%x09%(trailers:key=Session,valueonly,separator=%x2C)")
-        for row in (out or "").splitlines():
-            sha, at, who = (row.split("\t") + ["", ""])[:3]
+        for sha, at, who in L.log_rows(self.root, ("%h", "%cI", SESSION_TRAILERS), f"--since={since}T00:00:00") or []:
             for k in (x.strip() for x in who.split(",")):
                 if k in want:
                     note(k, at, f"commit {sha}")

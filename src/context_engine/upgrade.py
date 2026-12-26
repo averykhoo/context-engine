@@ -119,7 +119,7 @@ def _past(sha: str, pin: str) -> bool:
 
 
 def _date(sha: str) -> str:
-    return _git(CHECKOUT, "show", "-s", "--format=%ad", "--date=short", sha)[1]
+    return _git(CHECKOUT, "show", "-s", "--no-show-signature", "--format=%ad", "--date=short", sha)[1]
 
 
 def _lf(p: Path) -> str | None:
