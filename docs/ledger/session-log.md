@@ -7,6 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-26a · kind: close
+
+- **continues:** 2026-12-25b
+- **tasks:** CE-389
+- **rows:** CE-389 (closed)
+- **receipts:**
+  - guards: not run: no code or test changed since 23066c38; lint clean; whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, CE-389, CE-361's report
+  - asked: none
+  - banner: kept 2026-12-25a
+- **summary** (the owner digest):
+  - Readers: 18 of 20 answers correct with a bare question, 18 of 20 with a scoped brief; no
+    difference shown, no briefing rule proposed
+  - The ask-files tool limited to its top 3 passed (19 of 20), but its old form passes this grading
+    too; recommendation: leave it dropped
+  - The planned grading was too mild; a refuting read of all 90 answers was added after the first
+    scores, and the report says so
+  - Raw answers and grades are on lane/w4-ask; the report is
+    docs/evidence/reader-scoping-trial-2026-12-26.md
+  - Rerank due: NEXT is empty
+- **Still owed:**
+  - the owner's word on bringing the top 3 tool back
+  - the owner's yes for main
+- **start head:** 23066c38b9641386b19de4faed535f3d09d3aa62
+
+---
+
 ## 2026-12-25b · kind: close
 
 - **continues:** 2026-12-25a
