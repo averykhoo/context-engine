@@ -18,6 +18,8 @@ from context_engine.mcp import server
 
 from test_mcp import call, text
 
+pytestmark = pytest.mark.criterion("AC-322")
+
 REPO = Path(__file__).resolve().parents[1]
 TASK = {"task": "TK"}
 NOT_SET = "does not set cleanupPeriodDays"

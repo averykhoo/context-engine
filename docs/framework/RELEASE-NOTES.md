@@ -17,6 +17,10 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A file the engine rewrites keeps its permissions**, `.claude/settings.local.json` under `init --merge-settings`
+  included. No upgrade step. DEC-509.
+- **Odd commit text no longer confuses the engine.** Signatures shown by `log.showSignature` and control bytes in a
+  commit's text are kept apart in foreign commits, housekeeping, closes and `upgrade --dry-run`. No upgrade step. DEC-509.
 - **`init` can keep Claude Code's transcripts longer.** Claude Code deletes them after 30 days. `init --keep-transcripts
   month|year|forever` (30, 365 or 9999 days) sets that in your own `~/.claude/settings.json`, for every project on the
   machine, and never shortens it; without the flag `init` only says the setting is absent. In a repo already set up:
