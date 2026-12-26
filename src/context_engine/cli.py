@@ -61,6 +61,7 @@ def build() -> argparse.ArgumentParser:
     ini.add_argument("--dry-run", action="store_true", help="say what would be written, write nothing")
     ini.add_argument("--merge-settings", action="store_true", help="the owner said yes: add the SessionStart hook to an existing .claude/settings.local.json")
     ini.add_argument("--skip-settings", action="store_true", help="the owner said no: leave an existing .claude/settings.local.json alone; with none, write no hook (the Claude Code plugin runs orient)")
+    ini.add_argument("--keep-transcripts", default="", metavar="month|year|forever", help="the owner's answer: keep Claude Code's transcripts 30, 365 or 9999 days, in the user's own ~/.claude/settings.json, for every project on this machine; never shortens")
 
     up = _sub(groups, "upgrade", "what moving this repo's engine pin to the running engine will ask (FRAMEWORK §8.0); run it from a clone of the new engine")
     up.add_argument("--dry-run", action="store_true", help="required: say what the upgrade asks, write nothing; the upgrade itself is by hand (kit README § 4)")

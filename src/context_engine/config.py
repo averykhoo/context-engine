@@ -200,6 +200,11 @@ class Config:
             ) from None
 
 
+def claude_home() -> Path:
+    """Claude Code's own directory on this machine: ``CLAUDE_CONFIG_DIR``, else ``~/.claude``."""
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+
+
 def _known(table: str, got: dict, allowed) -> None:
     """Refuse a key the engine does not read, so a typo fails rather than becoming a silent default."""
     extra = sorted(set(got) - set(allowed))

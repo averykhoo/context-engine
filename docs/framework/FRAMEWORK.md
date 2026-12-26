@@ -2170,7 +2170,11 @@ Working instructions may come from any of these three sources; a grant may not.
    `.context-engine/` appended to the repo's `.gitignore` when nothing there ignores it, and the
    op log's `merge=union` line to its `.gitattributes` when nothing there gives it that. It
    only creates files and never overwrites one; by
-   hand, copy the kit's files as its README says. The task prefix is the owner's: on a repo with
+   hand, copy the kit's files as its README says. The agent also asks the owner how long Claude
+   Code keeps transcripts (a month, a year or forever) and passes the answer as
+   `--keep-transcripts`: the only write `init` makes outside the repo, to the user's own settings,
+   never shortening what is there; a cloud session skips the question (kit README § Keep
+   transcripts longer). The task prefix is the owner's: on a repo with
    no `context.toml`, `init` refuses without one, and its dry run warns instead; it also warns
    where a kind's prefix already appears as an id in the files git tracks, and where the
    checkout converts line endings (`core.autocrlf=true`), since a checkout that rewrites a
@@ -2793,7 +2797,7 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Checks | `lint(working)`: failures only, each with its remedy; `working` runs only the working-state guards (CLI `lint [--working]`); `plan.check(path)`: each path and `file::symbol` a plan cites that does not resolve, by G-D3's rules, read before its build (§6.6, the build ladder; CLI `plan check <path>`, exit 1 when any fails or the plan cites nothing) |
 | Register | `register.show(engine)`: the residual-risk register, or with `engine` the installed engine's own; `register.retire(id, why, into)`: an entry retired in place, or merged into a live one, never deleted (§7.4) |
 | Docs | `doc.freeze(path, note)`: a FROZEN line above a doc's liveness line, or, in a doc that declares none, after its title, else first after its frontmatter, else as its first line (§6.7, §7.2); `doc.archive(path, to, why, lines)`: a whole doc or file into an archive directory with its redirect row, or the lines named pruned into it (§7.3) |
-| Adoption | `init(prefix, dry_run, merge_settings, skip_settings)`: writes the kit into the repo (§6.9); `upgrade(dry_run, pin)`: what an upgrade will ask, read-only; CLI only, from a clone of the new engine (§8.0) |
+| Adoption | `init(prefix, dry_run, merge_settings, skip_settings, keep_transcripts)`: writes the kit into the repo (§6.9); `upgrade(dry_run, pin)`: what an upgrade will ask, read-only; CLI only, from a clone of the new engine (§8.0) |
 | Commits | `commit(paths, message, sweep)`: the session's own commit by path, with its op log lines HEAD lacks (every line with `sweep`) and the files they name; refuses when lint fails on a path it carries; runs no gate (§5.5 rule 4) |
 | Gate | `gate.status(require)`: each gate scope's content id and whether a green run covers it (§8.5 G-V1); the run itself is CLI only (`gate run`, `gate wait`), out of the MCP's scope |
 | **Housekeeping (`hk_`)** | `hk.run(phase, check, anyway)` (CLI `hk run <start\|close>`: each phase's tier-0 operations in order, §6.11; `anyway` runs a plan bigger than `[housekeeping] max_writes`, on the owner's word, G-W10); `hk.expire_batons` (CLI `baton expire`); `hk.close(id, commit, ledger, scan)` (CLI `hk close`; checks the `Closes:` trailer in git, §6.11); `hk.stamp_asked` (CLI `hk stamp`: `last_asked` from the ids `asked` receipts open with); `hk.reconcile(commits, text)` (CLI `hk reconcile`: the `kind: foreign` ledger entry for the foreign commits, §6.10); `hk.comment(id, text, commit, scan, since)` (CLI `hk comment`: a commit becomes a dated comment on the task its title leads with, §6.11); not built: `hk.ratchet` (no ratcheting floor exists until G-V2's; it waits on the board as its own item, with G-V2's floors) |

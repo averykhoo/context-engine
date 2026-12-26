@@ -111,7 +111,7 @@ too.
 From the repo root:
 
 ```
-<engine-python> -m context_engine init --prefix task=<PREFIX> [--prefix kind=P ...] [--dry-run]
+<engine-python> -m context_engine init --prefix task=<PREFIX> [--prefix kind=P ...] [--keep-transcripts month|year|forever] [--dry-run]
 ```
 
 The task prefix is the owner's choice, 2 to 5 capitals naming the board (`CE`, `PRJ`): the kit
@@ -119,6 +119,9 @@ gives tasks none of their own, so on a repo with no `context.toml` init refuses 
 `init --dry-run` warns instead, so ask the owner first. Every other kind takes the standard prefix
 (FRAMEWORK P3): `DEC`, `STORY`, `ASK`, `BATON`, `PAUSE`; criteria are `AC-n`. A prefix init takes
 is 2 to 5 capitals, never a reserved one (`EXP`, `HAZ`) or another kind's standard one.
+
+`--keep-transcripts` is the owner's answer to how long Claude Code keeps transcripts: ask them
+first (§ Keep transcripts longer).
 
 It writes every kit file the repo is missing and prints one line naming what it created and what
 it skipped. It never overwrites a file, and a file it creates is LF whatever the engine's
@@ -191,7 +194,8 @@ Copy each kit file to where the table above says, with `bootloader.md` appended 
 (create it if absent) and `contract.md` copied to `docs/framework/contract.md`; add the hook
 (§ Hook). Create the empty directories with a `.gitkeep`, and `.context/.gitignore`
 and `.scratch/.gitignore` each holding the single line `*`, and add `.context-engine/` to the
-repo's `.gitignore` (§ 1) if no line there ignores it, and `<op log> merge=union` to its
+repo's `.gitignore` (§ 1) if no line there ignores it, the owner's answer on transcripts to their
+own settings (§ Keep transcripts longer), and `<op log> merge=union` to its
 `.gitattributes` (created if absent) if no line there gives the op log that. To change an id prefix, edit `prefix`
 in that kind's `[kinds.<name>]` table; no two kinds may share one. Then follow steps 1 to 4
 above, in the order `docs/runbooks/procedures.md` gives, doing each operation by hand from
@@ -252,6 +256,34 @@ its first line naming the settings file and why that hook cannot run: fix or rem
 Windows (the launcher asks `uname`) it also takes an earlier init's quoted shell-form line, with no
 `shell` key, for stale, since PowerShell cannot parse it: orient may then appear twice where Claude
 Code does find Git Bash, and the fix is the exec-form entry above.
+
+## Keep transcripts longer
+
+Claude Code deletes its local transcripts after 30 days by default, and with them the record of what
+each session did and what it cost. Before `init`, ask the owner how long to keep them: a month, a
+year or forever. Say beside the question:
+- transcripts are plain text and can hold secrets: whatever a tool read or printed is in them;
+- the setting covers every project on this machine, not only this repo;
+- it also keeps file history, tool results, plans and debug files as long, so the folder grows.
+
+In a cloud session skip the question: the machine is thrown away, and its transcripts with it.
+
+Then pass the answer: `init --keep-transcripts month`, `year` or `forever` (30, 365 or 9999 days;
+`month` is today's default, written down so a later default does not change it). No answer: leave
+the flag out.
+
+The flag sets `cleanupPeriodDays` in `~/.claude/settings.json` (in `CLAUDE_CONFIG_DIR` when that is
+set), and it is the only thing `init` writes outside the repo. It never shortens a longer value and
+changes nothing else in the file. It follows a symlink and names the file it wrote. Before writing
+anything, it refuses a file it cannot read or edit safely: not UTF-8, not JSON, not an object, a
+value that is no number of days of 1 or more, a link to nothing, a hard-linked or read-only file, or
+another user's. Without the flag, outside a cloud session, `init` only says when the setting is
+absent or the file cannot be read.
+
+**A repo already set up:** `init --skip-settings --keep-transcripts year` (it also writes any kit
+file the repo is missing), or by hand: add `"cleanupPeriodDays": 365` to that file. Shortening is by
+hand. A value in a project's settings or in an organization's managed settings wins over this one,
+and sessions of the Claude desktop app follow their own setting.
 
 ## Claude Code plugin
 

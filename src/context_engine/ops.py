@@ -130,9 +130,9 @@ def _rel(e: Engine, path) -> str:
 
 
 @op(write=True, engine=False)
-def init(root: Path, c: Caller, prefix: dict[str, str] | None = None, dry_run: bool = False, merge_settings: bool = False, skip_settings: bool = False) -> tuple[int, str]:
-    """Write the adoption kit's missing files into the repo (config, kit block, contract, hook, skeletons, `.context-engine/` appended to the repo's .gitignore, and the op log's merge=union line to its .gitattributes); never overwrites. `prefix` maps kind -> id prefix, 2 to 5 capitals; on a repo with no context.toml it must name task (init refuses without it; a dry run warns). An existing .claude/settings.local.json without the hook refuses until the owner chooses: merge_settings (yes) or skip_settings (no)."""
-    return 0, bootstrap.init(root, prefix or {}, dry_run=dry_run, merge_settings=merge_settings, skip_settings=skip_settings)
+def init(root: Path, c: Caller, prefix: dict[str, str] | None = None, dry_run: bool = False, merge_settings: bool = False, skip_settings: bool = False, keep_transcripts: str = "") -> tuple[int, str]:
+    """Write the adoption kit's missing files into the repo (config, kit block, contract, hook, skeletons, `.context-engine/` appended to the repo's .gitignore, and the op log's merge=union line to its .gitattributes); never overwrites. `prefix` maps kind -> id prefix, 2 to 5 capitals; on a repo with no context.toml it must name task (init refuses without it; a dry run warns). An existing .claude/settings.local.json without the hook refuses until the owner chooses: merge_settings (yes) or skip_settings (no). `keep_transcripts` (month, year or forever) is the owner's answer to how long Claude Code keeps transcripts, never your guess: it is the one thing init writes outside the repo (`cleanupPeriodDays` in the user's own Claude Code settings, for every project on this machine); without it nothing outside the repo is written."""
+    return 0, bootstrap.init(root, prefix or {}, dry_run=dry_run, merge_settings=merge_settings, skip_settings=skip_settings, keep_transcripts=keep_transcripts)
 
 
 @op(write=False, engine=False, mcp=False)  # CLI only: it runs from the new engine's clone, never the installed engine an MCP server is

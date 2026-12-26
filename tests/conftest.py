@@ -69,6 +69,14 @@ def _no_machine_git_config(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
 
 
+@pytest.fixture(autouse=True)
+def _no_machine_claude_home(tmp_path_factory, monkeypatch):
+    """``init`` reads the user's Claude Code settings (CE-382): point it at a directory that does not
+    exist, outside a cloud session, so a test answers alike on every machine and never sees theirs."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path_factory.getbasetemp() / "no-claude-home"))
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+
+
 @pytest.fixture
 def repo(tmp_path):
     """An empty target repo with a context.toml; returns a Store on it."""

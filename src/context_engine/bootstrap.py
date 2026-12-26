@@ -23,10 +23,13 @@ only with the owner's yes (``--merge-settings``, DEC-32), and nothing else in it
 (``plugin/`` in the engine repo, CE-77) gets no second one. The plugin's agent types go into
 ``.claude/agents/`` either way (CE-359), for a repo whose plugin is enabled but not installed.
 
+The one file init writes outside the repo is the user's own Claude Code ``settings.json``, and only
+with ``--keep-transcripts``: it sets ``cleanupPeriodDays``, never shortening it (CE-382).
+
 Deliberately not here: installing anything (the engine runs from its own pinned environment in
 ``.context-engine/env/``, made before init can run, and is never installed into the target repo's
-own environment), registering the MCP server (the plugin brings it, FRAMEWORK §8.0.2: installing it writes outside
-the repo; ``next_steps`` names the install, DEC-155), and
+own environment), registering the MCP server (the plugin brings it, FRAMEWORK §8.0.2: the owner
+installs it; ``next_steps`` names the install, DEC-155), and
 committing. ``init`` needs no ``context.toml``, because it
 is what writes the first one.
 """
@@ -37,6 +40,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import sys
@@ -56,6 +60,8 @@ GATE_PLACEHOLDER = "<this repo's own test command>"  # the bootloader's Gate stu
 SETTINGS = ".claude/settings.local.json"  # the SessionStart hook: machine-local (absolute paths)
 SETTINGS_IGNORE = ".claude/.gitignore"
 WORKTREES_IGNORE = "worktrees/\n"
+KEEP_DAYS = {"month": 30, "year": 365, "forever": 9999}  # --keep-transcripts (CE-382)
+CLEANUP = "cleanupPeriodDays"  # the user's own Claude Code setting: every project on the machine
 # DEC-41: a target repo's engine runs from a pinned, non-editable install in ENGINE_ENV, inside the
 # repo's folder and gitignored, never from the repo's own env (kit README § 1). init cannot create
 # it (it runs from it); it makes the repo's own .gitignore ignore ENGINE_DIR, so no clone commits it.
@@ -862,6 +868,153 @@ def _write(root: Path, rel: str, text: str, seen: dict[str, str], done: list[str
     done.append(rel)
 
 
+class _Unusable(ValueError):
+    """Why the user's settings file cannot be used, as a phrase that reads after its path."""
+
+
+def _os_reason(e: OSError) -> str:
+    return f"could not be read ({e.strerror or e})"
+
+
+def _user_settings(path: Path) -> tuple[str | None, float | int | None]:
+    """The user's settings file as (text, days it keeps transcripts); text is None when there is no
+    file, days when it does not say. Raises ``_Unusable`` for a file init must not edit, or
+    ``OSError`` for one it cannot read."""
+    if path.is_symlink() and not path.exists():
+        raise _Unusable("is a link to a file that does not exist")
+    if not path.exists():
+        return None, None
+    if not path.is_file():  # before reading: a FIFO would hang
+        raise _Unusable("is not a regular file")
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        raise _Unusable("is not UTF-8") from None
+    body = text.removeprefix("\ufeff")
+    if not body.strip():
+        return text, None
+    try:
+        doc = _strict_json(body)
+    except (ValueError, RecursionError) as e:
+        raise _Unusable(f"is not JSON init can edit ({e})") from None
+    if not isinstance(doc, dict):
+        raise _Unusable("does not hold a JSON object")
+    if CLEANUP not in doc:
+        return text, None
+    days = doc[CLEANUP]
+    if isinstance(days, bool) or not isinstance(days, (int, float)) or days < 1:  # never replaced: it may have meant less
+        raise _Unusable(f"sets {CLEANUP} to {json.dumps(days)}, which is not a number of days of 1 or more")
+    return text, days
+
+
+def _with_days(text: str, days: int) -> str:
+    """``text``, a JSON object, with its top-level ``cleanupPeriodDays`` set to ``days``: only the
+    number changes, or one member is added after the last; every other byte stays."""
+    dec, ws = json.JSONDecoder(), re.compile(r"[ \t\r\n]*")
+
+    def skip(i: int) -> int:
+        return ws.match(text, i).end()
+
+    start = text.index("{") + 1
+    first = i = skip(start)
+    end = None
+    while text[i] != "}":
+        name, j = dec.raw_decode(text, i)
+        value = skip(skip(j) + 1)
+        _, end = dec.raw_decode(text, value)
+        if name == CLEANUP:
+            return text[:value] + str(days) + text[end:]
+        i = skip(end)
+        if text[i] == ",":
+            i = skip(i + 1)
+    item = f'"{CLEANUP}": {days}'
+    if end is None:  # an empty object
+        nl = "\r\n" if "\r\n" in text else "\n"
+        return text[:start] + nl + "  " + item + nl + text[first:]
+    return text[:end] + "," + (text[start:first] or " ") + item + text[end:]
+
+
+def _writable(path: Path) -> None:
+    """Raise ``_Unusable`` where replacing the file ``path`` names would fail or damage something."""
+    target = Path(os.path.realpath(path))
+    if target.exists():
+        st = target.stat()
+        if st.st_nlink > 1:
+            raise _Unusable("is hard-linked, and replacing it would split the link")
+        if not os.access(target, os.W_OK):
+            raise _Unusable("is not writable")
+        euid = getattr(os, "geteuid", None)
+        if euid is not None and euid() != st.st_uid:
+            raise _Unusable("belongs to another user")
+    above = next(p for p in target.parents if p.exists())
+    if not above.is_dir():
+        raise _Unusable(f"is under {above.as_posix()}, which is not a directory")
+    if not os.access(above, os.W_OK):
+        raise _Unusable("is in a directory that is not writable")
+
+
+def _replace_user_settings(path: Path, old: str | None, new: str) -> None:
+    """Replace the file ``path`` names with ``new``, atomically and with its mode, unless it no longer
+    holds ``old``. A write between that re-read and the replace is lost: no lock is shared with
+    Claude Code. ``_writable`` refuses another owner's file; ACLs and extended attributes are not kept."""
+    target = Path(os.path.realpath(path))
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=f"{target.name}.", suffix=".init.tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(new)
+            f.flush()
+            os.fsync(f.fileno())
+        if target.exists():
+            shutil.copymode(target, tmp)  # a new file keeps mkstemp's 0600: settings can hold tokens
+        now = target.read_bytes() if target.exists() else None
+        if now != (None if old is None else old.encode("utf-8")):
+            raise _Unusable("changed while init ran")
+        os.replace(tmp, target)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def _transcripts(keep: str, dry_run: bool) -> tuple[str, tuple[Path, str, str | None, str] | None]:
+    """init's words about how long Claude Code keeps transcripts ("" for none), and the write still
+    to make: (file, its path as shown, old text, new text). Writes nothing itself (CE-382)."""
+    if not keep and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        return "", None  # a cloud session's machine is thrown away
+    shown = "~/.claude/settings.json"
+    try:
+        try:
+            path = C.claude_home() / "settings.json"
+        except RuntimeError:
+            raise _Unusable("could not be found (this machine names no home directory)") from None
+        shown = path.as_posix()
+        if path.is_symlink():
+            shown += f" (a link to {Path(os.path.realpath(path)).as_posix()})"
+        old, days = _user_settings(path)
+        if not keep:
+            if days is not None:
+                return "", None
+            how = "pass init" if dry_run else "run init --skip-settings"  # a set-up repo: no hook beside the plugin's
+            return (f"transcripts: Claude Code deletes them after 30 days by default, and {shown} does not set {CLEANUP}: ask the owner how "
+                    f"long to keep them, then {how} --keep-transcripts month, year or forever (kit README § Keep transcripts longer)"), None
+        want = KEEP_DAYS[keep]
+        if days is not None and days >= want:
+            return f"transcripts: {shown} already keeps them {days} days, so --keep-transcripts {keep} ({want}) changed nothing", None
+        _writable(path)
+    except (_Unusable, OSError) as e:
+        problem = _os_reason(e) if isinstance(e, OSError) else str(e)
+        if not keep:
+            return f"transcripts: {shown} {problem}, so init cannot tell how long Claude Code keeps them, and left it alone: have the owner fix it", None
+        if dry_run:
+            return f"transcripts: {shown} {problem}, so init would refuse --keep-transcripts {keep}", None
+        raise Refusal(f"{shown} {problem}, so it was left untouched and init wrote nothing",
+                      "have the owner fix it, then run init again; or run init without --keep-transcripts") from None
+    was = "it was not set" if days is None else f"it was {days}"
+    verb = "would set" if dry_run else "set"
+    part = f"transcripts: {verb} {CLEANUP} to {want} in {shown} ({was}), for every project on this machine"
+    return part, (path, shown, old, _with_days("{}\n" if old is None or not old.removeprefix("\ufeff").strip() else old, want))
+
+
 def mcp_add_command() -> str:
     """The ``claude mcp add`` that registers this engine's MCP server for the repo Claude Code is
     started in (kit README § 1, DEC-155): the interpreter is the one running now, the engine's own,
@@ -893,28 +1046,40 @@ def next_steps(claude: str) -> str:
     )
 
 
-def init(root: Path | str, prefixes: dict[str, str] | None = None, dry_run: bool = False, merge_settings: bool = False, skip_settings: bool = False) -> str:
+def init(root: Path | str, prefixes: dict[str, str] | None = None, dry_run: bool = False, merge_settings: bool = False, skip_settings: bool = False, keep_transcripts: str = "") -> str:
     """Write what the repo is missing; return one line naming what was created and skipped.
     ``merge_settings`` (the owner said yes) adds the hook to a settings file that exists;
-    ``skip_settings`` (they said no) leaves it alone."""
+    ``skip_settings`` (they said no) leaves it alone. ``keep_transcripts`` is their answer to how long
+    Claude Code keeps transcripts; only it writes outside the repo (CE-382)."""
     root = Path(root)
     if not root.is_dir():
         raise Refusal(f"{root} is not a directory", "pass the repo root with --root")
     if merge_settings and skip_settings:
         raise Refusal("--merge-settings and --skip-settings contradict each other", "pass the one the owner chose")
+    if keep_transcripts and keep_transcripts not in KEEP_DAYS:
+        raise Refusal(f"--keep-transcripts takes month, year or forever, not {keep_transcripts!r}", "pass the one the owner chose")
     unchosen = not (root / C.CONFIG_NAME).exists() and "task" not in (prefixes or {})  # a new repo, its task prefix not given (DEC-229)
     if unchosen and not dry_run:  # keyed on dry_run, not on plan's settings: nothing is written
         raise Refusal("init needs the task prefix: the kit gives tasks none of their own", f"{TASK_REMEDY}; `init --dry-run` shows the plan first")
     writes, created, skipped, seen, warnings = plan(root, prefixes, "merge" if merge_settings else "skip" if skip_settings else "preview" if dry_run else "")
     if unchosen:  # a dry run: it shows the whole plan, and names the question instead of refusing
         warnings.insert(0, f"no task prefix chosen: {TASK_REMEDY}")
+    keep, pending = _transcripts(keep_transcripts, dry_run)  # before any write: it may refuse
     if not dry_run:
         done: list[str] = []
         for rel, text in writes.items():
             _write(root, rel, text, seen, done)
+        if pending:  # last: nothing outside the repo is written by an init that fails
+            path, shown, old, new = pending
+            try:
+                _replace_user_settings(path, old, new)
+            except (_Unusable, OSError) as e:
+                problem = f"could not be replaced ({e.strerror or e})" if isinstance(e, OSError) else str(e)
+                raise Refusal(f"{shown} {problem}, so {CLEANUP} was not set",
+                              f"the repo's own files are written (created this run: {', '.join(done) or 'none'}); run init --skip-settings --keep-transcripts {keep_transcripts}") from None
     verb = "would create" if dry_run else "created"
     head = "init (dry run)" if dry_run else "init"
     bootstrap = C.CONFIG_NAME in writes or CONTRACT_TARGET in writes  # a re-run that only fills a gap is no bootstrap
     nxt = "" if dry_run or not bootstrap else "; next: " + next_steps(writes.get(CONTRACT_TARGET) or _current(root / CONTRACT_TARGET) or "")
     warn = "".join(f"; warning: {w}" for w in warnings)  # what the owner must act on, apart from what was skipped
-    return f"{head}: {verb} {len(created)} ({', '.join(created) or 'none'}); skipped {len(skipped)} ({', '.join(skipped) or 'none'}){warn}{nxt}"
+    return f"{head}: {verb} {len(created)} ({', '.join(created) or 'none'}); skipped {len(skipped)} ({', '.join(skipped) or 'none'}){warn}{'; ' + keep if keep else ''}{nxt}"

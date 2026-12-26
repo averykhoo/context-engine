@@ -19,6 +19,10 @@ The traps the first adoption hit (CE-7's dry run, `docs/evidence/adhoc-dryrun-20
 the engine repo), word for word from the runbook (the engine's gate checks each line):
 - Before `init`, show the owner the plan (`init --dry-run`), and ask before each step that rewrites
   the repo's own files.
+- Ask the owner how long Claude Code keeps its transcripts on this machine: a month, a year or forever, saying beside the
+  question that transcripts are plain text and can hold secrets, that the setting covers every project on the machine,
+  and that it also keeps file history, tool results, plans and debug files. In a cloud session skip the question: the
+  machine is thrown away
 - Install the engine into its own environment, pinned to a release tag or commit ... once `CLAUDE.md` exists, put the
   install line with its ref in it, outside the kit markers (a cloud session reads the pin there)
 - The repo's own gate must be green where you work: data it needs may be gitignored, so a fresh

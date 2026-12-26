@@ -43,7 +43,7 @@ from . import xrepo
 from . import gate as GATE
 from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
-from .config import CONFIG_NAME, Config, Kind
+from .config import CONFIG_NAME, Config, Kind, claude_home
 from .errors import Refusal
 from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIT_MAX, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line, waited, waiting_ids
 from .subject import RECORDS, cut, ids_text
@@ -5340,7 +5340,7 @@ class Engine:
         ``.claude/settings.json``, then the user's ``settings.json`` (``CLAUDE_CONFIG_DIR``, else
         ``~/.claude``); the first file naming it decides, so a ``false`` there wins. Local files only;
         an unreadable or malformed file reads as not naming it."""
-        user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+        user = claude_home()
         for f in (self.root / ".claude" / "settings.local.json", self.root / ".claude" / "settings.json", user / "settings.json"):
             try:
                 doc = json.loads(f.read_text(encoding="utf-8"))
@@ -5367,7 +5367,7 @@ class Engine:
         the install path exists, or that the plugin loads."""
         if not PLUGIN_KEY.fullmatch(key) or key.endswith("@synced") or os.environ.get("CLAUDE_CODE_PLUGIN_SEED_DIR"):
             return None
-        top = Path(os.environ.get("CLAUDE_CODE_PLUGIN_CACHE_DIR") or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "plugins")
+        top = Path(os.environ.get("CLAUDE_CODE_PLUGIN_CACHE_DIR") or claude_home() / "plugins")
 
         def norm(p: Path) -> str:
             return os.path.normcase(str(p.resolve()))
