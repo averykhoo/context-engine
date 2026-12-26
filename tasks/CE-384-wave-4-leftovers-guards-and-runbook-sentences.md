@@ -4,13 +4,15 @@ id: CE-384
 title: 'Wave 4 leftovers: guards and runbook sentences no test has seen fail'
 brief: Each needs a test seen red
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-25a
 created: 2026-12-25
-moved: 2026-12-25a
-updated: 2026-12-25a
+moved: 2026-12-25b
+updated: 2026-12-25b
+status: deprecated
+closed: 2026-12-25b
 ---
 
 Breaking these turned no test red.
@@ -30,3 +32,6 @@ Breaking these turned no test red.
 - DEC-504, DEC-505
 
 ## Log
+
+- 2026-12-25b (claude-code/opus-5.6): closed: each listed rule has a test seen red
+  residual risk: none
