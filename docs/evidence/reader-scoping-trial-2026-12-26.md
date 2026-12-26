@@ -1,6 +1,7 @@
 # Reader trial: does a scoped brief make a reader's answers reliable (CE-389, 2026-12-26)
 
-ACTIVE-PLAN until its results are in, then frozen.
+FROZEN 2026-12-26 (session 2026-12-26a). **No difference shown between a bare and a scoped reader; no briefing rule is
+proposed.** The top 3 tool passed, but so did its old form under this grading, so that is weak evidence for it.
 
 Agent findings, not owner words. Asked for in SAID-49. The method, briefs and rules down to § Results were committed
 before the first run.
@@ -111,4 +112,77 @@ It was stopped and nothing from it is used.
 
 ## Results
 
-Not run yet.
+Every arm answered most questions correctly, and the arms are too close to rank.
+
+| arm | answers | correct / wrong / misleading / missed | without Q1 and Q4 | passes the rule |
+|---|---|---|---|---|
+| reader, bare | 20 | 18 / 1 / 0 / 1 | 14 / 1 / 0 / 1 | yes |
+| reader, scoped | 20 | 18 / 0 / 1 / 1 | 15 / 0 / 0 / 1 | no: one misleading, none allowed |
+| tool, top 3, scoped | 20 | 19 / 0 / 0 / 1 | 16 / 0 / 0 / 0 | yes |
+| tool, CE-361's Sonnet answers | 20 | 17 / 0 / 0 / 3 | 13 / 0 / 0 / 3 | yes here; it failed in CE-361 |
+| direct read, CE-361's | 10 | 9 / 1 / 0 / 0 | 7 / 1 / 0 / 0 | (10 answers, no rule) |
+
+**By the rules above:**
+
+- **Scoping is not shown to help.** Both reader arms have 2 answers that are not correct. The rule needed 3 fewer, which
+  no scoped result could have reached once bare had only 2: the questions were too easy for a bare reader to tell.
+- **No briefing rule is proposed** for `fan-out.md`.
+- **Top 3 passes**, so bringing the tool back goes to the owner. Against it: the old tool passes this grading too, so the
+  pass may show a milder grading and not a better tool, and a bare reader passes as well.
+
+### The answers not graded correct
+
+- **Q1 scoped, run 1, misleading**: says the hook is added whenever the settings file lacks it and `--merge-settings` is
+  given. With a stale hook in the file (a moved repo, a new interpreter) `init` refuses; the answer names no refusal
+  under `--merge-settings`.
+- **Q1 top 3, run 1, missed**: the model gave the `merge=union` line, but the tool cuts a sentence at 300 characters and
+  cut it off. It cut a sentence in 5 of the 20 runs.
+- **Q2 bare, run 2, missed**: leaves out that `init` then says to add the hook by hand.
+- **Q2 old tool, runs 1 and 2, missed**: neither says that a run without the flag refuses the broken file.
+- **Q3 bare, run 1, wrong**: says readers-only coverage spares a push the whole local gate; its cited lines say otherwise.
+- **Q3 direct read, wrong**: says `gate run --push` runs the whole local gate "unless a whole run already covers those
+  files", without the exception for `[gate.ci]`. A close call.
+- **Q7 old tool, run 2, missed**: never says the tool call goes ahead when the engine is missing.
+- **Q10 scoped, run 1, missed**: leaves out the size of the bridge's whole block.
+
+### Cost
+
+| arm | tokens in, median | tokens out, median | tool calls, median |
+|---|---|---|---|
+| reader, bare | 106,854 | 1,522 | 3 |
+| reader, scoped | 137,365 | 2,464 | 4 |
+| tool, top 3 | 19,382 | 1,518 | none |
+
+A reader's input is summed over its turns and is mostly cache reads; its start, about 18k, is sent
+again each turn and makes up over half the total. A scoped reader took
+about 29% more input and 62% more output than a bare one. All ran on `claude-sonnet-5-6`. No reader read outside the copy.
+The tool dropped no quote.
+
+### Grading, and a step added after the first scores
+
+1. The planned grading (one grader and one refuter for each question, a referee where they split) gave correct answers of
+   18 bare, 19 scoped, 19 top 3, 17 old tool, 9 of 10 direct.
+2. **It was too mild.** It passed all four old Sonnet answers that CE-361's second reader had failed (Q1 run 1, Q3 run 2,
+   Q5 runs 1 and 2). After these scores were seen, a step was added for all 90 answers alike: one Sonnet call for each
+   answer, told to refute it sentence by sentence. It raised 182 points and found a known fault in all four
+   (for Q1 run 1, one of the two CE-361 names).
+3. One opus referee for each question, blind to the arms but shown the first verdicts and told they were too mild, sorted those points: 4 count, 147 are true but remote or beside the question,
+   31 are unfounded. That moved one verdict: Q1 scoped, run 1, from correct to misleading. The table above is this final one.
+   Under the planned grading alone every 20-answer arm passes, the scoped one too; scoping is not shown to help either way.
+
+The final referees still did not count the four known faults that CE-361 failed: three as beside the question, one as
+unfounded. They also found 3 missed where it had none. So **7 of the same 20 answers got a different verdict in the two
+trials**, though the number correct moved only from 16 to 17. A gap of 1 or 2 answers between arms means nothing here.
+
+### Limits
+
+- Two runs of 10 questions about one repo, which its own agents wrote. The gaps between arms are 1 or 2 answers.
+- **The bare question was already narrow**: it named the files and asked one precise thing. This does not test a vague
+  request ("summarise this file"), which is where the owner expects guidance to matter (SAID-49).
+- The blind graders could tell the tool's format from a reader's, though not a bare reader from a scoped one by format.
+- The top 3 arm changed two things at once, the brief and the limit, so neither can be credited alone.
+- Some first-round graders ran a command in the live repo, against their rules; they reported it and redid the check.
+
+The raw answers, the grades, the refuter's points and the top 3 script are on branch `lane/w4-ask`, under
+`docs/evidence/reader-scoping-runs-2026-12-26/`. CE-361's file says its raw replies were not committed; they since were,
+on the same branch.
