@@ -45,8 +45,9 @@ from . import ci as CIR
 from .bootstrap import ANY_BEGIN  # the kit block's begin marker, any version
 from .config import CONFIG_NAME, Config, Kind, claude_home
 from .errors import Refusal
-from .store import ACTOR_RE, ALIASES, SESSION_OWNED, WAIT_MAX, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line, waited, waiting_ids
+from .store import ACTOR_RE, ALIASES, SESSION_OWNED, SESSION_RE, WAIT_MAX, WAIVE_COPY_REMEDY, BodyCheck, Failure, Record, Store, _now, amended, coerce, key_order, log_line, waited, waiting_ids
 from .subject import RECORDS, cut, ids_text
+from . import usage as U
 
 ID_RE = re.compile(r"\b[A-Z]+-\d+\b")
 SESSION_TRAILERS = "%(trailers:key=Session,valueonly,separator=%x2C)"  # git's format for a commit's `Session:` values
@@ -420,6 +421,7 @@ class CloseGate(NamedTuple):
     warn: str
     green_id: str
     ci_stop: str = ""  # the close a green CI verdict covers ([gate.ci], CE-339): the count stops there
+    here: str = ""  # the `require` scope's id at this close
 
 
 class Engine:
@@ -558,7 +560,7 @@ class Engine:
 
     # -- sessions (FRAMEWORK §5.5, §6.3, §6.4) ------------------------------------------
 
-    def session_start(self, *, actor: str, follows: str = "", continues: str = "") -> str:
+    def session_start(self, *, actor: str, follows: str = "", continues: str = "", tool_use: str | None = None) -> str:
         """Mint ``max(newest ledger key, banner key) + 1 letter`` under the lock and reserve it
         with a ``kind: open`` stub (AC-10), recording HEAD as its ``start head``: the session
         reconciles foreign commits up to it (CE-65). ``follows`` (CE-84, DEC-45) names the closed
@@ -586,10 +588,164 @@ class Engine:
             path.parent.mkdir(parents=True, exist_ok=True)
             self.store.write_text(path, led.render())
             self.store.log("session.start", key, path, key, actor, ["kind"])
+        self.note_claude_session(key, tool_use)
         self.actor_warning = (f"warning: the actor `{actor}` names no model id, so this session's commits carry the co-author `Claude <noreply@anthropic.com>`; "
                               "set CE_ACTOR to `<harness>/<model id>` (e.g. `claude-code/claude-opus-5-5`) for this session's writes") if actor_lacks_model_id(actor) else ""  # CE-317: a warning, never a refusal
         self.publish_warning = xrepo.publish(self, key)  # CE-28: best effort, outside the lock and the repo
         return key
+
+    def note_claude_session(self, key: str, tool_use: str | None = None) -> None:
+        """Remember this call's Claude session under engine session ``key``, in the lockfile's untracked
+        directory, so a close counts the transcripts from before a `/clear` (CE-392). Best effort."""
+        try:
+            if not self.w.session_stats or not SESSION_RE.match(key):
+                return
+            if tool_use is None:  # the CLI: the id is the variable's, whether or not its file is written yet
+                sid = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+            else:
+                found, _ = U.find(self.root, tool_use)
+                sid = found.stem if found else ""
+            if sid:
+                U.remember(self.store.private_dir(), key, sid)
+        except Exception:
+            pass
+
+    def _measured(self, key: str, stub: L.Entry, tool_use: str | None) -> dict:
+        """The part of a close's data read before its first write (CE-392): the engine, the window's two
+        commits and its counts, from the stub's `opened:` time to now."""
+        end = dt.datetime.now().astimezone()
+        try:
+            start = dt.datetime.fromisoformat((stub.field("opened") or "").split(" by ")[0]).timestamp()
+        except ValueError:
+            start = None
+        stats, claude = ({"unmeasured": "off"}, None)
+        if self.w.session_stats:
+            private = (self.root / self.store.config.lockfile).parent
+            stats, claude = U.session(self.root, None if private == self.root else private, key, start, end.timestamp(), tool_use)
+        return {"v": L.KNOWN, "engine": __version__, "engine_commit": U.engine_commit(), "claude": claude,
+                "start": stub.field(L.START_HEAD), "end": L.head_sha(self.root), "stats": stats}
+
+    def _close_record(self, key: str, measured: dict, gc: CloseGate | None, receipts: dict[str, str]) -> dict:
+        """The `close` object of a `session.close` or `session.pause` line: ``measured`` plus what the
+        engine knows of the tasks touched, the gate, CI and the banner (CE-392). Full commit hashes."""
+        ci = []
+        head, _, note = (receipts.get("ci") or "").partition(":")
+        word = re.split(r"[,\s]+", note.strip())[0].lower()
+        for t in [x for x in re.split(r"[,\s]+", head.strip()) if x]:
+            full = (L._git(self.root, "rev-parse", "--verify", "--quiet", f"{t}^{{commit}}") or "").strip()
+            ci.append({"sha": full or None, "verdict": word})
+        order = ("v", "engine", "engine_commit", "claude", "start", "end", "tasks", "gate", "ci", "banner", "stats")
+        data = {**measured, "tasks": self._tasks_touched(key), "gate": self._gate_record(gc), "ci": ci, "banner": receipts.get("banner")}
+        return {k: data[k] for k in order}
+
+    def _tasks_touched(self, key: str) -> dict[str, list[str]]:
+        """The board items this session's op lines wrote: created, closed (and closed still), or else
+        changed. Raising a question and mechanical stamps change nothing."""
+        new, closers, changed = set(), set(), set()
+        for _, op in G._ops(self):
+            if not isinstance(op, dict) or op.get("session") != key or op.get("op") == "ask.raised":
+                continue
+            ids = [str(n) for n in (op.get("ids") if isinstance(op.get("ids"), list) else [op.get("id")])]
+            if op.get("op") in ("new", "import"):
+                new.update(ids)
+            if op.get("op") in ("close", "ask.answer", "ask.decide"):
+                closers.update(ids)
+            elif not op.get("mechanical"):
+                changed.update(ids)
+        out: dict[str, list[str]] = {"new": [], "closed": [], "changed": []}
+        for rid in sorted(new | closers | changed, key=lambda i: (i.rsplit("-", 1)[0], len(i), i)):
+            try:
+                rec = self.store.get(rid)
+            except Refusal:
+                continue
+            if rec.kind.name not in self.w.board:
+                continue
+            done = rec.doc.get("state") == "closed" and (rid in closers or rid in new)
+            if rid in new:
+                out["new"].append(rid)
+            if done:
+                out["closed"].append(rid)
+            elif rid not in new:
+                out["changed"].append(rid)
+        return out
+
+    def _rows_here(self, key: str, tasks: str | None) -> str:
+        """The entry's `rows:` when the close gives none (CE-392): each board item this session's op lines
+        wrote and each on its `tasks:` line, with how it stands now. `(closed)` only for an item this
+        session closed or the owner asked for: a later housekeeping reads it as evidence (G-W9)."""
+        touched = self._tasks_touched(key)
+        said = {rid: "closed" for rid in touched["closed"]}
+        said.update({rid: "new" for rid in touched["new"] if rid not in said})
+        said.update({rid: state for rid, state in self._task_states([i for i in dict.fromkeys(ID_RE.findall(tasks or "")) if i not in said])})
+        said.update({rid: "changed" if state == "closed" else state for rid, state in self._task_states([i for i in touched["changed"] if i not in said])})
+        return "; ".join(f"{rid} ({how})" for rid, how in said.items()) or "none"
+
+    def _guards_here(self, key: str) -> str:
+        """The `guards:` receipt when the close gives none (CE-392): the tier the run ledger bears out now
+        (``gate.py::tier_here``) and the covering run's own result line, or `not run` when no commit of this
+        session and no uncommitted file is in the scope. Refused where only the closer can say: `red`,
+        uncovered code, a run whose log is gone, and a repo with no tier. ``_close_gate`` checks it like any other."""
+        gate, none = self.store.config.gate, "the close has no `guards` receipt"
+        if not self.w.gate_receipt or not gate.require:
+            raise Refusal(none, "guards: the gate and lint results, verbatim (written by the engine only where [gate] require is set)")
+        rows, scope = GATE.read_rows(self.root / gate.ledger), gate.scopes[gate.require]
+        here = GATE.scope_id(self.root, scope, GATE.listing(self.root, gate))
+        tier = GATE.tier_here(rows, gate, scope.name, here)
+        if tier == "red":
+            raise Refusal(f"{none}, and the newest gate run on this code FAILED", "fix it and run the gate again, or say what fails: `--guards \"red: <the failing tests>\"`, with its Still owed line and `whole gate` baton")
+        if tier == "none":
+            if L.head_sha(self.root) and not self._session_scope_files(key, scope) and not GATE._dirty_in(self.root, scope):
+                return f"not run: no commit of this session is in the `{scope.name}` scope"
+            raise Refusal(f"{none}, and no gate run covers the `{scope.name}` scope on {here}",
+                          "run `context-engine gate run --tests <its tests>` or `context-engine gate run`, or say why not: `--guards \"partial: not run on the current code, <why>\"` with its Still owed line and `whole gate` baton, or `--guards \"not run: <why>\"` when the changes are not this session's")
+        runs = ([(p.name + " ", GATE.part_covering(rows, p, scope.name, here)) for p in gate.parts] if gate.parts
+                else [("", (GATE.covering if tier == "whole" else GATE.tests_covering)(rows, gate, scope.name, here))])
+        try:
+            said = f"{tier}: " + ", ".join(name + GATE._last_line(self.root / row["log"]) for name, row in runs)
+        except (OSError, KeyError, TypeError):
+            said = ""
+        if not said or self._gate_receipt_problem(said):
+            raise Refusal(f"{none}, and the log of the run that covers this code is gone or ends in no gate result", f'pass the run\'s result line: `--guards "{tier}: <its pass count>"`')
+        return said
+
+    def _ci_here(self) -> tuple[str, str, str]:
+        """What CI says of the push orient lists as owed, asked once when the close gives no `ci` receipt and
+        ``[gate.ci]`` is declared (CE-392): ``(receipt, Still owed line, reply)``. Only a finished run is
+        recorded; anything else, an unreachable CI included, leaves the verdict owed. A red run is recorded
+        and owed as work, since nobody has read it."""
+        ci, owed = self.store.config.gate.ci, self._ci_owed()
+        if not ci or owed is None:
+            return "", "", ""
+        full = owed[2]
+        sha, v = full[:12], CIR.verdict_within(self.root, ci, full)
+        if v.state == CIR.GREEN:
+            return f"{sha}: green, run {v.run_id}", "", f"; CI green on {sha} (run {v.run_id}): recorded"
+        if v.state == CIR.RED:
+            how = "" if v.detail in ("", "failure", "None") else f", {v.detail}"  # a cancelled or timed-out run is red too: say which
+            line = f"CI is red on {sha} (run {v.run_id}{how}): {'run it again or ' if how else ''}fix it in a session started `--follows {self._pushed_close(full) or '<the session that pushed it>'}`"
+            return f"{sha}: red, run {v.run_id}{how}", line, f"; WARNING: {line}, and say so in the owner digest"
+        return "", "", f"; the CI verdict on {sha} stays owed ({v.state}{': ' + v.detail if v.detail else ''})"
+
+    def _closes_data(self) -> dict[str, dict]:
+        """Every close's `close` object, by session key (``ledger.py::close_data``)."""
+        path = self.root / self.store.config.oplog
+        return L.close_data(G._text(path)) if path.is_file() else {}
+
+    def _gate_record(self, gc: CloseGate | None) -> dict | None:
+        """The close's gate as data, or None where no tier is checked. ``passed`` comes from the log of the
+        one run covering the code now, and is null when no single run does or its log is gone."""
+        if gc is None:
+            return None
+        gate, passed = self.store.config.gate, None
+        if gc.tier in ("whole", "targeted") and not gate.parts:
+            rows = GATE.read_rows(self.root / gate.ledger)
+            row = (GATE.covering if gc.tier == "whole" else GATE.tests_covering)(rows, gate, gate.require, gc.here)
+            try:
+                said = re.search(r"(\d+) passed", GATE._last_line(self.root / row["log"])) if row else None
+                passed = int(said[1]) if said else None
+            except (OSError, KeyError, TypeError):
+                passed = None
+        return {"tier": gc.tier, "passed": passed, "id": gc.here, "last_green": None if gc.green_id == "unknown" else gc.green_id}
 
     def _followable(self, led: L.Ledger, key: str, verb: str = "follow") -> None:
         """Refuse a ``--follows`` or ``--continues`` key that names no closed session (CE-84,
@@ -636,18 +792,19 @@ class Engine:
             raise Refusal(f"session {key} is already `kind: {entry.kind}`", "a session closes or pauses once; start a new session for new work")
         return entry
 
-    def _finalise(self, key: str, actor: str, render: Callable[[L.Entry], str], op: str, check: Callable[[L.Ledger, L.Entry], None] | None = None) -> None:
+    def _finalise(self, key: str, actor: str, render: Callable[[L.Entry], str], op: str, check: Callable[[L.Ledger, L.Entry], None] | None = None, data: Callable[[], dict] | None = None) -> None:
         path = self._path("ledger")
         with self.store.lock():
             led = self.read_ledger()
             entry = self._open_entry(led, key)
             if check:
                 check(led, entry)
+            extra = {"close": data()} if data else None
             entry.text = render(entry)
             entry.kind = op.split(".")[1]
             self._refuse_prose(path, led.render(), f"this {op.replace('.', ' ')}")  # CE-63: a digest line lint would fail
             self.store.write_text(path, led.render())
-            self.store.log(op, key, path, key, actor, ["kind"])
+            self.store.log(op, key, path, key, actor, ["kind"], extra=extra)
 
     def _gate_receipt_problem(self, guards: str) -> str | None:  # noqa: C901
         """What is wrong with a close's ``guards:`` receipt under ``[working] gate_receipt`` (CE-123):
@@ -750,7 +907,7 @@ class Engine:
                     raise _all_of(short)
         green = GATE.last_whole_green(rows, gate, scope.name)
         phrase = L.green_phrase(green["id"], green["head"], green["started"]) if green else (L.carried_green(self.read_ledger()) or L.green_phrase("unknown"))
-        green_id = here if t == "whole" else (green or {}).get("id", "unknown")
+        green_id = here if t == "whole" else L.GREEN_RE.search(phrase)["id"]  # the one the receipt says, carried or not
         led = self.read_ledger()
         ci_stop = (self._ci_green_stop(led, ci) or "") if gate.ci else ""
         n, stop, whole = L.code_closes(led, ci_stop=ci_stop or None)
@@ -764,7 +921,7 @@ class Engine:
             how = ("push the commit to its CI branch (CI is the whole gate here) and record the verdict with `--ci`" if gate.ci
                    else "run `context-engine gate run --detach`, then close `whole`")
             line = f"{WHOLE_GATE_OWED}: {count} code closes since the last whole-green close ({since}), at or past [working] whole_gate_every = {every}: {how}"
-        return CloseGate(t, guards.rstrip(" ;.") + phrase, line, count, warn, green_id, ci_stop)
+        return CloseGate(t, guards.rstrip(" ;.") + phrase, line, count, warn, green_id, ci_stop, here)
 
     def _close_batons(self, gc: CloseGate, key: str, actor: str) -> str:
         """After a `whole` close's entry is written: every open baton titled `whole gate` (a red or partial
@@ -784,21 +941,24 @@ class Engine:
 
     @_close_readers_after
     @_milestone
-    def session_close(self, key: str, *, actor: str, rows: str, summary: list[str], receipts: dict[str, str], owed: list[str] | None = None,
-                      banner: str = "", seen: str = "", housekeeping: bool = False) -> str:
+    def session_close(self, key: str, *, actor: str, summary: list[str], receipts: dict[str, str], rows: str = "", owed: list[str] | None = None,
+                      banner: str = "", seen: str = "", housekeeping: bool = False, tool_use: str | None = None) -> str:
         """Write the session's ledger entry over its stub, refusing a malformed receipt (AC-11, G-W6, G-W8).
 
         The clean close in one call (CE-195, DEC-163): with ``housekeeping``, `hk run close` runs
         first and its count, when it wrote anything, is the entry's `housekeeping:` receipt; with ``banner`` (and the
-        ``seen`` hash, as `banner set` takes it), the banner is replaced after the entry, and the
-        entry's `banner:` receipt says `set`; without it the banner is left as it is, and the
-        receipt says `kept <its key>`, which G-W1 reads. Everything is one milestone, so one
+        ``seen`` hash, as `banner set` takes it), the banner is replaced after the entry, and
+        `close.banner` on the op line says `set`; without it the banner is left as it is, and
+        it says `kept <its key>`, which G-W1 reads. Everything is one milestone, so one
         commit. Every refusal the entry or the banner would meet is met before the first write
         (the lock is held throughout), so a refused close writes nothing: the entry's prose is
         checked before housekeeping runs, with a stand-in `housekeeping:` receipt as wide as a
         real one (``HK_RECEIPT_STANDIN``). Only a real receipt wider than that (100 writes or more)
         can still be refused after housekeeping wrote; its writes are kept (they are committed;
         run the close again).
+
+        Left out, ``rows`` (``_rows_here``), the `guards` receipt (``_guards_here``) and, with `[gate.ci]`,
+        the `ci` one (``_ci_here``) are written by the engine (CE-392). A `read` receipt is ignored.
 
         Refused without a banner: one no close has written under CE-195 (``_banner_cut``, DEC-169), so a repo's first close under CE-195 cuts it; a banner already written this session
         (`banner set` before the close) gives `banner: set`.
@@ -859,26 +1019,26 @@ class Engine:
         self._open_entry(self.read_ledger(), key)  # a closed or missing stub is said alone
         wrong: list[Refusal] = []  # CE-358: every missing piece down to the banner is refused at once
         summary = [s.strip() for s in summary if s.strip()]
-        if not rows.strip():
-            wrong.append(Refusal("the close has no rows", "name the items this session touched, e.g. `CE-2 (closed); AC-10 (tested)`"))
+        given = rows.strip()
+        rows = given or self._rows_here(key, self._open_entry(self.read_ledger(), key).field(L.TASKS))
         if not 1 <= len(summary) <= 7:
             wrong.append(Refusal(f"the summary has {len(summary)} lines", "give the owner digest in 1 to 7 lines (FRAMEWORK §5.6)"))
-        for name in ("guards", "read"):
-            if not (receipts.get(name) or "").strip():
-                wrong.append(Refusal(f"the close has no `{name}` receipt", "guards: the gate and lint results, verbatim; read: what was read to start work"))
-        guards = " ".join((receipts.get("guards") or "").split())
+        guards = " ".join((receipts.get("guards") or "").split()) or _gather(wrong, self._guards_here, key, default="")
         bad = self._gate_receipt_problem(guards) if guards else ""
         if bad:
             wrong.append(Refusal(bad, f"put the gate's own result line in it (its pass count, e.g. `1112 passed`), or say the gate was not run and why; or, for a gate that prints no pass count, fit [working] gate_receipt in {CONFIG_NAME} to its result line ('' turns the check off; CE-123, CE-192)"))
-        receipts = dict(receipts)
+        receipts = {**receipts, "guards": guards}
         if (receipts.get("pushed") or "").strip():  # CE-176, DEC-238: before any write
             receipts["pushed"] = _gather(wrong, self._pushed_receipt, receipts["pushed"], default=receipts["pushed"])
-        ci_warn = ""
+        ci_warn = ci_said = ""
         if (receipts.get("ci") or "").strip():  # CE-267: before any write
             form = "`--ci \"<sha>: green|red, <the run's id or URL>\"`; a run that has not reported yet goes in --owed, and the next session's orient asks for it"
             if ci := _gather(wrong, self._hash_receipt, "ci", receipts["ci"], form):
                 receipts["ci"] = ci
                 ci_warn = _gather(wrong, self._ci_receipt_check, ci, default="")  # CE-339: a green one is checked against CI
+        elif not wrong:  # CE-392: a close that is refused anyway asks nothing of the network
+            receipts["ci"], ci_red, ci_said = self._ci_here()
+            owed = [*(owed or []), *([ci_red] if ci_red else [])]
         gc = None
         if guards and not bad:  # CE-309: the tier, before any write
             gc = _gather(wrong, self._close_gate, key, guards, [*(owed or [])], receipts.get("ci") or "")
@@ -967,7 +1127,7 @@ class Engine:
         _gather(wrong, check, self.read_ledger(), self._open_entry(self.read_ledger(), key))  # before any write: housekeeping's, the entry's or the banner's
         banner = banner.strip()
 
-        def check_banner() -> None:  # CE-376: the banner's refusals join the list above
+        def check_banner() -> None:  # CE-376: the banner's refusals join the list above; what it says goes on the op line
             if banner:
                 if not self.w.handoff:
                     raise Refusal("a banner was given, but [working] handoff names no orientation note", f"close without --banner, or set [working] handoff in {CONFIG_NAME}")
@@ -983,7 +1143,7 @@ class Engine:
                 self._refuse_banner_cites(b.text, "the banner kept by this close", f"pass the banner without those lines: `session close ... --banner-file <banner.md> --seen {b.sha}`")  # G-W14 (CE-324): a close writes no entry lint then fails
                 if b.key == key:  # written this session, by `banner set` before the close
                     receipts["banner"] = L.BANNER_SET
-                elif not self._banner_cut([e for e in self.read_ledger().entries if e.kind == "close"], b.key):
+                elif not self._banner_cut([e for e in self.read_ledger().entries if e.kind == "close"], b.key, self._closes_data()):
                     raise Refusal(f"the banner ({b.key}) has not been written since orient generates the board, push and close lines (CE-195): no close says `banner: set`, so it may still hold lines that are no longer true",
                                   f"cut it to its durable lines and pass them: `session close ... --banner-file <banner.md> --seen <its hash, from banner show>`; or `banner set` first, then close")
                 else:
@@ -997,7 +1157,9 @@ class Engine:
         _gather(wrong, check_banner)
         if wrong:
             raise _all_of(wrong)
-        render = lambda e: L.render_close(key, rows, receipts, summary, owed or [], e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES))  # noqa: E731
+        measured = self._measured(key, self._open_entry(self.read_ledger(), key), tool_use)  # CE-392: before the first write
+        # rows the engine writes are read again here, after housekeeping: they agree with the op line's `tasks`
+        render = lambda e: L.render_close(key, given or self._rows_here(key, e.field(L.TASKS)), receipts, summary, owed or [], e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES), U.used(measured["stats"]))  # noqa: E731
         if housekeeping:  # CE-63 before housekeeping writes: the entry as it will be, with a stand-in receipt
             receipts["housekeeping"] = HK_RECEIPT_STANDIN
             led = self.read_ledger()
@@ -1012,7 +1174,7 @@ class Engine:
             receipts["housekeeping"] = done.splitlines()[-1].split("; no model", 1)[0]
             if receipts["housekeeping"] == HK_NOTHING:  # the op log already shows it (CE-363)
                 del receipts["housekeeping"]
-        self._finalise(key, actor, render, "session.close", check)
+        self._finalise(key, actor, render, "session.close", check, lambda: self._close_record(key, measured, gc, receipts))
         st = self.store  # titled after every refusal, so a refused close titles nothing; a title housekeeping's own close set is kept in the body
         st.commit_body = "\n\n".join(x for x in (st.commit_title, st.commit_body) if x and x.strip())
         st.commit_title = cut(f"Close {key}: {summary[0]}", C.TITLE_MAX)
@@ -1021,7 +1183,7 @@ class Engine:
             out += self._close_batons(gc, key, actor)
             out += f"; WARNING: {WHOLE_GATE_OWED} ({gc.count} code closes, whole_gate_every {self.w.whole_gate_every}); say so in the owner digest" if gc.owed_line else ""
             out += f"; WARNING: {gc.warn}" if gc.warn else ""
-        out += f"; WARNING: {ci_warn}" if ci_warn else ""
+        out += f"; WARNING: {ci_warn}" if ci_warn else ci_said
         if banner:
             out += "; " + self.banner_set(banner, seen, session=key, actor=actor, cites=False)  # G-W14 was checked before the writes; lint reports a cite housekeeping closed since
         elif receipts.get("banner"):
@@ -1452,7 +1614,7 @@ class Engine:
         return f"{key}: abandoned ({n} closes or pauses since its last activity, {last}){baton or '; it left nothing uncommitted and no open item it last wrote'}"
 
     @_milestone
-    def session_pause(self, key: str, *, actor: str, rows: str, deferred: str) -> str:
+    def session_pause(self, key: str, *, actor: str, rows: str, deferred: str, tool_use: str | None = None) -> str:
         """A three-line ``kind: pause`` entry over the stub (FRAMEWORK §6.4, AC-11). Its commit
         takes every lane of the session (CE-126): a subagent's lines left uncommitted go with it.
         Refused unless the session has an open pause record of its own (``pause_open`` first, CE-293):
@@ -1464,7 +1626,9 @@ class Engine:
         if self.w.pause and not any(r.doc.get("session") == key and r.doc.get("state") == "open" for r in self.store.heads(self.w.pause)):
             raise Refusal(f"{key} has no open pause record of its own, so a pause could not be resumed (CE-293)",
                           "run `pause open --in-flight ... --resume ...` first (procedures § Pause: the pause record, then the ledger entry); nothing was written")
-        self._finalise(key, actor, lambda e: L.render_pause(key, rows, deferred, e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES)), "session.pause")
+        measured = self._measured(key, self._open_entry(self.read_ledger(), key), tool_use)  # CE-392: the resuming session has a new key
+        self._finalise(key, actor, lambda e: L.render_pause(key, rows, deferred, e.field(L.START_HEAD), e.field(L.FOLLOWS), e.field(L.TASKS), e.field(L.CONTINUES)), "session.pause",
+                       data=lambda: self._close_record(key, measured, None, {}))
         self.store.commit_title = cut(f"Pause {key}: {deferred}", C.TITLE_MAX)
         return f"session {key} paused: ledger entry written"
 
@@ -5986,6 +6150,9 @@ class Engine:
         out += [f"- still owed: {s}" for s in L.items(entry, "Still owed")]
         if line := self._gate_line(led, entry):
             out.append(line)
+        v = self._closes_data().get(key, {}).get("v")
+        if type(v) is int and v > L.KNOWN:  # CE-392: read what is known, and say the rest was not
+            out.append(f"- the close of {key} is format v{v}; this engine reads v{L.KNOWN}")
         return out
 
     def _gate_line(self, led: L.Ledger, entry: L.Entry) -> str | None:
@@ -6279,6 +6446,13 @@ class Engine:
             return sha, full, m.group(1), (at if at.tzinfo else at.astimezone())  # the newest push only
         return None
 
+    def _ci_owed(self) -> tuple[str, str, str, str] | None:
+        """The upstream's last push when no close's `ci:` receipt names it: the upstream ref, its short and
+        full hash and its time; None when nothing is owed (CE-267)."""
+        up = (L._git(self.root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") or "").strip()
+        last = self._last_push(up) if up else None
+        return None if last is None or self._receipt_names(last[1], "ci") else (up, *last[:3])
+
     def ci_owed_lines(self) -> list[str]:
         """One line when the upstream's last push has no CI verdict recorded: no close's `ci:` receipt
         names a prefix of its hash (``_receipt_names``; CE-267). Every last push counts, one made inside
@@ -6286,13 +6460,10 @@ class Engine:
         `--follows` the pusher). Empty with no upstream, no git or no push.
 
         Not checked: that the verdict is true, or that the run exists."""
-        up = (L._git(self.root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}") or "").strip()
-        last = self._last_push(up) if up else None
-        if last is None:
+        owed = self._ci_owed()
+        if owed is None:
             return []
-        sha, full, t, _ = last
-        if self._receipt_names(full, "ci"):
-            return []
+        up, sha, full, t = owed
         key = self._pushed_close(full) or "<the key of the session that pushed it, if one did>"
         return [f"- CI verdict owed for {sha} (the last push to {up}, at {t}): find its runs by that hash, tell the owner, and record it in this session's close: "
                 f'`session close ... --ci "{sha}: green|red, <run>"`; a red run is fixed by a session started `--follows {key}`']
@@ -6512,20 +6683,21 @@ class Engine:
         return out
 
     @staticmethod
-    def _banner_kept(close: L.Entry | None, key: str) -> bool:
-        """Whether the close entry ``close`` says it kept the banner of ``key`` (`banner: kept
-        <key>`, CE-195, DEC-163): a close that left the banner as it is, which G-W1 accepts."""
-        said = (close.receipt("banner") or "").split() if close else []
+    def _banner_kept(close: L.Entry | None, key: str, data: dict[str, dict]) -> bool:
+        """Whether the close ``close`` says it kept the banner of ``key`` (`kept <key>`, CE-195,
+        DEC-163; ``ledger.py::banner_said`` on ``data``, ``_closes_data``): a close that left the banner as
+        it is, which G-W1 accepts."""
+        said = L.banner_said(close, data)
         return said == [L.BANNER_KEPT, key]  # nothing after the key: only a hand edit puts words there
 
     @staticmethod
-    def _banner_cut(closes: list[L.Entry], key: str) -> bool:
+    def _banner_cut(closes: list[L.Entry], key: str, data: dict[str, dict]) -> bool:
         """Whether the banner ``key`` was written under CE-195: one of ``closes``
         says `banner: set`, or one kept this banner (which it could only do once one had said
         `set`). Until then a close cannot keep the banner, nor G-W1 accept `kept`: a banner from
         before CE-195 may hold the NOW, NEXT and push lines orient now generates, so a repo's
         first close under CE-195 writes it (`--banner-file`, or `banner set` first)."""
-        return any((e.receipt("banner") or "").split() in ([L.BANNER_SET], [L.BANNER_KEPT, key]) for e in closes)
+        return any(L.banner_said(e, data) in ([L.BANNER_SET], [L.BANNER_KEPT, key]) for e in closes)
 
     def lint_working(self) -> list[Failure]:
         """G-W1 to G-W6 and G-W11 on the stored files, then G-W12 and G-W13 (``lint_review``), and G-W14 (the banner names no closed board item, ``guards.banner_cites``): the banner
@@ -6535,7 +6707,7 @@ class Engine:
         ``status``, an open question carrying ``answered:``, a one-off grant's `## Grant` words
         against the hash its ``answered:`` holds (CE-190), and each decision's ``decision_status``
         against its ``status`` (G-W4, ``_decision_status_failures``); the tier caps (G-W5); and
-        the newest close's ``guards:``, ``read:`` and ``rows:`` lines, and its ``guards:`` line
+        the newest close's ``guards:`` and ``rows:`` lines, and its ``guards:`` line
         against ``[working] gate_receipt`` (G-W6).
 
         Not checked: any close but the newest, and the ``asked:`` receipt, which ``session close``
@@ -6549,15 +6721,15 @@ class Engine:
             closes = [e for e in led.entries if e.kind == "close"]
             b = self.banner() if self.w.handoff else None
             if closes and self.w.handoff:
-                newest_close = max((e.key for e in closes), key=key_order)
+                newest_close, data = max((e.key for e in closes), key=key_order), self._closes_data()
                 if b is None:  # a session closed, so a banner is owed: a missing or renamed heading fails
                     out.append(Failure("G-W1", self.w.handoff, f"no `## Banner (<key>)` heading, but {newest_close} closed", "write it at clean close (`banner set`, with `--seen none` for the first)"))
-                elif (key_order(b.key) < key_order(newest_close) and self._banner_kept(led.get(newest_close), b.key)
-                      and not self._banner_cut([e for e in closes if e.key != newest_close], b.key)):  # CE-195
+                elif (key_order(b.key) < key_order(newest_close) and self._banner_kept(led.get(newest_close), b.key, data)
+                      and not self._banner_cut([e for e in closes if e.key != newest_close], b.key, data)):  # CE-195
                     out.append(Failure("G-W1", self.w.handoff, f"the newest close {newest_close} kept banner {b.key}, but no close before it wrote the banner under CE-195 (`banner: set`), so it may hold lines orient now generates",
                                        "cut the banner to its durable lines and write it: `banner set`, then close, or the next close with `--banner-file`"))
-                elif key_order(b.key) < key_order(newest_close) and not self._banner_kept(led.get(newest_close), b.key):
-                    kept = (led.get(newest_close).receipt("banner") or "").split()
+                elif key_order(b.key) < key_order(newest_close) and not self._banner_kept(led.get(newest_close), b.key, data):
+                    kept = L.banner_said(led.get(newest_close), data)
                     why = (f"; that close kept the banner of {kept[1]}, not this one" if kept[:1] == [L.BANNER_KEPT] and len(kept) > 1 and kept[1] != b.key
                            else "; its `banner:` receipt has words after the key, which `session close` never writes" if kept[:2] == [L.BANNER_KEPT, b.key] else "")
                     out.append(Failure("G-W1", self.w.handoff, f"banner key {b.key} is older than the newest close {newest_close}, which does not say it kept this banner{why}",
@@ -6572,10 +6744,9 @@ class Engine:
                 out.append(Failure("G-W2", ledger_rel, f"{run} consecutive pause entries (at most {self.w.max_pauses})", "do a clean close: the gate, then `session close` (the ledger entry; the banner only if a durable line changed)"))
             if closes:
                 last = closes[0]
-                for name in ("guards", "read"):
-                    if not last.receipt(name):
-                        out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}) has no `{name}:` receipt", "receipts are written by `session close`; add the missing line"))
-                if last.receipt("guards") and (bad := self._gate_receipt_problem(last.receipt("guards"))):
+                if not last.receipt("guards"):
+                    out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}) has no `guards:` receipt", "receipts are written by `session close`; add the missing line"))
+                elif bad := self._gate_receipt_problem(last.receipt("guards")):
                     out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}): {bad}", "add the gate's pass count to the `guards:` line, or say the gate was not run and why, or open it with its tier; or, for a gate that prints no pass count, fit [working] gate_receipt to its result line ('' turns the check off)"))
                 if not last.field("rows"):
                     out.append(Failure("G-W6", ledger_rel, f"the newest close ({last.key}) has no `rows:` line", "name the items the session touched"))

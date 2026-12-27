@@ -31,7 +31,7 @@ A red CI run is a red gate; without CI, run CI's job by hand
 | Before a push, run the tests that need local data in the main tree, as a step of their own, and record their result beside the gate's | a clean checkout and CI lack that data, so they never run those tests, and a push is the last place left to catch what they would |
 | Red: say what is red and leave it. Never commit on a red gate to make progress look verified | a commit on red is a false resume point for the next session |
 | A failure you did not cause is reported, not silently fixed or buried under yours | the next reader must be able to tell whose failure it is ([procedures.md § Clean close](procedures.md#clean-close-63), item 1) |
-| Record the result verbatim in the close's `guards:` receipt ([procedures.md § Clean close](procedures.md#clean-close-63), item 2), opening it with its tier (`whole`, `targeted`, `red`, `partial`, `not run`), which `session close` checks against the run ledger, and naming the commit it ran on where you can; the engine appends the last whole-green id | "tests passed" is worth recording only with what it passed on, and with which run (P15) |
+| The close's `guards:` receipt records the result verbatim, opening with its tier (`whole`, `targeted`, `red`, `partial`, `not run`). Where `[gate] require` is set, `session close` writes it from the run ledger; for `red` or `partial`, or with no `[gate] require`, pass it yourself ([procedures.md § Clean close](procedures.md#clean-close-63), item 2). The engine checks the tier and appends the last whole-green id | "tests passed" is worth recording only with what it passed on, and with which run (P15) |
 
 ## The scoped gate (FRAMEWORK §8.5 G-V1)
 

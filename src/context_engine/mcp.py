@@ -38,7 +38,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import ops
@@ -54,6 +54,10 @@ INSTRUCTIONS = (
     "approve one, ask the owner to opt in by typing \"ultracode\" (the keyword counts only when "
     "the owner types it)."
 )
+
+
+MEASURED = frozenset({"session_start", "session_close", "session_pause"})  # the calls that need the Claude session
+TOOL_USE = "claudecode/toolUseId"  # the `_meta` key Claude Code puts on each tools/call
 
 
 def cap(text: str, limit: int, rest: str) -> str:
@@ -87,9 +91,15 @@ def make_tool(o: ops.Op, root: Path, state: ops.Caller):
     """A function with the operation's own parameters plus ``session``/``actor`` (and a write's
     ``agent``), for the SDK to build the tool's schema from."""
 
+    measured = o.name in MEASURED
+
     def tool(**kw: Any) -> str:
         # the lane is this call's alone: never from `state`, never remembered (CE-126)
         c = ops.Caller(kw.pop("session", None) or state.session, kw.pop("actor", None) or state.actor, kw.pop("agent", None))
+        if measured:  # CE-392: the server's own session id is stale after `/clear`; the call's tool-use id is not
+            ctx = kw.pop("ctx", None)  # absent when the function is called directly, with no request
+            meta = (ctx.request_context.meta if ctx else None) or {}
+            c.tool_use = str(meta.get(TOOL_USE) or "")
         try:
             e = o.target(root)  # an Engine, or for `init` the bare root: there may be no context.toml yet
             if isinstance(e, Engine):
@@ -102,6 +112,8 @@ def make_tool(o: ops.Op, root: Path, state: ops.Caller):
         return text if o.write or o.name == "orient" else cap(text, e.w.read_max_bytes, o.rest)
 
     params = [p.replace(kind=inspect.Parameter.KEYWORD_ONLY) for p in o.params] + _caller_params(o)
+    if measured:  # a Context parameter is the SDK's to fill and stays out of the tool's schema
+        params.append(inspect.Parameter("ctx", inspect.Parameter.KEYWORD_ONLY, annotation=Context))
     tool.__signature__ = inspect.Signature(params, return_annotation=str)
     tool.__annotations__ = {p.name: p.annotation for p in params} | {"return": str}
     tool.__name__ = o.name

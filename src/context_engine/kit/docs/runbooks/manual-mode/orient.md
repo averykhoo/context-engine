@@ -50,7 +50,8 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    then, unless the newest `kind: close` entry is the one that part shows, a `Last close <key>:
    what it closed with` part with the same lines for it (its `- thread:` line only when it
    continued one; its bytes come after the banner's, as the ledger holds it whole): the close's
-   digest is read here, not copied into the banner;
+   digest is read here, not copied into the banner; each of these parts ends with `- the close of
+   <key> is format v<n>; this engine reads v2` when `close.v` on that close's op line is above 2;
    then, only when your own stub carries a `tasks:` line, a `Tasks the owner asked for: close
    when every one is closed` part (its bytes come with parts 0, 2, 3 and 5's): one `- <id>:
    <state>` line per id the line names (`missing` when no record has the id), then `- <n> of <m>

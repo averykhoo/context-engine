@@ -8,6 +8,7 @@ import pytest
 
 import context_engine
 from context_engine.config import LINT_IDS, from_dict
+from context_engine.errors import Refusal
 
 from test_working import CONFIG
 
@@ -31,3 +32,12 @@ def test_every_guard_id_a_lint_failure_carries_is_in_lint_ids():
     assert not missing, f"lint can report {missing}, which config.LINT_IDS lacks: `[guards] off` cannot name them and coverage misreads them"
     for gid in found:
         assert from_dict({**CONFIG, "guards": {"off": [gid]}}).guards.off == (gid,)  # `[guards] off` takes each one
+
+
+@pytest.mark.criterion("AC-334")
+def test_session_stats_is_a_switch_that_is_on_by_default():
+    """CE-392: `[working] session_stats` takes true or false and nothing else."""
+    assert from_dict(CONFIG).working.session_stats is True
+    assert from_dict({**CONFIG, "working": {**CONFIG["working"], "session_stats": False}}).working.session_stats is False
+    with pytest.raises(Refusal, match="session_stats"):
+        from_dict({**CONFIG, "working": {**CONFIG["working"], "session_stats": "no"}})

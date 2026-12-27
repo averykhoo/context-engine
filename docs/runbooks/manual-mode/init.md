@@ -71,7 +71,9 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    owner to install the plugin, which brings the MCP server (`claude plugin install
    context-engine@context-engine --scope local`), and to restart Claude Code once after it (kit
    README § 1; the CLI carries every operation meanwhile, and `claude mcp add` is only for where
-   the plugin cannot be installed), then `session start`. Never overwrite an existing file, and
+   the plugin cannot be installed), then `session start`. Say too, unless `context.toml` turns them
+   off, that session closes commit token and fan-out counts (never text), public where the repo is,
+   and that `[working] session_stats = false` turns that off. Never overwrite an existing file, and
    never install anything into the repo's environment (the engine's own is `.context-engine/env/`,
    made before init, kit README § 1).
 7. How long Claude Code keeps transcripts (skip this in a cloud session: the machine is thrown

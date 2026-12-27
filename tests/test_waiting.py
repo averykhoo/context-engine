@@ -408,8 +408,8 @@ def test_a_close_refused_for_many_reasons_leaves_the_words_waiting_and_then_take
     c = start(mrepo)
     words(mrepo, c, "One")
     before = (count(mrepo), (mrepo / "ops.jsonl").read_bytes())
-    with pytest.raises(Refusal, match="3 things are missing or wrong"):
-        run(mrepo, "session_close", c, rows="", summary=["ok"], guards="", read="")
+    with pytest.raises(Refusal, match="2 things are missing or wrong"):
+        run(mrepo, "session_close", c, summary=[])
     assert (count(mrepo), (mrepo / "ops.jsonl").read_bytes()) == before and waiting(mrepo) == ["DEC-1"] and (d / ".gitkeep").exists()
     run(mrepo, "session_close", c, rows="none", summary=["all of it"], guards="gate 3 passed", read="board")
     assert count(mrepo) == before[0] + 1 and git(mrepo, "log", "-1", "--format=%s").strip() == f"Close {c.session}: all of it"

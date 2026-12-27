@@ -703,8 +703,9 @@ class Store:
         ``lock()``."""
         self._put(path, data)
 
-    def log(self, op: str, rec_id: str, path: Path, session: str, actor: str, fields: list[str], mechanical: bool = False) -> None:
-        self._log(op, rec_id, path, session, actor, fields, mechanical)
+    def log(self, op: str, rec_id: str, path: Path, session: str, actor: str, fields: list[str], mechanical: bool = False,
+            extra: dict[str, Any] | None = None) -> None:
+        self._log(op, rec_id, path, session, actor, fields, mechanical, extra=extra)
 
     def private_dir(self) -> Path | None:
         """The lockfile's directory: this clone's untracked machine state (the lock, and the MCP
@@ -1026,7 +1027,7 @@ class Store:
         record's, so a reader of ``path`` alone still finds a file (``commit.op_paths`` reads
         every one). With a lane set (``self.lane``, CE-126) the line carries ``lane`` right after
         ``session``, so a line cut short still names both; with none it has no ``lane`` key. ``extra``: keys
-        only this op's line carries (a `waive` line's ``guard`` and ``text``, CE-239), put after ``mechanical``."""
+        only this op's line carries (a `waive` line's ``guard`` and ``text``, CE-239; a close's ``close``, CE-392), put after ``mechanical``."""
         entry: dict[str, Any] = {
             "at": _now(),
             "session": session,

@@ -13,15 +13,31 @@ one pass to fix them, not one for each.
 1. Your stub must exist and still say `kind: open`. A session closes or pauses only once. The
    entry you write must add no G-D1, G-D5 or G-D8 failure to the ledger (as § context-engine
    banner set, in its step 4, does for the banner).
-2. You need: `rows` (the items you touched, not empty); a summary of 1 to 7 lines (the owner
-   digest); a `guards` receipt (gate and lint results, verbatim); a `read` receipt (what you read
-   to start work). `asked`, `pushed`, `ci` and `Still owed` are optional; an empty `Still owed` is
-   written as `nothing`. Unless `[working] gate_receipt` is `''`, the `guards` text must match it (by
-   default the kit's pattern), joined onto one line: the gate's pass count (`1112 passed`), or
-   that it was not run and why. Where `[gate] require` is set, it opens with its tier, lowercase:
-   `whole:`, `targeted:`, `red:`, `partial:` (each followed by text) or `not run`; the pattern is read
-   on the text after `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first
-   clause (up to the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
+2. You need: a summary of 1 to 7 lines (the owner digest); `rows`; a `guards` receipt (gate and
+   lint results, verbatim). `asked`, `pushed`, `ci` and `Still owed` are optional; an empty `Still
+   owed` is written as `nothing`. A usual close gives the engine only the summary and what is still
+   owed: it writes the rest itself, as below, and by hand you write it the same way.
+   - `rows` left out: each board item an op line of this session wrote, and each id on the stub's
+     `tasks:` line, as `PRJ-8 (closed)`, joined by `; `: `(closed)` for one this session closed or
+     one asked for that now stands closed, `(new)` for one it made, `(changed)` for one closed
+     before that it only wrote to, else `(open)`; `none` when there is none. Housekeeping reads
+     `(closed` as evidence, so say it of nothing else.
+   - `guards` left out, only where `[gate] require` is set: the tier step 3 finds, then the result
+     line that ends the covering run's log (`targeted: 1500 passed in 63.3s`), or `not run: no commit
+     of this session is in the <scope> scope` when that is so and nothing in the scope is
+     uncommitted. The engine refuses, and you give the text, where only you can say: the newest run
+     FAILED, no run covers the code, or that run's log is gone.
+   - `ci` left out, only where `[gate.ci]` is set and orient lists a verdict as owed: ask CI once
+     (`gate status --require <scope>+push --rev <sha>`). A finished run is the receipt; a red one also
+     gets a Still owed line, and says how it ended when that was no failure (`red, run 7, cancelled`).
+     No answer (the engine waits 5 seconds at most), or a run not finished: leave it owed and go on.
+   - `--read`, from an older runbook, is accepted and ignored.
+   Unless `[working] gate_receipt` is `''`, the `guards` text must match it (by default the kit's
+   pattern), joined onto one line: the gate's pass count (`1112 passed`), or that it was not run and
+   why. Where `[gate] require` is set, it opens with its tier, lowercase: `whole:`, `targeted:`,
+   `red:`, `partial:` (each followed by text) or `not run`; the pattern is read on the text after
+   `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first clause (up to
+   the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
 3. Unless `[guards] off` names G-D3, stop if the rows, a summary line or a Still owed line, read
    outside inline code, fenced code, blockquotes and `*HISTORY —*` lines, cites an id of a
    configured series that no record or alias has (one this session reserved passes), or runs ids
@@ -87,8 +103,9 @@ one pass to fix them, not one for each.
    before the close), the receipt is `banner: set` too. Otherwise the receipt is `banner: kept
    <the banner's key now>`, and in either of those two cases stop if the kept banner names a closed item
    (G-W14, as § context-engine banner set's step 4: pass the banner without those lines); with no `## Banner (<key>)` heading at all, stop: the first close
-   writes the first banner (`--seen none`). And stop if no `kind: close` entry in the ledger
-   says `banner: set` or `banner: kept <the banner's key now>`: the banner predates the receipt
+   writes the first banner (`--seen none`). And stop if no close says `banner: set` or `banner: kept
+   <the banner's key now>`, in its entry's receipt or, where it has none, in the `close.banner` of its
+   op line (§ The op log line): the banner predates the receipt
    and may still hold lines orient now generates, so cut it to its durable lines and write it
    (`banner: set`) this once.
 4. Unless told to skip it (`--no-housekeeping`), do § context-engine hk run's close phase, and
@@ -104,7 +121,6 @@ one pass to fix them, not one for each.
    - **rows:** PRJ-8 (runbook written); STORY-11 (amended)
    - **receipts:**
      - guards: whole: `<gate>` green, N passed; context-engine lint: ...; whole gate last green at g1/code:<16 hex> (commit <sha>, <when>)
-     - read: ...
      - asked: none open
      - granted: ASK-9
      - decided: ASK-10
@@ -117,6 +133,7 @@ one pass to fix them, not one for each.
      - one line per point, 1 to 7 of them
    - **Still owed:**
      - nothing
+   - **used:** main 6.3M tokens in 31 calls; 7 agents 2.1M in 37; context 144k to 246k
    - **start head:** <the stub's start head, unchanged>
    ```
    Leave out the `asked:` line if it is empty, the `granted:` and `decided:` lines unless the stub has one, the `accepted:` line when no non-owner accepted an agent's call this session, the `pushed:` line unless a push is recorded, the `ci:` line unless one is given, the
@@ -125,7 +142,10 @@ one pass to fix them, not one for each.
    <key>`): keep it as the entry's first bullet, above `rows` (a pause keeps it the same way).
    A stub's `- **tasks:**` line goes next, after `follows` and above `rows` (a pause keeps it
    the same way).
-   Op log: `session.close`, fields `["kind"]`.
+   Op log: `session.close`, fields `["kind"]`. The engine also puts a `close` object on that line,
+   counted before its first write (§ The op log line), and says there, not in the entry, what it did
+   with the banner. By hand leave the object and the `used:` line out, never guessed, and keep the
+   `banner:` line: a line with no `close` is read from its entry.
    With a tier, end the `guards` receipt with the phrase `; whole gate last green at <id> (commit
    <sha>, <when>)`, copied from `gate status`'s covered line for the scope (the newest whole-green
    id), else from the previous close's receipt, else `; whole gate last green at unknown`.
@@ -162,11 +182,14 @@ one pass to fix them, not one for each.
    not covered (a `partial`, `not run` or `targeted` close), or the scope names no readers, nothing is run. A write
    after the close (a `banner set`, a hand edit) moves the id again: `gate status --require <scope>+readers`.
 
-**Why:** the close is what the next session trusts. The receipts prove the gate ran and say
-what was read. The asked check stops owner questions going unraised for days (G-W6, G-W8). The 7-line cap keeps the digest something the owner will actually read (FRAMEWORK §5.6).
+**Why:** the close is what the next session trusts. The receipts prove the gate ran. What the engine
+can know it writes, so the agent spends its words on the digest and on what is owed, and the counts
+are true rather than remembered. The asked check stops owner questions going unraised for days
+(G-W6, G-W8). The 7-line cap keeps the digest something the owner will actually read (FRAMEWORK
+§5.6).
 One call that checks first and writes last is what makes a close cheap enough to make after
 every reply; the banner is left alone unless a durable line changed, because orient
-reads the rest from the records, and the `banner: kept` receipt is what lets G-W1 tell a close
+reads the rest from the records, and `banner: kept` is what lets G-W1 tell a close
 that kept the banner from one that forgot it. An empty NOW at the close is a warning, not a
 refusal: a close once everything asked for is done is legitimate, and the next NOW item is the
 owner's pick, so the close only makes sure the owner hears of it.

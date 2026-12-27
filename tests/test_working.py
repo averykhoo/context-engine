@@ -21,12 +21,14 @@ from context_engine import ledger as L
 from context_engine import guards as G
 from context_engine import okf
 from context_engine import ops
+from context_engine import usage as U
 from context_engine.cli import main
 from context_engine.config import from_dict
 from context_engine.errors import Refusal
 from context_engine.guards import ask_options
 from context_engine.working import Engine, status_paths
 
+import test_usage as T
 from conftest import ASK_BODY, _pause_record, _toml
 
 ACTOR = "claude-code/test"
@@ -155,7 +157,9 @@ def test_close_finalises_the_stub_with_its_receipts(eng):
     entry = eng.read_ledger().get(key)
     assert entry.kind == "close"
     assert entry.field("rows") == "`CE-1` (closed)"
-    assert entry.receipt("guards") == "gate 3 passed" and entry.receipt("read") == "board only"
+    assert entry.receipt("guards") == "gate 3 passed"
+    assert entry.receipt("read") is None and entry.receipt("banner") is None, "CE-392: they left the entry"
+    assert entry.field("used") == "not measured (no-session-id)"
     assert "  - a push" in entry.text
     assert len([e for e in eng.read_ledger().entries if e.key == key]) == 1
     with pytest.raises(Refusal, match="already `kind: close`"):
@@ -167,10 +171,9 @@ def test_close_finalises_the_stub_with_its_receipts(eng):
     "change, match",
     [
         ({"receipts": {"read": "board only"}}, "no `guards` receipt"),
-        ({"receipts": {"guards": "green", "read": "  "}}, "no `read` receipt"),
         ({"summary": [f"line {i}" for i in range(8)]}, "8 lines"),
         ({"summary": []}, "0 lines"),
-        ({"rows": " "}, "no rows"),
+        ({"rows": " ", "receipts": {}}, "no `guards` receipt"),
     ],
 )
 def test_close_refuses_a_malformed_receipt_and_leaves_the_stub(eng, change, match):
@@ -1504,8 +1507,8 @@ def test_a_session_close_with_an_empty_now_is_refused_for_the_same_reasons_as_ev
     before = (eng.root / "ledger.md").read_bytes()
     with pytest.raises(Refusal, match="the summary has 8 lines"):
         eng.session_close(key, actor=ACTOR, rows="x", summary=[f"line {i}" for i in range(8)], receipts=receipts())
-    with pytest.raises(Refusal, match="no `read` receipt"):
-        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts={"guards": "gate green", "read": " "})
+    with pytest.raises(Refusal, match="no gate result"):
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts={"guards": "gate green"})
     assert (eng.root / "ledger.md").read_bytes() == before
 
 
@@ -1813,8 +1816,8 @@ def test_a_close_names_the_banners_refusal_with_the_rest(eng, banner, seen, said
         (eng.root / "ledger.md").write_text((eng.root / "ledger.md").read_text(encoding="utf-8").replace("  - banner: set\n", ""), encoding="utf-8")
     before = _bytes(eng.root)
     with pytest.raises(Refusal) as r:
-        eng.session_close(key, actor=ACTOR, rows="", summary=["built it"], receipts=receipts(), banner=banner, seen=seen)
-    assert "2 things are missing or wrong" in r.value.message and "the close has no rows" in r.value.message and said in r.value.message, r.value.message
+        eng.session_close(key, actor=ACTOR, summary=["built it"], receipts={}, banner=banner, seen=seen)
+    assert "2 things are missing or wrong" in r.value.message and "no `guards` receipt" in r.value.message and said in r.value.message, r.value.message
     assert _bytes(eng.root) == before
 
 
@@ -3511,6 +3514,7 @@ def guards(eng, name):
     return [f for f in eng.lint() if f.guard == name]
 
 
+@pytest.mark.criterion("AC-333")
 @pytest.mark.criterion("AC-185")
 def test_a_banner_older_than_the_newest_close_fails_lint_unless_that_close_kept_it(eng):
     """CE-195, DEC-163: the banner holds durable lines, so a close that leaves it as it is says so
@@ -3520,11 +3524,15 @@ def test_a_banner_older_than_the_newest_close_fails_lint_unless_that_close_kept_
     key = started(eng)
     out = eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
     assert "; banner kept 2026-10-07b" in out
-    assert eng.read_ledger().get(key).receipt("banner") == "kept 2026-10-07b"
-    assert guards(eng, "G-W1") == []  # kept: nothing durable changed, and nothing is owed
-    path = eng.root / "ledger.md"
-    kept = path.read_text(encoding="utf-8")
-    path.write_text(kept.replace("  - banner: kept 2026-10-07b\n", ""), encoding="utf-8")  # a close that says nothing of the banner
+    log, path = eng.root / "ops.jsonl", eng.root / "ledger.md"
+    assert eng._closes_data()[key]["banner"] == "kept 2026-10-07b"
+    assert guards(eng, "G-W1") == []  # kept, by the op line: nothing durable changed, and nothing is owed
+    log.write_text(log.read_text(encoding="utf-8").replace('"banner": "kept 2026-10-07b"', '"banner": null'), encoding="utf-8")
+    bare = path.read_text(encoding="utf-8")
+    kept = bare.replace("  - guards: gate 3 passed\n", "  - guards: gate 3 passed\n  - banner: kept 2026-10-07b\n", 1)
+    path.write_text(kept, encoding="utf-8")
+    assert guards(eng, "G-W1") == []  # kept, by the entry's own line: from before CE-392, or by hand
+    path.write_text(bare, encoding="utf-8")  # a close that says nothing of the banner
     [f] = guards(eng, "G-W1")
     assert f.message == f"banner key 2026-10-07b is older than the newest close {key}, which does not say it kept this banner", f.message
     path.write_text(kept.replace("  - banner: kept 2026-10-07b\n", "  - banner: kept 2026-10-07a\n"), encoding="utf-8")
@@ -3552,12 +3560,13 @@ def test_a_banner_no_close_wrote_under_ce195_is_not_kept_until_one_writes_it(eng
     assert {p: p.read_bytes() for p in before} == before  # refused before any write
     eng.banner_set("- durable only", eng.banner().sha, **kw(first))  # cut first, then close
     out = eng.session_close(first, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
-    assert eng.read_ledger().get(first).receipt("banner") == "set", out
+    assert eng._closes_data()[first]["banner"] == "set", out
     second = started(eng)
     eng.session_close(second, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
-    assert eng.read_ledger().get(second).receipt("banner") == f"kept {first}"
+    assert eng._closes_data()[second]["banner"] == f"kept {first}"
     assert guards(eng, "G-W1") == []  # written once under CE-195, so kept from then on
-    path.write_text(path.read_text(encoding="utf-8").replace("  - banner: set\n", ""), encoding="utf-8")  # kept, but never written
+    log = eng.root / "ops.jsonl"
+    log.write_text(log.read_text(encoding="utf-8").replace('"banner": "set"', '"banner": null'), encoding="utf-8")  # kept, but never written
     [f] = guards(eng, "G-W1")
     assert f.message == f"the newest close {second} kept banner {first}, but no close before it wrote the banner under CE-195 (`banner: set`), so it may hold lines orient now generates", f.message
 
@@ -3575,7 +3584,9 @@ def test_the_newest_close_needs_its_receipts_at_rest(eng):
     assert guards(eng, "G-W6") == []
     path = eng.root / "ledger.md"
     path.write_text(LEDGER.replace("  - read: board only\n", "", 1), encoding="utf-8")
-    assert [f.message for f in guards(eng, "G-W6")] == ["the newest close (2026-10-07b) has no `read:` receipt"]
+    assert guards(eng, "G-W6") == [], "CE-392: `read:` is no longer asked for"
+    path.write_text(LEDGER.replace("  - guards: gate 3 passed\n", "", 1), encoding="utf-8")
+    assert [f.message for f in guards(eng, "G-W6")] == ["the newest close (2026-10-07b) has no `guards:` receipt"]
 
 
 @pytest.mark.criterion("AC-125")
@@ -5000,30 +5011,31 @@ def test_close_names_every_missing_piece_at_once_and_writes_nothing(eng):
     asked = ask(eng, key, "Which?")
     before = (eng.root / "ledger.md").read_bytes()
     with pytest.raises(Refusal) as r:
-        eng.session_close(key, actor=ACTOR, rows=" ", summary=["did it"], receipts={"guards": "looks fine"})
+        eng.session_close(key, actor=ACTOR, summary=[], receipts={"guards": "looks fine"})
     said = r.value.message
-    assert said.startswith("5 things are missing or wrong: (1) "), said
-    for piece in ("no rows", "no `read` receipt", "guards", f"does not name {asked.id}", "one-off grant"):
+    assert said.startswith("4 things are missing or wrong: (1) "), said
+    for piece in ("0 lines", "guards", f"does not name {asked.id}", "one-off grant"):
         assert piece in said, (piece, said)
-    assert "(5) " in r.value.remedy
+    assert "(4) " in r.value.remedy
     assert (eng.root / "ledger.md").read_bytes() == before
 
 
 @pytest.mark.criterion("AC-306")
 def test_close_says_a_shared_remedy_once(eng):
     key = started(eng)
+    lost = {"pushed": f"{'0' * 40}: x", "ci": f"{'0' * 40}: green, run 1"}  # neither names a commit here
     with pytest.raises(Refusal) as r:
-        eng.session_close(key, actor=ACTOR, rows="", summary=["did it"], receipts={})
-    assert "(2) the close has no `guards` receipt; (3) the close has no `read` receipt" in r.value.message
-    assert r.value.remedy.count("what was read to start work") == 1 and "(2) (3) guards: " in r.value.remedy, r.value.remedy
+        eng.session_close(key, actor=ACTOR, summary=["did it"], receipts=lost)
+    assert "(2) the `pushed` receipt names" in r.value.message and "(3) the `ci` receipt names" in r.value.message, r.value.message
+    assert r.value.remedy.count("check the hash with") == 1 and "(2) (3) check the hash" in r.value.remedy, r.value.remedy
 
 
 @pytest.mark.criterion("AC-306")
 def test_close_says_one_missing_piece_alone_and_names_a_question_once(eng):
     key = started(eng)
     with pytest.raises(Refusal) as one:
-        eng.session_close(key, actor=ACTOR, rows="", summary=["did it"], receipts=receipts())
-    assert one.value.message == "the close has no rows"
+        eng.session_close(key, actor=ACTOR, summary=["did it"], receipts={})
+    assert one.value.message == "the close has no `guards` receipt"
     q = ask(eng, key, "Which?")  # at NEXT and never asked, so overdue too
     with pytest.raises(Refusal) as r:
         eng.session_close(key, actor=ACTOR, rows="x", summary=["did it"], receipts=receipts())
@@ -5165,3 +5177,252 @@ def test_an_old_baton_citing_a_scratch_file_still_expires_into_a_task(eng):
         k = started(eng)
         eng.session_close(k, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
     assert eng.expire_batons(session=started(eng)) == "expired 1: BTN-1->CE-1"
+
+
+# -- the close's data on its op line (CE-392) ---------------------------------------------
+
+
+@pytest.fixture
+def claude(tmp_path_factory, monkeypatch):
+    """An invented Claude Code home holding one transcript, `one`, with a line from before the session."""
+    home = tmp_path_factory.mktemp("claude-home")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "one")
+    T.write(home / "projects" / "p" / "one.jsonl", T.say(now(-600)))
+    return home / "projects" / "p"
+
+
+def now(offset: float = 0) -> float:
+    return time.time() - T.START + offset
+
+
+def spent(folder, sid, mid) -> None:
+    """One call, made now, appended to Claude session ``sid``'s transcript."""
+    with open(folder / f"{sid}.jsonl", "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(T.reply(now(), mid), separators=(",", ":")) + "\n")
+
+
+def oplines(eng, op) -> list[dict]:
+    return [d for d in map(json.loads, (eng.root / "ops.jsonl").read_text(encoding="utf-8").splitlines()) if d["op"] == op]
+
+
+def close(eng, key, **extra):
+    return eng.session_close(key, actor=ACTOR, rows="`CE-1` (closed); `CE-2` (new)", summary=["did it"], receipts=receipts(), **extra)
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_close_writes_its_data_on_its_op_line_with_nothing_more_from_the_agent(eng, claude):
+    earlier = started(eng)
+    old = task(eng, earlier, "Old").id
+    other = task(eng, earlier, "Untouched since").id
+    close_it = {"rows": f"{old}, {other} (new)", "summary": ["filed"], "receipts": receipts()}
+    eng.session_close(earlier, actor=ACTOR, **close_it)
+    key = started(eng)
+    eng.comment(old, "a note", **kw(key))
+    made = task(eng, key, "Made and done").id
+    eng.close(made, "done", **kw(key))
+    left = task(eng, key, "Made and left").id
+    spent(claude, "one", "m1")
+    eng.session_close(key, actor=ACTOR, rows=f"{made} (closed); {left} (new); {old} (open)", summary=["did it"], receipts=receipts())
+    line = oplines(eng, "session.close")[-1]
+    data = line["close"]
+    assert line["fields"] == ["kind"]
+    assert list(data) == ["v", "engine", "engine_commit", "claude", "start", "end", "tasks", "gate", "ci", "banner", "stats"]
+    assert data["v"] == 2 and data["engine"] == __version__ and data["claude"] == "2.1.358"
+    assert data["tasks"] == {"new": [made, left], "closed": [made], "changed": [old]}
+    assert data["gate"] is None and data["ci"] == [] and data["banner"] == "kept 2026-10-07b"
+    assert data["stats"]["main"][T.OPUS]["calls"] == 1 and data["stats"]["partial"] is False
+    assert L.close_data((eng.root / "ops.jsonl").read_text(encoding="utf-8"))[key] == data
+    assert str(claude) not in json.dumps(line) and "one" not in json.dumps(data["stats"])
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_pause_line_carries_the_same_data_and_is_no_close(eng, claude):
+    key = started(eng)
+    spent(claude, "one", "m1")
+    _pause_record(eng, key)
+    eng.session_pause(key, actor=ACTOR, rows="CE-1", deferred="the gate")
+    data = oplines(eng, "session.pause")[-1]["close"]
+    assert data["v"] == 2 and data["stats"]["main"][T.OPUS]["calls"] == 1
+    assert key not in L.close_data((eng.root / "ops.jsonl").read_text(encoding="utf-8"))
+
+
+@pytest.mark.criterion("AC-333")
+def test_close_data_reads_a_later_version_and_skips_what_is_no_close():
+    lines = [{"op": "session.close", "session": "a", "close": {"v": 3, "new": 1}}, {"op": "session.close", "session": "b"},
+             {"op": "session.pause", "session": "c", "close": {"v": 2}, "note": "session.close"}]
+    text = "\n".join(map(json.dumps, lines)) + '\n{"op": "session.close", torn\n'
+    assert L.close_data(text) == {"a": {"v": 3, "new": 1}} and L.KNOWN == 2
+
+
+@pytest.mark.criterion("AC-330")
+def test_a_window_across_a_clear_counts_both_claude_sessions(eng, claude, monkeypatch, capsys):
+    """Any command run with the session's key remembers the Claude session it ran in."""
+    T.write(claude / "two.jsonl", T.say(now()))
+    T.write(claude / "three.jsonl", T.say(now()))
+    key = started(eng)
+    spent(claude, "one", "m1")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "two")
+    assert main(["--root", str(eng.root), "--session", key, "orient"]) == 0, capsys.readouterr().err
+    spent(claude, "two", "m2")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "three")
+    spent(claude, "three", "m3")
+    close(eng, key)
+    stats = oplines(eng, "session.close")[-1]["close"]["stats"]
+    assert stats["main"][T.OPUS]["calls"] == 3 and stats["transcripts"] == 3
+
+
+@pytest.mark.criterion("AC-334")
+def test_the_setting_turns_the_counts_off_and_nothing_else(eng, claude):
+    cfg = {**CONFIG, "working": {**CONFIG["working"], "session_stats": False}}
+    (eng.root / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    eng = Engine(eng.root, today=lambda: TODAY)
+    key = started(eng)
+    spent(claude, "one", "m1")
+    close(eng, key)
+    data = oplines(eng, "session.close")[-1]["close"]
+    assert data["stats"] == {"unmeasured": "off"} and data["claude"] is None and data["tasks"]["new"] == []
+    assert not (eng.root / ".context" / "sessions").exists()
+
+
+@pytest.mark.criterion("AC-331")
+def test_a_machine_with_no_transcript_closes_as_not_measured(eng):
+    key = started(eng)
+    close(eng, key)
+    assert oplines(eng, "session.close")[-1]["close"]["stats"] == {"unmeasured": "no-session-id"}
+
+
+@pytest.mark.criterion("AC-331")
+def test_a_close_whose_agents_transcripts_are_gone_says_not_measured_never_no_agents(eng, claude):
+    key = started(eng)
+    T.write(claude / "one.jsonl", T.say(now() - 3600), T.reply(now(), "m1", content=[T.tool("t1", "Workflow")]), T.launched(now(), "t1", runId="wf_1"))
+    close(eng, key)
+    stats = oplines(eng, "session.close")[-1]["close"]["stats"]
+    assert stats["main"][T.OPUS]["calls"] == 1 and stats["agents"] is None and stats["fan_out"] is None and stats["partial"] is True
+    said = eng.read_ledger().get(key).field("used")
+    assert "agents not measured" in said and "no agents" not in said
+
+
+@pytest.mark.criterion("AC-331")
+def test_the_counts_are_read_before_the_closes_first_write_and_a_refused_close_writes_nothing(eng, claude, monkeypatch):
+    key = started(eng)
+    spent(claude, "one", "m1")
+    paths = [eng.root / "ops.jsonl", eng.root / "ledger.md"]
+    before = [p.read_bytes() for p in paths]
+    with pytest.raises(Refusal):
+        eng.session_close(key, actor=ACTOR, rows="x", summary=[], receipts=receipts(), housekeeping=True)
+    assert [p.read_bytes() for p in paths] == before
+    seen, real = [], U.session
+    monkeypatch.setattr(U, "session", lambda *a: (seen.append([p.read_bytes() for p in paths]), real(*a))[1])
+    monkeypatch.setattr(Engine, "hk_run", lambda self, phase, **kw: self.store.log("touch", "CE-1", paths[1], key, ACTOR, []) or "nothing")
+    monkeypatch.setattr(L, "head_sha", lambda root: "0" * 40)
+    eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts(), housekeeping=True)
+    assert seen == [before]
+
+
+# -- the shorter entry: what the engine writes, and who still reads it (CE-392) ------------
+
+
+@pytest.mark.criterion("AC-329")
+def test_rows_left_out_are_written_from_the_op_lines_and_the_tasks_asked_for(eng):
+    """`(closed)` is said only of an item this session closed: housekeeping reads it as evidence."""
+    earlier = started(eng)
+    kept, asked, shut = (task(eng, earlier, t).id for t in ("Kept", "Asked for", "Shut before"))
+    eng.close(shut, "done", **kw(earlier))
+    eng.session_close(earlier, actor=ACTOR, rows="none", summary=["filed"], receipts=receipts())
+    key = started(eng)
+    eng.session_tasks([asked], **kw(key))
+    eng.comment(kept, "a note", **kw(key))
+    eng.comment(shut, "a late note", **kw(key))
+    made = task(eng, key, "Made and done").id
+    eng.close(made, "done", **kw(key))
+    left = task(eng, key, "Made and left").id
+    eng.session_close(key, actor=ACTOR, summary=["did it"], receipts=receipts())
+    rows = eng.read_ledger().get(key).field("rows")
+    assert rows == f"{made} (closed); {left} (new); {asked} (open); {kept} (open); {shut} (changed)", rows
+    assert guards(eng, "G-W6") == [], "every task asked for is in the rows"
+    idle = started(eng)
+    eng.session_close(idle, actor=ACTOR, summary=["nothing"], receipts=receipts())
+    assert eng.read_ledger().get(idle).field("rows") == "none" and guards(eng, "G-W6") == []
+
+
+@pytest.mark.criterion("AC-329")
+def test_rows_the_engine_writes_say_what_the_closes_own_housekeeping_closed(eng, monkeypatch):
+    earlier = started(eng)
+    rid = task(eng, earlier).id
+    eng.session_close(earlier, actor=ACTOR, rows="none", summary=["filed"], receipts=receipts())
+    key = started(eng)
+    eng.session_tasks([rid], **kw(key))
+    monkeypatch.setattr(Engine, "hk_run", lambda self, phase, session, actor: self.close(rid, "evidence", session=session, actor=actor))
+    monkeypatch.setattr(L, "head_sha", lambda root: "0" * 40)
+    eng.session_close(key, actor=ACTOR, summary=["did it"], receipts=receipts(), housekeeping=True)
+    assert eng.read_ledger().get(key).field("rows") == f"{rid} (closed)"
+    assert eng._closes_data()[key]["tasks"]["closed"] == [rid]
+
+
+@pytest.mark.criterion("AC-333")
+def test_a_summary_line_that_opens_with_banner_is_not_the_closes_banner_receipt(eng):
+    key = started(eng)
+    eng.session_close(key, actor=ACTOR, summary=["banner: left alone"], receipts=receipts())
+    assert L.banner_said(eng.read_ledger().get(key), eng._closes_data()) == ["kept", "2026-10-07b"]
+    assert guards(eng, "G-W1") == []
+
+
+@pytest.mark.criterion("AC-333")
+def test_a_close_of_a_later_format_is_read_for_what_is_known_and_orient_says_so(eng):
+    key = started(eng)
+    eng.session_close(key, actor=ACTOR, summary=["did it"], receipts=receipts())
+    assert "is format v" not in eng.orient()
+    log = eng.root / "ops.jsonl"
+    log.write_text(log.read_text(encoding="utf-8").replace('"close": {"v": 2,', '"close": {"v": 3, "later": [1],'), encoding="utf-8")
+    assert eng._closes_data()[key]["v"] == 3, "the premise"
+    assert guards(eng, "G-W1") == [], "`banner` is still read"
+    assert eng.orient().count(f"- the close of {key} is format v3; this engine reads v2") == 1
+    assert started(eng) > key, "nothing refuses"
+
+
+@pytest.mark.criterion("AC-329")
+def test_the_entry_says_what_was_used_and_is_shorter_than_the_old_one(eng, claude):
+    key = started(eng)
+    made = task(eng, key, "Made").id
+    eng.close(made, "done", **kw(key))
+    spent(claude, "one", "m1")
+    eng.session_close(key, actor=ACTOR, summary=["did it"], receipts=receipts(read="orient, the board, docs/plan.md and the two files the task names"), owed=["a push"])
+    entry = eng.read_ledger().get(key)
+    assert entry.field("used") == "main 15 tokens in 1 call; no agents; context 10 to 10"
+    old = entry.text.replace(f"- **used:** {entry.field('used')}\n", "").replace(
+        "- **summary**", "  - read: orient, the board, docs/plan.md and the two files the task names\n  - banner: kept 2026-10-07b\n- **summary**")
+    assert "read:" not in entry.text and "banner:" not in entry.text and len(entry.text) < len(old), entry.text
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_usual_close_from_the_command_line_needs_only_its_summary_and_gate(eng, capsys):
+    key = started(eng)
+    base = ["--root", str(eng.root), "--actor", ACTOR, "--session", key, "session", "close", "--summary", "y", "--no-housekeeping"]
+    assert main(base) == 2 and "no `guards` receipt" in capsys.readouterr().err, "no [gate] require here: the engine has no gate to read"
+    assert main([*base, "--guards", "gate 3 passed", "--read", "an old runbook's flag"]) == 0, capsys.readouterr().err
+    assert "old runbook" not in (eng.root / "ledger.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.criterion("AC-329")
+def test_the_docs_name_every_key_a_close_writes(eng, claude):
+    """FRAMEWORK §7.1 says what each count is for and the op-line page lists every key, so a key added in
+    code alone is red. The runbooks no longer ask for a `read` receipt (CE-392)."""
+    key = started(eng)
+    T.agent(claude / "one.jsonl", "x", T.reply(now(), "a1"))
+    spent(claude, "one", "m1")
+    close(eng, key)
+    data = oplines(eng, "session.close")[-1]["close"]
+    stats = data["stats"]
+    keys = {*data, *data["tasks"], "tier", "passed", "id", "last_green", "sha", "verdict", *stats, *stats["main"][T.OPUS], *(k for v in stats.values() if isinstance(v, dict) for k in v if k != T.OPUS), *stats["fan_out"]["by"][0]}
+    assert {"cache_write_1h", "unfinished", "peak", "refused", "active", "partial"} <= keys, "the premise"
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    page = (docs / "runbooks" / "manual-mode" / "write-oplog.md").read_text(encoding="utf-8")
+    page = page[page.index("\n`close`, only on a `session.close`") : page.index("\n| Operation |")]
+    assert sorted(k for k in keys if f"`{k}`" not in page) == []
+    spec = (docs / "framework" / "FRAMEWORK.md").read_text(encoding="utf-8")
+    spec = spec[spec.index("- **The close's data.**") : spec.index("### 7.2 ")]
+    assert sorted(k for k in (*data, *stats, *stats["main"][T.OPUS], *stats["fan_out"]) if k not in ("by", "end") and f"`{k}`" not in spec) == []
+    for name in ("procedures.md", "manual-mode/session-close.md"):
+        text = (docs / "runbooks" / name).read_text(encoding="utf-8")
+        assert "--read ..." not in text and "`read:`" not in text, name

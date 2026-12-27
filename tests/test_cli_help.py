@@ -45,6 +45,8 @@ def test_the_walk_reaches_every_operation_and_option():
     assert {"context-engine session close", "context-engine task new", "context-engine banner set"} <= set(seen)
     close = {s for a in seen["context-engine session close"]._actions for s in a.option_strings}
     assert {"--rows", "--summary", "--guards", "--read", "--asked", "--pushed", "--ci", "--owed"} <= close
+    asked = {s for a in seen["context-engine session close"]._actions if a.required for s in a.option_strings}
+    assert asked == {"--summary"}, "the engine writes the rest (CE-392)"
 
 
 def test_every_help_renders():

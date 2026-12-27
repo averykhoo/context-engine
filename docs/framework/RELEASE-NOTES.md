@@ -17,6 +17,11 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A session close needs only its summary and what is owed, and records counts.** The engine writes the entry's `rows`,
+  the `guards` receipt where `[gate] require` is set and the CI verdict where `[gate.ci]` is; `read:` and `banner:` leave
+  the entry, and `--read` is ignored. The close's op line, and a pause's, gains a `close` object: tasks, gate, CI, commits,
+  and token and fan-out counts by model. Counts only, never text, and **public where the repo is**; `[working]
+  session_stats = false` turns the counts off. Older entries read as before. FRAMEWORK §6.3, §7.1; CE-392.
 - **The reader starts without `CLAUDE.md` and the contract.** Its prompt keeps the few rules any reader needs and says when
   to read both files; put any other rule a reading task needs in its brief. It needs Claude Code 2.1.271; an older one
   loads them as before. No upgrade step: the type comes with the plugin, and an upgrade replaces the copy in

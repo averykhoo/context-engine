@@ -30,6 +30,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -40,6 +41,7 @@ from .errors import Refusal
 
 API = "https://api.github.com"
 TIMEOUT = 10
+CLOSE_WAIT = 5  # the most seconds a session close waits for CI's answer (CE-392)
 CI_KEYS = ("workflow", "repo", "remote", "provider")
 WORKFLOWS = ".github/workflows/"
 GREEN, RED, RUNNING, ABSENT, UNKNOWN = "green", "red", "running", "absent", "unknown"
@@ -193,3 +195,26 @@ def verdict(root: Path, ci: CI, sha: str) -> Verdict:
     except (ValueError, KeyError, TypeError):
         return Verdict(UNKNOWN, detail="CI's answer was not a list of runs")
     return _pick(runs, sha, ci, repo)
+
+
+def verdict_within(root: Path, ci: CI, sha: str, seconds: float | None = None) -> Verdict:
+    """``verdict`` in at most ``seconds`` (``CLOSE_WAIT``), whatever the network or the credential helper
+    does: no answer in time, or anything raised, is ``unknown``, so a close never fails or stalls on it (CE-392)."""
+    seconds = CLOSE_WAIT if seconds is None else seconds
+    said: list[Verdict] = []
+
+    def ask() -> None:
+        try:
+            said.append(verdict(root, ci, sha))
+        except Refusal as r:
+            said.append(Verdict(UNKNOWN, detail=r.message))
+        except Exception as exc:
+            said.append(Verdict(UNKNOWN, detail=f"CI could not be asked ({type(exc).__name__})"))
+
+    t = threading.Thread(target=ask, daemon=True)
+    try:
+        t.start()
+    except RuntimeError:
+        return Verdict(UNKNOWN, detail="CI could not be asked (no thread)")
+    t.join(seconds)
+    return said[0] if said else Verdict(UNKNOWN, detail=f"CI did not answer in {seconds:g} s")

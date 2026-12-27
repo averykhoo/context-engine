@@ -40,6 +40,7 @@ class Caller:
     session: str | None = None
     actor: str | None = None
     lane: str | None = None
+    tool_use: str | None = None  # the MCP call's tool-use id, "" when it sent none, None from the CLI (CE-392)
 
     @property
     def kw(self) -> dict[str, str | None]:
@@ -149,7 +150,7 @@ def upgrade(root: Path, c: Caller, dry_run: bool = False, pin: str = "") -> tupl
 @op(write=True)
 def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") -> tuple[int, str]:
     """Open a framework session: mint its key and write the ledger stub. Call it first, every session. `continues`: the key of the closed session of this same conversation (the owner replied after its eager close); `follows`: the key of a closed session this one follows up (more work found after its close); one or neither. The stub records it, and orient shows what that session left (and, for `continues`, the thread). A closed session is never reopened."""
-    c.session = e.session_start(actor=c.actor, follows=follows, continues=continues)
+    c.session = e.session_start(actor=c.actor, follows=follows, continues=continues, tool_use=c.tool_use)
     link = f"; follows {follows.strip()}" if follows.strip() else f"; continues {continues.strip()}" if continues.strip() else ""
     out = f"session {c.session} opened (stub written to {e.w.ledger}{link}); pass --session {c.session} or set CE_SESSION={c.session}"
     other = e.actor_spellings(c.actor or "")
@@ -166,11 +167,11 @@ def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") 
 
 
 @op(write=True)
-def session_close(e: Engine, c: Caller, rows: str, summary: list[str], guards: str, read: str, asked: str = "", pushed: str = "", ci: str = "", owed: list[str] | None = None,
+def session_close(e: Engine, c: Caller, summary: list[str], rows: str = "", guards: str = "", read: str = "", asked: str = "", pushed: str = "", ci: str = "", owed: list[str] | None = None,
                   banner: str = "", seen: str = "", housekeeping: bool = True) -> tuple[int, str]:
-    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines. Without `banner` the banner is kept, and the entry says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while tasks not at HOLD stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. Commits of HEAD on no remote are warned of the same way (local git only, quiet with no remote). `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it."""
-    receipts = {"guards": guards, "read": read, "asked": asked, "pushed": pushed, "ci": ci}
-    return 0, e.session_close(c.session, actor=c.actor, rows=rows, summary=summary, receipts=receipts, owed=owed or [], banner=banner or "", seen=seen or "", housekeeping=housekeeping)
+    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines; it and `owed` are all a usual close passes. Left out, `rows` is written from this session's op lines and the tasks the owner asked for, and `guards`, where [gate] require is set, from the run ledger (refused where it takes a judgement: a red gate, or code no run covers). `read` is ignored. Without `banner` the banner is kept, and the close's op line says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while tasks not at HOLD stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. Commits of HEAD on no remote are warned of the same way (local git only, quiet with no remote). `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line; left out where [gate.ci] is set, the engine asks CI once and records a finished run. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it."""
+    receipts = {"guards": guards, "asked": asked, "pushed": pushed, "ci": ci}
+    return 0, e.session_close(c.session, actor=c.actor, rows=rows, summary=summary, receipts=receipts, owed=owed or [], banner=banner or "", seen=seen or "", housekeeping=housekeeping, tool_use=c.tool_use)
 
 
 @op(write=True)
@@ -182,7 +183,7 @@ def session_tasks(e: Engine, c: Caller, ids: list[str] | None = None) -> tuple[i
 @op(write=True)
 def session_pause(e: Engine, c: Caller, rows: str, deferred: str) -> tuple[int, str]:
     """Pause: write a pause entry instead of a clean close; `deferred` names what was skipped. Refused unless this session has an open pause record of its own: run `pause open` first, so the paused session can be resumed."""
-    return 0, e.session_pause(c.session, actor=c.actor, rows=rows, deferred=deferred)
+    return 0, e.session_pause(c.session, actor=c.actor, rows=rows, deferred=deferred, tool_use=c.tool_use)
 
 
 @op(write=True)

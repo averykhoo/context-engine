@@ -724,7 +724,7 @@ def test_session_close_does_the_clean_close_in_one_call_and_one_commit(eng, caps
     assert out.startswith(f"session {now} closed: ledger entry written (1-line summary); banner replaced (lines 1 -> 1), key {now}, "), out
     assert "\nhk run close:\n- baton expire: 1 operation\n" in out and f"  - hk close {x['a']}: " in out, out
     entry = eng.read_ledger().get(now)
-    assert entry.kind == "close" and entry.receipt("banner") == "set", entry.text
+    assert entry.kind == "close" and eng._closes_data()[now]["banner"] == "set", entry.text
     assert entry.receipt("housekeeping").startswith("hk run close: 2 writes, ") and "no model" not in entry.receipt("housekeeping"), entry.text
     assert eng.store.get(x["a"]).doc.get("state") == "closed" and eng.store.get(x["baton"]).doc.get("state") == "expired"
     assert (eng.banner().key, eng.banner().text.strip()) == (now, "- A durable line.")
@@ -735,7 +735,7 @@ def test_session_close_does_the_clean_close_in_one_call_and_one_commit(eng, caps
     assert main([*base[:-2], "--session", nxt, "session", "close", "--rows", "none", "--summary", "s", "--guards", "gate 3 passed", "--read", "r", "--asked", x["q"], "--no-housekeeping"]) == 0
     assert f"; banner kept {now}" in capsys.readouterr().out
     entry = eng.read_ledger().get(nxt)
-    assert entry.receipt("banner") == f"kept {now}" and entry.receipt("housekeeping") is None and _g(eng, "G-W1") == []
+    assert eng._closes_data()[nxt]["banner"] == f"kept {now}" and entry.receipt("housekeeping") is None and _g(eng, "G-W1") == []
 
 
 def test_a_close_whose_housekeeping_wrote_nothing_leaves_no_receipt_for_it(eng, capsys):

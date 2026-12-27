@@ -2,14 +2,14 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 #### G-W: Working-state guards
 
-- **G-W1**: the banner key is not older than the newest `kind: close` entry, unless that entry's
-  `banner:` receipt is `kept <the banner's key>` and another close says `banner: set` or kept
-  that same banner; and once a session has closed, the orientation note has a `## Banner
-  (<key>)` heading. *Why: a close that neither replaced the banner nor said it kept it may have
-  left the next session reading an out-of-date banner; one that says it kept it judged that no
-  durable line changed, and orient generates the rest (FRAMEWORK §5.1). A banner no close has
-  written since closes carry the receipt may still copy what orient generates, so it is cut
-  once before any close keeps it.*
+- **G-W1**: the banner key is not older than the newest `kind: close` entry, unless that close says
+  `kept <the banner's key>` and another close says `set` or kept that same banner; a close says it
+  in its entry's `banner:` receipt or, with none there, in the `close.banner` of its op line; and
+  once a session has closed, the orientation note has a `## Banner (<key>)` heading. *Why: a close
+  that neither replaced the banner nor said it kept it may have left the next session reading an
+  out-of-date banner; one that says it kept it judged that no durable line changed, and orient
+  generates the rest (FRAMEWORK §5.1). A banner no close has written since closes carry the receipt
+  may still copy what orient generates, so it is cut once before any close keeps it.*
 - **G-W2**: at most 2 `kind: pause` entries above the topmost close (G-W2 and G-W6 read the file
   top-down; G-W1 compares keys).
 - **G-W3**: no open baton or pause from a session with 2 or more closes/pauses after it. *Why:
@@ -26,11 +26,10 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 - **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
   items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
   not on a rank). NEXT holds at most 5 owner questions and, counted apart, at most 5 other items.
-- **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
-  `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
-  `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
-  rows that miss a named task (§ context-engine session close) does not cover a close written or
-  edited by hand.*
+- **G-W6**: the newest close has `rows:` and a `guards:` receipt; its `guards:` text matches
+  `[working] gate_receipt` unless that is `''`; and where it has a `- **tasks:**` line, its `rows:`
+  names every id on that line. *Why: the close's refusal of rows that miss a named task (§
+  context-engine session close) does not cover a close written or edited by hand.*
 - **G-W11**: no `kind: open` stub, any session's, is stale as § context-engine session abandon
   step 2 counts it (3 or more closes or pauses of other sessions after its last activity). In a
   shallow clone (`git rev-parse --is-shallow-repository` says `true`) report nothing: the commits

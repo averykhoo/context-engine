@@ -2,6 +2,8 @@
 API; the one real-socket test is in test_gate.py. A test that reaches the network fails (conftest)."""
 
 import json
+import threading
+import time
 import urllib.error
 
 import pytest
@@ -201,3 +203,26 @@ def test_gate_ci_tables_parse_and_refuse_bad_ones(raw, match):
 def test_the_conftest_guard_stops_a_test_that_reaches_the_network(tmp_path):
     with pytest.raises(AssertionError, match="reached the network"):
         ci.verdict(tmp_path, CFG, SHA)
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_close_never_waits_long_for_ci_and_never_fails_on_it(monkeypatch, tmp_path):
+    """CE-392: a hung network, a helper that raises and a remote that names no repo are all `unknown`."""
+    serve(monkeypatch, [run()])
+    assert ci.verdict_within(tmp_path, CFG, SHA).state == ci.GREEN
+    release = threading.Event()
+    monkeypatch.setattr(ci, "_get", lambda url, hdrs: release.wait(20) or (500, {}, b""))
+    began = time.monotonic()
+    v = ci.verdict_within(tmp_path, CFG, SHA, 0.2)
+    took = time.monotonic() - began
+    release.set()
+    assert v.state == ci.UNKNOWN and "did not answer in 0.2 s" in v.detail and took < 5, (v, took)
+    assert 0 < ci.CLOSE_WAIT <= 10
+
+    def broken(url, hdrs):
+        raise RuntimeError("a surprise")
+
+    monkeypatch.setattr(ci, "_get", broken)
+    assert ci.verdict_within(tmp_path, CFG, SHA) == ci.Verdict(ci.UNKNOWN, detail="CI could not be asked (RuntimeError)")
+    v = ci.verdict_within(tmp_path, ci.CI(WF), SHA)
+    assert v.state == ci.UNKNOWN and "cannot read a GitHub repo" in v.detail

@@ -5,6 +5,7 @@ import asyncio
 import functools
 import json
 import sys
+import time
 
 import pytest
 from mcp import Client, StdioServerParameters
@@ -14,6 +15,7 @@ from context_engine.cli import main
 from context_engine.mcp import cap, server
 from context_engine.working import Engine
 
+import test_usage as T
 from conftest import ASK_BODY, _toml
 from test_working import CONFIG, LEDGER, NOTE
 
@@ -397,3 +399,43 @@ def test_a_tool_call_marks_the_clone_before_the_op_runs(root, tmp_path_factory):
     bare = tmp_path_factory.mktemp("bare")
     make_tool(ops.OPS["init"], bare, ops.Caller(None, ACTOR))(prefix={"task": "PRJ"}, dry_run=True)
     assert not (bare / ".context" / "mcp-seen").exists() and not (bare / "mcp-seen").exists()
+
+
+@pytest.mark.criterion("AC-330")
+def test_over_mcp_the_close_is_counted_from_the_calls_own_transcript(root, tmp_path, monkeypatch):
+    """CE-392: the server's session id is stale after `/clear`, so the call's tool-use id finds the file."""
+    folder = tmp_path / "claude" / "projects" / "p"
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "stale")
+    now = lambda offset=0: time.time() - T.START + offset  # noqa: E731
+    T.write(folder / "stale.jsonl", T.say(now(-600)), T.reply(now(-600), "s1"))
+    srv = server(root)
+
+    def meta_call(name, args, use):
+        T.write(folder / "fresh.jsonl", T.say(now(-600)), T.reply(now(), "f1", content=[T.tool(use)]))
+
+        async def go():
+            async with Client(srv) as c:
+                return await c.call_tool(name, args, meta={"claudecode/toolUseId": use})
+
+        return asyncio.run(go())
+
+    started = meta_call("session_start", {"actor": ACTOR}, "toolu_start")
+    assert not started.is_error, text(started)
+    key = text(started).split()[1]
+    closed = meta_call("session_close", {"rows": "r", "summary": ["did it"], "guards": "gate 3 passed", "read": "x"}, "toolu_close")
+    assert not closed.is_error, text(closed)
+    data = json.loads((root / "ops.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert data["close"]["stats"]["main"][T.OPUS]["calls"] == 1 and data["close"]["stats"]["transcripts"] == 1, data
+    assert (root / ".context" / "sessions" / key).read_text(encoding="utf-8").split() == ["fresh"]
+    closed = call(srv, "session_start", {"actor": ACTOR})
+    assert not closed.is_error, "a client that sends no `_meta` still works"
+
+
+def test_the_context_parameter_stays_out_of_the_tools_schema(root):
+    async def schemas():
+        async with Client(server(root)) as c:
+            return {t.name: t.input_schema["properties"] for t in (await c.list_tools()).tools}
+
+    got = asyncio.run(schemas())
+    assert not [n for n in ("session_start", "session_close", "session_pause") if "ctx" in got[n] or "tool_use" in got[n]]

@@ -8,6 +8,7 @@ baton is written for it (the arbiter's ruling on DEC-443, 2026-12-12c).
 Each test is sabotaged by `tools/sabotage_ce309.py` (the row named in its docstring)."""
 
 import json
+import re
 import shutil
 
 import pytest
@@ -291,6 +292,7 @@ def test_every_tiered_close_ends_with_the_engine_written_green_id_and_carries_it
     (repo / ".context" / "gate" / "runs.jsonl").unlink()  # another checkout, or a cleaned one: no run ledger
     k2, _ = _new(e, "not run: records only")
     assert _guards(e, k2).endswith(L.GREEN_RE.search(first).group(0))  # the previous close's phrase, carried
+    assert _data(repo, k2)["gate"]["last_green"] == L.GREEN_RE.search(first)["id"]  # and the op line says the same (CE-392)
     ledger = repo / "ledger.md"
     text = ledger.read_text(encoding="utf-8").replace("whole gate last green at", "whole gate nothing at")  # no close before this one carries a phrase
     ledger.write_text(text, encoding="utf-8")
@@ -389,7 +391,7 @@ def _says(monkeypatch, state="green", sha_runs=None):
         asked.append(sha)
         if state == "unknown":
             raise OSError("offline")
-        runs = {"green": [_ci_run(sha)], "red": [_ci_run(sha, conclusion="failure")], "absent": [],
+        runs = {"green": [_ci_run(sha)], "cancelled": [_ci_run(sha, conclusion="cancelled")], "red": [_ci_run(sha, conclusion="failure")], "absent": [],
                 "running": [_ci_run(sha, status="in_progress", conclusion=None)]}[state]
         return 200, {}, json.dumps({"workflow_runs": runs}).encode()
 
@@ -590,3 +592,193 @@ def test_not_run_is_refused_whatever_the_commits_trailers_or_paths_hold(repo, na
     git(repo, "commit", "-q", "--allow-empty", "-m", "empty", "-m", f"Session: {key}")
     with pytest.raises(Refusal, match=rf"the close says `not run`, but src/{name} \(commit [0-9a-f]+\) of this session is in the `code` scope"):
         _close(e, key, "not run: records only")
+
+
+def _data(root, key) -> dict:
+    return L.close_data((root / "ops.jsonl").read_text(encoding="utf-8"))[key]
+
+
+@pytest.mark.criterion("AC-329")
+def test_the_closes_data_holds_the_gate_as_the_run_ledger_bears_it_out_and_full_hashes(repo):
+    """CE-392: the tier, the pass count from the covering run's log, the id and the last whole green."""
+    e = _engine(repo)
+    key = e.session_start(actor=ACTOR)
+    e.baton_add("whole gate: not run, no time", "why", session=key, actor=ACTOR)
+    _close(e, key, "partial: not run, no time", owed=["not run, no time"])
+    data = _data(repo, key)
+    assert data["gate"] == {"tier": "partial", "passed": None, "id": _code_id(repo), "last_green": None}
+    assert G.run(repo, gate_of(repo))[0] == 0
+    log = repo / G.read_rows(repo / gate_of(repo).ledger)[-1]["log"]
+    log.write_text(log.read_text(encoding="utf-8") + "7 passed in 0.1s\n", encoding="utf-8")
+    short = git(repo, "rev-parse", "--short", "HEAD").strip()
+    key = e.session_start(actor=ACTOR)
+    head = git(repo, "rev-parse", "HEAD").strip()  # before the close's own commit
+    _close(e, key, "whole: 7 passed", ci=f"{short}: red, run 1")
+    data = _data(repo, key)
+    assert data["gate"] == {"tier": "whole", "passed": 7, "id": _code_id(repo), "last_green": _code_id(repo)}
+    assert data["ci"] == [{"sha": head, "verdict": "red"}] and len(head) == 40
+    assert data["end"] == head and len(data["start"]) == 40
+
+
+# -- a close that is given no `guards` or `ci` receipt (CE-392) ------------------------------
+
+
+def _bare(e: Engine, key: str, owed=(), **receipts) -> str:
+    return e.session_close(key, actor=ACTOR, summary=["built it"], receipts=receipts, owed=list(owed))
+
+
+def _log_ends(root, line: str) -> None:
+    log = root / G.read_rows(root / gate_of(root).ledger)[-1]["log"]
+    log.write_text(log.read_text(encoding="utf-8") + line + "\n", encoding="utf-8")
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_close_with_no_guards_receipt_gets_the_tier_the_run_ledger_bears_out(repo):
+    e = _engine(repo)
+    assert _tests_run(repo) == 0
+    _log_ends(repo, "=== 7 passed in 0.1s ===")
+    key = e.session_start(actor=ACTOR)
+    _bare(e, key)
+    assert _guards(e, key) == "targeted: 7 passed in 0.1s; whole gate last green at unknown"
+    assert _data(repo, key)["gate"]["tier"] == "targeted" and _data(repo, key)["gate"]["passed"] == 7
+    assert L.code_closes(e.read_ledger())[0] == 1, "it counts like any targeted close"
+    assert G.run(repo, gate_of(repo))[0] == 0
+    _log_ends(repo, "9 passed in 0.2s")
+    key = e.session_start(actor=ACTOR)
+    _bare(e, key)
+    assert _guards(e, key).startswith(f"whole: 9 passed in 0.2s; whole gate last green at {_code_id(repo)} (commit ")
+    assert L.code_closes(e.read_ledger())[0] == 0
+    assert not [f for f in e.lint_working() if f.guard == "G-W6"]
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_close_with_no_guards_receipt_is_refused_where_only_the_closer_can_say(repo):
+    """A red gate, code no run covers, and a run whose log is gone: refused before any write."""
+    e = _engine(repo)
+    key = e.session_start(actor=ACTOR)
+    snap = lambda: ((repo / "ledger.md").read_bytes(), (repo / "ops.jsonl").read_bytes())  # noqa: E731
+    before = snap()
+    (repo / "src" / "b.py").write_text("b = 2\n", encoding="utf-8")  # uncommitted: whose it is, the engine cannot tell
+    with pytest.raises(Refusal, match="no `guards` receipt, and no gate run covers the `code` scope") as r:
+        _bare(e, key)
+    assert "partial: not run on the current code" in r.value.remedy
+    assert _tests_run(repo) == 0
+    log = repo / G.read_rows(repo / gate_of(repo).ledger)[-1]["log"]
+    text = log.read_text(encoding="utf-8")
+    for spoil in (lambda: log.write_text("bye\n", encoding="utf-8"), log.unlink):
+        spoil()
+        with pytest.raises(Refusal, match="is gone or ends in no gate result") as r:
+            _bare(e, key)
+        assert '--guards "targeted: ' in r.value.remedy
+    log.write_text(text, encoding="utf-8")
+    _write(repo, command=RED)
+    e = _engine(repo)
+    assert _tests_run(repo) == 1
+    with pytest.raises(Refusal, match="the newest gate run on this code FAILED") as r:
+        _bare(e, key)
+    assert "red: <the failing tests>" in r.value.remedy
+    assert snap() == before
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_session_with_no_code_change_closes_not_run_and_one_with_a_commit_does_not(repo):
+    e = _engine(repo)
+    key = e.session_start(actor=ACTOR)
+    _bare(e, key)
+    assert _guards(e, key).startswith("not run: no commit of this session is in the `code` scope; whole gate last green at")
+    assert L.code_closes(e.read_ledger())[0] == 0, "it is no code close"
+    key = e.session_start(actor=ACTOR)
+    (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    git(repo, "commit", "-q", "-m", "code", "-m", f"Session: {key}", "-o", "src/a.py")
+    with pytest.raises(Refusal, match="no gate run covers the `code` scope"):
+        _bare(e, key)
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_whole_gate_in_parts_is_written_with_each_parts_result(repo):
+    cfg = _cfg()
+    cfg["gate"] = {**{k: v for k, v in cfg["gate"].items() if k != "command"}, "parts": {"unit": {"command": OK, "scope": "code"}, "docs": {"command": OK, "scope": "all"}}}
+    (repo / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    e = _engine(repo)
+    assert G.run(repo, gate_of(repo))[0] == 0
+    key = e.session_start(actor=ACTOR)
+    _bare(e, key)
+    assert _guards(e, key).startswith("whole: unit 1 passed, docs 1 passed; whole gate last green at")
+
+
+def _published(repo, tmp_path, **kw):
+    """``_pushed_setup``, then a real push to a bare remote: orient lists its CI verdict as owed."""
+    e, kA, kB, _ = _pushed_setup(repo, **kw)
+    git(tmp_path, "init", "-q", "--bare", "origin.git")
+    git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
+    git(repo, "push", "-q", "-u", "origin", "HEAD")
+    assert e.ci_owed_lines(), "the premise"
+    return e, kB, _head(repo)
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_close_records_the_green_run_of_the_push_orient_lists_as_owed(repo, tmp_path, monkeypatch):
+    e, kB, pushed = _published(repo, tmp_path)
+    asked = _says(monkeypatch, "green")
+    key = e.session_start(actor=ACTOR)
+    out = _bare(e, key, guards="targeted: 1 passed")
+    assert asked == [pushed] and e.ci_owed_lines() == []
+    assert re.fullmatch(rf"{pushed[:12]}: green, run \d+", e.read_ledger().get(key).receipt("ci"))
+    assert _data(repo, key)["ci"] == [{"sha": pushed, "verdict": "green"}]
+    assert f"; CI green on {pushed[:12]}" in out and "WARNING: whole gate owed" not in out, "the count stops at the pushing close, as with `--ci`"
+    assert _bare(e, e.session_start(actor=ACTOR), guards="targeted: 1 passed") and asked == [pushed], "nothing owed, nothing asked"
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_red_run_is_recorded_and_stays_owed_as_work(repo, tmp_path, monkeypatch):
+    e, kB, pushed = _published(repo, tmp_path, every=0)
+    _says(monkeypatch, "red")
+    key = e.session_start(actor=ACTOR)
+    out = _bare(e, key, owed=["a push"], guards="targeted: 1 passed")
+    entry = e.read_ledger().get(key)
+    assert entry.receipt("ci").startswith(f"{pushed[:12]}: red, run ") and _data(repo, key)["ci"][0]["verdict"] == "red"
+    assert L.items(entry, "Still owed")[0] == "a push" and f"CI is red on {pushed[:12]}" in L.items(entry, "Still owed")[1]
+    assert f"--follows {kB}" in out and "WARNING: CI is red" in out
+    assert re.fullmatch(rf"{pushed[:12]}: red, run \d+", entry.receipt("ci")), "a plain failure needs no word more"
+
+
+@pytest.mark.criterion("AC-329")
+def test_a_red_run_that_was_cancelled_is_recorded_as_cancelled(repo, tmp_path, monkeypatch):
+    e, _, pushed = _published(repo, tmp_path, every=0)
+    _says(monkeypatch, "cancelled")
+    key = e.session_start(actor=ACTOR)
+    out = _bare(e, key, guards="targeted: 1 passed")
+    entry = e.read_ledger().get(key)
+    assert re.fullmatch(rf"{pushed[:12]}: red, run \d+, cancelled", entry.receipt("ci")) and _data(repo, key)["ci"][0]["verdict"] == "red"
+    assert ", cancelled): run it again or fix it" in L.items(entry, "Still owed")[0] and ", cancelled): run it again" in out and e.ci_owed_lines() == []
+
+
+@pytest.mark.criterion("AC-329")
+@pytest.mark.parametrize("state", ["running", "absent", "unknown"])
+def test_a_verdict_ci_has_not_given_stays_owed_and_the_close_goes_on(repo, tmp_path, monkeypatch, state):
+    e, kB, pushed = _published(repo, tmp_path)
+    _says(monkeypatch, state)
+    key = e.session_start(actor=ACTOR)
+    out = _bare(e, key, guards="targeted: 1 passed")
+    assert e.read_ledger().get(key).receipt("ci") is None and _data(repo, key)["ci"] == []
+    assert e.ci_owed_lines() and f"the CI verdict on {pushed[:12]} stays owed ({state}" in out
+    assert "WARNING: whole gate owed" in out, "it resets nothing"
+
+
+@pytest.mark.criterion("AC-329")
+def test_ci_is_not_asked_without_gate_ci_nor_when_given_nor_for_a_refused_close(repo, tmp_path, monkeypatch):
+    e, kB, pushed = _published(repo, tmp_path, every=0)
+    asked = _says(monkeypatch, "green")
+    key = e.session_start(actor=ACTOR)
+    with pytest.raises(Refusal, match="0 lines"):
+        e.session_close(key, actor=ACTOR, summary=[], receipts={"guards": "targeted: 1 passed"})
+    _write(repo, ci=False)
+    plain = _engine(repo)
+    assert _tests_run(repo) == 0  # context.toml is in the scope
+    _bare(plain, key, guards="targeted: 1 passed")
+    assert asked == [] and plain.ci_owed_lines()
+    _write(repo, ci=True)
+    e = _engine(repo)
+    assert _tests_run(repo) == 0
+    _bare(e, e.session_start(actor=ACTOR), guards="targeted: 1 passed", ci=f"{pushed[:10]}: red, run 1")
+    assert asked == []

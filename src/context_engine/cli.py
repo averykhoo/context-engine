@@ -73,13 +73,13 @@ def build() -> argparse.ArgumentParser:
     link.add_argument("--continues", default="", metavar="KEY", help="the key of the closed session of this same conversation (the owner replied after its close): the ledger and orient read the two as one thread")
     link.add_argument("--follows", default="", metavar="KEY", help="the key of a closed session this one follows up (work found wanting after its close); never reopens it")
     c = _sub(s, "close", "clean close in one call: close housekeeping, this session's ledger entry over its stub, and the banner only when given; one commit")
-    c.add_argument("--rows", required=True, help="the items this session touched and how each ended, e.g. `CE-2 (closed); AC-10 (tested)`")
+    c.add_argument("--rows", default="", help="the items this session touched and how each ended, e.g. `CE-2 (closed); AC-10 (tested)`; default: written from this session's op lines and the tasks the owner asked for")
     c.add_argument("--summary", action="append", required=True, help="one line of the owner digest; repeat for each, 1 to 7 lines")
-    c.add_argument("--guards", required=True, help="receipt: where [gate] require is set it opens with the gate tier (`whole:`, `targeted:`, `red:`, `partial:` or `not run`), which the engine checks against the run ledger, and the engine appends the last whole-green id; then the gate and lint results, verbatim (they must match [working] gate_receipt: by default the gate's pass count, e.g. `1112 passed`, or `not run`; '' turns that off)")
-    c.add_argument("--read", required=True, help="receipt: what was read to start work")
+    c.add_argument("--guards", default="", help="receipt: left out where [gate] require is set, the engine writes the tier the run ledger bears out with the run's own result line, and refuses where that takes a judgement (a red gate, or code no run covers); given, where [gate] require is set it opens with the gate tier (`whole:`, `targeted:`, `red:`, `partial:` or `not run`), which the engine checks against the run ledger, and the engine appends the last whole-green id; then the gate and lint results, verbatim (they must match [working] gate_receipt: by default the gate's pass count, e.g. `1112 passed`, or `not run`; '' turns that off)")
+    c.add_argument("--read", default="", help="ignored, and gone in a later release: the close counts the context the session started with instead")
     c.add_argument("--asked", default="", help="receipt: the owner questions raised in chat, their ids first (`ASK-5, ASK-6 raised in chat`; `none ...` names none); must name each one at NOW or NEXT (default: those `ask raised` recorded)")
     c.add_argument("--pushed", default="", help="receipt: a push orient flagged as made while no session was open, `<sha>: what was pushed, and whether the gate ran first`; clears that flag")
-    c.add_argument("--ci", default="", help="receipt: the CI verdict on a pushed commit orient lists as owed, `<sha>: green|red, <run>`; clears that line")
+    c.add_argument("--ci", default="", help="receipt: the CI verdict on a pushed commit orient lists as owed, `<sha>: green|red, <run>`; clears that line (default, with [gate.ci]: the engine asks CI once, a few seconds at most, and records a green or red run)")
     c.add_argument("--owed", action="append", default=[], help="one thing still owed (an answer, a check, a push); repeat for each (default: nothing)")
     cb = c.add_mutually_exclusive_group()
     cb.add_argument("--banner", dest="banner", default="", metavar="TEXT", help="replace the banner after the entry (only when one of its durable lines changed); needs --seen")
@@ -555,6 +555,8 @@ def run(argv: list[str] | None = None) -> tuple[int, str]:
     target = o.target(args.root)
     if o.name == "ask_answer" and a.get("file") is None:
         target.no_ids_as_words(a["words"])
+    if o.engine and args.session and o.name != "session_start":  # CE-392: so a close reads the transcripts from before a `/clear`
+        target.note_claude_session(args.session)
     return o.call(target, ops.Caller(args.session, args.actor, args.agent), **{p.name: a[p.name] for p in o.params})
 
 

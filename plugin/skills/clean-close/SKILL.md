@@ -17,7 +17,7 @@ What sessions miss here, word for word from the runbook (the engine's gate check
   the final reply.** Never ask whether to close, and never wait for more instructions; what is left
   for the owner goes in the digest
 - Lint, to see which failures earlier sessions left, before adding any of your own
-- `guards` = the gate result verbatim
+- a usual close passes only `--summary` (the digest, at most 7 lines) and `--owed`, and the engine writes the rest
 - commit by path what the engine did not, never the whole tree, never `git stash`
 - When the owner asks for a push of `main`, the close comes first and the push carries it ... the digest says
   `push requested; CI verdict owed`, never `pushed`

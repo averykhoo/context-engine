@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import re
 import subprocess
 import textwrap
@@ -192,20 +193,22 @@ def render_open(key: str, at: str, actor: str, head: str | None = None, follows:
     return f"## {key} · kind: open\n\n" + bullet("opened", f"{at} by {actor}") + _link(follows, continues) + _head(head)
 
 
-# `housekeeping`: what the close's own `hk run close` did; `banner`: `set`, or `kept <key>` when
-# the close left the banner as it was (CE-195, DEC-163), which G-W1 reads; `pushed`: a push made
+# `housekeeping`: what the close's own `hk run close` did; `pushed`: a push made
 # while no session was open, `<hash>[, <hash>...]: <note>`, which clears orient's flag on it (CE-176); `ci`: the CI verdict on a pushed commit orient lists as owed,
 # `<hash>: green|red, <run>`, which clears that line (CE-267);
 # `granted`: the questions answered this session by a one-off grant, from the stub's line (CE-190);
 # `decided`: the questions closed this session by an agent's decision (`ask decide`), from the stub's line (CE-218);
 # `accepted`: the agent calls a non-owner accepted this session, counted flagged or silent, from the op log (CE-237, DEC-391);
 # `spoken`: the records amended this session with `--speaker`, an owner's words an agent recorded, which the summary quotes (CE-278)
-RECEIPTS = ("guards", "read", "asked", "granted", "decided", "accepted", "spoken", "housekeeping", "banner", "pushed", "ci")
+# An entry from before CE-392, or one made by hand, also has `read` and `banner` lines (``banner_said``).
+RECEIPTS = ("guards", "asked", "granted", "decided", "accepted", "spoken", "housekeeping", "pushed", "ci")
+USED = "used"  # the session's token counts in one line (CE-392); the numbers themselves are on the close's op line
+# what a close did with the banner: `set`, or `kept <key>` when it left it as it was (CE-195, DEC-163), which G-W1 reads
 BANNER_SET = "set"
 BANNER_KEPT = "kept"
 
 
-def render_close(key: str, rows: str, receipts: dict[str, str], summary: list[str], owed: list[str], head: str | None = None, follows: str | None = None, tasks: str | None = None, continues: str | None = None) -> str:
+def render_close(key: str, rows: str, receipts: dict[str, str], summary: list[str], owed: list[str], head: str | None = None, follows: str | None = None, tasks: str | None = None, continues: str | None = None, used: str = "") -> str:
     rec = [f"{k}: {receipts[k]}" for k in RECEIPTS if receipts.get(k)]
     return (
         f"## {key} · kind: close\n\n"
@@ -215,6 +218,7 @@ def render_close(key: str, rows: str, receipts: dict[str, str], summary: list[st
         + sub_bullets("- **receipts:**", rec)
         + sub_bullets("- **summary** (the owner digest):", summary)
         + sub_bullets("- **Still owed:**", owed or ["nothing"])
+        + (bullet(USED, used) if used else "")
         + _head(head)
     )
 
@@ -415,6 +419,37 @@ def replace_banner(note: str, key: str, text: str) -> str:
     tail = norm[end:]
     out = norm[:start] + f"## Banner ({key})\n\n" + text.strip("\n") + "\n" + ("\n" if tail else "") + tail
     return out.replace("\n", newline) if newline != "\n" else out
+
+
+# -- a close's structured data (CE-392) ----------------------------------------------------
+
+KNOWN = 2  # the newest `close.v` this engine knows; an entry with no `close` object is version 1
+
+
+def close_data(oplog_text: str) -> dict[str, dict]:
+    """``{session key: close}`` from the op log's `session.close` lines. A `session.pause` line carries
+    the same object and is no close. A higher ``v`` is returned as it stands: read what is known."""
+    out: dict[str, dict] = {}
+    for line in oplog_text.split("\n"):
+        if '"session.close"' not in line:
+            continue
+        try:
+            op = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(op, dict) and op.get("op") == "session.close" and isinstance(op.get("close"), dict):
+            out[str(op.get("session"))] = op["close"]
+    return out
+
+
+def banner_said(entry: Entry | None, data: dict[str, dict]) -> list[str]:
+    """The words of what a close did with the banner (`set`, or `kept <key>`; none: []): its entry's
+    `banner:` receipt when it has one (from before CE-392, or by hand), else its op line's (``close_data``)."""
+    if entry is None:
+        return []
+    head = Entry(entry.key, entry.kind, re.split(r"^- \*\*summary", entry.text, maxsplit=1, flags=re.MULTILINE)[0])
+    said = (data.get(entry.key) or {}).get("banner")
+    return (head.receipt("banner") or (said if isinstance(said, str) else "") or entry.receipt("banner") or "").split()
 
 
 # -- a close's gate tier (CE-309, DEC-435, DEC-443) ----------------------------------------

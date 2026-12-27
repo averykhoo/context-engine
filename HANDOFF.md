@@ -46,7 +46,7 @@ None.
    one line each, then `context-engine ask raised <ids>`.
 3. `context-engine task show <id>` for the top item orient names. The board is `context-engine task
    list`; this orientation note keeps no copy.
-4. Read the rest of this orientation note only if needed, and say which in your ledger entry's `read:` line.
+4. Read the rest of this orientation note only if needed.
 
 ## Facts not derivable from the code (dated)
 

@@ -52,3 +52,5 @@ Done when: a close writes the fields with no agent input; totals for one real se
 ## Log
 
 - 2026-12-27d (claude-code/opus-5.6): Plan: docs/evidence/session-close-fields-plan-2026-12-27.md, by an opus planner; four open calls at its end.
+- 2026-12-27d (claude-code/opus-5.6): escalated: planner->fable, four open calls ruled: chat between sessions is left out and said so; a pause carries the same object; the engine commit comes only from commit_id, never the url; CI is asked once at close with a short timeout. Also: the two cache-write prices apart, strict model allowlist, transcripts and partial.
+- 2026-12-27d (claude-code/opus-5.6): fan_out.by rows are objects (type, model, depth, n): coordinator's call, PROVISIONAL, taken before the first real close so a later column needs no v: 3. Round 3 FAILED on a stale stitched manual-mode.md; the coordinator re-stitched it, made that test a reader, and closed the _unread corner.

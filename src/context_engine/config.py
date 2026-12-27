@@ -91,6 +91,7 @@ class Working:
     gate_receipt: str = GATE_RECEIPT  # a regex the close's `guards:` receipt must match: a gate pass count, or a statement that the gate was not run (CE-123); on by default (DEC-162), '' is off (DEC-223, supersedes DEC-107)
     whole_gate_every: int = 5  # CE-309 (DEC-435, DEC-443): past this many code closes (`targeted`, `red`, `partial`) since the last `whole` one, every close and orient nag that the whole gate is owed; nothing is refused; 0 is off
     dup_threshold: float = 0.4  # CE-326: `task new` refuses a board item at least this like one of its kind; 0 is off
+    session_stats: bool = True  # CE-392: a close and a pause write token and fan-out counts (never text) on their op line
 
 
 # [working] keys that still load but nothing reads (CE-185, DEC-160): the kit's template leaves
@@ -236,7 +237,7 @@ COMMIT_POLICIES = ("milestones", "every-write", "off")
 COMMIT_BOOLS = {True: "milestones", False: "off"}
 KIND_KEYS = tuple(f for f in Kind.__dataclass_fields__ if f != "name")
 KIND_TYPES = {"type": str, "prefix": str, "dir": str, "mode": str, "required": list, "enums": dict, "extra_dirs": list, "types": dict}
-_PY = {str: str, int: int, float: (int, float), tuple: list, dict: dict}
+_PY = {bool: bool, str: str, int: int, float: (int, float), tuple: list, dict: dict}
 WORKING_TYPES = {f: _PY[type(getattr(Working(), f))] for f in Working.__dataclass_fields__}
 ROUTE_TYPES = {f: (bool if f == "optional" else int if f.startswith("max_") else str) for f in Route.__dataclass_fields__}
 GUARDS_TYPES = {f: _PY[type(getattr(Guards(), f))] for f in Guards.__dataclass_fields__}

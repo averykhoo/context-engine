@@ -18,7 +18,9 @@ close and names the stranded key in its summary.
    - **start head:** <the stub's start head, unchanged>
    ```
 
-   Leave out the `start head` line if the stub has none.
+   Leave out the `start head` line if the stub has none. Op log: `session.pause`, fields `["kind"]`;
+   the engine adds the `close` object a close carries (§ The op log line), since the session that
+   resumes has a new key; by hand leave it out.
 
 **Why:** a session interrupted mid-work still leaves a ledger entry (one per session, no
 exceptions, FRAMEWORK §7.1). More than 2 pauses in a row without a close fails G-W2, because

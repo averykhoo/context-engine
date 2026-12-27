@@ -124,7 +124,7 @@ is 2 to 5 capitals, never a reserved one (`EXP`, `HAZ`) or another kind's standa
 first (§ Keep transcripts longer).
 
 It writes every kit file the repo is missing and prints one line naming what it created and what
-it skipped. It never overwrites a file, and a file it creates is LF whatever the engine's
+it skipped, and says that session closes commit counts (§ What a session close records). It never overwrites a file, and a file it creates is LF whatever the engine's
 checkout. It appends `.context-engine/`
 to the repo's `.gitignore` unless that already ignores it (§ 1), `worktrees/` (Claude Code's
 worktrees) to `.claude/.gitignore`, creating it if absent, unless something ignores them already,
@@ -285,6 +285,18 @@ absent or the file cannot be read.
 file the repo is missing), or by hand: add `"cleanupPeriodDays": 365` to that file. Shortening is by
 hand. A value in a project's settings or in an organization's managed settings wins over this one,
 and sessions of the Claude desktop app follow their own setting.
+
+## What a session close records
+
+Each session close, and each pause, writes a few hundred bytes of counts on its line of the op log
+(`docs/ledger/ops.jsonl`): tokens by model, main session and subagents apart, how large the context grew,
+how many subagents ran, tool errors, minutes and owner messages (FRAMEWORK §7.1). Counts only: never a
+prompt, a file name, a title or the name of an agent of your own. They are committed with the close, so
+**where the repo is public, the counts are public too**. `init` says so, and `session_stats = false` under
+`[working]` in `context.toml` turns them off; a close then still records its tasks, gate and commits.
+
+The counts come from Claude Code's local transcripts. Where there are none (another tool, a machine that
+lost them) the close says `not measured`, never 0.
 
 ## Claude Code plugin
 

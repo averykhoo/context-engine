@@ -100,6 +100,23 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 `waits`, last and always `true`, only on the lines of an operation that records owner words or a decision
 (§ Committing a write lists them) under `commit = "milestones"`: the write waits for a commit.
 `guard` and `text`, only on a `waive` line, name the guard and the exact text it signs off.
+`close`, only on a `session.close` or `session.pause` line, right after `mechanical`, holds what the
+engine knows of the session. By hand leave it out: a line without it is version 1, read from its
+ledger entry.
+- `v`: the format's own number, 2. A reader that meets a higher one reads the keys it knows and says so.
+- `engine`, `engine_commit`, `claude`: the engine's version, the commit it was installed from and
+  Claude Code's version; `start`, `end`: HEAD at the session's start and just before its last commit, in full.
+- `tasks`: `new`, `closed` and `changed` board items. `gate`: `tier`, `passed`, `id` (the scope's now)
+  and `last_green`; null where no tier is asked for. `ci`: one `sha` and `verdict` per commit the
+  `ci:` receipt names. `banner`: `set`, or `kept <key>`.
+- `stats`: counts from Claude Code's transcripts, from the stub's `opened` time to just before the close's
+  first write; what each means is FRAMEWORK §7.1. `main` and `agents` hold, per model id, `calls`, `input`,
+  `cache_write_5m`, `cache_write_1h`, `cache_read` and `output`; then `context` (`start`, `fresh`, `peak`,
+  `compactions`), `fan_out` (`n`, `by`: one `type`, `model`, `depth` and `n` per kind, `peak`, `unfinished`, `top`),
+  `errors` (`tool`, `refused`), `minutes` (`open`, `active`), `owner_messages`, `transcripts` and
+  `partial`. A count that could not be read is null, `main`, `agents`, `fan_out` and `errors` whole; with nothing to
+  read, `stats` is only `unmeasured`, with the reason: `off`, `no-session-id`, `no-transcript`,
+  `two-transcripts`, `no-calls` (read, but no model reply inside the session) or `unreadable`.
 
 | Operation | `op` | `id`, `path` | `fields` |
 |---|---|---|---|
@@ -114,7 +131,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | hk reconcile | `hk.reconcile`, mechanical, one line, its id the new entry's key | the ledger | `["kind"]` |
 | hk stamp | `hk.stamp_asked`, mechanical, one line per question, with `as` | the question | `["last_asked", "updated"]` |
 | hk run close, a .gitkeep removed | `hk.gitkeep`, mechanical | id and path = the file | `["removed"]` |
-| session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
+| session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]`; a close and a pause also carry `close` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
 | record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
@@ -303,15 +320,31 @@ one pass to fix them, not one for each.
 1. Your stub must exist and still say `kind: open`. A session closes or pauses only once. The
    entry you write must add no G-D1, G-D5 or G-D8 failure to the ledger (as § context-engine
    banner set, in its step 4, does for the banner).
-2. You need: `rows` (the items you touched, not empty); a summary of 1 to 7 lines (the owner
-   digest); a `guards` receipt (gate and lint results, verbatim); a `read` receipt (what you read
-   to start work). `asked`, `pushed`, `ci` and `Still owed` are optional; an empty `Still owed` is
-   written as `nothing`. Unless `[working] gate_receipt` is `''`, the `guards` text must match it (by
-   default the kit's pattern), joined onto one line: the gate's pass count (`1112 passed`), or
-   that it was not run and why. Where `[gate] require` is set, it opens with its tier, lowercase:
-   `whole:`, `targeted:`, `red:`, `partial:` (each followed by text) or `not run`; the pattern is read
-   on the text after `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first
-   clause (up to the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
+2. You need: a summary of 1 to 7 lines (the owner digest); `rows`; a `guards` receipt (gate and
+   lint results, verbatim). `asked`, `pushed`, `ci` and `Still owed` are optional; an empty `Still
+   owed` is written as `nothing`. A usual close gives the engine only the summary and what is still
+   owed: it writes the rest itself, as below, and by hand you write it the same way.
+   - `rows` left out: each board item an op line of this session wrote, and each id on the stub's
+     `tasks:` line, as `PRJ-8 (closed)`, joined by `; `: `(closed)` for one this session closed or
+     one asked for that now stands closed, `(new)` for one it made, `(changed)` for one closed
+     before that it only wrote to, else `(open)`; `none` when there is none. Housekeeping reads
+     `(closed` as evidence, so say it of nothing else.
+   - `guards` left out, only where `[gate] require` is set: the tier step 3 finds, then the result
+     line that ends the covering run's log (`targeted: 1500 passed in 63.3s`), or `not run: no commit
+     of this session is in the <scope> scope` when that is so and nothing in the scope is
+     uncommitted. The engine refuses, and you give the text, where only you can say: the newest run
+     FAILED, no run covers the code, or that run's log is gone.
+   - `ci` left out, only where `[gate.ci]` is set and orient lists a verdict as owed: ask CI once
+     (`gate status --require <scope>+push --rev <sha>`). A finished run is the receipt; a red one also
+     gets a Still owed line, and says how it ended when that was no failure (`red, run 7, cancelled`).
+     No answer (the engine waits 5 seconds at most), or a run not finished: leave it owed and go on.
+   - `--read`, from an older runbook, is accepted and ignored.
+   Unless `[working] gate_receipt` is `''`, the `guards` text must match it (by default the kit's
+   pattern), joined onto one line: the gate's pass count (`1112 passed`), or that it was not run and
+   why. Where `[gate] require` is set, it opens with its tier, lowercase: `whole:`, `targeted:`,
+   `red:`, `partial:` (each followed by text) or `not run`; the pattern is read on the text after
+   `whole:` or `targeted:`, and a `red:` or `partial:` receipt needs only its first clause (up to
+   the first `;`). It must not carry `whole gate last green at`: step 5 adds that.
 3. Unless `[guards] off` names G-D3, stop if the rows, a summary line or a Still owed line, read
    outside inline code, fenced code, blockquotes and `*HISTORY —*` lines, cites an id of a
    configured series that no record or alias has (one this session reserved passes), or runs ids
@@ -377,8 +410,9 @@ one pass to fix them, not one for each.
    before the close), the receipt is `banner: set` too. Otherwise the receipt is `banner: kept
    <the banner's key now>`, and in either of those two cases stop if the kept banner names a closed item
    (G-W14, as § context-engine banner set's step 4: pass the banner without those lines); with no `## Banner (<key>)` heading at all, stop: the first close
-   writes the first banner (`--seen none`). And stop if no `kind: close` entry in the ledger
-   says `banner: set` or `banner: kept <the banner's key now>`: the banner predates the receipt
+   writes the first banner (`--seen none`). And stop if no close says `banner: set` or `banner: kept
+   <the banner's key now>`, in its entry's receipt or, where it has none, in the `close.banner` of its
+   op line (§ The op log line): the banner predates the receipt
    and may still hold lines orient now generates, so cut it to its durable lines and write it
    (`banner: set`) this once.
 4. Unless told to skip it (`--no-housekeeping`), do § context-engine hk run's close phase, and
@@ -394,7 +428,6 @@ one pass to fix them, not one for each.
    - **rows:** PRJ-8 (runbook written); STORY-11 (amended)
    - **receipts:**
      - guards: whole: `<gate>` green, N passed; context-engine lint: ...; whole gate last green at g1/code:<16 hex> (commit <sha>, <when>)
-     - read: ...
      - asked: none open
      - granted: ASK-9
      - decided: ASK-10
@@ -407,6 +440,7 @@ one pass to fix them, not one for each.
      - one line per point, 1 to 7 of them
    - **Still owed:**
      - nothing
+   - **used:** main 6.3M tokens in 31 calls; 7 agents 2.1M in 37; context 144k to 246k
    - **start head:** <the stub's start head, unchanged>
    ```
    Leave out the `asked:` line if it is empty, the `granted:` and `decided:` lines unless the stub has one, the `accepted:` line when no non-owner accepted an agent's call this session, the `pushed:` line unless a push is recorded, the `ci:` line unless one is given, the
@@ -415,7 +449,10 @@ one pass to fix them, not one for each.
    <key>`): keep it as the entry's first bullet, above `rows` (a pause keeps it the same way).
    A stub's `- **tasks:**` line goes next, after `follows` and above `rows` (a pause keeps it
    the same way).
-   Op log: `session.close`, fields `["kind"]`.
+   Op log: `session.close`, fields `["kind"]`. The engine also puts a `close` object on that line,
+   counted before its first write (§ The op log line), and says there, not in the entry, what it did
+   with the banner. By hand leave the object and the `used:` line out, never guessed, and keep the
+   `banner:` line: a line with no `close` is read from its entry.
    With a tier, end the `guards` receipt with the phrase `; whole gate last green at <id> (commit
    <sha>, <when>)`, copied from `gate status`'s covered line for the scope (the newest whole-green
    id), else from the previous close's receipt, else `; whole gate last green at unknown`.
@@ -452,11 +489,14 @@ one pass to fix them, not one for each.
    not covered (a `partial`, `not run` or `targeted` close), or the scope names no readers, nothing is run. A write
    after the close (a `banner set`, a hand edit) moves the id again: `gate status --require <scope>+readers`.
 
-**Why:** the close is what the next session trusts. The receipts prove the gate ran and say
-what was read. The asked check stops owner questions going unraised for days (G-W6, G-W8). The 7-line cap keeps the digest something the owner will actually read (FRAMEWORK §5.6).
+**Why:** the close is what the next session trusts. The receipts prove the gate ran. What the engine
+can know it writes, so the agent spends its words on the digest and on what is owed, and the counts
+are true rather than remembered. The asked check stops owner questions going unraised for days
+(G-W6, G-W8). The 7-line cap keeps the digest something the owner will actually read (FRAMEWORK
+§5.6).
 One call that checks first and writes last is what makes a close cheap enough to make after
 every reply; the banner is left alone unless a durable line changed, because orient
-reads the rest from the records, and the `banner: kept` receipt is what lets G-W1 tell a close
+reads the rest from the records, and `banner: kept` is what lets G-W1 tell a close
 that kept the banner from one that forgot it. An empty NOW at the close is a warning, not a
 refusal: a close once everything asked for is done is legitimate, and the next NOW item is the
 owner's pick, so the close only makes sure the owner hears of it.
@@ -479,7 +519,9 @@ close and names the stranded key in its summary.
    - **start head:** <the stub's start head, unchanged>
    ```
 
-   Leave out the `start head` line if the stub has none.
+   Leave out the `start head` line if the stub has none. Op log: `session.pause`, fields `["kind"]`;
+   the engine adds the `close` object a close carries (§ The op log line), since the session that
+   resumes has a new key; by hand leave it out.
 
 **Why:** a session interrupted mid-work still leaves a ledger entry (one per session, no
 exceptions, FRAMEWORK §7.1). More than 2 pauses in a row without a close fails G-W2, because
@@ -609,7 +651,8 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
    then, unless the newest `kind: close` entry is the one that part shows, a `Last close <key>:
    what it closed with` part with the same lines for it (its `- thread:` line only when it
    continued one; its bytes come after the banner's, as the ledger holds it whole): the close's
-   digest is read here, not copied into the banner;
+   digest is read here, not copied into the banner; each of these parts ends with `- the close of
+   <key> is format v<n>; this engine reads v2` when `close.v` on that close's op line is above 2;
    then, only when your own stub carries a `tasks:` line, a `Tasks the owner asked for: close
    when every one is closed` part (its bytes come with parts 0, 2, 3 and 5's): one `- <id>:
    <state>` line per id the line names (`missing` when no record has the id), then `- <n> of <m>
@@ -1022,14 +1065,14 @@ records that were valid when written but stale now. A non-empty result is a fail
 
 #### G-W: Working-state guards
 
-- **G-W1**: the banner key is not older than the newest `kind: close` entry, unless that entry's
-  `banner:` receipt is `kept <the banner's key>` and another close says `banner: set` or kept
-  that same banner; and once a session has closed, the orientation note has a `## Banner
-  (<key>)` heading. *Why: a close that neither replaced the banner nor said it kept it may have
-  left the next session reading an out-of-date banner; one that says it kept it judged that no
-  durable line changed, and orient generates the rest (FRAMEWORK §5.1). A banner no close has
-  written since closes carry the receipt may still copy what orient generates, so it is cut
-  once before any close keeps it.*
+- **G-W1**: the banner key is not older than the newest `kind: close` entry, unless that close says
+  `kept <the banner's key>` and another close says `set` or kept that same banner; a close says it
+  in its entry's `banner:` receipt or, with none there, in the `close.banner` of its op line; and
+  once a session has closed, the orientation note has a `## Banner (<key>)` heading. *Why: a close
+  that neither replaced the banner nor said it kept it may have left the next session reading an
+  out-of-date banner; one that says it kept it judged that no durable line changed, and orient
+  generates the rest (FRAMEWORK §5.1). A banner no close has written since closes carry the receipt
+  may still copy what orient generates, so it is cut once before any close keeps it.*
 - **G-W2**: at most 2 `kind: pause` entries above the topmost close (G-W2 and G-W6 read the file
   top-down; G-W1 compares keys).
 - **G-W3**: no open baton or pause from a session with 2 or more closes/pauses after it. *Why:
@@ -1046,11 +1089,10 @@ records that were valid when written but stale now. A non-empty result is a fail
 - **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
   items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
   not on a rank). NEXT holds at most 5 owner questions and, counted apart, at most 5 other items.
-- **G-W6**: the newest close has `rows:`, a `guards:` receipt and a `read:` receipt; its
-  `guards:` text matches `[working] gate_receipt` unless that is `''`; and where it has a
-  `- **tasks:**` line, its `rows:` names every id on that line. *Why: the close's refusal of
-  rows that miss a named task (§ context-engine session close) does not cover a close written or
-  edited by hand.*
+- **G-W6**: the newest close has `rows:` and a `guards:` receipt; its `guards:` text matches
+  `[working] gate_receipt` unless that is `''`; and where it has a `- **tasks:**` line, its `rows:`
+  names every id on that line. *Why: the close's refusal of rows that miss a named task (§
+  context-engine session close) does not cover a close written or edited by hand.*
 - **G-W11**: no `kind: open` stub, any session's, is stale as § context-engine session abandon
   step 2 counts it (3 or more closes or pauses of other sessions after its last activity). In a
   shallow clone (`git rev-parse --is-shallow-repository` says `true`) report nothing: the commits
@@ -3494,7 +3536,9 @@ engine repo at the pinned ref (or `context_engine/kit/` in the installed package
    owner to install the plugin, which brings the MCP server (`claude plugin install
    context-engine@context-engine --scope local`), and to restart Claude Code once after it (kit
    README § 1; the CLI carries every operation meanwhile, and `claude mcp add` is only for where
-   the plugin cannot be installed), then `session start`. Never overwrite an existing file, and
+   the plugin cannot be installed), then `session start`. Say too, unless `context.toml` turns them
+   off, that session closes commit token and fan-out counts (never text), public where the repo is,
+   and that `[working] session_stats = false` turns that off. Never overwrite an existing file, and
    never install anything into the repo's environment (the engine's own is `.context-engine/env/`,
    made before init, kit README § 1).
 7. How long Claude Code keeps transcripts (skip this in a cloud session: the machine is thrown

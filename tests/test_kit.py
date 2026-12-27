@@ -32,6 +32,21 @@ def snapshot(root: Path) -> dict[str, bytes]:
 # -- init only creates ---------------------------------------------------------------------
 
 
+@pytest.mark.criterion("AC-334")
+def test_init_says_that_closes_commit_counts_unless_the_config_has_them_off(tmp_path):
+    """CE-392: on a dry run, a first run and a re-run, in one line, before the next steps."""
+    said = "session closes commit token counts and fan-out counts (never text), public where this repo is; [working] session_stats = false turns that off"
+    assert B.init(tmp_path, TASK, dry_run=True).count(said) == 1
+    out = B.init(tmp_path, TASK)
+    assert out.count(said) == 1 and out.index(said) < out.index("; next: ") and "\n" not in out, out
+    assert B.init(tmp_path).count(said) == 1, "a re-run says it too"
+    path = tmp_path / C.CONFIG_NAME
+    text = path.read_text(encoding="utf-8")
+    assert text.count("\nsession_stats = true ") == 1, "the kit's config shows the switch, on"
+    path.write_text(text.replace("\nsession_stats = true ", "\nsession_stats = false "), encoding="utf-8")
+    assert "session_stats" not in B.init(tmp_path)
+
+
 @pytest.mark.criterion("AC-31")
 def test_init_never_overwrites_and_a_second_run_is_a_no_op(tmp_path):
     (tmp_path / "docs").mkdir()

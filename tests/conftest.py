@@ -15,7 +15,7 @@ ACTOR = "claude-code/test"
 WORKER = Path(__file__).with_name("_worker.py")
 # Who is running the tests is not the tests' business (CE-347): a lead's CE_AGENT makes session_start refuse.
 # By name, never by prefix: CE_GATE_PART and CE_SCOPE_GUARD are the scope guard's.
-CALLER_ENV = ("CE_SESSION", "CE_ACTOR", "CE_AGENT", "CE_CO_AUTHOR")
+CALLER_ENV = ("CE_SESSION", "CE_ACTOR", "CE_AGENT", "CE_CO_AUTHOR", "CLAUDE_CODE_SESSION_ID")
 for _v in CALLER_ENV:
     os.environ.pop(_v, None)
 # An owner question's body with the three parts `ask new` requires (FRAMEWORK §5.3, CE-44)
@@ -75,6 +75,7 @@ def _no_machine_claude_home(tmp_path_factory, monkeypatch):
     exist, outside a cloud session, so a test answers alike on every machine and never sees theirs."""
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path_factory.getbasetemp() / "no-claude-home"))
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)  # CE-392: a close never counts the real session
 
 
 @pytest.fixture

@@ -61,6 +61,8 @@ SETTINGS = ".claude/settings.local.json"  # the SessionStart hook: machine-local
 SETTINGS_IGNORE = ".claude/.gitignore"
 WORKTREES_IGNORE = "worktrees/\n"
 KEEP_DAYS = {"month": 30, "year": 365, "forever": 9999}  # --keep-transcripts (CE-382)
+COUNTS_NOTICE = ("session closes commit token counts and fan-out counts (never text), public where this repo is; "
+                 "[working] session_stats = false turns that off")  # said unless the config has them off (CE-392)
 CLEANUP = "cleanupPeriodDays"  # the user's own Claude Code setting: every project on the machine
 # DEC-41: a target repo's engine runs from a pinned, non-editable install in ENGINE_ENV, inside the
 # repo's folder and gitignored, never from the repo's own env (kit README § 1). init cannot create
@@ -1092,5 +1094,6 @@ def init(root: Path | str, prefixes: dict[str, str] | None = None, dry_run: bool
     head = "init (dry run)" if dry_run else "init"
     bootstrap = C.CONFIG_NAME in writes or CONTRACT_TARGET in writes  # a re-run that only fills a gap is no bootstrap
     nxt = "" if dry_run or not bootstrap else "; next: " + next_steps(writes.get(CONTRACT_TARGET) or _current(root / CONTRACT_TARGET) or "")
+    counts = f"; {COUNTS_NOTICE}" if C.CONFIG_NAME in writes or C.load(root).working.session_stats else ""
     warn = "".join(f"; warning: {w}" for w in warnings)  # what the owner must act on, apart from what was skipped
-    return f"{head}: {verb} {len(created)} ({', '.join(created) or 'none'}); skipped {len(skipped)} ({', '.join(skipped) or 'none'}){warn}{'; ' + keep if keep else ''}{nxt}"
+    return f"{head}: {verb} {len(created)} ({', '.join(created) or 'none'}); skipped {len(skipped)} ({', '.join(skipped) or 'none'}){warn}{'; ' + keep if keep else ''}{counts}{nxt}"

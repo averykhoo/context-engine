@@ -17,6 +17,23 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 `waits`, last and always `true`, only on the lines of an operation that records owner words or a decision
 (§ Committing a write lists them) under `commit = "milestones"`: the write waits for a commit.
 `guard` and `text`, only on a `waive` line, name the guard and the exact text it signs off.
+`close`, only on a `session.close` or `session.pause` line, right after `mechanical`, holds what the
+engine knows of the session. By hand leave it out: a line without it is version 1, read from its
+ledger entry.
+- `v`: the format's own number, 2. A reader that meets a higher one reads the keys it knows and says so.
+- `engine`, `engine_commit`, `claude`: the engine's version, the commit it was installed from and
+  Claude Code's version; `start`, `end`: HEAD at the session's start and just before its last commit, in full.
+- `tasks`: `new`, `closed` and `changed` board items. `gate`: `tier`, `passed`, `id` (the scope's now)
+  and `last_green`; null where no tier is asked for. `ci`: one `sha` and `verdict` per commit the
+  `ci:` receipt names. `banner`: `set`, or `kept <key>`.
+- `stats`: counts from Claude Code's transcripts, from the stub's `opened` time to just before the close's
+  first write; what each means is FRAMEWORK §7.1. `main` and `agents` hold, per model id, `calls`, `input`,
+  `cache_write_5m`, `cache_write_1h`, `cache_read` and `output`; then `context` (`start`, `fresh`, `peak`,
+  `compactions`), `fan_out` (`n`, `by`: one `type`, `model`, `depth` and `n` per kind, `peak`, `unfinished`, `top`),
+  `errors` (`tool`, `refused`), `minutes` (`open`, `active`), `owner_messages`, `transcripts` and
+  `partial`. A count that could not be read is null, `main`, `agents`, `fan_out` and `errors` whole; with nothing to
+  read, `stats` is only `unmeasured`, with the reason: `off`, `no-session-id`, `no-transcript`,
+  `two-transcripts`, `no-calls` (read, but no model reply inside the session) or `unreadable`.
 
 | Operation | `op` | `id`, `path` | `fields` |
 |---|---|---|---|
@@ -31,7 +48,7 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 | hk reconcile | `hk.reconcile`, mechanical, one line, its id the new entry's key | the ledger | `["kind"]` |
 | hk stamp | `hk.stamp_asked`, mechanical, one line per question, with `as` | the question | `["last_asked", "updated"]` |
 | hk run close, a .gitkeep removed | `hk.gitkeep`, mechanical | id and path = the file | `["removed"]` |
-| session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]` |
+| session start, close, pause, abandon | `session.start`, `session.close`, `session.pause`, `session.abandon` | id = session key (for abandon, the abandoned stub's), path = the ledger | `["kind"]`; a close and a pause also carry `close` |
 | session tasks | `session.tasks` | id = session key, path = the ledger | `["tasks"]` |
 | banner set | `banner.set` | id = session key, path = `HANDOFF.md` | `["banner"]` |
 | record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |

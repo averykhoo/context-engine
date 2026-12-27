@@ -66,6 +66,12 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-326 | Orient lists each open task at HOLD whose `not_before` has come, oldest first, until it leaves HOLD, is closed or gets a later time; before that instant it lists nothing, and no operation or housekeeping run changes its tier by itself | US-22 | planned |
 | AC-327 | `task list` and `task show` print an open task's `not_before` | US-22 | planned |
 | AC-328 | Lint (G-W5) is red on an open item whose stored `not_before` is not a timestamp with its offset, or is still to come while the item is not a task at HOLD; a correct hand edit passes, and time passing alone never turns it red | US-22 | planned |
+| AC-329 | A close needs from the agent only its summary and what is owed: where `[gate] require` is set the engine writes the `guards:` receipt the run ledger bears out and refuses where only the closer can say, it writes `rows` from the op lines and the `tasks:` line and, with `[gate.ci]`, a finished CI verdict without failing or stalling on CI, and the op line of a close and of a pause carries a `close` object with `v: 2` | US-38 | tested |
+| AC-330 | The counts in `close.stats` equal a separate count of the same transcripts: each reply once, only inside the session's window, subagents at every depth and the transcripts before a `/clear` included, and over MCP only the transcript that holds the call | US-38 | tested |
+| AC-331 | A count known not to be readable is null, a session with nothing to read is `unmeasured` with the reason, and one partly found, a subagent known to have run whose transcript is not found or not readable included, is `partial`, with `agents` and `fan_out` null when none is found; none of these is shown as 0, and none fails or changes a close | US-38 | tested |
+| AC-332 | No prompt, path, description, Claude session id or install URL reaches the `close` object, and a model or agent type that is not a known public name is written as `other` | US-38 | tested |
+| AC-333 | A close with no `close` object, from before it or made by hand, is read from its entry; one with a higher `v` than the engine knows is read for the keys it knows, orient says so in one line, and nothing refuses | US-38 | tested |
+| AC-334 | `[working] session_stats` is on by default and `false` turns off `close.stats` and nothing else; `init` says that closes commit counts, public where the repo is, and how to turn them off, unless they are off | US-38 | tested |
 
 ## MCP (CE-3)
 

@@ -142,11 +142,13 @@ readers = [
     "tests/test_ci.py::test_claude_md_names_every_job_of_the_workflow",  # reads CLAUDE.md (CE-378)
     "tests/test_ci.py::test_the_push_runbook_and_claude_md_ask_no_local_whole_run_where_ci_is_the_gate",  # reads procedures.md and CLAUDE.md (CE-339)
     "tests/test_release_workflow.py::test_the_runbooks_name_the_workflows_as_optional_and_keep_the_by_hand_commands",  # reads release.md and procedures.md (CE-365)
+    "tests/test_working.py::test_the_docs_name_every_key_a_close_writes",  # reads FRAMEWORK and two runbooks (CE-392)
     "tests/test_keep_transcripts.py::test_the_docs_name_the_question",  # reads procedures.md (CE-382)
     "tests/test_kit.py::test_the_hazard_label_is_named_where_the_close_rule_is_written",
     "tests/test_kit.py::test_the_kit_and_framework_carry_none_of_this_repos_ids_or_paths",
     "tests/test_kit.py::test_the_kit_contract_carries_framework_6_6_verbatim",
     "tests/test_kit.py::test_the_kit_runbooks_are_this_repos_runbooks",
+    "tests/test_manual_mode.py::test_the_stitched_runbook_is_its_files_stitched",  # reads docs/runbooks/manual-mode/ and its stitched page (CE-392)
     "tests/test_kit.py::test_the_kit_and_its_byte_compared_copies_check_out_lf_on_every_machine",  # lists the repo's docs/runbooks/manual-mode/ files for git check-attr (CE-325)
     "tests/test_kit.py::test_the_kit_text_names_the_engine_env_convention",
     "tests/test_method_runbooks.py::test_each_method_runbook_declares_how_it_changes_and_how_alive_it_is",
