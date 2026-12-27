@@ -3,7 +3,7 @@ type: Task
 id: CE-394
 title: 'Build US-22: a held task carries a not-before time, and orient lists it when the time comes'
 brief: Owner said go (DEC-514); build after CE-392, same files. No daemon, new op or tier; nothing moves by itself
-pri: NEXT
+pri: NOW
 state: open
 deps: [CE-199]
 goals: [G-3]

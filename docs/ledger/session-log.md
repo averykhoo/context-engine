@@ -7,6 +7,34 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-27d · kind: close
+
+- **continues:** 2026-12-27c
+- **rows:** ASK-78 (closed); ASK-79 (closed); CE-199 (closed); CE-226 (closed); CE-227 (closed);
+  CE-281 (closed); CE-290 (closed); CE-388 (closed); CE-392 (closed); CE-393 (new); CE-394 (new);
+  CE-288 (open); CE-327 (open)
+- **receipts:**
+  - guards: targeted: 1353 passed in 42.59s; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - asked: ASK-79
+- **summary** (the owner digest):
+  - Session closes now write structured fields, with token and fan-out counts, filled by the engine
+    (CE-392)
+  - Scheduled tasks are specified and approved: refused only before their time, listed as due after
+    it (CE-199, DEC-514); the build, CE-394, is next
+  - The slow hook check is fixed (CE-388), rollback was drilled three times (CE-290), and the plugin
+    hooks were seen to run (CE-281)
+  - CE-226 and CE-227 were dropped on the owner's word, with the reasons recorded (DEC-511)
+  - Agent decisions to push back on: DEC-512 (no rollback operation yet), and fan-out rows as
+    objects in the close data (CE-392)
+- **Still owed:**
+  - the push of main, on the owner's yes once CI is green
+  - token rows for this cloud session in the owner's sheet before the container ends
+- **used:** main 7.8M tokens in 37 calls; 22 agents 47.0M in 361; context 205k to 284k
+- **start head:** e38a784c92d501395d9a9ac5aa10756a57d587b2
+
+---
+
 ## 2026-12-27c · kind: close
 
 - **continues:** 2026-12-27b
