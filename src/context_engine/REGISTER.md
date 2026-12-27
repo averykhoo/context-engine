@@ -2152,3 +2152,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** only a file with an extension in a scratch folder can be told from a directory
 - **control:** individual: the rule in the by-hand page
 - **from:** CE-370, session 2026-12-24b
+
+## INV-305: in a stamped record at rest only the first id-and-section citation on a line is checked, so a bad later one already there stays unreported
+
+- **affects:** readers of old decisions and owner words
+- **why not eliminated:** checking them all would turn append-only text red that nobody may edit
+- **control:** individual: every citation is checked when the text is written, amended or corrected (AC-301)
+- **from:** CE-248, session 2026-12-27a
