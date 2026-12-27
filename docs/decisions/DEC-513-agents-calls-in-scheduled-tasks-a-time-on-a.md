@@ -3,12 +3,14 @@ type: Decision
 id: DEC-513
 title: "Agents' calls in scheduled tasks: a time on a held task, and an orient notice"
 actor: claude-code/opus-5.6
-decision_status: PROVISIONAL
+decision_status: ACCEPTED
 refs: [US-22, SAID-22, ASK-79]
 tasks: [CE-199]
 decided: 2026-12-27
 session: 2026-12-27d
 body_sha: sha256:eaaa0ee3854b1e46aeaf47e2204bf13b4561336dcc900a016ce791c9f8044e23
+accepted_by: claude-code/opus-5.6
+covered_by: DEC-514
 ---
 
 Calls made while specifying US-22 (scheduled tasks); all cheap to undo. US-22 is a thin story, so these wait for the owner's answer to the question in `refs`; the story stays `unspecified` and nothing is built until then.

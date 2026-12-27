@@ -50,3 +50,4 @@ Done when: the US-22 criteria are `tested`, each claiming test was seen red, and
 ## Log
 
 - 2026-12-27d (claude-code/opus-5.6): compared with CE-199 (--not-dup): not a duplicate
+- 2026-12-27d (claude-code/opus-5.6): DEC-514 reads the refusal as 'after it's due'; the design refuses only BEFORE the time (SAID-22: 'only be done at or after some time'). Told the owner so; build it that way: once due, start and close work as for any task.
