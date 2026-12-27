@@ -7,6 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-27e · kind: close
+
+- **continues:** 2026-12-27d
+- **tasks:** CE-394
+- **rows:** CE-394 (closed); CE-47 (open); CE-393 (open)
+- **receipts:**
+  - guards: targeted: 1396 passed in 44.41s; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - ci: e4a5edbc: green, run 52065315417
+- **summary** (the owner digest):
+  - Scheduled tasks are built: a held task can carry a time, is refused before it, and is listed as
+    due from it on (CE-394, US-22)
+  - Tried on a real task here, and the whole suite passed in a clone
+- **Still owed:**
+  - the push of main, on the owner's yes: e4a5edbc is green; this close's commit once its CI run is
+  - token rows for this cloud session in the owner's sheet before the container ends
+- **used:** main 1.8M tokens in 8 calls; 2 agents 4.4M in 39; context 214k to 231k
+- **start head:** e4a5edbcf61dd55c0a68e747a8c18b5b6a79ad84
+
+---
+
 ## 2026-12-27d · kind: close
 
 - **continues:** 2026-12-27c

@@ -9,8 +9,8 @@ deps: []
 goals: [G-2, G-7]
 source: session 2026-12-27d
 created: 2026-12-27
-moved: 2026-12-27d
-updated: 2026-12-27d
+moved: 2026-12-27e
+updated: 2026-12-27e
 ---
 
 The drill (docs/evidence/rollback-drill-2026-12-27.md) corrected the runbook's § Rollback and close in ways no test holds, and met one gap in the engine.

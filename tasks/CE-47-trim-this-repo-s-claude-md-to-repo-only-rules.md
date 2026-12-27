@@ -3,13 +3,13 @@ type: Task
 id: CE-47
 title: Trim this repo's CLAUDE.md to repo-only rules now that it imports the contract
 brief: Rules the imported contract carries are duplicated in CLAUDE.md and will drift
-pri: NEXT
+pri: NOW
 state: open
 deps: []
 source: session 2026-10-13b
 created: 2026-10-13
-moved: 2026-12-27a
-updated: 2026-12-27a
+moved: 2026-12-27e
+updated: 2026-12-27e
 goals: [G-1]
 ---
 
