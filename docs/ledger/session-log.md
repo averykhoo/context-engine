@@ -7,6 +7,35 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-27a · kind: close
+
+- **continues:** 2026-12-26b
+- **rows:** CE-248 (closed); CE-290 (NOW); CE-308, CE-47, CE-281, CE-199, CE-388 (NEXT); CE-274,
+  CE-362, CE-373 (HOLD); CE-285 (SOMEDAY); CE-391 (filed); ASK-78 (raised)
+- **receipts:**
+  - guards: targeted: 1500 passed in 63.3s on the same code scope id (2026-12-26), CI whole green on
+    1ba9a64b; no code changed since; lint: clean; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - read: orient, the board, procedures § Rerank; every open item, by the ranking agent
+  - asked: ASK-78 raised in chat
+  - banner: kept 2026-12-25a
+  - ci: 1ba9a64b: green, run 51969398628
+- **summary** (the owner digest):
+  - Full re-rank: all 37 open items not at HOLD read by one agent, the proposal checked by another
+    with four corrections, all taken
+  - NOW is CE-290, the rollback drill; NEXT is CE-308, CE-47, CE-281, CE-199, CE-388 in that order;
+    all can start in the cloud
+  - CE-274, CE-362 and CE-373 went to HOLD: they wait for another repo or the owner; CE-285 went to
+    SOMEDAY
+  - CE-248 closed as already built; CE-391 filed for four small gaps split from CE-362
+  - The reader change is on main: 1ba9a64b, CI green, pushed on the owner's yes
+- **Still owed:**
+  - the owner's answer to ASK-78 (drop CE-226 and CE-227)
+  - the records commits after 1ba9a64b are on the branch, not on main
+- **start head:** 1ba9a64b159487a61bfc00e6dbaa8ccfe3872933
+
+---
+
 ## 2026-12-26b · kind: close
 
 - **continues:** 2026-12-26a
