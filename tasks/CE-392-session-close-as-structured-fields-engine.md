@@ -3,14 +3,14 @@ type: Task
 id: CE-392
 title: 'Session close as structured fields: engine-filled, with token counts and fan-out stats, and a shorter entry'
 brief: Counts only, never prompts or names; on by default; not measured is never 0
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-1, G-3]
 source: session 2026-12-27b
 created: 2026-12-27
-moved: 2026-12-27b
-updated: 2026-12-27b
+moved: 2026-12-27d
+updated: 2026-12-27d
 ---
 
 The owner's words: SAID-51, answering a proposal in chat on 2026-12-27 ("yes that generally looks right"). What the engine can know, it fills in; the agent writes only the summary and what is owed.
@@ -50,3 +50,5 @@ Done when: a close writes the fields with no agent input; totals for one real se
 - docs/runbooks/manual-mode/session-close.md; FRAMEWORK §6.3 and §7.1
 
 ## Log
+
+- 2026-12-27d (claude-code/opus-5.6): Plan: docs/evidence/session-close-fields-plan-2026-12-27.md, by an opus planner; four open calls at its end.

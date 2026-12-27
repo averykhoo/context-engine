@@ -10,7 +10,7 @@ goals: [G-3]
 source: session 2026-11-07d
 created: 2026-11-07
 moved: 2026-12-27a
-updated: 2026-12-27a
+updated: 2026-12-27d
 ---
 
 Specify US-22: how a board item can be held until a set time, and done only at or after it.
@@ -39,3 +39,4 @@ Output: criteria under US-22 (`criterion new --from US-22`), the story confirmed
 
 - 2026-11-07e (claude-code/claude-opus-5-5): fe65fd8: CE-199: file the task that specifies US-22 (scheduled board items)
 - 2026-12-27a (claude-code/opus-5.6): rerank: to NEXT 4 (G-3): US-22 is the only unspecified story and every orient flags it; writing its criteria needs no owner unless a choice is costly to undo.
+- 2026-12-27d (claude-code/opus-5.6): Waits on ASK-79. On a plain yes: ask answer ASK-79 --file <words> --title "US-22: what a scheduled task does when its time comes"; in US-22 set story_status: live and words: [SAID-22, <that DEC>], and add one line saying the owner answered ASK-79 there; commit it; task close CE-199 --residual none; then decision accept DEC-513 --covered-by <that DEC>. If the answer differs, change AC-324..328 and record a new decision first.

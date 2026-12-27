@@ -1,5 +1,8 @@
 # Small kit, plugin and test fixes: CE-347, CE-299, CE-246, CE-337, CE-281 (plan)
 
+FROZEN 2026-12-27 (session 2026-12-27d): CE-347, CE-299, CE-246, CE-337, CE-281, CE-344, CE-330,
+CE-242, CE-349, CE-340 closed; below, the plan as it stood
+
 ACTIVE-PLAN until its tasks close; written 2026-12-23, not started (DEC-472).
 
 Planner: opus, 2026-12-22d, read at `main` 51e51b1e. For one sonnet builder, in one worktree cut from `main`
