@@ -61,6 +61,11 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-319 | `ask answer` over several ids with one title each records one decision per question, all or nothing; a batch takes no grant, delegated ruling or agent-decided question | DEC-505 | tested |
 | AC-320 | `ask answer --accepts-recommendation` copies each question's Recommendation under its own heading, outside the owner's quote, and refuses a question that recommends none | DEC-505 | tested |
 | AC-321 | The rollback runbook and FRAMEWORK undo files, then run the gate, then undo records; a commit is marked pushed or tagged only where a remote or tag holds it; a rename restores both paths; what is not shown to be the session's is left and listed, and the tree checked again | US-13, DEC-505 | tested |
+| AC-324 | An open task at HOLD can carry `not_before`, a timestamp with its offset, set and removed with `task set`; a bare date, a time without an offset, and a time still to come on any item that is not an open task at HOLD are refused before the write, naming the remedy | US-22 | planned |
+| AC-325 | Before its `not_before`, a task is refused every move out of HOLD and every close, housekeeping's included (its plan says so too), and the refusal names the time and how to remove it; at that instant or later both work as for any held task | US-22 | planned |
+| AC-326 | Orient lists each open task at HOLD whose `not_before` has come, oldest first, until it leaves HOLD, is closed or gets a later time; before that instant it lists nothing, and no operation or housekeeping run changes its tier by itself | US-22 | planned |
+| AC-327 | `task list` and `task show` print an open task's `not_before` | US-22 | planned |
+| AC-328 | Lint (G-W5) is red on an open item whose stored `not_before` is not a timestamp with its offset, or is still to come while the item is not a task at HOLD; a correct hand edit passes, and time passing alone never turns it red | US-22 | planned |
 
 ## MCP (CE-3)
 
