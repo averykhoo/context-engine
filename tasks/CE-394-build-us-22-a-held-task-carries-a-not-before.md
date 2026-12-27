@@ -4,13 +4,15 @@ id: CE-394
 title: 'Build US-22: a held task carries a not-before time, and orient lists it when the time comes'
 brief: Owner said go (DEC-514); build after CE-392, same files. No daemon, new op or tier; nothing moves by itself
 pri: NOW
-state: open
+state: closed
 deps: [CE-199]
 goals: [G-3]
 source: session 2026-12-27d
 created: 2026-12-27
-moved: 2026-12-27d
-updated: 2026-12-27d
+moved: 2026-12-27e
+updated: 2026-12-27e
+status: deprecated
+closed: 2026-12-27e
 ---
 
 Build US-22: a task at HOLD can carry `not_before`; it cannot leave HOLD or close before that time, and orient lists it once the time comes.
@@ -51,3 +53,5 @@ Done when: the US-22 criteria are `tested`, each claiming test was seen red, and
 
 - 2026-12-27d (claude-code/opus-5.6): compared with CE-199 (--not-dup): not a duplicate
 - 2026-12-27d (claude-code/opus-5.6): DEC-514 reads the refusal as 'after it's due'; the design refuses only BEFORE the time (SAID-22: 'only be done at or after some time'). Told the owner so; build it that way: once due, start and close work as for any task.
+- 2026-12-27e (claude-code/opus-5.6): closed: built and independently verified (4220 tests in a clone); CE-393 was held for 70 seconds here, refused early, listed as due, then released
+  residual risk: none
