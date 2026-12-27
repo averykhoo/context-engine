@@ -4,7 +4,7 @@ id: ASK-79
 title: 'US-22: what do you want from a task scheduled for a set time?'
 brief: "US-22 is a thin story: its first design needs the owner's answer (FRAMEWORK 6.5)"
 pri: NEXT
-state: open
+state: closed
 deps: []
 source: session 2026-12-27d
 created: 2026-12-27
@@ -12,6 +12,9 @@ moved: 2026-12-27d
 updated: 2026-12-27d
 last_asked: 2026-12-27d
 blocks: [CE-199]
+status: deprecated
+closed: 2026-12-27d
+answered: {on: 2026-12-27, session: 2026-12-27d, decision: DEC-514}
 ---
 
 **Question:** US-22: what do you want from a task scheduled for a set time?
@@ -32,3 +35,5 @@ Is that what you meant? If not, say what a scheduled task should do for you, for
 **Blocks:** CE-199, and through it the build task
 
 ## Log
+
+- 2026-12-27d (claude-code/opus-5.6): answered by the owner: DEC-514
