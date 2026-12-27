@@ -20,7 +20,7 @@ The owner's words: SAID-51, answering a proposal in chat on 2026-12-27 ("yes tha
 - Structured, engine-filled: tasks touched, gate result, CI result, start and end commit, tokens. Dropped from the entry: what was read, and the banner line.
 - Tokens per full model id (`claude-opus-5-6`, never `opus`), with input, cache write, cache read and output kept apart.
 - On by default in every repo, public ones included, with one setting in `context.toml` to turn it off. Init and upgrade say so, and say the counts are public where the repo is.
-- The structured data carries `v: 1`, its own number, apart from the framework's (SAID-53). Adding a field keeps it; changing what a field means, how it is counted, or removing it raises it. A line with no `v` is from before. A reader that meets a higher `v` than it knows reads the fields it knows and says so, never fails.
+- The structured data carries `v: 2`, its own number, apart from the framework's (SAID-53, SAID-54): the entries written until now are version 1. Adding a field keeps it; changing what a field means, how it is counted, or removing it raises it. A line with no `v` is version 1. A reader that meets a higher `v` than it knows reads the fields it knows and says so, never fails.
 - Beside it: the engine version and the Claude Code version, since either can move the numbers with no change in the format.
 
 **Also measured, each for the question it answers** (the owner asked for peak main context and left the rest to us, SAID-52)
