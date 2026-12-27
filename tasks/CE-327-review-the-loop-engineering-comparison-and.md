@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-16a
 created: 2026-12-16
 moved: 2026-12-16a
-updated: 2026-12-16a
+updated: 2026-12-27d
 ---
 
 Review the loop-engineering comparison and decide what the framework takes from it
@@ -35,3 +35,5 @@ Nothing is decided yet. The owner picks which takeaways to act on, and each beco
 - docs/evidence/loop-engineering-2026-12-15.md (§ 1 disagreements and takeaways, § 3 the merge analysis)
 
 ## Log
+
+- 2026-12-27d (claude-code/opus-5.6): From CE-227, dropped 2026-12-27 (DEC-511): its idea belongs with the cold-read verifier here, for high-risk tasks too. A second verifier gets only the task and the diff, no plan and no builder's report, so their framing cannot sway it. If picked: define high-risk first, record what each verifier found and the overlap, and adopt it only if it finds real defects the normal one missed. Estimated then at about $0.5 a task.

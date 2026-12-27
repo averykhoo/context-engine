@@ -25,3 +25,4 @@ Trial a context-starved second verifier (DEC-327, idea 4): on high-risk tasks, a
 - 2026-12-10a (claude-code/claude-opus-5-5): rerank: SOMEDAY. No exit criterion; a DEC-327 trial not yet started.
 - 2026-12-27d (claude-code/opus-5.6): closed: dropped by the owner (DEC-511): never started; the idea moves to CE-327
   residual risk: none
+- 2026-12-27d (claude-code/opus-5.6): Why dropped (DEC-511): never started since DEC-327, needs 10 high-risk tasks to show anything, serves no exit criterion. The idea is kept on CE-327.

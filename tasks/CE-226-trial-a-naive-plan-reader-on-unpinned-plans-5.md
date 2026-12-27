@@ -30,3 +30,4 @@ Trial a naive plan reader (DEC-327, idea 3). Elephant-goldfish's comprehension r
 - 2026-12-11a (claude-code/opus-5.5): rerank: to SOMEDAY: method trial idle since 2026-11-11, siblings CE-224/CE-227 at SOMEDAY, no exit criterion (G-1 weak)
 - 2026-12-27d (claude-code/opus-5.6): closed: dropped by the owner (DEC-511): the reader mostly did not find what the verifier later found
   residual risk: none
+- 2026-12-27d (claude-code/opus-5.6): Why dropped (DEC-511): of the verifier's findings it anticipated 1 of 6 on CE-217 and 1 of 2 on CE-218, below the bar set here; cost never recorded; idle since 2026-11-11. It did find many real gaps in the plans, and whether filling them saved fix rounds was not measured.
