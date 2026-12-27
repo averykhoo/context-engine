@@ -2572,6 +2572,18 @@ def test_one_begun_after_a_whole_commit_landed_goes_on_and_is_no_warning(repo, m
 
 
 @pytest.mark.criterion("AC-316")
+@pytest.mark.parametrize("op", ["cherry-pick", "revert"])
+def test_one_begun_after_a_partial_commit_landed_goes_on_and_is_no_warning(repo, monkeypatch, op):
+    """As above by the temporary index; git starts one only once the other process resets the stale index."""
+    a, args = _to_conflict(repo, op)
+    with monkeypatch.context() as m:
+        _around(m, "commit", after=lambda: (git(repo, "reset", "-q"), git(repo, *args, check=False)))
+        line = _commit(repo, a, "a.py")
+    assert (repo / ".git" / f"{op.upper().replace('-', '_')}_HEAD").exists() and "UU c.txt" in git(repo, "status", "--porcelain")
+    assert line.startswith(f"committed {head(repo)}:") and "WARNING" not in line, line
+
+
+@pytest.mark.criterion("AC-316")
 @pytest.mark.parametrize("whole", [False, True])
 def test_conflicts_that_were_there_before_our_commit_are_no_warning(repo, whole):
     a, _ = _to_conflict(repo, "revert", whole)

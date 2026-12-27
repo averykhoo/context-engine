@@ -261,8 +261,17 @@ def merged_settings(root: Path, old: str) -> str | None:
     """``old`` (the settings file's text) with the orient hook appended to ``hooks.SessionStart``,
     every other key and its order kept, the line endings and any BOM kept; None when it already
     holds the hook. Refuses text it cannot merge into without guessing: not strict JSON, or a
-    ``hooks`` that is not an object or a ``SessionStart`` that is not a list (DEC-32)."""
+    ``hooks`` that is not an object or a ``SessionStart`` that is not a list (DEC-32), or nesting
+    deeper than Python reads or writes (CE-388)."""
     remedy = f"fix {SETTINGS} and run init again, or run it with --skip-settings and add the hook by hand (kit README § Hook)"
+    try:
+        return _merge_hook(root, old, remedy)
+    except RecursionError:
+        raise Refusal(f"{SETTINGS} is nested too deeply to merge into, so it was left untouched", remedy) from None
+
+
+def _merge_hook(root: Path, old: str, remedy: str) -> str | None:
+    """``merged_settings``'s merge; a RecursionError from any step of it is the caller's to refuse."""
     try:
         doc = _strict_json(old.removeprefix("\ufeff"))
     except ValueError as e:
@@ -716,7 +725,7 @@ def _skip_label(root: Path) -> tuple[str, bool]:
     by_hand = "--skip-settings: add the SessionStart hook by hand, kit README § Hook"
     try:
         doc = _strict_json(_read_text(root / SETTINGS).removeprefix("\ufeff"))
-    except (Refusal, ValueError, OSError):
+    except (Refusal, ValueError, OSError, RecursionError):
         return by_hand, False
     if isinstance(doc, dict) and doc.get("disableAllHooks") is True:
         return "--skip-settings: it sets disableAllHooks, so no hook runs: run orient by hand at session start", False

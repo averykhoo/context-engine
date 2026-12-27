@@ -477,6 +477,25 @@ def test_merge_settings_refuses_what_it_cannot_merge_into_and_leaves_it_untouche
 
 
 @pytest.mark.criterion("AC-57")
+@pytest.mark.parametrize("depth", [3_000, 200_000])
+def test_merge_settings_refuses_nesting_too_deep_and_writes_nothing(tmp_path, depth):
+    """CE-388: 200 000 is too deep to read; 3 000 reads, but Python 3.12 cannot write it back, and a
+    later Python may merge it."""
+    text = '{"a": ' + "[" * depth + "]" * depth + "}"
+    p = _settings(tmp_path, text)
+    try:
+        B.init(tmp_path, TASK, merge_settings=True)
+    except Refusal as e:
+        assert "nested too deeply" in e.message and "left untouched" in e.message and "--skip-settings" in e.remedy
+        assert p.read_bytes() == text.encode() and [x.name for x in tmp_path.iterdir()] == [".claude"]
+    else:
+        assert depth == 3_000 and b"SessionStart" in p.read_bytes()
+        return
+    B.init(tmp_path, TASK, skip_settings=True)  # the remedy works, and leaves the file
+    assert p.read_bytes() == text.encode()
+
+
+@pytest.mark.criterion("AC-57")
 @pytest.mark.parametrize("matcher", [None, "compact", "root"])
 def test_an_orient_hook_with_another_command_is_never_taken_for_this_repos(tmp_path, matcher):
     import json

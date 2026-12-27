@@ -170,6 +170,16 @@ def test_not_run_is_refused_after_a_session_commit_in_scope_and_taken_after_reco
 
 
 @pytest.mark.criterion("AC-262")
+def test_not_run_ignores_a_commit_that_only_mentions_this_sessions_trailer(repo):
+    """CE-309: whose commit it is comes from the trailer paragraph, not from any line of the message."""
+    e = _engine(repo)
+    key = e.session_start(actor=ACTOR)
+    (repo / "src" / "a.py").write_text("a = 2\n", encoding="utf-8")
+    git(repo, "commit", "-q", "-m", f"theirs\n\nfollows\nSession: {key}\nabove\n\nSession: 2000-01-01a", "-o", "src/a.py")
+    assert "closed" in _close(e, key, "not run: records only; lint: clean")
+
+
+@pytest.mark.criterion("AC-262")
 def test_not_run_with_uncommitted_scope_files_warns_and_is_not_refused(repo):
     """Sabotage: `_close_gate` drops the `_dirty_in` warning."""
     e = _engine(repo)

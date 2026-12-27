@@ -4346,6 +4346,8 @@ def test_a_disabled_or_unreadable_plugin_setting_reads_as_not_registered(eng):
     assert MCP_PART in eng.orient(None) and not eng.plugin_enabled()
     (eng.root / ".claude" / "settings.local.json").write_text("{not json", encoding="utf-8")
     assert eng.plugin_enabled(), "a malformed file names nothing: the user file decides"
+    (eng.root / ".claude" / "settings.local.json").write_text("[" * 200_000 + "]" * 200_000, encoding="utf-8")
+    assert eng.plugin_enabled(), "one nested too deeply to read names nothing either (CE-388)"
     _settings(eng.root / ".claude", "settings.local.json", {"other@market": True})
     (Path(os.environ["CLAUDE_CONFIG_DIR"]) / "settings.json").unlink()
     assert not eng.plugin_enabled() and MCP_PART in eng.orient(None)

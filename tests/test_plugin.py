@@ -616,6 +616,33 @@ def test_the_workflow_hook_answers_on_a_pathological_script(script, tmp_path):
 
 
 @pytest.mark.criterion("AC-215")
+@pytest.mark.parametrize("script", ["x = (/[ab]\nagent('p'); y = c / 2", "x = (/ab\\\nagent('p'); y = c / 2"], ids=["newline", "escaped-newline"])
+def test_the_workflow_hook_ends_no_regex_literal_past_its_line(script):
+    """CE-385: a `/` on a later line closes nothing, or the untyped call between them is hidden."""
+    assert hook.untyped_agent_calls(script) == [2], hook.mask(script)
+
+
+@pytest.mark.criterion("AC-215")
+@pytest.mark.parametrize("script, lines", [
+    ("agent(" * 20_000, [1] * 20_000),
+    ("agent(\n" * 20_000, list(range(1, 20_001))),
+    ("agent(" * 20_000 + ")" * 20_000, [1] * 20_000),
+    ("agent(" * 20_000 + "{agentType: 't'}", []),
+], ids=["unclosed", "unclosed-lines", "nested", "typed-at-the-end"])
+def test_the_workflow_hook_answers_on_thousands_of_unclosed_or_nested_calls(script, lines):
+    """CE-388: no call rescans the rest of the script."""
+    began = time.monotonic()
+    assert hook.untyped_agent_calls(script) == lines
+    assert time.monotonic() - began < 5
+
+
+@pytest.mark.criterion("AC-215")
+def test_the_workflow_hook_pairs_each_call_with_its_own_parenthesis():
+    script = "f()) ; agent(a(b), {agentType: 't'})\nagent(a(b)); x({agentType: 't'})\nagent(agent('p'), {agentType: 't'})"
+    assert hook.untyped_agent_calls(script) == [2, 3]
+
+
+@pytest.mark.criterion("AC-215")
 def test_the_workflow_hook_reads_script_path_and_passes_name_or_resume_alone(tmp_path):
     """scriptPath wins over script (the Workflow tool's own precedence); a file it cannot read, a
     `name` or a `resumeFromRunId` alone carry no script, and pass: the tool reports its own error."""

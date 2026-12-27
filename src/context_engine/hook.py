@@ -44,6 +44,7 @@ import json
 import re
 import subprocess
 import sys
+from bisect import bisect_left
 from pathlib import Path
 
 WORKER = "context-engine:worker"  # the plugin's name and its agent's: a bare `worker` is not found
@@ -65,6 +66,7 @@ REASON = (
 _REGEX_AFTER = re.compile(r"(?:^|[(,=:\[!&|?{;>]|(?<![\w$.])(?:return|typeof|case|in|of))$")
 _CALL = re.compile(r"(?<![\w$.])agent\s*\(")
 _TYPED = re.compile(r"(?<![\w$])agentType(?![\w$])")
+_PAREN = re.compile(r"[()]")
 
 
 def agent_rewrite(tool_input: dict) -> dict | None:
@@ -167,21 +169,23 @@ def mask(script: str) -> str:
 
 
 def untyped_agent_calls(script: str) -> list[int]:
-    """The 1-based line of every `agent(` call whose arguments name no `agentType`, in order."""
+    """The 1-based line of every `agent(` call whose arguments name no `agentType`, in order. One pass
+    pairs the parentheses and counts the lines, so unclosed or nested calls cost no rescans (CE-388)."""
     m = mask(script)
-    lines = []
+    close, opened = {}, []  # where each `(` closes; one that never does takes the rest of the script
+    for p in _PAREN.finditer(m):
+        if p[0] == "(":
+            opened.append(p.start())
+        elif opened:
+            close[opened.pop()] = p.start()
+    typed = [t.start() for t in _TYPED.finditer(m)]
+    lines, line, seen = [], 1, 0
     for call in _CALL.finditer(m):
-        start = call.end()
-        depth, j = 1, start
-        while j < len(m) and depth:
-            if m[j] == "(":
-                depth += 1
-            elif m[j] == ")":
-                depth -= 1
-            j += 1
-        args = m[start:j - 1] if depth == 0 else m[start:]
-        if not _TYPED.search(args):
-            lines.append(m.count("\n", 0, call.start()) + 1)
+        line += m.count("\n", seen, call.start())
+        seen = call.start()
+        first = bisect_left(typed, call.end())
+        if first == len(typed) or typed[first] >= close.get(call.end() - 1, len(m)):
+            lines.append(line)
     return lines
 
 

@@ -5346,7 +5346,7 @@ class Engine:
                 doc = json.loads(f.read_text(encoding="utf-8"))
                 plugins = doc.get("enabledPlugins") if isinstance(doc, dict) else None
                 named = [(k, v) for k, v in plugins.items() if k.split("@")[0] == "context-engine"] if isinstance(plugins, dict) else []
-            except (OSError, ValueError):
+            except (OSError, ValueError, RecursionError):
                 continue
             if named:
                 return named[0][0] if named[0][1] is True else ""
