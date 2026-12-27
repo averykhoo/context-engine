@@ -22,6 +22,9 @@ component, procedure, guard and operation.
   the entry, and `--read` is ignored. The close's op line, and a pause's, gains a `close` object: tasks, gate, CI, commits,
   and token and fan-out counts by model. Counts only, never text, and **public where the repo is**; `[working]
   session_stats = false` turns the counts off. Older entries read as before. FRAMEWORK §6.3, §7.1; CE-392.
+  **Upgrade (at 2bf25045):** move the engine on every machine of the repo together, since an older one fails lint (G-W1,
+  G-W6) on a new entry; then, before the first close, set `[working] session_stats = false` if the counts must not be
+  public (an older engine refuses the key), and replace the runbooks with the kit's.
 - **The reader starts without `CLAUDE.md` and the contract.** Its prompt keeps the few rules any reader needs and says when
   to read both files; put any other rule a reading task needs in its brief. It needs Claude Code 2.1.271; an older one
   loads them as before. No upgrade step: the type comes with the plugin, and an upgrade replaces the copy in

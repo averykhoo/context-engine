@@ -822,6 +822,9 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - From `a137e4cc` (2026-12-24), the plugin commits them when a turn ends: update it and restart Claude Code, before or after the engine.
 - From `adfe3892` (2026-12-24), an engine commit's subject says what changed: a script that looks for `engine:` in it reads the
   `Session:` trailer instead.
+- From `2bf25045` (2026-12-27), a session close writes token and fan-out counts on its op line, public where the repo is: move the
+  engine on every machine of the repo together (an older one fails lint on a new entry), then set `session_stats = false` under
+  `[working]` before the first close if they must not be public, and copy the new runbooks (step 2).
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),
