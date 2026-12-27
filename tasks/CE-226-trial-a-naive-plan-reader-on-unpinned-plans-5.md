@@ -3,13 +3,15 @@ type: Task
 id: CE-226
 title: Trial a naive plan reader on unpinned plans (5 plans)
 pri: SOMEDAY
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-11-10c
 created: 2026-11-10
-moved: 2026-12-11a
-updated: 2026-12-11a
+moved: 2026-12-27d
+updated: 2026-12-27d
+status: deprecated
+closed: 2026-12-27d
 ---
 
 Trial a naive plan reader (DEC-327, idea 3). Elephant-goldfish's comprehension reviewer sees the document alone; a builder is effectively such a reader.
@@ -26,3 +28,5 @@ Trial a naive plan reader (DEC-327, idea 3). Elephant-goldfish's comprehension r
 - 2026-11-11a (claude-code/claude-sonnet-5-5): CE-217 (2026-11-11, plan pinned, written 2026-11-10; re-run, replaces the void row): naive reader raised 17 findings (6 unstated-assumption, 5 step-not-executable, 3 undefined-term, 3 contradiction); the planner's addendum grouped them into 13 verdicts and judged 11 REAL-GAP, 0 already covered, 1 NOT-A-PROBLEM (sizing terms, for the coordinator not the builder) and 1 split (item 13: not a problem in substance, a real gap in wording). Of the verifier's round-1 items (PASS, no blocking defect; 4 residuals, 1 builder deviation, 1 cosmetic): 1 was anticipated, 5 missed. Anticipated: 5.3 'Closed only by an owner answer' describing a close only CE-218 performs (findings 4 and 15/17; the addendum chose it as the interim). Missed: 6.1 item 3 lacking 'triage first' (finding 7 asked only about 6.2 item 4 and P8); AC-205 text still saying 'one fable opinion' (the addendum renamed to arbiter but never amended the criterion); no skip rule for a derivable open question re-triaged at every session start; the builder's 'as step 4 of § Intake' rewording forced by the SECTION_REF regex; one 5.3 line 101 columns wide. Naive-reader cost: not visible in the files.
 - 2026-11-11a (claude-code/claude-sonnet-5-5): CE-218 (2026-11-11, plan pinned, written 2026-11-10; re-run, replaces the void row): naive reader raised 41 itemized findings in 4 kinds (16 undefined terms, 11 steps it could not carry out, 7 unstated assumptions, 7 contradictions/tensions); the planner's addendum grouped them into 8 verdicts: 4 wholly REAL-GAP (signature/check order/body layout; close matching/overturn/reopen; runbook/ops/cli/test content; and the undefined-term types), 1 wholly ALREADY-COVERED (helper locations), 1 wholly NOT-A-PROBLEM (contradictions; only the file count was wrong) and 2 mixed (stub/receipt/G-W4 terms: covered in code but the decided: line format a REAL-GAP; assumptions: CE-217 hand-over, 'already put' test and unblocking REAL-GAP, jargon NOT-A-PROBLEM). Of the verifier's defects across rounds (round 1 FAIL with 2 blocking defects, round 2 PASS with 0): defect 1 (opinion_by injects a '## Amendments' section into the stamped decision body) was anticipated by the body-layout/check-order REAL-GAP (addendum B step 9 pinned G.amendments_in_new_text on the composed body) but the builder dropped that step as 'subsumed' by the '^## ' refusal on why/opinion, and the pinned step-5 refusal itself named only why and opinion, not opinion_by; defect 2 (no test for live-story or charter-goal owner sources, sabotage left all 21 decide tests green) was missed: the test-helper finding produced addendum H's fixture guidance but no row for those source kinds. Naive-reader cost: not visible in the files.
 - 2026-12-11a (claude-code/opus-5.5): rerank: to SOMEDAY: method trial idle since 2026-11-11, siblings CE-224/CE-227 at SOMEDAY, no exit criterion (G-1 weak)
+- 2026-12-27d (claude-code/opus-5.6): closed: dropped by the owner (DEC-511): the reader mostly did not find what the verifier later found
+  residual risk: none

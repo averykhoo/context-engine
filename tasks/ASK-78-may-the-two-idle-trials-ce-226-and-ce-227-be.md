@@ -4,13 +4,16 @@ id: ASK-78
 title: May the two idle trials CE-226 and CE-227 be dropped?
 brief: They were approved in DEC-327, so only the owner can drop them
 pri: LATER
-state: open
+state: closed
 deps: []
 source: session 2026-12-27a
 created: 2026-12-27
 moved: 2026-12-27a
-updated: 2026-12-27a
-last_asked: 2026-12-27a
+updated: 2026-12-27d
+last_asked: 2026-12-27d
+status: deprecated
+closed: 2026-12-27d
+answered: {on: 2026-12-27, session: 2026-12-27d, decision: DEC-511}
 ---
 
 ## Context
@@ -26,3 +29,7 @@ Two small trials the owner approved in DEC-327 have not moved. CE-226 would test
 ## Recommendation
 
 Drop both. Neither has produced a result in over a month, and the cold-read verifier listed in CE-327 covers most of what CE-227 would test, for small tasks.
+
+## Log
+
+- 2026-12-27d (claude-code/opus-5.6): answered by the owner: DEC-511
