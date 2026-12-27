@@ -267,7 +267,7 @@ def task_import(e: Engine, c: Caller, path: str, kind: str = "task") -> tuple[in
 
 @op(write=True)
 def task_set(e: Engine, c: Caller, id: str, fields: dict[str, str] | None = None, unset: list[str] | None = None, mechanical: bool = False) -> tuple[int, str]:
-    """Set or unset frontmatter fields the operations do not own (e.g. brief, labels, `aliases`: the item's earlier ids, e.g. aliases=[1h])."""
+    """Set or unset frontmatter fields the operations do not own (e.g. brief, labels, `aliases`: the item's earlier ids, e.g. aliases=[1h]). `not_before` (a timestamp with its offset) holds an open task at HOLD until that time: before it the task neither leaves HOLD nor closes unless the field is unset."""
     return 0, e.set(id, fields or {}, unset=tuple(unset or ()), mechanical=mechanical, **c.kw)
 
 

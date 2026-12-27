@@ -199,6 +199,7 @@ DEFERRED_YES = ("on the owner's yes, record their words as a new decision (`reco
 # warnings and `rerank_due` leave it out, and `parked_deps` flags a dep on it. Read by its literal name,
 # like NOW, NEXT and SOMEDAY: a repo whose `pri` enum lacks it gets none of this.
 HOLD = "HOLD"
+NOT_BEFORE = "not_before"  # the instant before which a held task neither leaves HOLD nor closes (US-22, DEC-513)
 # orient's banner is served last but one (CE-75); `Last close`, a copy of a ledger entry, after it (CE-195)
 BANNER_RANK, LAST_CLOSE_RANK = 3, 4
 # The `housekeeping:` receipt a one-call close checks its entry's prose with before `hk run close`
@@ -331,6 +332,11 @@ def _close_readers_after(fn):
         return line + self.store.run_deferred([readers]) + nl + rest
 
     return run
+
+
+def _hold_hint(kind: str) -> str:
+    """How to give the task kind the optional held tier (CE-188)."""
+    return f"to hold items, add \"{HOLD}\" to `pri` in `enums` under [kinds.{kind}], after SOMEDAY, as the kit's context.toml.template has it"
 
 
 def _short(text: str, limit: int) -> str:
@@ -1649,6 +1655,51 @@ class Engine:
             return None
         return None if len(holders) == cap else f"NOW holds {len(holders)} ({_one(holders)}); the cap is exactly {cap}"
 
+    # -- a held task's time (US-22, DEC-513) ---------------------------------------------
+
+    def _not_before(self, doc: Any) -> tuple[dt.datetime | None, bool]:
+        """The item's `not_before` as an instant (None when unset or unreadable), and whether it is
+        still to come by ``Engine.now``; an equal instant is due."""
+        when = G.instant(doc.get(NOT_BEFORE))
+        return when, when is not None and self.now() < when
+
+    def _held_until(self, doc: Any) -> str | None:
+        """The time still to come that refuses the item's leaving HOLD or closing, else None; off with G-W5."""
+        if "G-W5" in self.store.config.guards.off or not self._not_before(doc)[1]:
+            return None
+        return str(doc.get(NOT_BEFORE))
+
+    def _wait_check(self, rid: str, doc: Any) -> None:
+        if until := self._held_until(doc):
+            raise Refusal(f"{rid} is held until {until} (`{NOT_BEFORE}`)",
+                          f"wait until then, or to do or drop it early remove the time first: `task set {rid} --unset {NOT_BEFORE}`")
+
+    def _hold_remedy(self, rec: Record) -> str:
+        """How an item comes to carry a time still to come: only an open task at HOLD does."""
+        if rec.kind.name != self.w.task:
+            return f"only a task waits for a time: leave it out, or `task set {rec.id} --unset {NOT_BEFORE}`" + (
+                f"; `ask later {rec.id}` puts a question off" if rec.kind.name == self.w.question else "")
+        if rec.doc.get("state") != "open":
+            return f"`task reopen {rec.id}` it first"
+        allowed = rec.kind.enums.get("pri", ())
+        if allowed and HOLD not in allowed:
+            return _hold_hint(rec.kind.name)
+        return f"`task promote {rec.id} {HOLD}` first, or `task set {rec.id} --unset {NOT_BEFORE}`"
+
+    def _waits_at_hold(self, rec: Record) -> bool:
+        return rec.kind.name == self.w.task and rec.doc.get("state") == "open" and rec.doc.get("pri") == HOLD
+
+    def held_due(self) -> list[str]:
+        """Orient's line for each open task at HOLD whose `not_before` has come, longest due first; it
+        moves nothing. A value that is no instant is passed over (lint G-W5 reports it)."""
+        due = []
+        for r in self._open_board():
+            when, waiting = self._not_before(r.doc)
+            if self._waits_at_hold(r) and when is not None and not waiting:
+                due.append((when, int(r.id.rsplit("-", 1)[1]), r))
+        return [f"- {r.id} (due since {r.doc.get(NOT_BEFORE)}) {r.doc.get('title')}: `task promote {r.id} <tier>`"
+                for _, _, r in sorted(due, key=lambda x: x[:2])]
+
     def _cap_check(self, pri: str, kind: str, exclude: str | None = None) -> None:
         """Refuse a tier at its cap. Below NOW, owner questions and other items are counted apart,
         each against the cap; NOW counts both together (CE-243)."""
@@ -1866,14 +1917,25 @@ class Engine:
         kind = self.store.config.kind_for_id(rid)
         changes = {k: coerce(kind, k, v) for k, v in raw.items()}
         self._stale_after_check(changes, can_unset=True)
+        timed = NOT_BEFORE in changes and "G-W5" not in self.store.config.guards.off
+        if timed and G.instant(changes[NOT_BEFORE]) is None:
+            raise Refusal(f"`{NOT_BEFORE}={raw[NOT_BEFORE]}` is not a timestamp with its offset (G-W5)",
+                          f"write it as e.g. `2027-01-05T09:00:00+08:00` or `...Z` (a bare date is not one), or `--unset {NOT_BEFORE}`")
         if "goals" in changes or "goals" in unset:
             self._task_goal_check(kind.name, [] if "goals" in unset else list(changes.get("goals") or []))
         if changes.get("review") is not None:
             self._review_triggers(changes["review"])
         review = None if "review" in unset else changes.get("review")
         dropped: list[str] = []
+        due: list[str] = []
 
         def check(rec: Record) -> None:
+            if NOT_BEFORE in changes:  # CE-394: judged on the record read inside the store's lock
+                when, waiting = self._not_before(changes)
+                if timed and waiting and not self._waits_at_hold(rec):
+                    raise Refusal(f"{rid} is not an open task at {HOLD}, so a `{NOT_BEFORE}` still to come is refused (G-W5)", self._hold_remedy(rec))
+                if when is not None and not waiting and self._waits_at_hold(rec):
+                    due.append("; that time has come: it is due now")
             if "review" in changes or "review" in unset:
                 if not review:
                     self._review_kept(rec)
@@ -1884,7 +1946,7 @@ class Engine:
                 dropped.extend(a for a in D.as_list(rec.doc.get(ALIASES)) if a not in keep)
 
         self._board_set(rid, changes, session=session, actor=actor, unset=unset, check=check, mechanical=mechanical)
-        return f"{rid}: set {_one([*raw, *unset])}" + (f"; dropped alias {', '.join(dropped)}, which no longer resolves" if dropped else "")
+        return f"{rid}: set {_one([*raw, *unset])}" + "".join(due) + (f"; dropped alias {', '.join(dropped)}, which no longer resolves" if dropped else "")
 
     def promote(self, rid: str, pri: str, *, session: str, actor: str) -> str:
         self._check(session, actor)
@@ -1893,7 +1955,7 @@ class Engine:
         if allowed and pri not in allowed:
             hint = ""
             if pri == HOLD and kind.name == self.w.task:  # CE-188: the held tier is optional; say how to enable it
-                hint = f"; to hold items, add \"{HOLD}\" to `pri` in `enums` under [kinds.{kind.name}], after SOMEDAY, as the kit's context.toml.template has it"
+                hint = f"; {_hold_hint(kind.name)}"
             raise Refusal(f"priority {pri!r}", f"use one of {', '.join(allowed)}{hint}")
         old: list[str] = []
 
@@ -1901,6 +1963,8 @@ class Engine:
             if rec.doc.get("state") != "open":
                 raise Refusal(f"{rid} is closed", "reopen it first")
             old.append(str(rec.doc.get("pri")))
+            if old[-1] == HOLD and pri != HOLD:
+                self._wait_check(rid, rec.doc)
             self._cap_check(pri, kind.name, exclude=rid)
             if pri == "NOW" and rec.doc.get("review"):
                 self._review_ready(rid, rec.doc.body, rec.doc.get("review"))
@@ -2036,6 +2100,7 @@ class Engine:
         def check(rec: Record) -> None:
             if rec.doc.get("state") == "closed":
                 raise Refusal(f"{rid} is already closed", "nothing to do; `reopen` it if it is not done")
+            self._wait_check(rid, rec.doc)  # CE-394: housekeeping's close comes through here too
             self._plans_frozen(rec.id)
             was.append(str(rec.doc.get("pri")))
             self._against_bar(rec, verdict)
@@ -2537,7 +2602,7 @@ class Engine:
 
     def _hk_close_scan(self, *, session: str, actor: str, dry: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
         """`hk close --scan` as housekeeping's plan and its run: each open task a `Closes:` trailer
-        in HEAD's history names, closed on its newest commit that is evidence
+        in HEAD's history names, unless its `not_before` is still to come, closed on its newest commit that is evidence
         (``_commit_evidence``), and each one no commit could close, with why. With ``dry``, the
         plan alone: the evidence is checked, nothing is written.
 
@@ -2557,6 +2622,9 @@ class Engine:
         for i, shas in named.items():
             why = ""
             rec = self.store.get(i)
+            if until := self._held_until(rec.doc):  # CE-394: before the evidence, so the dry plan says it too
+                skipped.append(f"{i}: not closed (held until {until})")
+                continue
             for sha in shas:
                 try:
                     msg = self._commit_evidence(rec, sha)
@@ -3035,6 +3103,8 @@ class Engine:
                 line += f"  ({r.doc.get('state')} {r.doc.get('closed') or ''})".rstrip()
             if labels := D.as_list(r.doc.get("labels")):
                 line += f"  [{', '.join(labels)}]"
+            if r.doc.get("state") == "open" and r.doc.get(NOT_BEFORE) is not None:
+                line += f"  [not before {r.doc.get(NOT_BEFORE)}]"
             out.append(line + (f"  [deps: {', '.join(map(str, deps))}]" if deps else ""))
         return out
 
@@ -3049,6 +3119,8 @@ class Engine:
             top += f"brief: {d.get('brief')}\n"
         if labels := D.as_list(d.get("labels")):
             top += f"labels: {', '.join(labels)}\n"
+        if d.get("state") == "open" and d.get(NOT_BEFORE) is not None:
+            top += f"{NOT_BEFORE}: {d.get(NOT_BEFORE)}\n"
         open_deps = self._open_deps(rec)
         if open_deps:
             top += f"deps: {', '.join(open_deps)}\n"
@@ -6048,6 +6120,8 @@ class Engine:
 
         work = tuple(k for k in self._board() if k != self.w.question)  # CE-243: a question is shown once, in the raise part
         sections.append(Part("Board: NOW and NEXT", "\n".join(self.list(pri="NOW", kinds=work) + self.list(pri="NEXT", kinds=work)) or "empty", "`context-engine task list`", rank=1))
+        if held := self.held_due():  # CE-394: rank 1, so it never pushes a must-act part out of the cap
+            sections.append(Part("Held tasks now due", "\n".join(held), "`context-engine task list --pri HOLD`", rank=1))
         due = self.rerank_due()
         if due:
             sections.append(Part("Rerank due: tell the owner", "\n".join(f"- {d}" for d in due) + "\n" + RERANK_HOW, RERANK_REST, rank=1))
@@ -6706,7 +6780,8 @@ class Engine:
         ``_stale_stub_failures``); each board item's ``state`` against its OKF
         ``status``, an open question carrying ``answered:``, a one-off grant's `## Grant` words
         against the hash its ``answered:`` holds (CE-190), and each decision's ``decision_status``
-        against its ``status`` (G-W4, ``_decision_status_failures``); the tier caps (G-W5); and
+        against its ``status`` (G-W4, ``_decision_status_failures``); the tier caps and each open
+        item's ``not_before`` (G-W5, CE-394); and
         the newest close's ``guards:`` and ``rows:`` lines, and its ``guards:`` line
         against ``[working] gate_receipt`` (G-W6).
 
@@ -6782,6 +6857,14 @@ class Engine:
                     # CE-44: an open question states context, options and a recommendation; `ask new` refuses one that does not
                     more = f" (and {len(bad) - 1} more: {'; '.join(bad[1:])})" if len(bad) > 1 else ""
                     out.append(Failure("G-W4", rel, f"{r.id} is open but {bad[0]}{more}", f"{G.ASK_REMEDY}: edit its body (not owner words), or `task section {r.id} <part> \"<text>\"` for a `## <part>` section"))
+                if state == "open" and NOT_BEFORE in r.doc.data:  # CE-394: time passing only turns this green
+                    when, waiting = self._not_before(r.doc)
+                    if when is None:
+                        out.append(Failure("G-W5", rel, f"{r.id}'s `{NOT_BEFORE}` is not a timestamp with its offset: {r.doc.get(NOT_BEFORE)}",
+                                           f"`task set {r.id} --set {NOT_BEFORE}=2027-01-05T09:00:00+08:00` (your own instant), or `task set {r.id} --unset {NOT_BEFORE}`"))
+                    elif waiting and not self._waits_at_hold(r):
+                        out.append(Failure("G-W5", rel, f"{r.id} is not a task at {HOLD}, but its `{NOT_BEFORE}` ({r.doc.get(NOT_BEFORE)}) is still to come",
+                                           self._hold_remedy(r)))
                 if state == "open":
                     open_.append(r)
             for pri, cap in self.w.caps.items():

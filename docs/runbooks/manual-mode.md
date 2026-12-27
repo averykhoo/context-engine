@@ -660,6 +660,11 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
 4. board items at NOW and NEXT but the owner questions, which part 5 shows (as `context-engine
    task list`, with their labels), headed `Board: NOW and NEXT`; say
    `empty` when there are none;
+   then, only when an open task at HOLD carries a `not_before` that has come (a time equal to now
+   has), a `Held tasks now due` part (its bytes come with part 4's): one `- <id> (due since <time>)
+   <title>: `task promote <id> <tier>`` line each, the longest due first; a value that is not a
+   timestamp with its offset is passed over (G-W5 reports it); nothing is moved; the rest is `task list
+   --pri HOLD`;
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
    then, each only when it has a line, in this order:
@@ -1089,6 +1094,9 @@ records that were valid when written but stale now. A non-empty result is a fail
 - **G-W5**: NOW holds exactly 1 open item (if any task not at HOLD is open: a board of held
   items only, or of owner questions only, may leave NOW empty; a question waits on the owner,
   not on a rank). NEXT holds at most 5 owner questions and, counted apart, at most 5 other items.
+  And on every open item that has a `not_before` key: its value is a timestamp with its offset (not
+  empty, not a bare date), and one still to come is on a task at HOLD only. Time passing turns it
+  green, never red.
 - **G-W6**: the newest close has `rows:` and a `guards:` receipt; its `guards:` text matches
   `[working] gate_receipt` unless that is `''`; and where it has a `- **tasks:**` line, its `rows:`
   names every id on that line. *Why: the close's refusal of rows that miss a named task (§
@@ -1386,6 +1394,12 @@ Stop, writing nothing, if you were given `stale_after` and it is empty, not a ti
 its offset (`2026-12-01T00:00:00Z`; our profile, FRAMEWORK §9.3.1: OKF v0.3 reads a bare date as midnight UTC, so a bare date is not one), or already passed by the
 clock (one equal to now is taken), whatever the item's state: G-D4 of § context-engine lint
 would be red on it (off with it). Unsetting it is always taken.
+`not_before` (a held task's time, § task promote) is a timestamp with its offset,
+`2027-01-05T09:00:00+08:00`. Stop, writing nothing, if it is empty, a bare date, a time without an
+offset or unreadable, or if it is still to come and the item is not an open task at HOLD (first `task
+promote <id> HOLD`; where the task kind's `pri` enum has no HOLD, add it, § task promote): G-W5 of
+§ context-engine lint would be red on it (off with it, and then anything is taken). A time already past
+is taken, and on an open task at HOLD say that it is due now. Unsetting it is always taken.
 
 **Why:** the keys with an operation each carry a rule: caps, consistency of `state` and `status`,
 `moved` meaning real progress. A raw edit would skip that rule.
@@ -1406,10 +1420,14 @@ something outside the board releases it. A held item is never ready: G-W5's NOW 
 empty-NOW warnings do not count it, a re-rank never reads or moves it (`procedures.md` § Rerank),
 and orient flags a NOW or NEXT item whose dep is held. Move an item into HOLD with a
 `task comment` naming what releases it, and out of it (`task promote <id> <tier>`) when that
-happens or the owner says so; neither move is restricted, and HOLD has no cap. Where the enum
+happens or the owner says so; HOLD has no cap. Where the thing awaited is a time, set `not_before`
+on the task (§ task set). **Stop a move out of HOLD while the item's `not_before` is still to come**
+(a time equal to now has come), naming the time; to do the task early, `task set <id> --unset
+not_before` first. With `[guards] off` naming G-W5 nothing is stopped. Where the enum
 lacks HOLD, a promote to it is refused like any unknown tier, and the remedy says how to enable
 it: add "HOLD" to `pri` in `enums` under `[kinds.<kind>]`, after SOMEDAY, as the kit's
 `context.toml.template` has it. A question is never held.
+A stored `not_before` that is not a timestamp stops nothing: lint (G-W5) is red on it, so fix it first.
 
 **Promoting to NOW an item that carries `review:`** (it is above the threshold, FRAMEWORK §5.2):
 first check its `## Design review` section by hand, and do not promote while any check fails.
@@ -1485,9 +1503,13 @@ mechanical, so they must not look like progress (FRAMEWORK §5.2).
 
 A message is required, and the item must be open. **Never close an owner question (`ASK-n`)
 this way:** it closes only on the owner's answer, through `ask answer` (FRAMEWORK §5.3); if the
-owner answered "later", use `ask later`. Set `state: closed`, `status: deprecated`,
+owner answered "later", use `ask later`. **Stop while the item's `not_before` is still to come**
+(a time equal to now has come), naming the time; to drop the task before it, `task set <id> --unset
+not_before` first; a housekeeping close (§ hk close) is stopped the same way, and with `[guards] off`
+naming G-W5 nothing is. Set `state: closed`, `status: deprecated`,
 `closed: <key>`, `moved`, `updated`. Append `- <key> (<actor>): closed: <message>` to `## Log`.
 Do not move or rename the file.
+A stored `not_before` that is not a timestamp stops nothing: lint (G-W5) is red on it, so fix it first.
 
 **With the work not yet committed**, `--paths <path> ...` makes one commit of those files and the close
 (over MCP `paths`), whatever `[engine] commit` says. Every check comes first, and when one fails nothing
@@ -1651,7 +1673,7 @@ ever appended to.
 From frontmatter only: open items by default (`--state closed|all`), optionally filtered by
 `--pri` or `--label` (in any case). Sort by tier (NOW, NEXT, LATER, SOMEDAY, HOLD), then prefix alphabetically (ASK
 before T), then number. One line each: pri and id each padded to 7 characters, the title, then
-`  (closed <key>)`, `  [label, label]` and `  [deps: a, b]` where they apply, the deps being the open ones only. No match prints `no matching items`.
+`  (closed <key>)`, `  [label, label]`, `  [not before <time>]` (an open item's `not_before`) and `  [deps: a, b]` where they apply, the deps being the open ones only. No match prints `no matching items`.
 
 **Why:** the board view comes from the records, never the other way round (FRAMEWORK's board size 2: one file per item). Reading
 frontmatter only keeps it cheap.
@@ -1672,7 +1694,7 @@ than `task new`'s refusal does. A low score never means there is no duplicate.
 
 ### context-engine task show
 
-Print `id · pri · state · title`, then the aliases, the brief, the labels (`labels:`), the open deps (`deps:`) and the
+Print `id · pri · state · title`, then the aliases, the brief, the labels (`labels:`), an open item's `not_before` (`not_before:`), the open deps (`deps:`) and the
 closed ones apart (`closed deps:`), then the body with
 `## Log` cut to its 5 newest entries, newest first (`--head 0` for all), or just one `--section`.
 An id that is no configured series' (`1h`, `Q9`) is looked up as an alias: find the one record
@@ -2098,7 +2120,9 @@ evidence. By hand:
 3. Then do § context-engine task close with that message, logging the `close` line with
    `"mechanical": true`. Never an owner question: it closes only on the owner's answer.
 4. **`--scan`:** `git log -F --grep=Closes: --format='%H %(trailers:key=Closes,valueonly,separator=%x2C)' HEAD`;
-   for each open task (not a question) a trailer names, try its commits newest first by step 1,
+   for each open task (not a question) a trailer names, first pass over one whose `not_before` is still
+   to come, listing it as `<id>: not closed (held until <time>)`, in the plan as in the run (not with
+   G-W5 off); for every other, try its commits newest first by step 1,
    and close on the first that holds. List each one no commit could close, with why.
 
 **Why:** no tool closes on its own judgement: calling a close "mechanical" would only hide that

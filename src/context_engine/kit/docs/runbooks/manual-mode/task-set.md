@@ -23,6 +23,12 @@ Stop, writing nothing, if you were given `stale_after` and it is empty, not a ti
 its offset (`2026-12-01T00:00:00Z`; our profile, FRAMEWORK §9.3.1: OKF v0.3 reads a bare date as midnight UTC, so a bare date is not one), or already passed by the
 clock (one equal to now is taken), whatever the item's state: G-D4 of § context-engine lint
 would be red on it (off with it). Unsetting it is always taken.
+`not_before` (a held task's time, § task promote) is a timestamp with its offset,
+`2027-01-05T09:00:00+08:00`. Stop, writing nothing, if it is empty, a bare date, a time without an
+offset or unreadable, or if it is still to come and the item is not an open task at HOLD (first `task
+promote <id> HOLD`; where the task kind's `pri` enum has no HOLD, add it, § task promote): G-W5 of
+§ context-engine lint would be red on it (off with it, and then anything is taken). A time already past
+is taken, and on an open task at HOLD say that it is due now. Unsetting it is always taken.
 
 **Why:** the keys with an operation each carry a rule: caps, consistency of `state` and `status`,
 `moved` meaning real progress. A raw edit would skip that rule.

@@ -59,6 +59,11 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
 4. board items at NOW and NEXT but the owner questions, which part 5 shows (as `context-engine
    task list`, with their labels), headed `Board: NOW and NEXT`; say
    `empty` when there are none;
+   then, only when an open task at HOLD carries a `not_before` that has come (a time equal to now
+   has), a `Held tasks now due` part (its bytes come with part 4's): one `- <id> (due since <time>)
+   <title>: `task promote <id> <tier>`` line each, the longest due first; a value that is not a
+   timestamp with its offset is passed over (G-W5 reports it); nothing is moved; the rest is `task list
+   --pri HOLD`;
    then, only when a re-rank is due (§ The last rerank), a `Rerank due: tell the owner` part:
    one line per reason, then where the re-rank is (`procedures.md` § Rerank);
    then, each only when it has a line, in this order:

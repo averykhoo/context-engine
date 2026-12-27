@@ -17,6 +17,11 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A held task can carry a time.** `task set <id> --set not_before=<timestamp with offset>` on a task at HOLD: before that
+  instant it neither leaves HOLD nor closes, and once it has come orient lists it until it is moved, closed or given a
+  later time. Nothing moves by itself or wakes a session. `task list` and `show` print the time, and G-W5 reads the
+  stored field. No upgrade step: a repo whose task kind has HOLD needs no config change. Move the engine on every
+  machine of the repo together, since an older one ignores the field. FRAMEWORK §5.2, §8.4; DEC-513, CE-394.
 - **A session close needs only its summary and what is owed, and records counts.** The engine writes the entry's `rows`,
   the `guards` receipt where `[gate] require` is set and the CI verdict where `[gate.ci]` is; `read:` and `banner:` leave
   the entry, and `--read` is ignored. The close's op line, and a pause's, gains a `close` object: tasks, gate, CI, commits,

@@ -23,7 +23,9 @@ evidence. By hand:
 3. Then do § context-engine task close with that message, logging the `close` line with
    `"mechanical": true`. Never an owner question: it closes only on the owner's answer.
 4. **`--scan`:** `git log -F --grep=Closes: --format='%H %(trailers:key=Closes,valueonly,separator=%x2C)' HEAD`;
-   for each open task (not a question) a trailer names, try its commits newest first by step 1,
+   for each open task (not a question) a trailer names, first pass over one whose `not_before` is still
+   to come, listing it as `<id>: not closed (held until <time>)`, in the plan as in the run (not with
+   G-W5 off); for every other, try its commits newest first by step 1,
    and close on the first that holds. List each one no commit could close, with why.
 
 **Why:** no tool closes on its own judgement: calling a close "mechanical" would only hide that

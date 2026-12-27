@@ -4,9 +4,13 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 
 A message is required, and the item must be open. **Never close an owner question (`ASK-n`)
 this way:** it closes only on the owner's answer, through `ask answer` (FRAMEWORK §5.3); if the
-owner answered "later", use `ask later`. Set `state: closed`, `status: deprecated`,
+owner answered "later", use `ask later`. **Stop while the item's `not_before` is still to come**
+(a time equal to now has come), naming the time; to drop the task before it, `task set <id> --unset
+not_before` first; a housekeeping close (§ hk close) is stopped the same way, and with `[guards] off`
+naming G-W5 nothing is. Set `state: closed`, `status: deprecated`,
 `closed: <key>`, `moved`, `updated`. Append `- <key> (<actor>): closed: <message>` to `## Log`.
 Do not move or rename the file.
+A stored `not_before` that is not a timestamp stops nothing: lint (G-W5) is red on it, so fix it first.
 
 **With the work not yet committed**, `--paths <path> ...` makes one commit of those files and the close
 (over MCP `paths`), whatever `[engine] commit` says. Every check comes first, and when one fails nothing

@@ -956,7 +956,12 @@ a single revertible cutover commit.
 **Ranking:** NOW (exactly 1), NEXT (≤5), LATER, SOMEDAY, HOLD. HOLD, the optional last tier of the
 task kind, is held: parked until something outside the board releases it, so it is never ready.
 No NOW rule and no rerank counts it, it has no cap, and it enters with a comment naming what
-releases it. Below NOW, owner questions and other items are counted apart, each against the tier's
+releases it. Where the clock is what releases it, the item carries `not_before`, a timestamp with its offset
+(`task set`, which refuses a time still to come on anything but an open task at HOLD): before that
+instant it neither leaves HOLD nor closes, housekeeping's close included, and the way to do it early or
+drop it is to unset the field. Once the time has come orient lists it, at every session start, until it
+is moved, closed or given a later time; nothing moves it by itself, and it starts and closes like any held
+task. `task list` and `task show` print the time. With G-W5 off, nothing is refused. Below NOW, owner questions and other items are counted apart, each against the tier's
 cap; NOW holds its one item whatever the kind. An owner assignment overrides the
 ranking. Do not re-rank at session start. Ranking runs at two cadences:
 - **the standup, at every clean close** (§6.3 item 4): a light reorder of what the session
@@ -3177,7 +3182,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   whether whoever ran `decision.accept` reviewed the calls, and whether `covered_by` names an owner record
   (checked at the write).
 - **G-W5:** tier caps: NOW = 1 while any task not at HOLD is open (an open owner question alone does not require a NOW item), NEXT ≤ 5, owner questions counted
-  apart from other items, each to 5.
+  apart from other items, each to 5. And each open item's `not_before` (§5.2) is a timestamp with its offset,
+  and still to come only on a task at HOLD (time passing never turns it red).
 - **G-W6:** ledger receipts are present and well-formed, including `asked:` when a NOW or NEXT
   question exists, and a `guards:` receipt matching `[working] gate_receipt` (by default a gate
   pass count, or a statement that the gate was not run; `''` checks nothing), and a `rows:` line

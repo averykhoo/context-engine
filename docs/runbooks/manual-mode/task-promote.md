@@ -16,10 +16,14 @@ something outside the board releases it. A held item is never ready: G-W5's NOW 
 empty-NOW warnings do not count it, a re-rank never reads or moves it (`procedures.md` § Rerank),
 and orient flags a NOW or NEXT item whose dep is held. Move an item into HOLD with a
 `task comment` naming what releases it, and out of it (`task promote <id> <tier>`) when that
-happens or the owner says so; neither move is restricted, and HOLD has no cap. Where the enum
+happens or the owner says so; HOLD has no cap. Where the thing awaited is a time, set `not_before`
+on the task (§ task set). **Stop a move out of HOLD while the item's `not_before` is still to come**
+(a time equal to now has come), naming the time; to do the task early, `task set <id> --unset
+not_before` first. With `[guards] off` naming G-W5 nothing is stopped. Where the enum
 lacks HOLD, a promote to it is refused like any unknown tier, and the remedy says how to enable
 it: add "HOLD" to `pri` in `enums` under `[kinds.<kind>]`, after SOMEDAY, as the kit's
 `context.toml.template` has it. A question is never held.
+A stored `not_before` that is not a timestamp stops nothing: lint (G-W5) is red on it, so fix it first.
 
 **Promoting to NOW an item that carries `review:`** (it is above the threshold, FRAMEWORK §5.2):
 first check its `## Design review` section by hand, and do not promote while any check fails.

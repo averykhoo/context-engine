@@ -162,7 +162,7 @@ The sprint: a full re-rank of the open board against the charter's goals and its
 (the charter's § Next milestone, its exit criteria). Clean close keeps only a light reorder (the
 standup, § Clean close item 4). The full re-rank runs when NEXT holds no task while tasks not at
 HOLD are open (orient then says "rerank due"; what NOW holds does not matter, and an owner question
-does not count as a task), and whenever the owner asks for it. Orient flags it, and never runs it. Held items (HOLD) are never read, ranked or moved by it: an item enters HOLD with a `task comment` naming what releases it, and leaves by `task promote` when that happens or the owner says so. Every open item not at HOLD is read, so it costs tokens: run it once a sprint, not once a
+does not count as a task), and whenever the owner asks for it. Orient flags it, and never runs it. Held items (HOLD) are never read, ranked or moved by it: an item enters HOLD with a `task comment` naming what releases it, and leaves by `task promote` when that happens or the owner says so; where a time releases it, give it that time (`task set <id> --set not_before=<timestamp with offset>`): it then neither leaves HOLD nor closes before it, orient lists it once the time has come, and it is still moved by hand. Every open item not at HOLD is read, so it costs tokens: run it once a sprint, not once a
 session. It is its own procedure, not housekeeping, because it forms new intent (an order).
 
 | § | Do | Engine | By hand | Why |
