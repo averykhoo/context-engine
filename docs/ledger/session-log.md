@@ -7,6 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-27c · kind: close
+
+- **continues:** 2026-12-27b
+- **rows:** CE-392 (widened); SAID-52 (recorded)
+- **receipts:**
+  - guards: targeted: 1500 passed in 63.3s on the same code scope id (2026-12-26); no code changed
+    since; lint: clean; whole gate last green at g1/code:870149530a828689 (commit 8887d49,
+    2026-12-14T07:42:36+08:00)
+  - read: CE-392
+  - asked: none new; ASK-78 still open
+  - banner: kept 2026-12-25a
+- **summary** (the owner digest):
+  - CE-392 names the stats to keep, each for a question it answers: start and peak context of the
+    main thread, tokens main against subagents, fan-out, errors and refusals, active time
+- **Still owed:**
+  - the owner's answer to ASK-78 (drop CE-226 and CE-227)
+- **start head:** acbe00e6b6de02b129a1c2260140ce2169e4e61e
+
+---
+
 ## 2026-12-27b · kind: close
 
 - **continues:** 2026-12-27a
