@@ -7,6 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-27b · kind: close
+
+- **continues:** 2026-12-27a
+- **rows:** CE-392 (filed); SAID-51 (recorded)
+- **receipts:**
+  - guards: targeted: 1500 passed in 63.3s on the same code scope id (2026-12-26); no code changed
+    since; lint: clean; whole gate last green at g1/code:870149530a828689 (commit 8887d49,
+    2026-12-14T07:42:36+08:00)
+  - read: orient, docs/ledger/session-log.md, tools/token_days.py, this machine's Claude Code
+    transcripts
+  - asked: none new; ASK-78 still open
+  - banner: kept 2026-12-25a
+- **summary** (the owner digest):
+  - CE-392 filed: the session close becomes engine-filled structured fields with token counts per
+    model id and subagent stats, and a shorter entry
+- **Still owed:**
+  - the owner's answer to ASK-78 (drop CE-226 and CE-227)
+- **start head:** 7411fdbe3ec7c6dba27fd67f5590f95e3c24eaab
+
+---
+
 ## 2026-12-27a · kind: close
 
 - **continues:** 2026-12-26b
