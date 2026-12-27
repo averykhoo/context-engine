@@ -2408,7 +2408,8 @@ first undo.
    - **restored:** every other file the session changed, when every commit that touched it
      since the session's first change to it is the session's own, its working copy has no
      uncommitted change but the session's, as the session's own live transcript shows, and no
-     other session's uncommitted op line names it:
+     other session's uncommitted op line names it, and no untracked or ignored file of another
+     writer sits at its path:
      back to its content before that first change, or deleted where the session created it;
    - **reverted by hunk:** a file another writer changed after the session did: only the
      session's own diffs, reversed, newest first, each after a check that it applies cleanly;
@@ -2425,15 +2426,16 @@ first undo.
    The plan marks each commit local, pushed, tagged or released. A released commit is not rolled
    back: its fix is the next version.
 
-   **The plan is a file**, `.scratch/rollback-<key>/plan.md`, with a done mark per step, and a
-   baton names its directory before the first undo, so a session that dies half way leaves a tree
+   **The plan is a file**, `.scratch/rollback-<key>/plan.md`, a line per file, commit and record,
+   each marked before its undo and after it, and a baton names its directory before the first undo, so a session that dies half way leaves a tree
    someone can read. A retry reads the plan and never sorts again.
 3. **Restore and revert the files**, in the working copy only: the index stays as other writers
    left it. Each file's checks are run again just before it is touched, and one that changed
    since the plan was made is left.
 4. **Run the gate on the result.** A file put back can break what another session built on it
-   since: a red gate puts every file of that commit back to HEAD, marks the commit left, and runs
-   again.
+   since: a red gate puts every file of that commit back (to HEAD, but a file it shares with a
+   commit that stays undone only by that commit's own patch), marks the commit left, and runs
+   again. A red caused only by a record that links removed code is fixed by undoing that record.
 5. **Undo the records**, each by its operation (item 2), so each undo logs its own op line, from
    the plan's final classes: a task whose files were all left is not reopened.
 6. **Commit by path**, through `context-engine commit`, titled `Roll back session <key>` (no
@@ -2455,10 +2457,9 @@ that key, then its own close. A worktree session does it in its worktree, before
 **Not built:** the engine operation (a `session rollback` that prints item 2's plan and runs
 items 3 to 6, and a `kind: rollback` ledger entry in place of item 7's summary line). Deferred:
 every step is done today with the existing operations and git by path (`procedures.md` §
-Rollback and close is the by-hand fallback, P16), and no rollback had been needed when it was
-designed. Un-defer: the first rollback done by hand, or the owner asks, or the rollback drill
-has run and its findings are in the runbook; it waits on the board as
-its own item.
+Rollback and close is the by-hand fallback, P16), and no real rollback has been needed. The drill
+has run in a throwaway clone and its findings are in the runbook, so the steps are known to work by
+hand. Un-defer: the first real rollback, or the owner asks; it waits on the board as its own item.
 
 ### 6.14 Rerank (the sprint)
 
