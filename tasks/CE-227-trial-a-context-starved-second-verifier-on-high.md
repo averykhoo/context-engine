@@ -3,13 +3,15 @@ type: Task
 id: CE-227
 title: Trial a context-starved second verifier on high-risk tasks (10 tasks)
 pri: SOMEDAY
-state: open
+state: closed
 deps: []
 goals: [G-1]
 source: session 2026-11-10c
 created: 2026-11-10
-moved: 2026-12-10a
-updated: 2026-12-10a
+moved: 2026-12-27d
+updated: 2026-12-27d
+status: deprecated
+closed: 2026-12-27d
 ---
 
 Trial a context-starved second verifier (DEC-327, idea 4): on high-risk tasks, a second verifier gets only the spec (the task body and criteria) and the diff, with no plan and no builder report. It tests whether the plan's framing biases our verifier.
@@ -21,3 +23,5 @@ Trial a context-starved second verifier (DEC-327, idea 4): on high-risk tasks, a
 ## Log
 
 - 2026-12-10a (claude-code/claude-opus-5-5): rerank: SOMEDAY. No exit criterion; a DEC-327 trial not yet started.
+- 2026-12-27d (claude-code/opus-5.6): closed: dropped by the owner (DEC-511): never started; the idea moves to CE-327
+  residual risk: none
