@@ -1655,12 +1655,13 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **control:** individual: the existing scan tests cover the cited-own-hash cases only
 - **from:** CE-12, session 2026-11-07e
 
-## INV-235: The housekeeper agent has never run against a live MCP server (server is stale), so the hk_ tool names resolving is unconfirmed
+## INV-235: (retired 2026-12-27d: context-engine:housekeeper ran live on the plugin's MCP server, both hk_ tools resolved, CE-281) The housekeeper agent has never run against a live MCP server (server is stale), so the hk_ tool names resolving is unconfirmed
 
 - **affects:** the housekeeper agent
 - **why not eliminated:** MCP server restart needed
 - **control:** individual: test_this_repos_housekeeping_agent_names_only_hk_tools checks names against the tool registry; first live run confirms
 - **from:** CE-12, session 2026-11-07e
+- **retired:** session 2026-12-27d (claude-code/opus-5.6): context-engine:housekeeper ran live on the plugin's MCP server, both hk_ tools resolved, CE-281; kept so its id is never reused
 
 ## INV-236: DEC-302..306 are PROVISIONAL and await the owner review
 
@@ -2159,3 +2160,10 @@ risks (FRAMEWORK §10 gives its path, docs/invariants.md by default).
 - **why not eliminated:** checking them all would turn append-only text red that nobody may edit
 - **control:** individual: every citation is checked when the text is written, amended or corrected (AC-301)
 - **from:** CE-248, session 2026-12-27a
+
+## INV-306: the rollback's new checks are prose that no test holds, so a later edit could break them unnoticed
+
+- **affects:** whoever rolls a session back
+- **why not eliminated:** the tests are their own task, filed at this close
+- **control:** individual: the drill's evidence doc lists each check and the fault behind it
+- **from:** CE-290, session 2026-12-27d
