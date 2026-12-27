@@ -3,14 +3,14 @@ type: Task
 id: CE-388
 title: 'Batch leftovers: a slow workflow hook on unclosed calls, a crash on nested settings, and three untested rules'
 brief: Small; none loses work
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-25b
 created: 2026-12-26
-moved: 2026-12-25b
-updated: 2026-12-25b
+moved: 2026-12-27a
+updated: 2026-12-27a
 ---
 
 Small gaps two verifiers left on 2026-12-26; none loses work, all are older than that batch.
@@ -30,3 +30,5 @@ Done when: each is fixed or has a test seen red.
 - DEC-508, DEC-509
 
 ## Log
+
+- 2026-12-27a (claude-code/opus-5.6): rerank: to NEXT 5 (G-2): checked 2026-12-27: the slow hook and the settings crash reproduce, and breaking each of the three untested rules left the related tests green.

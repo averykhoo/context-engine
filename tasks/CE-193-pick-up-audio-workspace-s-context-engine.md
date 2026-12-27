@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-11-06e
 created: 2026-11-06
 moved: 2026-12-12c
-updated: 2026-12-24b
+updated: 2026-12-27a
 ---
 
 Pick up audio-workspace's context-engine feedback: `C:/Users/user/PycharmProjects/audio-workspace/docs/context-engine-feedback.md` (one entry per item, newest last). From 2026-11-06e, audio-workspace's `CLAUDE.md` tells its sessions to add entries there, so the file keeps growing. Read it whole, take every entry since the last pick-up into records here (a task, a comment on an existing one, or owner words through intake), and record in this item's Log which entry numbers were taken. Do not edit the entries there: the file's header says fixes are marked here.
@@ -55,3 +55,4 @@ The adhoc trial's feedback was taken in already (CE-7; frozen copy `docs/evidenc
 - 2026-12-22d (claude-code/opus-5.6): Pick-up 2026-12-23: 35 entries in five files, one new (audio-workspace 19: CE-357); another PC's session: CE-355, CE-358, CE-351; two agents without the plugin: CE-356. Next starting points and each repo's 0.7 upgrade notes: docs/evidence/engine-feedback-2026-12-23.md
 - 2026-12-24b (claude-code/sonnet-5.6): DEC-479's issues replace these pick-ups by hand once the adopting repos have moved to them; close this then.
 - 2026-12-24b (claude-code/opus-5.6): The scratch notes this item cites are now tracked: docs/evidence/scratch-adopter-feedback-2026-12-18.md (private details cut)
+- 2026-12-27a (claude-code/opus-5.6): rerank: stays at LATER (G-6): pick-ups can still be done for any repo in reach; adhoc's pushed file has nothing new on 2026-12-27. Close it once the repos post issues instead (DEC-479).

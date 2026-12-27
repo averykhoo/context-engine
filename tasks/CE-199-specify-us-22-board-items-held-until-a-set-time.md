@@ -3,14 +3,14 @@ type: Task
 id: CE-199
 title: 'Specify US-22: board items held until a set time, done only at or after it'
 brief: Specify first (criteria under US-22); the build is a separate task
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-3]
 source: session 2026-11-07d
 created: 2026-11-07
-moved: 2026-11-07d
-updated: 2026-11-07e
+moved: 2026-12-27a
+updated: 2026-12-27a
 ---
 
 Specify US-22: how a board item can be held until a set time, and done only at or after it.
@@ -38,3 +38,4 @@ Output: criteria under US-22 (`criterion new --from US-22`), the story confirmed
 ## Log
 
 - 2026-11-07e (claude-code/claude-opus-5-5): fe65fd8: CE-199: file the task that specifies US-22 (scheduled board items)
+- 2026-12-27a (claude-code/opus-5.6): rerank: to NEXT 4 (G-3): US-22 is the only unspecified story and every orient flags it; writing its criteria needs no owner unless a choice is costly to undo.

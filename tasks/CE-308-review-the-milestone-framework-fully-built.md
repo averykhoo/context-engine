@@ -3,14 +3,14 @@ type: Task
 id: CE-308
 title: Review the milestone 'Framework fully built' before calling it done; if done, plan the 1.0 release after 0.7
 brief: 'DEC-437: owner reviews first; 1.0 comes after the 0.7 epic; coverage 2026-12-11 reports 0 unbuilt'
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-11b
-updated: 2026-12-24b
+moved: 2026-12-27a
+updated: 2026-12-27a
 ---
 
 Review the milestone 'Framework fully built' before calling it done; if done, plan the 1.0 release after 0.7.
@@ -27,3 +27,4 @@ Review the milestone 'Framework fully built' before calling it done; if done, pl
 
 - 2026-12-19a (claude-code/opus-5.5): DEC-453 (owner): no rush for 1.0; clean up and let the framework run a while first. Milestone review: .scratch/2026-12-18a/milestone-review.md (verdict NEARLY: both exit criteria met).
 - 2026-12-24b (claude-code/opus-5.6): The scratch notes this item cites are now tracked: docs/evidence/scratch-milestone-review-2026-12-18.md
+- 2026-12-27a (claude-code/opus-5.6): rerank: to NEXT 1 (G-7, exit criteria 1 and 2): the 2026-12-18 review found both met; refresh it against the 0.7 text, then ask the owner whether the milestone is met and what comes next. 1.0 itself is not urgent (DEC-453).

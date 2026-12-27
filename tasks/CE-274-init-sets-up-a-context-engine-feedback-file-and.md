@@ -3,14 +3,14 @@ type: Task
 id: CE-274
 title: "Engine feedback goes to this repo's GitHub issues: the kit's rule, and new issues shown at session start"
 brief: "DEC-479: replaces the feedback file per repo; owner's issues become tasks, others are raised and triaged"
-pri: NOW
+pri: HOLD
 state: open
 deps: []
 goals: [G-6, G-4]
 source: session 2026-12-03b
 created: 2026-12-03
-moved: 2026-12-25b
-updated: 2026-12-26a
+moved: 2026-12-27a
+updated: 2026-12-27a
 ---
 
 init sets up a context-engine feedback file and its CLAUDE.md rule in every adopting repo (US-28).
@@ -34,3 +34,4 @@ init sets up a context-engine feedback file and its CLAUDE.md rule in every adop
 - 2026-12-25b (claude-code/opus-5.6): The steps now use gh api only (gh issue is refused in cloud sessions), an issue has a fixed layout (procedures, .github/ISSUE_TEMPLATE), and pushing main is approved. Left: a first real issue posted from another repo, taken in and closed here; it needs that repo on this engine version, and a cloud session there needs access to this repo.
 - 2026-12-26a (claude-code/opus-5.6): 7da0deb: CE-274: every issue step uses a GitHub command that also works in a cloud session
 - 2026-12-26a (claude-code/opus-5.6): 3c1d360: CE-274: a fixed layout for an engine issue, in the steps and as GitHub's own template
+- 2026-12-27a (claude-code/opus-5.6): rerank: to HOLD (G-6): built and on main. Released when a first real issue arrives from another repo; it is then taken in and closed here.
