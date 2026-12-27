@@ -1,5 +1,7 @@
 # CE-392 plan: structured session close
 
+FROZEN 2026-12-27 (session 2026-12-27d): CE-392 closed; below, the plan as it stood
+
 ACTIVE-PLAN (CE-392), session 2026-12-27d, 2026-12-27. By an opus planner. The format is version 2: the entries before it are version 1 (SAID-54).
 
 Checked on Claude Code 2.1.358, mcp SDK 2.4.1, Linux, 2026-12-27. "Measured" means run here; anything else says so.
