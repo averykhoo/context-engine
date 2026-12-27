@@ -21,10 +21,13 @@ The owner's words: SAID-51, answering a proposal in chat on 2026-12-27 ("yes tha
 - Tokens per full model id (`claude-opus-5-6`, never `opus`), with input, cache write, cache read and output kept apart.
 - On by default in every repo, public ones included, with one setting in `context.toml` to turn it off. Init and upgrade say so, and say the counts are public where the repo is.
 
-**Also measured, proposed after the owner asked what else would help**
-- Main session and subagents apart, for tokens and for model calls.
-- Subagents by type, model and depth; the most running at once; how many did not finish.
-- Tool calls by name and tool errors; owner messages; compactions; the largest context reached; minutes from open to close.
+**Also measured, each for the question it answers** (the owner asked for peak main context and left the rest to us, SAID-52)
+- Is the main thread staying light? Its context at the first call, its peak, and compactions. The first-call number is G-1's own measure and shows when the rules or a hook grow.
+- Where did the tokens go? Main session and subagents apart, for tokens and for model calls; the costliest single subagent.
+- Is fan-out worth it? Subagents by type, model and depth; the most running at once; how many did not finish.
+- Is anything fighting the agent? Tool errors, and engine refusals counted apart.
+- How long, and how much of the owner? Minutes open, minutes active, and owner messages.
+- Left out: tool calls by name (long, and no decision hangs on it), dollar cost (prices change: work it out when reading), lines changed (git has it).
 - Counts only: never a prompt, a title, a file name or an agent's description.
 
 **Where it comes from** (checked on Claude Code 2.1.358, 2026-12-27): the session's transcript, and `<session id>/subagents/**/agent-*.jsonl` with a `.meta.json` beside each (agentType, model, spawnDepth, finished). One reply's usage is repeated over several lines, so each message id counts once. Compactions are `compact_boundary` lines with preTokens and postTokens. `tools/token_days.py` has most of the counting.
