@@ -38,9 +38,13 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
   `superseded_by`. Not read: a retired story's frontmatter after its retirement, its amendments, and
   whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. Where the repo keeps owner words apart
   (`[guards] words` set, stories `replaced`), G-I2 reads instead: every record of the words kind has `actor` `owner` or
-  `human:<id>`; every story that is not `retired` has `actor: agent (<who>)`, a date and a status, no `body_sha`, every
+  `human:<id>`, a `status` that is unset or `stable`, and no `ruled_by`; every story that is not `retired` has `actor: agent (<who>)`, a date and a status, no `body_sha`, every
   id in `words` a words record or a decision, `invented` (when present) a sentence, and, when `live` or `unspecified` and
-  not invented, at least one cited record holding the owner's words; no `confirm` line is read. **G-T1**, every
+  not invented, at least one cited record holding the owner's words; no `confirm` line is read; a retired story's `words`
+  holds no words record its `retire` line's `words` lacks; and where a words record is cited by a retired story and by no
+  story that is neither `retired` nor `invented`, each story that the last `retire` line listing it names for it in `kept`
+  still has a file, cites it and is not `invented`, or was retired on a line that lists it (a line without these keys lists what its
+  story cites, and has no `kept`). **G-T1**, every
   `live` story (but one with `invented` set, where owner words are kept apart) has its id in the `from` cell of a criterion that is not `retired`, and every
   `unspecified` story's id is a whole word in an open board item. **G-T2**, every `tested` or
   `manual` criterion is claimed, every claimed id is a criterion, and every status is planned, tested, manual, deviates or retired. **G-T6**, every

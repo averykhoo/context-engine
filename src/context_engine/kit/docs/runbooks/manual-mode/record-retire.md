@@ -39,19 +39,26 @@ amendments, so step 2's hash and words-as-typed checks do not apply, and the rea
 `--by owner`: stop unless `--why` opens with the id of at least one record holding the owner's withdrawing words, then a
 colon (several ids may stand before it; an id after it is not taken, since it may be words that still hold; a words record whose
 `status` is unset or `stable`, or the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`) that
-the story's `words` does not list yet: its own words do not withdraw it. Add the ids before the colon to the story's `words`, and say which you took. From then on
+the story's `words` does not list yet: its own words do not withdraw it. Of the ids before the colon, add those that name
+such a record to the story's `words`, and leave out the rest; say which you took and which you ignored. From then on
 no words record among them, old or new, is a source for a call or a new story, unless a story that is neither `retired`
 nor `invented` cites them (§ context-engine ask decide, step 4). So where the same message asks for something else,
 record that story, citing the message, before this retire. If the retire already ran, or the new instruction became only a
 task, add the message's id by hand to `words` of a standing story that asks for it (`context-engine commit <path>`): it
 counts again, and a new story may then cite it. `--by agent`: stop if the successor has `invented`, or its `words` lack
-any id in the story's `words`: owner words never stop counting on an agent's call.
+any id in the story's `words`: owner words never stop counting on an agent's call. The story's `retire` line also
+carries `words` and `kept` (§ The op log line): its `words` as they now stand, and which standing stories still cite each.
+Lint compares later hand edits with them; a line without them blames no edit.
 
 **Why:** a story is the owner's words, so retiring one is owner intent, as recording it is: who
 decided and why are kept with the story, under its amendments, and the op log line is what lint
 reads. G-I2 fails a story marked retired that no logged `retire` retired (a hand edit of
 `story_status`), and a story that a logged `retire` retired but that is no longer `retired` with
-`status: deprecated`: a retirement is never undone, so the history stays readable. An agent's
+`status: deprecated`: a retirement is never undone, so the history stays readable. Where owner words are kept apart, it
+also fails a hand edit that stops them counting: a `status` other than `stable` or a `ruled_by` on a words record, an id added to a
+retired story's `words`, and a story (an agent's successor, say) that kept words counting when another was retired but has
+since dropped them, been marked `invented` or lost its file, while no other standing story cites them. It does not see an id added just
+before the retirement, nor an edit older than the latest retirement to list the words (its red clears then), nor words brought back by hand after it and dropped again, nor a deleted words record that no standing story cites. An agent's
 retirement needs the story's own
 words on the successor, so it moves a record and never drops owner intent. `status: deprecated`
 is OKF's word for "kept for history, no longer current" (FRAMEWORK §9.3); a retired story

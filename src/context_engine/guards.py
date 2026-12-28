@@ -3281,12 +3281,36 @@ def statements(e: Engine) -> bool:
 
 
 def words_problems(doc) -> list[str]:
-    """G-I2 on one words record (CE-349): its actor is the owner's or a human's (`owner`, `human:<id>`),
-    never an agent's: a words record holds a human's message. `record new` calls it too."""
+    """G-I2 on one words record: its actor is the owner's or a human's (`owner`, `human:<id>`), never an
+    agent's (CE-349), its `status` is one it counts under (`words_status_problem`), and it has no `ruled_by`, which
+    makes a record the ruler's call (``decisions.py::owners_own``) (CE-391). `record new` calls it too."""
+    out = []
     actor = str(doc.get("actor") or "")
     if not CONFIRM_BY_RE.fullmatch(actor):
-        return [f"`actor: {actor}` is neither `owner` nor `human:<id>`: a words record holds a human's message, and an agent's note is a decision or a story's statement"]
-    return []
+        out.append(f"`actor: {actor}` is neither `owner` nor `human:<id>`: a words record holds a human's message, and an agent's note is a decision or a story's statement")
+    if (bad := words_status_problem(doc)):
+        out.append(bad)
+    if doc.get(RULED_BY) is not None:
+        out.append(f"`{RULED_BY}: {doc.get(RULED_BY)}` stops the owner's words counting: it names who made a call on the owner's delegation, and only a decision holds one")
+    return out
+
+
+def words_remedy(problem: str, new: bool = False) -> str:
+    """The remedy for one of ``words_problems``, by the key it opens with; ``new``: for the text `record new` refuses."""
+    if problem.startswith("`status"):
+        return "leave `status` out" if new else "take `status` out of the record's frontmatter by hand; words recorded by mistake are cited by no story and need no mark"
+    if problem.startswith(f"`{RULED_BY}"):
+        return f"leave `{RULED_BY}` out; record a delegated ruling as a decision" if new else f"take `{RULED_BY}` out of the record's frontmatter by hand; a delegated ruling is a decision of its own"
+    if new:
+        return "pass `--set actor=owner` (or `human:<id>`): a words record holds a human's message, verbatim, whole; an agent's note is a decision or a story's statement"
+    return "a words record is a human's message: record it again with `--set actor=owner` (or `human:<id>`); an agent's note is not owner words"
+
+
+def words_status_problem(doc) -> str:
+    """What stops a words record counting as the owner's words by its own `status` (only unset or `stable`
+    counts), or "". ``working.py::Engine._owner_words`` reads the same rule (CE-391)."""
+    status = str(doc.get("status") or "stable")
+    return "" if status == "stable" else f"`status: {status}` stops the owner's words counting, and no operation sets it: only the owner withdraws them, by `record retire --by owner` of the story they ask for"
 
 
 def statement_problems(e: Engine, doc) -> list[str]:
@@ -3546,6 +3570,59 @@ def confirm_problems(e: Engine, stories: list[tuple[str, str, object]]) -> list[
         elif op is not None and status == "unconfirmed":
             out.append((rid, rel, f"was confirmed by `record confirm` in session {op.get('session')}, but its frontmatter now says `story_status: unconfirmed`",
                         f"a confirmation stands: restore `story_status` from git (`git log -p` on the file); if the owner withdrew the story, `record retire {rid} --by owner --why \"<their words>\"`"))
+    return out
+
+
+def words_kept(e: Engine, stories: list[tuple[str, str, object]], words: list[str], but: str = "") -> dict[str, list[str]]:
+    """Each words record in ``words`` -> the stories, other than ``but``, that keep it counting as the owner's: those
+    neither retired nor invented that cite it (CE-391). `record retire` logs it; ``uncounted_words`` compares it."""
+    kind = e.store.config.kinds[e.store.config.guards.words]
+    standing = [(rid, set(map(str, D.as_list(doc.get("words"))))) for rid, _, doc in stories
+                if rid != but and doc.get("story_status") != "retired" and not doc.get("invented")]
+    found = {w: [rid for rid, cited in standing if w in cited] for w in words if kind.id_re.fullmatch(w)}
+    return {w: by for w, by in found.items() if by}
+
+
+def uncounted_words(e: Engine, stories: list[tuple[str, str, object]]) -> list[tuple[str, str, str, str]]:
+    """G-I2 where the owner's words are kept apart (CE-391), as (id, path, message, remedy): owner words that a hand
+    edit, not a retirement, stopped from counting. An id was added to a retired story's `words`; or the last retirement
+    to list a word logged a story keeping it (`kept`), that story dropped it, is now `invented` or has no file, and no
+    other keeps it. A `retire` line without `words` and `kept` lists what its story cites and keeps nothing, so it blames
+    no edit. A retired story whose file is gone is read from its line, so its withdrawal still stands."""
+    st = e.store
+    kind = st.config.kind(st.config.guards.stories)
+    words_id = e.store.config.kinds[e.store.config.guards.words].id_re
+    docs = {rid: (rel, doc) for rid, rel, doc in stories}
+    cites = {rid: [w for w in map(str, D.as_list(doc.get("words"))) if words_id.fullmatch(w)] for rid, _, doc in stories}
+    retired = {rid for rid, _, doc in stories if doc.get("story_status") == "retired"}
+    ops = {rid: op for rid, op in logged_retires(e).items() if rid in retired or rid not in docs}
+    listed = {rid: [str(w) for w in op["words"]] if isinstance(op.get("words"), list) else cites.get(rid, []) for rid, op in ops.items()}
+    out = []
+    last: dict[str, str] = {}  # each word -> the story whose retirement listed it last
+    for rid, words in listed.items():
+        last |= dict.fromkeys(words, rid)
+        if added := [w for w in cites.get(rid, ()) if w not in words]:
+            out.append((rid, docs[rid][0], f"is retired, and a hand edit added {', '.join(added)} to its `words` since: words only a retired story cites stop counting as the owner's",
+                        f"take {', '.join(added)} out of `words` of {rid}; a story that stands may cite {'it' if len(added) == 1 else 'them'}"))
+    last |= dict.fromkeys((w for rid in retired - set(ops) for w in cites[rid]), "")  # retired by hand: `retire_problems` reports it
+    stopped = {w for rid in retired for w in cites[rid]} - set(words_kept(e, stories, list(last)))
+    files = {st._id_of(kind, p) for p in st._files(kind)}  # an unreadable story has a file, and the schema check reports it
+    lost: dict[str, list[str]] = {}  # the story a hand edit changed or deleted -> the words it kept until then
+    for w in sorted(stopped & set(last)):
+        kept = ops[last[w]].get("kept") if last[w] else None
+        for rid in kept.get(w, ()) if isinstance(kept, dict) else ():
+            if (rid not in files and w not in listed.get(rid, [])) or (rid in docs and (w not in listed.get(rid, cites[rid]) or (rid not in retired and docs[rid][1].get("invented")))):
+                lost.setdefault(rid, []).append(w)
+    for rid, words in lost.items():
+        rel, doc = docs.get(rid, (kind.dir, {}))
+        ids, olds, it = ", ".join(words), ", ".join(dict.fromkeys(last[w] for w in words)), "it" if len(words) == 1 else "them"
+        why = "its file is gone" if rid not in docs else "is now `invented`" if doc.get("invented") and rid not in retired else f"no longer cites {it}"
+        cite = f"add {ids} to `words` of a standing story that asks for the same"
+        fix = (f"restore the file from git (`git log --diff-filter=D --name-only -- {kind.dir}`), or {cite}" if rid not in docs
+               else f"{cite} ({rid} is retired by now, so leave its `words` as they are)" if rid in retired
+               else f"undo the edit (`git log -p` on the file), or {cite}")
+        out.append((rid, rel, f"kept {ids} counting as the owner's words when {olds} was retired, but {why}, and no other standing story cites {it}: a hand edit stopped owner words counting",
+                    f"{fix}; owner words are withdrawn only by `record retire --by owner` of the story that cites them"))
     return out
 
 
@@ -3867,7 +3944,8 @@ def story_fields(e: Engine) -> list[Failure]:
 
     Where the owner's words are kept apart (`statements`: `[guards] words` set, stories `replaced`) a story
     is an agent's statement: `statement_problems` replaces `story_problems` and `confirm_problems`; the
-    words kind's records are checked for an owner's or human's actor (`words_problems`) whenever `words` is set.
+    words kind's records are checked for an owner's or human's actor and a `status` that counts, and no `ruled_by`
+    (`words_problems`), whenever `words` is set, and no hand edit may stop owner words counting after a retirement (`uncounted_words`).
 
     Not checked: whether the actor really spoke (git cannot tell, FRAMEWORK §3.2), `via`, a hand
     edit between `live` and `unspecified` (no operation owns that move, and the op log records which
@@ -3888,14 +3966,14 @@ def story_fields(e: Engine) -> list[Failure]:
                 doc = e.store.read(path)
             except Exception:
                 continue  # the schema check reports an unreadable record
-            out += [Failure("G-I2", e.store._rel(path), f"{rid}: {p}", "a words record is a human's message: record it again with `--set actor=owner` (or `human:<id>`); an agent's note is not owner words") for p in words_problems(doc)]
+            out += [Failure("G-I2", e.store._rel(path), f"{rid}: {p}", words_remedy(p)) for p in words_problems(doc)]
     if not g.stories:
         return out
     stories = _stories(e)
     if statements(e):
         new_remedy = "edit the story's frontmatter by hand and commit it with `context-engine commit <path>`; if no owner words are recorded for it yet, `record new words` first and put the id in `words`"
         out += [Failure("G-I2", rel, f"{rid}: {p}", new_remedy) for rid, rel, doc in stories for p in statement_problems(e, doc)]
-        return out + [Failure("G-I2", rel, f"{rid} {msg}", rem) for rid, rel, msg, rem in retire_problems(e, stories)]
+        return out + [Failure("G-I2", rel, f"{rid} {msg}", rem) for rid, rel, msg, rem in [*retire_problems(e, stories), *uncounted_words(e, stories)]]
 
     def remedy(rid: str) -> str:
         return f"a story's provenance is set at `record new` and never rewritten: record the story again with the right actor, date and status and the owner's words as they are (`record new story`), then retire this one: {retire_hint(rid)}"

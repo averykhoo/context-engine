@@ -99,6 +99,9 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 `path` does.
 `waits`, last and always `true`, only on the lines of an operation that records owner words or a decision
 (§ Committing a write lists them) under `commit = "milestones"`: the write waits for a commit.
+`words` and `kept`, only on a retired story's `retire` line where owner words are kept apart, right after `mechanical`:
+the list of ids in its `words` after the retirement; and, for each words record among them that a story neither `retired`
+nor `invented` still cites, those stories: `"kept": {"SAID-n": ["US-n"]}` (`{}` for none).
 `guard` and `text`, only on a `waive` line, name the guard and the exact text it signs off.
 `close`, only on a `session.close` or `session.pause` line, right after `mechanical`, holds what the
 engine knows of the session. By hand leave it out: a line without it is version 1, read from its
@@ -137,7 +140,7 @@ ledger entry.
 | record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
-| record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
+| record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor); where owner words are kept apart, `"words"` comes after `"status"` when the owner's withdrawing words were added, and the line adds `words` and `kept` |
 | record migrate | `migrate`: one line per record rewritten | the record | `["superseded_by"]` (no body change, `body_sha` untouched) |
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |
@@ -1182,9 +1185,13 @@ records that were valid when written but stale now. A non-empty result is a fail
   `superseded_by`. Not read: a retired story's frontmatter after its retirement, its amendments, and
   whether `supersedes` mirrors `superseded_by`; the op log is trusted as written. Where the repo keeps owner words apart
   (`[guards] words` set, stories `replaced`), G-I2 reads instead: every record of the words kind has `actor` `owner` or
-  `human:<id>`; every story that is not `retired` has `actor: agent (<who>)`, a date and a status, no `body_sha`, every
+  `human:<id>`, a `status` that is unset or `stable`, and no `ruled_by`; every story that is not `retired` has `actor: agent (<who>)`, a date and a status, no `body_sha`, every
   id in `words` a words record or a decision, `invented` (when present) a sentence, and, when `live` or `unspecified` and
-  not invented, at least one cited record holding the owner's words; no `confirm` line is read. **G-T1**, every
+  not invented, at least one cited record holding the owner's words; no `confirm` line is read; a retired story's `words`
+  holds no words record its `retire` line's `words` lacks; and where a words record is cited by a retired story and by no
+  story that is neither `retired` nor `invented`, each story that the last `retire` line listing it names for it in `kept`
+  still has a file, cites it and is not `invented`, or was retired on a line that lists it (a line without these keys lists what its
+  story cites, and has no `kept`). **G-T1**, every
   `live` story (but one with `invented` set, where owner words are kept apart) has its id in the `from` cell of a criterion that is not `retired`, and every
   `unspecified` story's id is a whole word in an open board item. **G-T2**, every `tested` or
   `manual` criterion is claimed, every claimed id is a criterion, and every status is planned, tested, manual, deviates or retired. **G-T6**, every
@@ -2561,7 +2568,7 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
 **Where the repo keeps owner words apart** (`[guards] words` names a kind, and the stories kind is `replaced`; a repo that
 sets neither skips this block). The kind `[guards] words` names (here `SAID-n`, `docs/words`) holds one whole message of
 the owner's per record, verbatim: stop unless `actor` is `owner` or `human:<id>` (an agent's note is a decision or a
-story's statement). What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
+story's statement), or if it has a `status` other than `stable` or any `ruled_by`. What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
 replace secrets, personal details and other people's names with readable placeholders (`{person name}`,
 `{email address}`, `{access token}`, `{company name}`), and reread the text as a stranger would: records may be public
 and a stamped one cannot be trimmed. A story (the kind `[guards] stories` names) is then an agent's statement and is
@@ -2752,19 +2759,26 @@ amendments, so step 2's hash and words-as-typed checks do not apply, and the rea
 `--by owner`: stop unless `--why` opens with the id of at least one record holding the owner's withdrawing words, then a
 colon (several ids may stand before it; an id after it is not taken, since it may be words that still hold; a words record whose
 `status` is unset or `stable`, or the owner's own decision that stands, e.g. `--why "SAID-n: never mind that one"`) that
-the story's `words` does not list yet: its own words do not withdraw it. Add the ids before the colon to the story's `words`, and say which you took. From then on
+the story's `words` does not list yet: its own words do not withdraw it. Of the ids before the colon, add those that name
+such a record to the story's `words`, and leave out the rest; say which you took and which you ignored. From then on
 no words record among them, old or new, is a source for a call or a new story, unless a story that is neither `retired`
 nor `invented` cites them (§ context-engine ask decide, step 4). So where the same message asks for something else,
 record that story, citing the message, before this retire. If the retire already ran, or the new instruction became only a
 task, add the message's id by hand to `words` of a standing story that asks for it (`context-engine commit <path>`): it
 counts again, and a new story may then cite it. `--by agent`: stop if the successor has `invented`, or its `words` lack
-any id in the story's `words`: owner words never stop counting on an agent's call.
+any id in the story's `words`: owner words never stop counting on an agent's call. The story's `retire` line also
+carries `words` and `kept` (§ The op log line): its `words` as they now stand, and which standing stories still cite each.
+Lint compares later hand edits with them; a line without them blames no edit.
 
 **Why:** a story is the owner's words, so retiring one is owner intent, as recording it is: who
 decided and why are kept with the story, under its amendments, and the op log line is what lint
 reads. G-I2 fails a story marked retired that no logged `retire` retired (a hand edit of
 `story_status`), and a story that a logged `retire` retired but that is no longer `retired` with
-`status: deprecated`: a retirement is never undone, so the history stays readable. An agent's
+`status: deprecated`: a retirement is never undone, so the history stays readable. Where owner words are kept apart, it
+also fails a hand edit that stops them counting: a `status` other than `stable` or a `ruled_by` on a words record, an id added to a
+retired story's `words`, and a story (an agent's successor, say) that kept words counting when another was retired but has
+since dropped them, been marked `invented` or lost its file, while no other standing story cites them. It does not see an id added just
+before the retirement, nor an edit older than the latest retirement to list the words (its red clears then), nor words brought back by hand after it and dropped again, nor a deleted words record that no standing story cites. An agent's
 retirement needs the story's own
 words on the successor, so it moves a record and never drops owner intent. `status: deprecated`
 is OKF's word for "kept for history, no longer current" (FRAMEWORK §9.3); a retired story

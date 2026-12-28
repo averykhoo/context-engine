@@ -17,6 +17,11 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **Lint sees a hand edit that stops owner words counting** (only where `[guards] words` keeps them apart). G-I2 fails a
+  `status` other than `stable`, or a `ruled_by`, on a words record (`record new` refuses both too), an id added to a retired story's `words`,
+  and a story that kept words counting when another was retired but has since dropped them, been marked `invented` or lost its file, while
+  no other standing story cites them. A `retire` op line now carries `words` and `kept`; retirements logged before this are not checked. `record retire --by owner` also names each leading id it
+  ignored. No upgrade step, unless a words record carries such a line: take it out. FRAMEWORK §3.2, §8.1; CE-391.
 - **A held task can carry a time.** `task set <id> --set not_before=<timestamp with offset>` on a task at HOLD: before that
   instant it neither leaves HOLD nor closes, and once it has come orient lists it until it is moved, closed or given a
   later time. Nothing moves by itself or wakes a session. `task list` and `show` print the time, and G-W5 reads the

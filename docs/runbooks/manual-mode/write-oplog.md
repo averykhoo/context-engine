@@ -16,6 +16,9 @@ and `path` the first file. Every file in `paths` goes into the commit that carri
 `path` does.
 `waits`, last and always `true`, only on the lines of an operation that records owner words or a decision
 (§ Committing a write lists them) under `commit = "milestones"`: the write waits for a commit.
+`words` and `kept`, only on a retired story's `retire` line where owner words are kept apart, right after `mechanical`:
+the list of ids in its `words` after the retirement; and, for each words record among them that a story neither `retired`
+nor `invented` still cites, those stories: `"kept": {"SAID-n": ["US-n"]}` (`{}` for none).
 `guard` and `text`, only on a `waive` line, name the guard and the exact text it signs off.
 `close`, only on a `session.close` or `session.pause` line, right after `mechanical`, holds what the
 engine knows of the session. By hand leave it out: a line without it is version 1, read from its
@@ -54,7 +57,7 @@ ledger entry.
 | record stamp, record amend | `stamp` (one line per id), `amend` | the record | `["body_sha"]`; `[]` (`amend` adds `sha`, the entry text's hash; `--speaker` adds `speaker`, `--see` adds `see`) |
 | record correct | `correct` | the record | `["body"]` (the stamp is untouched) |
 | record waive | `waive` | the record | `["body"]` (the stamp is untouched), plus `guard` and `text` |
-| record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor) |
+| record retire | `retire`: one line for the successor, then one for the story | the record | the successor: `["supersedes"]`; the story: `["story_status", "status", "superseded_by", "body"]` (no `superseded_by` without a successor); where owner words are kept apart, `"words"` comes after `"status"` when the owner's withdrawing words were added, and the line adds `words` and `kept` |
 | record migrate | `migrate`: one line per record rewritten | the record | `["superseded_by"]` (no body change, `body_sha` untouched) |
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |

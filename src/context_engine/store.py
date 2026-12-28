@@ -1310,6 +1310,7 @@ class Store:
         one_line: str = "",
         check: BodyCheck | None = None,
         log: dict[str, str] | None = None,
+        extra: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, Record]:
         """Change the frontmatter of several records as one write: under one lock, every record
         is re-read, changed by ``mutate`` (which may refuse, and returns id -> changed keys), and
@@ -1321,7 +1322,8 @@ class Store:
         same for each), instead of one line per record. ``check`` is called on each amended body as
         ``amend`` calls it, before anything is written. ``log`` (id -> text, CE-349) is ``amend``'s
         counterpart for a `replaced` record: a dated line under ``## Log``, which a record with no hash and no
-        amendments keeps; an append-only record is refused it."""
+        amendments keeps; an append-only record is refused it. ``extra``: by record id, keys that record's own op
+        line carries, read once ``mutate`` has run (`record retire`'s ``words`` and ``kept``, CE-391)."""
         self._check_caller(session, actor)
         amend = amend or {}
         log = log or {}
@@ -1372,7 +1374,7 @@ class Store:
 
                 self._write_all(written, once)
             else:
-                self._write_all([r for _, r in todo], lambda r: self._log(op, r.id, r.path, session, actor, fields[r.id], False))
+                self._write_all([r for _, r in todo], lambda r: self._log(op, r.id, r.path, session, actor, fields[r.id], False, extra=(extra or {}).get(r.id)))
         return recs
 
     @staticmethod

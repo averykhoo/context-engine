@@ -642,15 +642,25 @@ as above, and a repo that sets neither changes nothing on upgrade.
   never counts by itself. A words record counts when its actor is the owner's and its `status` is unset or `stable`,
   until a story citing it is retired and no other story, neither retired nor invented, cites it. So withdrawn words stop
   counting; so do the words that withdrew them, which the retired story cites too, unless another story cites them for
-  something else they ask. `record.new` refuses a story citing words that no longer count: the owner's new message brings
-  an intent back. At rest this is not read (a retirement would turn another story red with no edit to blame), so an id
+  something else they ask. A words record is never given another `status`, nor a `ruled_by` (it would be the ruler's
+  call, not the owner's): `record.new` refuses both, and G-I2 fails them at rest. `record.new` refuses a story citing words that no longer count: the owner's new message brings
+  an intent back. At rest that citation is not read (a retirement would turn another story red with no edit to blame), so an id
   added to a standing story's `words` by hand makes those words count again, and git shows who added it.
 - **Retiring** (`record.retire`): by the owner, `why` must open with the id of a record that holds their withdrawing
   words, then a colon (`SAID-n: ...`; several ids may stand before it). Only those ids are taken, and the reply names
-  them: an id after the colon may be words that still hold. At least one must be new to the story, and they are added to
+  them, and each leading id it ignored because it names no such record: an id after the colon may be words that still
+  hold. At least one must be new to the story, and they are added to
   its `words`; one message may withdraw several stories. By an agent, the successor must not be invented and its `words`
   must include every id in the old story's, so no owner words stop counting on an agent's call. The reason goes on a dated line under `## Log`. **`record.confirm` is refused:** record the owner's words, add the id to
   `words:` and set `story_status: live` by hand; G-I2 checks it.
+- **A hand edit does not stop a words record counting unseen**, but for the cases listed last. A `retire` op line keeps the `words` the story ended with
+  and which standing stories still cited each. G-I2 then fails an id of a words record added to a retired story's `words`,
+  and a standing story (an agent's successor, say) that kept words counting but has since dropped them, been marked
+  `invented` or lost its file, while no other standing story cites them. A later retirement of the last story citing them is a withdrawal,
+  so an edit that stopped nothing when it was made is never blamed. Not seen: a retirement whose line lacks those keys (an
+  older engine's), an id added just before a retirement, an edit older than the latest retirement to list the words (its
+  red clears then), words brought back by hand after it and dropped again, and a deleted
+  words record that no standing story cites. Words no retired story cites count whatever stories drop them.
 - **A message that withdraws one thing and asks for another:** record the new story first, citing the message, then
   retire the old one. If the retire already ran, or the new instruction became only a task, add the message's id by hand
   to `words` of a standing story that asks for it: the message counts again, and a new story may then cite it.
@@ -2904,7 +2914,8 @@ measured before the trial starts.
   keys changed, not their values), a hand-rewritten `actor`, a retired story's later frontmatter
   (history), that the retirement's or confirmation's amendment is still there, that `supersedes`
   mirrors `superseded_by`, and an op log line written by hand (trusted, as G-W7 trusts it).
-  Where the owner's words are kept apart (§3.2): a words record has an actor of `owner` or `human:<id>`; a story is
+  Where the owner's words are kept apart (§3.2): a words record has an actor of `owner` or `human:<id>` and a `status`
+  that is unset or `stable`, and no `ruled_by`; no hand edit since a logged retirement stopped owner words counting (§3.2 lists what is not seen); a story is
   `agent (<who>)`, has no `body_sha`, cites in `words` only words records or decisions, and, when `live` or
   `unspecified` and not invented, at least one record holding the owner's words; `invented` states an idea; no
   confirmation is read.

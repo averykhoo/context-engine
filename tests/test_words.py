@@ -2,9 +2,11 @@
 DEC-465, DEC-466, DEC-468; FRAMEWORK §3.2). The new story form needs `[guards] words` and a `replaced`
 stories kind; a repo with neither behaves as before (the existing tests, unedited, pin that)."""
 
+import json
+
 import pytest
 
-from context_engine import ops
+from context_engine import guards, ops
 from context_engine.config import from_dict
 from context_engine.errors import Refusal
 from context_engine.working import Engine
@@ -256,6 +258,12 @@ def said(e: Engine, body: str, **extra) -> str:
     return e.record_new("words", body, body, {"actor": "owner", "date": "2026-12-22", **extra}, **W).id
 
 
+def with_status(root, ref: str, status: str) -> None:
+    """A hand edit: `status` on a words record, which no operation writes."""
+    p = next((root / "docs/words").glob(f"{ref}-*.md"))
+    edit(root, p.relative_to(root).as_posix(), f"id: {ref}\n", f"id: {ref}\nstatus: {status}\n")
+
+
 def agent_call(root, n: int) -> str:
     decision(root, f"DEC-{n}", actor="claude-code/test", status="PROVISIONAL")
     return f"DEC-{n}"
@@ -319,7 +327,8 @@ def test_a_message_that_withdraws_one_story_and_asks_for_another_counts_through_
 @pytest.mark.parametrize("status", ["deprecated", "draft"])
 def test_a_words_record_not_in_its_live_state_does_not_count(repo, status):
     e = build(repo)
-    ref = said(e, "old words", status=status)
+    ref = said(e, "old words")
+    with_status(repo, ref, status)
     counts_everywhere(e, repo, ref, False)
     hand_story(repo, "US-3", words=f"[{ref}]")
     assert not e._owner_record("US-3", None)[1]
@@ -410,7 +419,8 @@ def test_a_storys_own_words_do_not_withdraw_it_and_one_message_may_withdraw_two(
     e.retire("US-1", "SAID-2: never mind both", by="owner", **W)
     e.retire("US-3", "SAID-2: never mind both", by="owner", **W)  # though SAID-2 is no source for a call by now
     assert not e._owner_record("SAID-1", None)[1] and lint(e, "G-I2") == []
-    dead = said(e, "x", status="deprecated")
+    dead = said(e, "x")
+    with_status(repo, dead, "deprecated")
     hand_story(repo, "US-4", words="[DEC-1]")
     with pytest.raises(Refusal, match="names no record holding their words"):
         e.retire("US-4", f"{dead}: x", by="owner", **W)
@@ -463,6 +473,179 @@ def test_an_agents_retire_never_stops_owner_words_from_counting(repo, old, statu
     else:
         assert "withdrawing words" not in e.retire("US-1", "restated", by="agent", superseded_by="US-3", **W)
         assert e._owner_words("SAID-1") and e._owner_words("SAID-2")
+
+
+@pytest.mark.criterion("AC-286")
+@pytest.mark.parametrize("why, took, ignored", [
+    ("DEC-2, SAID-2: drop it", "SAID-2", "DEC-2"),
+    ("SAID-2, SAID-3 and DEC-2: drop it", "SAID-2", "SAID-3, DEC-2"),
+    ("SAID-2: drop it, not DEC-2", "SAID-2", None),
+])
+def test_the_retire_reply_names_each_leading_id_it_ignored(repo, why, took, ignored):
+    e = build(repo)
+    said(e, "drop it")
+    said(e, "a dead one")
+    with_status(repo, "SAID-3", "deprecated")
+    reply = e.retire("US-1", why, by="owner", **W)
+    assert f"; took {took} as the withdrawing words" in reply
+    assert (f"; ignored {ignored}: no record of the owner's words that stands" in reply) if ignored else "ignored" not in reply
+    assert e.store.get("US-1").doc.get("words") == ["SAID-1", took]
+
+
+# -- owner words a hand edit stops counting (CE-391) ---------------------------------------
+
+
+@pytest.mark.criterion("AC-287")
+@pytest.mark.parametrize("status", ["deprecated", "draft"])
+def test_a_status_that_stops_owner_words_counting_is_red_and_refused_at_write(repo, status):
+    e = build(repo)
+    before = snapshot(repo)
+    with pytest.raises(Refusal, match=f"`status: {status}` stops the owner's words counting") as err:
+        said(e, "w", status=status)
+    assert err.value.remedy == "leave `status` out" and snapshot(repo) == before
+    said(e, "w", status="stable")
+    assert lint(e, "G-I2") == []
+    with_status(repo, "SAID-1", status)
+    assert [r for r in lint(e, "G-I2") if "SAID-1" in r and "stops the owner's words counting" in r]
+
+
+@pytest.mark.criterion("AC-287")
+def test_a_ruled_by_on_a_words_record_is_red_and_refused_at_write(repo):
+    e = build(repo)
+    before = snapshot(repo)
+    with pytest.raises(Refusal, match="`ruled_by: x` stops the owner's words counting") as err:
+        said(e, "w", ruled_by="x")
+    assert err.value.remedy.startswith("leave `ruled_by` out") and snapshot(repo) == before
+    edit(repo, next((repo / "docs/words").glob("SAID-1-*.md")).relative_to(repo).as_posix(), "id: SAID-1\n", "id: SAID-1\nruled_by: x\n")
+    assert not e._owner_words("SAID-1")
+    red = lint(e, "G-I2")
+    assert len(red) == 1 and "SAID-1" in red[0] and "`ruled_by: x` stops" in red[0], red
+
+
+@pytest.mark.criterion("AC-287")
+@pytest.mark.parametrize("old, new, says", [
+    ("words: [SAID-1, SAID-2]", "words: [SAID-2]", "kept SAID-1 counting as the owner's words when US-1 was retired, but no longer cites it"),
+    ("words: [SAID-1, SAID-2]", "words: [DEC-1]", "kept SAID-1, SAID-2 counting as the owner's words when US-1 was retired, but no longer cites them"),
+    ("words: [SAID-1, SAID-2]", "words: [SAID-1, SAID-2]\ninvented: an idea", "but is now `invented`"),
+])
+@pytest.mark.parametrize("then", ["", "agent", "owner"])
+def test_a_hand_edit_of_an_agents_successor_that_stops_owner_words_is_red(repo, old, new, says, then):
+    """Also once the successor was itself replaced, or the owner withdrew another story citing the same words."""
+    e = build(repo)
+    said(e, "a second message")
+    hand_story(repo, "US-1", words="[SAID-1, SAID-2]")
+    for sid in ("US-3", "US-4") if then else ("US-3",):
+        hand_story(repo, sid, words="[SAID-1, SAID-2]")
+    e.retire("US-1", "restated", by="agent", superseded_by="US-3", **W)
+    last, was = "US-3", "US-1"
+    if then == "agent":
+        e.retire("US-3", "restated again", by="agent", superseded_by="US-4", **W)
+        last, was = "US-4", "US-3"
+    elif then == "owner":
+        e.retire("US-4", f"{said(e, 'not that one')}: not that one", by="owner", **W)
+        was = "US-4"
+    assert lint(e, "G-I2") == []
+    edit(repo, f"docs/stories/{last}-s.md", old, new)
+    assert not e._owner_words("SAID-1")
+    red = lint(e, "G-I2")
+    assert len(red) == 1 and f"{last} kept" in red[0] and says.replace("US-1 was", f"{was} was") in red[0], red
+    hand_story(repo, "US-5", words="[SAID-1, SAID-2]")  # a standing story cites them: they count, so nothing is red
+    assert lint(e, "G-I2") == []
+
+
+@pytest.mark.criterion("AC-287")
+def test_deleting_the_last_story_that_kept_owner_words_is_red(repo):
+    """An unreadable story is the schema check's to report; a story the owner withdrew before its file went is no loss."""
+    e = build(repo)
+    said(e, "never mind that one")
+    hand_story(repo, "US-3")
+    e.retire("US-1", "SAID-2: never mind", by="owner", **W)
+    assert e._owner_words("SAID-1") and lint(e, "G-I2") == []
+    story = repo / "docs/stories/US-3-s.md"
+    text = story.read_bytes()
+    story.write_text("---\n: [\n---\n", encoding="utf-8")
+    assert not [r for r in lint(e, "G-I2") if "its file is gone" in r]
+    story.unlink()
+    assert not e._owner_words("SAID-1")
+    red = lint(e, "G-I2")
+    assert len(red) == 1 and "US-3 kept SAID-1 counting as the owner's words when US-1 was retired, but its file is gone" in red[0], red
+    story.write_bytes(text)
+    e.retire("US-3", "SAID-2: never mind", by="owner", **W)
+    story.unlink()
+    assert not e._owner_words("SAID-1") and lint(e, "G-I2") == []
+
+
+@pytest.mark.criterion("AC-287")
+def test_a_changed_story_retired_since_is_not_told_to_undo_the_edit(repo):
+    """Undoing it would add an id to a retired story's `words`, which is red too: only a standing story clears it."""
+    e = build(repo)
+    said(e, "never mind that one")
+    hand_story(repo, "US-3", words="[SAID-1, DEC-1]")
+    e.retire("US-1", "restated", by="agent", superseded_by="US-3", **W)
+
+    def remedy() -> str:
+        [f] = [f for f in guards.story_fields(e) if "kept SAID-1" in f.message]
+        return f.remedy
+    edit(repo, "docs/stories/US-3-s.md", "words: [SAID-1, DEC-1]", "words: [DEC-1]")
+    assert remedy().startswith("undo the edit")
+    e.retire("US-3", "SAID-2: never mind", by="owner", **W)
+    assert remedy().startswith("add SAID-1 to `words` of a standing story") and "undo the edit" not in remedy()
+    (repo / "docs/stories/US-3-s.md").unlink()  # its `retire` line does not list SAID-1, so deleting it clears nothing
+    assert remedy().startswith("restore the file from git")
+    hand_story(repo, "US-4")
+    assert not [f for f in guards.story_fields(e) if "SAID-1" in f.message]
+
+
+@pytest.mark.criterion("AC-287")
+def test_an_id_added_by_hand_to_a_retired_storys_words_is_red(repo):
+    e = build(repo)
+    said(e, "never mind that one")
+    said(e, "words that hold")
+    e.retire("US-1", "SAID-2: never mind", by="owner", **W)
+    assert lint(e, "G-I2") == []
+    edit(repo, "docs/stories/US-1-s.md", "words: [SAID-1, SAID-2]", "words: [SAID-1, SAID-2, SAID-3, DEC-1]")
+    assert not e._owner_words("SAID-3")
+    red = lint(e, "G-I2")
+    assert len(red) == 1 and "added SAID-3 to its `words`" in red[0], red
+
+
+@pytest.mark.criterion("AC-287")
+def test_no_retirement_turns_a_story_red_and_an_older_retire_line_is_not_read(repo):
+    """The owner withdraws an agent's successor; one message withdraws three stories; an op line with no `words` or
+    `kept`, which an older engine wrote, blames no edit."""
+    e = build(repo)
+    for n in (2, 3):
+        said(e, f"message {n}")
+    for sid, words in (("US-3", "[SAID-1]"), ("US-4", "[SAID-1, SAID-3]"), ("US-5", "[SAID-3]")):
+        hand_story(repo, sid, words=words)
+    e.retire("US-1", "restated", by="agent", superseded_by="US-3", **W)
+    for sid in ("US-3", "US-4", "US-5"):
+        e.retire(sid, "SAID-2: never mind", by="owner", **W)
+        assert lint(e, "G-I2") == [], sid
+    assert not e._owner_words("SAID-1") and not e._owner_words("SAID-3")
+    log = repo / e.store.config.oplog
+    ops_ = [json.loads(ln) for ln in log.read_text(encoding="utf-8").splitlines()]
+    lines = {o["id"]: (o["words"], o["kept"]) for o in ops_ if "kept" in o}
+    assert lines == {"US-1": (["SAID-1"], {"SAID-1": ["US-3", "US-4"]}), "US-3": (["SAID-1", "SAID-2"], {"SAID-1": ["US-4"]}),
+                     "US-4": (["SAID-1", "SAID-3", "SAID-2"], {"SAID-3": ["US-5"]}), "US-5": (["SAID-3", "SAID-2"], {})}
+    log.write_text("".join(json.dumps({k: v for k, v in o.items() if k not in ("words", "kept")}) + "\n" for o in ops_), encoding="utf-8")
+    edit(repo, "docs/stories/US-1-s.md", "words: [SAID-1]", "words: [SAID-1, SAID-3]")
+    assert lint(build(repo), "G-I2") == []
+
+
+@pytest.mark.criterion("AC-287")
+def test_an_edit_that_stopped_nothing_is_not_blamed_for_a_later_retirement(repo):
+    """The successor drops a word another standing story cites: nothing stops. The owner then withdraws that story,
+    and it is their retirement, not the edit, that stops the word."""
+    e = build(repo)
+    said(e, "never mind that one")
+    for sid in ("US-3", "US-4"):
+        hand_story(repo, sid, words="[SAID-1, DEC-1]")
+    e.retire("US-1", "restated", by="agent", superseded_by="US-3", **W)
+    edit(repo, "docs/stories/US-3-s.md", "words: [SAID-1, DEC-1]", "words: [DEC-1]")
+    assert e._owner_words("SAID-1") and lint(e, "G-I2") == []
+    e.retire("US-4", "SAID-2: never mind", by="owner", **W)
+    assert not e._owner_words("SAID-1") and lint(e, "G-I2") == []
 
 
 @pytest.mark.criterion("AC-287")

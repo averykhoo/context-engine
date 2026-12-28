@@ -3594,7 +3594,7 @@ class Engine:
         except Refusal:
             return False
         if srec.kind.name == self.store.config.guards.words:
-            if not D.owners_own(srec.doc) or str(srec.doc.get("status") or "stable") != "stable":
+            if not D.owners_own(srec.doc) or G.words_status_problem(srec.doc):
                 return False
             if withdrawing or not G.statements(self):
                 return True
@@ -4051,7 +4051,7 @@ class Engine:
         if kind == self.store.config.guards.stories:
             self._story_checks(fields)  # after the defaults: a story recorded today needs no `--set date`
         if kind == self.store.config.guards.words and "G-I2" not in self.store.config.guards.off and (bad := G.words_problems(fields)):
-            raise Refusal(f"the words record {bad[0]}", "pass `--set actor=owner` (or `human:<id>`): a words record holds a human's message, verbatim, whole; an agent's note is a decision or a story's statement")
+            raise Refusal(f"the words record {bad[0]}", G.words_remedy(bad[0], new=True))
         if kind == self.w.decision:
             self._born_checks(fields)
         if kind == self.w.decision and self.w.board and D.as_list(fields.get("tasks")):
@@ -4369,11 +4369,14 @@ class Engine:
                           f"record the replacement story with `record new story` (the owner's words as they are, the right fields), then pass `superseded_by`; withdrawing {rid} is the owner's call: `by owner` with their words")
         apart = G.statements(self)  # the owner's words kept apart: a statement has no words of its own to compare (CE-349)
         cited: list[str] = []
+        ignored: list[str] = []
         if apart and by != "agent":
             lead = LEADING_IDS_RE.match(why)  # only these: a later id may name words that still hold
             for ref in dict.fromkeys(ID_RE.findall(lead[1]) if lead else ()):
                 if self._owner_words(ref, withdrawing=True):
                     cited.append(self.store.resolve(ref)[0])
+                else:
+                    ignored.append(ref)
             if not cited:
                 raise Refusal(f"the owner's withdrawal of {rid} names no record holding their words",
                               f"record the words first (`record new <words kind> --set actor=owner`, or an owner decision), then open `--why` with the id and a colon, e.g. `--why \"SAID-n: <what they said>\"` (`SAID-n, SAID-m: ...` for several); an id after the colon is not taken")
@@ -4382,6 +4385,8 @@ class Engine:
                 raise Refusal(f"{rid} cannot supersede itself", "name the story that replaces it")
             if self.store.config.kind_for_id(new).name != kind:
                 raise Refusal(f"{new} is not a story, so it cannot replace {rid}", f"name the {prefix}-n story that replaces it")
+
+        line_keys: dict[str, dict[str, Any]] = {}
 
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
             o = recs[rid].doc
@@ -4413,8 +4418,11 @@ class Engine:
             o.set("story_status", "retired")
             o.set("status", "deprecated")
             keys = {rid: ["story_status", "status"]}
+            if apart:  # what lint compares a later hand edit with (G-I2, CE-391)
+                held = [*dict.fromkeys([*(str(w) for w in D.as_list(o.get("words"))), *cited])]
+                line_keys[rid] = {"words": held, "kept": G.words_kept(self, G._stories(self), held, but=rid)}
             if cited:  # the words that withdrew it are what `why` finds it by
-                o.set("words", [*dict.fromkeys([*(str(w) for w in D.as_list(o.get("words"))), *cited])])
+                o.set("words", line_keys[rid]["words"])
                 keys[rid].append("words")
             if new:
                 o.set("superseded_by", D.superseded_path(recs[new].path, recs[rid].path))
@@ -4425,9 +4433,10 @@ class Engine:
         head = f"retired (by {by}" + (f"; superseded by {new}" if new else "") + "): "
         # the successor first: its `supersedes` is idempotent, so if the story's write fails, a
         # retry (no story `retire` line logged yet) completes both
-        self.store.update([*([new] if new else []), rid], mutate, session=session, actor=actor, op="retire", **({"log": {rid: head + why}} if apart else {"amend": {rid: head + why}}),
+        self.store.update([*([new] if new else []), rid], mutate, session=session, actor=actor, op="retire", extra=line_keys, **({"log": {rid: head + why}} if apart else {"amend": {rid: head + why}}),
                           check=self._entry_cites_known(f"reason for retiring {rid}", session, actor))  # G-D3's twin (CE-183)
         tail = f"; took {', '.join(cited)} as the withdrawing words" if cited else ""
+        tail += f"; ignored {', '.join(ignored)}: no record of the owner's words that stands" if ignored else ""
         tail += f"; superseded by {new}, which now supersedes {rid}" if new else ""
         return f"{rid}: retired by {by} (status: deprecated){tail}; the reason is under {'## Log' if apart else '## Amendments'}"
 

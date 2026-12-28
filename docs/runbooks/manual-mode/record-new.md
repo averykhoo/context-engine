@@ -57,7 +57,7 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
 **Where the repo keeps owner words apart** (`[guards] words` names a kind, and the stories kind is `replaced`; a repo that
 sets neither skips this block). The kind `[guards] words` names (here `SAID-n`, `docs/words`) holds one whole message of
 the owner's per record, verbatim: stop unless `actor` is `owner` or `human:<id>` (an agent's note is a decision or a
-story's statement). What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
+story's statement), or if it has a `status` other than `stable` or any `ruled_by`. What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
 replace secrets, personal details and other people's names with readable placeholders (`{person name}`,
 `{email address}`, `{access token}`, `{company name}`), and reread the text as a stranger would: records may be public
 and a stamped one cannot be trimmed. A story (the kind `[guards] stories` names) is then an agent's statement and is
