@@ -4,13 +4,15 @@ id: CE-395
 title: 'Milestone records: a new coverage map, and the six reasons that are stale or circular'
 brief: What is left of exit criterion 1; the background pass waits for the owner
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-12-28a
 created: 2026-12-28
 moved: 2026-12-28a
 updated: 2026-12-28a
+status: deprecated
+closed: 2026-12-28a
 ---
 
 Exit criterion 1 of "Framework fully built" is nearly met: every unbuilt part has a reason, but six reasons are out of date, incomplete or circular (docs/evidence/milestone-review-2026-12-28.md).
@@ -36,3 +38,5 @@ Done when: each line above is done, and coverage and lint are green.
 ## Log
 
 - 2026-12-28a (claude-code/opus-5.6): DEC-516 (owner): the background check pass is deferred, likely never. Write it so in §6.1, short, with the trigger: a stale criterion causes a real mistake.
+- 2026-12-28a (claude-code/opus-5.6): closed: 4edd156c: the new coverage map (docs/evidence/framework-coverage-2026-12-28a.md), the reasons, the ledger cap (DEC-517, PROVISIONAL), the criteria and the overdue test; three verifier rounds, the last PASS. Half of G-T7 is CE-398.
+  residual risk: none
