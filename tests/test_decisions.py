@@ -2281,7 +2281,7 @@ def test_unlink_refuses_writing_nothing(eng):
     for i, target, match in [
         (rid, "CE-99", "no `tasks` link"),
         (rid, "  ", "no `tasks` link"),
-        (rid, "src/mod.py", "in `code`"),
+        (rid, "src/mod.py", "only from a REJECTED decision"),
         (rid, other, "in `refs`"),
         (tid, tid, "not a decision"),
         (rid, tid, "only task"),
@@ -2341,6 +2341,59 @@ def test_record_new_checks_the_other_id_links_it_is_given(eng, field):
         assert "--rel" not in e.value.remedy, "`record new` has no such option"
     rid = dec(eng, **{field: f"[{other}, AC-7, OLD-1, {mine}]"})
     assert eng.store.get(rid).doc.get(field) == [other, "AC-7", mine]
+
+
+@pytest.mark.criterion("AC-290")
+def test_unlink_takes_out_a_rejected_decisions_link_to_removed_code_and_lint_names_the_command(eng):
+    """CE-393: the file gone or only the symbol gone; the links that still resolve stay."""
+    rid = dec(eng, actor=ACTOR, status="PROVISIONAL")
+    (eng.root / "src" / "gone.py").write_text("def f():\n    pass\n", encoding="utf-8")
+    for link in ("src/gone.py", "src/mod.py::Store.lint", "src/mod.py"):
+        eng.link(rid, link, **W)
+    sha = eng.store.get(rid).doc.get("body_sha")
+    (eng.root / "src" / "gone.py").unlink()
+    (eng.root / "src" / "mod.py").write_text("class Store:\n    pass\n", encoding="utf-8")
+    t3 = lambda: [f for f in eng.lint() if f.guard == "G-T3"]
+    assert len(t3()) == 2 and all("decision supersede" in f.remedy and "unlink" not in f.remedy for f in t3())
+    eng.decision_set(rid, {"decision_status": "REJECTED"}, **W)
+    assert len(t3()) == 2, "a rejected decision's dead link went unreported"
+    for left in (["src/mod.py::Store.lint", "src/mod.py"], ["src/mod.py"]):
+        cmd = re.search(r"`decision unlink ([^`]*)`", t3()[0].remedy).group(1).split()
+        assert main(["--root", str(eng.root), "--session", S, "--actor", ACTOR, "decision", "unlink", *cmd]) == 0
+        assert eng.store.get(rid).doc.get("code") == left
+        assert [(o["op"], o["id"], o["fields"]) for o in ops(eng)[-1:]] == [("unlink", rid, ["code"])]
+    assert t3() == [] and eng.store.lint() == []
+    assert eng.store.get(rid).doc.get("body_sha") == sha
+    with pytest.raises(Refusal) as typo:
+        eng.unlink(rid, "src/mood.py", **W)
+    assert "one of its `code:` links (src/mod.py)" in typo.value.remedy
+    (eng.root / "src" / "mod.py").unlink()
+    assert eng.unlink(rid, "src/mod.py", **W) == f"{rid}: code - src/mod.py"
+    assert "\ncode:" not in eng.store.find(rid).read_text(encoding="utf-8")
+
+
+@pytest.mark.criterion("AC-290")
+def test_unlink_keeps_a_code_link_that_stands_or_a_decision_that_does(eng):
+    """CE-393: code a rejected decision left standing, and a standing or superseded decision, stay linked."""
+    rejected, stands, old, new = (dec(eng, t, actor=ACTOR, status="PROVISIONAL") for t in ("Rejected", "Stands", "Old", "New"))
+    for rid in (rejected, stands, old):
+        eng.link(rid, "src/mod.py::Store.lint", **W)
+    eng.decision_set(rejected, {"decision_status": "REJECTED"}, **W)
+    eng.supersede(old, new, **W)
+
+    def refused(*cases):
+        before = _files(eng.root), ops(eng)
+        for rid, match in cases:
+            with pytest.raises(Refusal, match=match):
+                eng.unlink(rid, "src/mod.py::Store.lint", **W)
+        assert (_files(eng.root), ops(eng)) == before
+
+    refused((rejected, "still exists"))
+    (eng.root / "src" / "mod.py").unlink()
+    refused((stands, "only from a REJECTED decision"), (old, "is superseded"))
+    eng.decision_set(stands, {"decision_status": "DEFERRED"}, **W)
+    refused((stands, "is DEFERRED"))
+    assert [f.path for f in eng.lint() if f.guard == "G-T3"] == sorted(eng.store.find(i).relative_to(eng.root).as_posix() for i in (rejected, stands))
 
 
 def test_unlink_runs_from_the_cli(eng):

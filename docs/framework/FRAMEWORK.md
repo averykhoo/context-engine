@@ -1739,7 +1739,8 @@ every append-only kind. `record.new` of any append-only kind, and `ask.answer`, 
   new)` moves one `code:` link of a current decision when the code moves, checked the same way;
   a superseded decision's links are history. `tasks` takes a board item only, at `link` and at
   `record.new`; `record.new` checks its other id links as `link` does, and `decision.unlink(id,
-  target)` removes one entry of `tasks`, never the last, or the last closed, task of an agent's BUILT call;
+  target)` removes one entry of `tasks`, never the last, or the last closed, task of an agent's BUILT call, or
+  a REJECTED decision's `code:` link whose code is gone, never one whose code still stands;
 - `decision.find(text, tag, status, links_to)` gives one-line rows, `decision.show(id, section)`
   one decision, `decision.import(path)` migrates a log (below), and **`why(target)`** gives, for a
   task, criterion, decision or `file::symbol`, the decisions that link it, each with the field
@@ -2960,7 +2961,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   notes (`*HISTORY —*`, blockquotes) are exempt. The lint reads the docs `[guards] existence`
   lists, and the names in backticks there, and the `code:` links of every current decision, by
   the rule `decision.link` applies (a file inside the repo, written with `/`, and each dotted part
-  of a non-empty symbol; a link whose code moved is moved with `decision.relink`, never by hand); HTTP routes are not
+  of a non-empty symbol; a link whose code moved is moved with `decision.relink`, never by hand; a REJECTED decision is
+  checked too, and its link to removed code is taken out with `decision.unlink`); HTTP routes are not
   checked.
 - **G-T4:** structural-claim anchors resolve and their body hashes match the pins; re-pinning
   is an explicit, reviewed act. Added when the spec first makes a structural claim (§11.2).

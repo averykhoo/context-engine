@@ -553,7 +553,7 @@ def decision_link(e: Engine, c: Caller, id: str, target: str, rel: str = "") -> 
 
 @op(write=True)
 def decision_unlink(e: Engine, c: Caller, id: str, target: str) -> tuple[int, str]:
-    """Remove one entry from a decision's `tasks`, linked by mistake; the target need not name a record. Refused: a target that is not in `tasks` (a link in another field stays), and the last task of an agent's BUILT call."""
+    """Remove one entry from a decision's `tasks`, linked by mistake (the target need not name a record), or a REJECTED decision's `code` link whose code is gone. Refused: a `code` link of any other decision or to code that still exists, a link in another field, and the last task of an agent's BUILT call."""
     return 0, e.unlink(id, target, **c.kw)
 
 

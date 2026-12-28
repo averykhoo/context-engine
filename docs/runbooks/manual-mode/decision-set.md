@@ -10,7 +10,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 - the key is `status`, `supersedes` or `superseded_by`: use `decision supersede`, which writes
   both directions and the derived OKF status;
 - the key is a link field (`relaxes`, `creates`, `amends`, `retires`, `tasks`, `code`, `refs`):
-  use `decision link`, or `decision relink` to move a `code` link; no operation removes an id
+  use `decision link`, or `decision relink` to move a `code` link (`decision unlink` takes out a REJECTED decision's
+  link to removed code); no operation removes an id
   link (ids are never reused, so one never goes stale), except a `tasks` one (`decision unlink`);
 - the key is `narrowed_by`: it is the backlink `relaxes` writes, so run `decision link <other>
   <id> --rel relaxes` on the decision that narrows this one;

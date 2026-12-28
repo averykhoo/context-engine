@@ -17,6 +17,13 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **A rejected decision's link to removed code can be taken out.** `decision unlink <id> <file::symbol>` removes a `code:`
+  link of a REJECTED decision once the file or symbol is gone, so a rollback no longer needs a decision to supersede it.
+  It refuses a link whose code still stands, and any `code:` link of a decision that is not REJECTED; G-T3 still
+  checks both, and its remedy names the command. The rollback runbook also says how a path HEAD lacks (a rename's old
+  name) is put back: it is deleted. No upgrade step. FRAMEWORK §6.5, §8.2; CE-393.
+- **The scope guard blames no test for Python's own directory listings (no upgrade step).** The import system lists a package's
+  directory again when it has changed, and a test that only imported something could fail for it by chance.
 - **Lint sees a hand edit that stops owner words counting** (only where `[guards] words` keeps them apart). G-I2 fails a
   `status` other than `stable`, or a `ruled_by`, on a words record (`record new` refuses both too), an id added to a retired story's `words`,
   and a story that kept words counting when another was retired but has since dropped them, been marked `invented` or lost its file, while

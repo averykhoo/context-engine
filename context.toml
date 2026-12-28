@@ -193,6 +193,13 @@ readers = [
     "tests/test_rollback_recipe.py::test_the_rollback_leaves_what_is_not_shown_to_be_the_sessions_and_checks_again",  # reads procedures.md (CE-291)
     "tests/test_rollback_recipe.py::test_the_rollback_plan_goes_by_whole_commits_and_is_filed_before_the_first_undo",  # reads procedures.md (CE-384)
     "tests/test_rollback_recipe.py::test_the_runbook_gives_the_commands_these_tests_run",
+    "tests/test_rollback_recipe.py::test_both_checks_run_while_planning_and_again_just_before_each_file",  # reads procedures.md (CE-393)
+    "tests/test_rollback_recipe.py::test_step_4_says_how_a_shared_file_goes_back_and_in_which_order",  # reads procedures.md (CE-393)
+    "tests/test_rollback_recipe.py::test_after_a_crash_a_hunk_is_told_reversed_or_not_by_which_way_it_applies",  # reads procedures.md (CE-393)
+    "tests/test_rollback_recipe.py::test_after_a_crash_a_restored_file_is_told_done_from_not_begun",  # reads procedures.md (CE-393)
+    "tests/test_rollback_recipe.py::test_after_a_crash_a_file_being_put_back_is_judged_the_other_way_round",  # reads procedures.md (CE-393)
+    "tests/test_rollback_recipe.py::test_the_pick_up_says_what_a_missing_file_and_a_done_line_mean",  # reads procedures.md (CE-393)
+    "tests/test_rollback_recipe.py::test_the_record_list_takes_a_rejected_decisions_link_to_removed_code_out",  # reads procedures.md (CE-393)
     "tests/test_roster.py::test_the_build_ladder_puts_only_a_pinned_code_build_on_the_reading_tier",
     "tests/test_roster.py::test_the_roster_defines_every_delegated_role_with_every_column_filled",
     "tests/test_roster.py::test_the_roster_keeps_fable_to_the_arbiter_explore_to_a_scout_that_need_not_persist_and_hk_to_its_tools",

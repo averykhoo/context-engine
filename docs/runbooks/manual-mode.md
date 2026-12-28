@@ -145,7 +145,7 @@ ledger entry.
 | record confirm | `confirm` | the story | `["story_status", "body"]` |
 | decision supersede, decision link | `supersede`, `link`: one line per record changed | the record | the changed keys |
 | decision relink | `relink` | the decision | `["code"]` |
-| decision unlink | `unlink` | the decision | `["tasks"]` |
+| decision unlink | `unlink` | the decision | `["tasks"]`, or `["code"]` for a REJECTED decision's dead link |
 | decision set | `set` | the decision | the changed keys (no `updated`: decisions do not carry it) |
 | decision accept | `accept`: ONE line for every decision accepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by"]`, then `"covered_by"` when it was written |
 | decision unaccept | `unaccept`: ONE line for every decision unaccepted | id = the ids folded into ranges, path = the first file, `ids` and `paths` = every one | `["decision_status", "accepted_by", "covered_by"]` |
@@ -2891,7 +2891,8 @@ operation owns. Values take the kind's declared types, as in § context-engine t
 - the key is `status`, `supersedes` or `superseded_by`: use `decision supersede`, which writes
   both directions and the derived OKF status;
 - the key is a link field (`relaxes`, `creates`, `amends`, `retires`, `tasks`, `code`, `refs`):
-  use `decision link`, or `decision relink` to move a `code` link; no operation removes an id
+  use `decision link`, or `decision relink` to move a `code` link (`decision unlink` takes out a REJECTED decision's
+  link to removed code); no operation removes an id
   link (ids are never reused, so one never goes stale), except a `tasks` one (`decision unlink`);
 - the key is `narrowed_by`: it is the backlink `relaxes` writes, so run `decision link <other>
   <id> --rel relaxes` on the decision that narrows this one;
@@ -3065,18 +3066,26 @@ hand-edit `code:`.
 ### context-engine decision unlink
 
 `decision unlink <id> <target>` removes one entry from a decision's `tasks`, the link added by
-mistake. `<target>` need not name a record. Refuse, and write nothing, when:
+mistake (`<target>` need not name a record), or one `code:` link of a REJECTED decision whose code
+is gone. Refuse, and write nothing, when:
 - the id names no decision;
-- `<target>` is not in its `tasks` (an alias counts as the record it names): a link in another
-  field is not removed by this operation;
+- `<target>` is in neither its `tasks` (an alias counts as the record it names) nor its `code`: a
+  link in another field is not removed by this operation;
+- it is a `code:` link and the decision is not REJECTED: move the link with § context-engine decision
+  relink, or supersede the decision where what the code did is gone (a SUPERSEDED decision's links
+  are history, and G-T3 does not check them);
+- it is a `code:` link that still names code, as § context-engine decision link checks it: code that a
+  rejected decision asked for still stands, so remove the code first or keep the link;
 - it is the only entry of `tasks`, or the only one that is a closed board item, and the decision is
   an agent's call marked BUILT, which rests on a closed task: link the task that built it first.
 
-Re-read the file, then take the entry out of `tasks`, and the key with it when it was the last.
-The body and `body_sha` do not change. Log one `unlink` line with fields `["tasks"]`.
+Re-read the file, then take the entry out of its field, and the key with it when it was the last.
+The body and `body_sha` do not change. Log one `unlink` line with fields `["tasks"]`, or `["code"]`.
+**Unlink code only where it was removed, not moved**: the check sees a dead link, not where the code went.
 
 **Why:** `tasks` names the work that carried a decision out, and a wrong entry also blocks
-`decision accept --built`; a hand edit would leave no op-log line.
+`decision accept --built`; a hand edit would leave no op-log line. A rejected decision has no
+successor to carry its dead `code:` link, so without this G-T3 stays red on it.
 
 ### context-engine decision relink
 
@@ -3094,7 +3103,8 @@ names moves. Refuse, and write nothing, when:
 Re-read the file, then replace `<old>` with `<new>` in place in `code:` (if `<new>` is already
 there, drop `<old>` and keep `<new>` once). The body and `body_sha` do not change. Log one
 `relink` line with fields `["code"]`. **Relink only to where the same behaviour now lives**, in the commit that moves it: if
-what the code did is gone, the decision no longer describes the code, so supersede it.
+what the code did is gone, the decision no longer describes the code, so supersede it, or, where it
+is REJECTED, take the link out with § context-engine decision unlink.
 
 **Why:** a moved file or renamed symbol leaves the link dead, G-T3 red and `why()` answering
 from nothing. `code:` is written by an operation, so a hand edit would skip the existence check

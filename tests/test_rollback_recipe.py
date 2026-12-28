@@ -4,7 +4,9 @@ The section is prose, but it makes claims about git that a rollback in a shared 
 on: that the trailer query finds only the session's own commits, that a restore by path leaves
 another writer's staged change in the index, that the same restore deletes a file the session
 created, which then commits by path, and that a reversed hunk is checked before it is applied, a disjoint one
-going through and an overlapping one refused with the file untouched. Each claim is run here in
+going through and an overlapping one refused with the file untouched, that another writer's untracked file
+is seen before a restore writes over it, that a hunk is put back forward, and that what a crash left
+half undone can be told (CE-393). Each claim is run here in
 a temporary repo, by the very command text the runbook gives (the constants below, which
 ``test_the_runbook_gives_the_commands_these_tests_run`` finds in the section), with
 `core.autocrlf` off and on (Git for Windows turns it on, and a patch is made against the
@@ -37,7 +39,15 @@ RENAMES = "git diff -M --name-status <c>^ <c>"
 PUSHED = "git branch -r --contains <c>"
 TAGGED = "git tag --contains <c>"
 CLEAN = "git diff --quiet HEAD -- <path>"
-RECIPE = (FIND, TOUCHED, RESTORE, CREATED, PATCH, CHECK, APPLY, BACK_TO_HEAD, RENAMES, PUSHED, TAGGED, CLEAN)
+UNTRACKED = "git status --porcelain --ignored -- <path>"
+CHECK_FORWARD = "git apply --check <patch>"
+APPLY_FORWARD = "git apply <patch>"
+WORKING = "git hash-object <path>"
+AT_FIRST = "git rev-parse <first>^:<path>"
+AT_HEAD = "git rev-parse HEAD:<path>"
+IN_HEAD = "git cat-file -e HEAD:<path>"
+RECIPE = (FIND, TOUCHED, RESTORE, CREATED, PATCH, CHECK, APPLY, BACK_TO_HEAD, RENAMES, PUSHED, TAGGED, CLEAN,
+          UNTRACKED, CHECK_FORWARD, APPLY_FORWARD, WORKING, AT_FIRST, AT_HEAD, IN_HEAD)
 # What no step's Engine or By hand cell may hold (the section's prose may forbid them by name).
 FORBIDDEN = ("git stash", "git reset", "git clean", "git revert", "git checkout", "add -A", "--3way")
 
@@ -281,3 +291,171 @@ def test_the_rollback_plan_goes_by_whole_commits_and_is_filed_before_the_first_u
                  "before the first undo, file the baton",
                  "A retry reads the plan and never sorts again"):
         assert said in rows[plan], said
+
+
+# -- the checks the drill added (CE-393) ---------------------------------------------------------
+
+
+@pytest.mark.criterion("AC-321")
+@pytest.mark.parametrize("ignored", [False, True], ids=["untracked", "ignored"])
+def test_another_writers_file_at_a_renames_old_name_is_seen_before_the_restore(repo, ignored):
+    c = _rename(repo)
+    assert run(repo.root, UNTRACKED, path="a.txt").stdout == b"", "nothing is there yet"
+    repo.write("a.txt", ["another writer's"])
+    if ignored:
+        (repo.root / ".git" / "info" / "exclude").write_text("a.txt\n", encoding="utf-8")
+    assert run(repo.root, CLEAN, path="a.txt").returncode == 0, "the clean check alone sees it: the second one is not needed"
+    rows = run(repo.root, UNTRACKED, path="a.txt").stdout.decode().split("\n")
+    assert rows == ["!! a.txt" if ignored else "?? a.txt", ""]
+    assert run(repo.root, RESTORE, first=c, path="a.txt").returncode == 0
+    assert repo.lines("a.txt") == ["1", "A", "3"], "the restore spares it: the check is not needed"
+
+
+@pytest.mark.criterion("AC-321")
+def test_both_checks_run_while_planning_and_again_just_before_each_file():
+    rows = {r[0]: " ".join(" | ".join(r).split()) for r in table_rows(_section())}
+    for step in ("2", "3"):
+        assert CLEAN in rows[step] and UNTRACKED in rows[step], step
+    assert "a row that is not your own edit: leave it" in rows["2"]
+    assert "Just before each file, run step 2's checks on it again" in rows["3"]
+    assert rows["3"].index(UNTRACKED) < rows["3"].index(RESTORE)
+
+
+def _patch(repo: Repo, tmp_path: Path, c: str) -> str:
+    out = (tmp_path / f"{c}.patch").as_posix()
+    run(repo.root, PATCH, c=c, path="shared.txt", patch=out)
+    return out
+
+
+def _apply(repo: Repo, check: str, apply: str, patch: str) -> bool:
+    """One checked apply, as steps 3 and 4 write it: False, with nothing written, where the check fails."""
+    if run(repo.root, check, patch=patch).returncode:
+        return False
+    assert run(repo.root, apply, patch=patch).returncode == 0
+    return True
+
+
+@pytest.mark.criterion("AC-321")
+def test_a_hunk_is_put_back_by_its_own_patch_and_the_other_undone_commit_stays_undone(repo, tmp_path):
+    repo.write("shared.txt", shared(L2="line 2 by A", L8="line 8 by A", L15="line 15 by A", L28="line 28 by B"))
+    c4 = repo.commit(f"again\n\nSession: {A}", "shared.txt")
+    first, second = _patch(repo, tmp_path, repo.c1), _patch(repo, tmp_path, c4)
+    assert all(_apply(repo, CHECK, APPLY, p) for p in (second, first))
+    assert repo.lines("shared.txt") == shared(L28="line 28 by B")
+    assert _apply(repo, CHECK_FORWARD, APPLY_FORWARD, first)
+    assert repo.lines("shared.txt") == shared(L2="line 2 by A", L15="line 15 by A", L28="line 28 by B")
+    assert repo.staged() == ["keep.txt"]
+    run(repo.root, BACK_TO_HEAD, path="shared.txt")
+    assert "line 8 by A" in repo.lines("shared.txt"), "HEAD keeps the other commit undone: the patch is not needed"
+
+
+@pytest.mark.criterion("AC-321")
+def test_two_commits_on_one_line_are_put_back_oldest_first(repo, tmp_path):
+    repo.write("shared.txt", shared(L2="line 2 by A, twice", L15="line 15 by A", L28="line 28 by B"))
+    c4 = repo.commit(f"again\n\nSession: {A}", "shared.txt")
+    first, second = _patch(repo, tmp_path, repo.c1), _patch(repo, tmp_path, c4)
+    assert not _apply(repo, CHECK, APPLY, first), "the older hunk reverses under the newer one"
+    assert _apply(repo, CHECK, APPLY, second) and _apply(repo, CHECK, APPLY, first)
+    undone = (repo.root / "shared.txt").read_bytes()
+    assert not _apply(repo, CHECK_FORWARD, APPLY_FORWARD, second), "the newer hunk goes back without the one it builds on"
+    assert (repo.root / "shared.txt").read_bytes() == undone
+    assert _apply(repo, CHECK_FORWARD, APPLY_FORWARD, first) and _apply(repo, CHECK_FORWARD, APPLY_FORWARD, second)
+    assert run(repo.root, CLEAN, path="shared.txt").returncode == 0
+
+
+@pytest.mark.criterion("AC-321")
+def test_step_4_says_how_a_shared_file_goes_back_and_in_which_order():
+    row = next(" ".join(" | ".join(r).split()) for r in table_rows(_section()) if r[0] == "4")
+    for said in ("to HEAD, but a file it shares with a commit that stays undone only by that commit's own patch, forward",
+                 "Where that patch's check fails, the commit builds on an earlier one you undid: put the earlier one back whole first, oldest first, and mark it left too",
+                 "a path HEAD lacks, which your own restore brought back (a rename's old name, a file the session deleted), is deleted, while it is still the same as `<first>^`",
+                 f"(where `{IN_HEAD}` fails, delete the file instead)",
+                 f"`{CHECK_FORWARD}`, then `{APPLY_FORWARD}`"):
+        assert said in row, said
+
+
+def _pick_up(bullet: str) -> str:
+    """One case of "Picked up after a crash", by its bold lead, on one line."""
+    text = _section().split("**Picked up after a crash:**")[1].split("\n\n")[0]
+    return next(b for b in (" ".join(b.split()) for b in text.split("\n- ")) if b.startswith(f"**{bullet}"))
+
+
+def _verdict(repo: Repo, bullet: str, first: str, path: str) -> str:
+    """What the runbook's bullet says of a file: its own "The same as X: verdict" pairs, tried in
+    its order, over its own three commands; a missing file is None, a value like any other."""
+    def value(form: str, **subs: str) -> str | None:
+        p = run(repo.root, form, path=path, **subs)
+        return p.stdout.decode().strip() if p.returncode == 0 else None
+
+    at = {"<first>^": value(AT_FIRST, first=first), "HEAD": value(AT_HEAD)}
+    said = re.findall(r"[Tt]he same as `?(<first>\^|HEAD)`?: (done|not begun)", _pick_up(bullet))
+    assert sorted(side for side, _ in said) == ["<first>^", "HEAD"], said
+    now = value(WORKING)
+    return next((verdict for side, verdict in said if now == at[side]), "leave it")
+
+
+@pytest.mark.criterion("AC-321")
+def test_after_a_crash_a_hunk_is_told_reversed_or_not_by_which_way_it_applies(repo, tmp_path):
+    patch = _patch(repo, tmp_path, repo.c1)
+    applies = lambda: (run(repo.root, CHECK_FORWARD, patch=patch).returncode == 0, run(repo.root, CHECK, patch=patch).returncode == 0)
+    assert applies() == (False, True)
+    assert run(repo.root, APPLY, patch=patch).returncode == 0
+    assert applies() == (True, False)
+    repo.write("shared.txt", ["another writer's"])
+    assert applies() == (False, False)
+    said = _pick_up("a hunk**")
+    assert f"already reversed where `{CHECK_FORWARD}` (forward) passes, and not begun where `{CHECK}` passes; neither or both: leave it" in said
+
+
+@pytest.mark.criterion("AC-321")
+def test_after_a_crash_a_restored_file_is_told_done_from_not_begun(repo):
+    c = _rename(repo)
+    (repo.root / "other.txt").unlink()
+    git(repo.root, "commit", "-q", "-m", f"drop\n\nSession: {A}", "--", "other.txt")
+    gone = git(repo.root, "rev-parse", "HEAD").stdout.strip()
+    repo.write("d.txt", ["1"])
+    repo.commit("theirs", "d.txt")
+    repo.write("d.txt", ["2"])
+    changed = repo.commit(f"mine\n\nSession: {A}", "d.txt")
+    # changed, created, a rename's old and new name, deleted
+    for path, first in (("d.txt", changed), ("new.txt", repo.c1), ("a.txt", c), ("b.txt", c), ("other.txt", gone)):
+        assert _verdict(repo, "a restored file:**", first, path) == "not begun", path
+        assert run(repo.root, RESTORE, first=first, path=path).returncode == 0
+        assert _verdict(repo, "a restored file:**", first, path) == "done", path
+        repo.write(path, ["another writer's"])
+        assert _verdict(repo, "a restored file:**", first, path) == "leave it", path
+
+
+@pytest.mark.criterion("AC-321")
+def test_after_a_crash_a_file_being_put_back_is_judged_the_other_way_round(repo):
+    """The rename's old name too: HEAD lacks it, so the restore refuses it and it is deleted instead."""
+    c = _rename(repo)
+    for path, in_head in (("a.txt", False), ("b.txt", True)):  # step 3 undid both names; step 4 puts them back
+        assert run(repo.root, RESTORE, first=c, path=path).returncode == 0
+        assert _verdict(repo, "a file step 4 was putting back:**", c, path) == "not begun", path
+        assert (run(repo.root, IN_HEAD, path=path).returncode == 0) is in_head
+        assert (run(repo.root, BACK_TO_HEAD, path=path).returncode == 0) is in_head
+        if not in_head:
+            (repo.root / path).unlink()
+        assert _verdict(repo, "a file step 4 was putting back:**", c, path) == "done", path
+    assert not git(repo.root, "status", "--porcelain", "--", "a.txt", "b.txt").stdout
+
+
+@pytest.mark.criterion("AC-321")
+def test_the_pick_up_says_what_a_missing_file_and_a_done_line_mean():
+    flat = " ".join(_section().split("**Picked up after a crash:**")[1].split())
+    for said in ("A `done` line is not redone",
+                 "step 3's clean checks are for its first undo only",
+                 "a file missing on either side counting as a value of its own",
+                 f"a missing file is done only where `{CREATED}` fails (the session created it)",
+                 "(a rename's old name, a file the session deleted), it is not begun",
+                 "Neither: another writer's edit, so leave it",
+                 "A hunk being put back: `git apply --check <patch>` passes where it is not begun, and `git apply -R --check <patch>` where it is done",
+                 "is done where the op log has its line after the rollback baton's own"):
+        assert said in flat, said
+
+
+@pytest.mark.criterion("AC-321")
+def test_the_record_list_takes_a_rejected_decisions_link_to_removed_code_out():
+    said = "it is REJECTED: `decision unlink <id> <file::symbol>`. It refuses a link whose code still stands"
+    assert said in " ".join(_section().split())

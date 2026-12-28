@@ -16,7 +16,8 @@ names moves. Refuse, and write nothing, when:
 Re-read the file, then replace `<old>` with `<new>` in place in `code:` (if `<new>` is already
 there, drop `<old>` and keep `<new>` once). The body and `body_sha` do not change. Log one
 `relink` line with fields `["code"]`. **Relink only to where the same behaviour now lives**, in the commit that moves it: if
-what the code did is gone, the decision no longer describes the code, so supersede it.
+what the code did is gone, the decision no longer describes the code, so supersede it, or, where it
+is REJECTED, take the link out with § context-engine decision unlink.
 
 **Why:** a moved file or renamed symbol leaves the link dead, G-T3 red and `why()` answering
 from nothing. `code:` is written by an operation, so a hand edit would skip the existence check

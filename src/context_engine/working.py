@@ -135,7 +135,7 @@ DECISION_OWNED = {
     "narrowed_by": "it is the backlink `relaxes` writes: run `decision link <other> <id> --rel relaxes` on the decision that narrows this one",
     **{k: "use `decision link <id> <target> --rel <field>`; no operation removes an id link (ids are never reused, so it never goes stale)" for k in D.LINK_FIELDS if k not in ("supersedes", "superseded_by", "narrowed_by", "tasks", "code")},
     "tasks": "add one with `decision link <id> <task>`; remove one linked by mistake with `decision unlink <id> <target>`",
-    "code": "add one with `decision link <id> <file::symbol>`; move one when the code moves with `decision relink <id> <old> <new>`",
+    "code": "add one with `decision link <id> <file::symbol>`; move one when the code moves with `decision relink <id> <old> <new>`; take a REJECTED decision's link to removed code out with `decision unlink <id> <file::symbol>`",
     ALIASES: "a decision's earlier ids are provenance, fixed when it is created (`decision import`, or `record new decision ... --set aliases=[<old id>]`)",
 }
 
@@ -5353,23 +5353,33 @@ class Engine:
             raise Refusal(f"{target} is not a record{crit}{hint}", f"link an id that exists: a record ({series}) or a criterion row of the criteria file")
 
     def unlink(self, rid: str, target: str, *, session: str, actor: str) -> str:
-        """Remove one entry of a decision's `tasks` (`decision.unlink`), whether or not it names a record.
-        No other link field moves, and the body is untouched (CE-329)."""
+        """Remove one entry of a decision's `tasks` (`decision.unlink`), whether or not it names a record
+        (CE-329), or a REJECTED decision's `code:` link that names no code any more (CE-393). No other
+        link moves, and the body is untouched."""
         self._check(session, actor)
         rid, was = self._decision(rid)
         target = target.strip()
-        gone = target
+        gone, rel = target, "tasks"
 
         def mutate(recs: dict[str, Record]) -> dict[str, list[str]]:
-            nonlocal gone
+            nonlocal gone, rel
             d = recs[rid].doc
             have = D.as_list(d.get("tasks"))
+            if target not in have and target in D.as_list(d.get("code")):
+                rel = "code"
+                self._dead_code_link(rid, d, target)
+                left = [v for v in D.as_list(d.get("code")) if v != target]
+                if left:
+                    d.set("code", left)
+                else:
+                    d.delete("code")
+                return {rid: ["code"]}
             gone = target if target in have else self._resolve_target(target)[0]
             if gone not in have:
                 field = next((f for f in D.LINK_FIELDS if gone in D.link_ids(d, f)), None)
                 if field:
-                    raise Refusal(f"{rid} links {gone} in `{field}`, not `tasks`", "only a `tasks` link is removed; a `code:` link moves with `decision relink`, and any other link stays as history")
-                raise Refusal(f"{rid} has no `tasks` link {target!r}", f"name one of its `tasks` ({', '.join(have) or 'it has none'})")
+                    raise Refusal(f"{rid} links {gone} in `{field}`, not `tasks`", "only a `tasks` link, or a REJECTED decision's `code:` link to removed code, is taken out; any other link stays as history")
+                raise Refusal(f"{rid} has no `tasks` link {target!r}", f"name one of its `tasks` ({', '.join(have) or 'it has none'})" + (f", or one of its `code:` links ({', '.join(code)})" if (code := D.as_list(d.get("code"))) and str(d.get(D.STATUS_KEY)) == "REJECTED" else ""))
             left = [v for v in have if v != gone]
             if str(d.get(D.STATUS_KEY)) == D.BUILT and not D.owners_own(d):
                 which = "only task" if not left else "only closed task" if self._closed_task(gone) and not any(map(self._closed_task, left)) else ""
@@ -5382,7 +5392,18 @@ class Engine:
             return {rid: ["tasks"]}
 
         self.store.update([rid], mutate, session=session, actor=actor, op="unlink")
-        return f"{rid}: tasks - {gone}" + (f" ({was} is an alias of {rid})" if was else "")
+        return f"{rid}: {rel} - {gone}" + (f" ({was} is an alias of {rid})" if was else "")
+
+    def _dead_code_link(self, rid: str, d: Any, link: str) -> None:
+        """Refuse to take ``link`` out of `code:` unless ``d`` is REJECTED and the link fails G-T3's rule, so
+        no operation hides code that stands, or a decision that stands without its code (CE-393)."""
+        if d.get("status") == "deprecated":
+            raise Refusal(f"{rid} is superseded, so its links are kept as history and do not change", "nothing to do: G-T3 does not check them")
+        if str(d.get(D.STATUS_KEY)) != "REJECTED":
+            raise Refusal(f"{rid} is {d.get(D.STATUS_KEY)}, and a `code:` link is removed only from a REJECTED decision",
+                          f"if the code moved, `decision relink {rid} {link} <file::symbol>`; if what it did is gone, `decision supersede {rid} <new>`")
+        if G.code_link_problem(G.Files(self.root), link) is None:
+            raise Refusal(f"{rid} is REJECTED but the code it links, {link}, still exists", "the link shows that code a rejected decision asked for still stands: remove the code first, or keep the link")
 
     def _closed_task(self, ref: str) -> bool:
         """``ref`` names a board item that is closed (CE-368)."""

@@ -1804,7 +1804,9 @@ def decision_code(e: Engine, files: Files) -> list[Failure]:
         for link in D.as_list(doc.get("code")):
             problem = code_link_problem(files, link)
             if problem:
-                out.append(Failure("G-T3", rel, f"`code:` links `{link}`, but {problem[0]}",f"if the code moved, `decision relink {doc.get('id')} {link} <file::symbol>`; if what it did is gone, `decision supersede` the decision; do not hand-edit `code:`"))
+                rid = doc.get("id")
+                gone = f"`decision unlink {rid} {link}`" if str(doc.get(D.STATUS_KEY)) == "REJECTED" else "`decision supersede` the decision"
+                out.append(Failure("G-T3", rel, f"`code:` links `{link}`, but {problem[0]}", f"if the code moved, `decision relink {rid} {link} <file::symbol>`; if what it did is gone, {gone}; do not hand-edit `code:`"))
     return out
 
 
