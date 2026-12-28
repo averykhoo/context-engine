@@ -17,6 +17,15 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **The owner's messages are taken by id, screened, and none is missed at a close.** `msg list` lists what the owner said in
+  this conversation and no record has, read from Claude Code's transcript with no copy kept. `msg screen` marks private
+  details and tags quotes, first by a new cheap agent, `context-engine:quoter`, then by the session. `--msg <id>` on `record
+  new`, `record amend`, `ask answer` and `task new` takes the words with `[left out: <label>]` where a detail stood. A message nobody
+  screened is refused, and so is what looks like a key, a password or a mail address. **`session close` now refuses** while one
+  is neither recorded nor named in `--settled <ids>`; where the transcript cannot be read it closes and says so. `--file` works as
+  before. The clients seen marking who sent a message are the phone and desktop apps; where a client does not, the close says it found
+  none. No upgrade step beyond the kit's runbooks. `[working] session_stats = false` turns this off with the counts.
+  FRAMEWORK §6.2, §6.3, §6.6, §8.0.2; DEC-516, CE-397.
 - **The text says what is so about a few parts nobody built.** The background check pass at session start is deferred, likely
   never built, and the session-start steps no longer mention it. Models are named by the agent types, never in
   `context.toml`. The session, not the housekeeping agent, reconciles foreign commits and ends finished pause records.

@@ -1409,7 +1409,17 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
    Multi-line text (owner words, a body, a commit message) goes through a file, never a shell
    here-string: the wrong shell's form does not fail, it mangles the text. Engine
    operations: `record new story` / `record amend`, or `record new decision` (or `ask answer`
-   for an answer to an `ASK-n`), with `actor: owner`. Owner words that are an *amendment* are recorded
+   for an answer to an `ASK-n`), with `actor: owner`.
+   **By id, screened first.** Claude Code keeps every message in a transcript on the owner's machine, so `msg.list`
+   lists those not recorded yet from there, and no copy of them is made. `msg.screen` marks what is private in one and
+   tags its quotes; `record.new`, `record.amend`, `ask.answer` and `task.new` then take it by `msg`, whole or one quote,
+   so no agent retypes it. Verbatim then means every character but what is visibly left out: `[left out: name]` stands
+   where a name did. The plugin's `context-engine:quoter`, a least-tier agent with those two tools only, screens first; the
+   session reads after it and adds what it missed, since the cheap reader is never the only one. The engine refuses a
+   message nobody screened, one with pasted or editor text, and one that still holds what looks like a key, a password
+   or a mail address. Offered as the owner's is only a line the transcript marks as sent by a person; not text
+   typed after a slash command or in a question dialog. Where there is no transcript to read, a file carries the words, as above.
+   Owner words that are an *amendment* are recorded
    `record amend --speaker owner` (or `human:<id>`): the header keeps the recording agent, the engine writes
    the lead `owner's words (by owner): `, a decision's acceptance covers it, lint fails the lead without its
    op line or with its words changed, and the close digest quotes it. An agent's call is never an amendment to an owner's own decision:
@@ -1469,6 +1479,10 @@ milestones, and a task's close or the session's is one, §5.5 rule 4; owner word
 numbered for citation (the order is below):
 
 0. **Every owner word given this session is recorded** (story, decision, or question answer).
+   `session.close` refuses, listing them, while a message the owner sent in this conversation since its last close is
+   neither taken whole (§6.2) nor named in `settled` as holding nothing more to record. A transcript it cannot read never
+   blocks a close: the reply says the messages were not checked, and why. Not covered: a message after the last
+   close of a conversation that no later session continues.
 1. **Run the doc guards first, to see which failures earlier sessions left,** before adding any
    of this session's own.
 2. Write the ledger entry. The agent gives the summary and what is still owed; what the engine can
@@ -2012,9 +2026,9 @@ the owner.
 
 **The roster:** every role the session delegates, one row each. *Model* is a tier of the Model
 choice rule (least, reading, most), and the repo's contract names each tier's model. Every role
-but the coordinator is a subagent, and every subagent but an `Explore` scout and the housekeeping
-agent persists to its own file as it goes (the housekeeping agent's `hk_` operations are logged in
-the op log instead); *Writes* is what it may change beyond that file.
+but the coordinator is a subagent, and every subagent but an `Explore` scout, the housekeeping
+agent and the message screener persists to its own file as it goes (the housekeeping agent's `hk_` operations are
+logged in the op log instead); *Writes* is what it may change beyond that file.
 
 | Role | Runs as | Model | Writes | Returns |
 |---|---|---|---|---|
@@ -2030,12 +2044,13 @@ the op log instead); *Writes* is what it may change beyond that file.
 | install trial | a background agent in a blank environment outside the repo (`release.md`) | reading | only its environment and probes, removed when done | each finding as broken, confusing or working |
 | `.scratch/` sweep auditor | an agent that reads `.scratch/` and deletes nothing (P11) | reading | nothing | a class per entry, naming the tracked file each finding worth keeping belongs in (P10) |
 | housekeeping agent | §6.11 tier 1: its only tools are the engine's `hk_` operations | least | only through `hk_` operations, each logged as mechanical | its operation list, for the digest |
+| message screener | §6.2: its only tools are the engine's `msg_list` and `msg_screen` | least | only what to leave out of a message and which passages to quote, as positions in an untracked file | counts for each message, never its text |
 | arbiter | one agent, never a fan-out; also, once per task, a planner's open calls (the ladder, above) | `fable` where the owner asked for it for this role (a standing ask counts); otherwise most | nothing | its calls against the repo's goals (the agent's own, P8, recorded PROVISIONAL), each open question thought through, and a recommendation for each call that stays the owner's |
 
 Each role runs on the harness's own agent types, with its row's limits in its prompt; the kit
-ships the engine's Claude Code plugin's seven agent definitions: the default subagent type and the five role
-types (below), which `init` writes into `.claude/agents/` (§6.9), and the housekeeping agent (§6.11), which
-comes with the plugin only. A repo may add its own.
+ships the engine's Claude Code plugin's eight agent definitions: the default subagent type and the five role
+types (below), which `init` writes into `.claude/agents/` (§6.9), and the housekeeping agent (§6.11) and the
+message screener (`context-engine:quoter`, §6.2), which come with the plugin only. A repo may add its own.
 
 **The default subagent type.** A subagent's tools come from its own type, not its parent's: one
 started on the harness's general type carries every tool the top-level session has, those only the
@@ -2064,7 +2079,7 @@ Monitor, TaskStop and (reader, verifier) WebFetch and WebSearch are loaded on de
 names are sent at start, about 3k less than their definitions. None of the five lists an MCP tool: its names alone cost about
 1.5k a start and the CLI in Bash does the same work
 (a type that does list one must list the tool-search tool too, or every allowed MCP definition loads at start).
-The housekeeping agent lists only its two `hk_` tools and needs both at once, so it does without.
+The housekeeping agent lists only its two `hk_` tools, and the message screener its two `msg_` tools; each needs both at once, so they do without.
 The default type stays what the hook starts an untyped call as, and the fallback for a task that needs a tool no
 role type has (an MCP tool). A type that lacks a tool fails quietly mid-task, so a role type's list changes only after a real task of
 that role has run on it.
@@ -2840,11 +2855,12 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 
 | Group | Tools |
 |---|---|
-| Session | `session.start(follows, continues)` (a link back to a closed session, §5.5 rule 1); `session.close(summary, owed, rows, guards, asked, pushed, ci, banner, seen, housekeeping)` (a usual close gives the first two and the engine writes the rest, §6.3 item 2; it runs `hk run close` first unless `housekeeping` is false, and sets the banner only when given `banner` with the `seen` hash, §6.3); `session.pause(rows, deferred)`; `session.abandon(key, force, stale)` (another session's stale stub, §7.1); `session.tasks(ids)` (the tasks the owner asked for, §6.2 item 7); `session.touch` (a live session that only reads resets its staleness, §7.1) |
+| Session | `session.start(follows, continues)` (a link back to a closed session, §5.5 rule 1); `session.close(summary, owed, rows, guards, asked, pushed, ci, banner, seen, housekeeping, settled)` (a usual close gives the first two and the engine writes the rest, §6.3 item 2; it runs `hk run close` first unless `housekeeping` is false, and sets the banner only when given `banner` with the `seen` hash, §6.3; `settled` names the owner's messages with nothing more to record); `session.pause(rows, deferred)`; `session.abandon(key, force, stale)` (another session's stale stub, §7.1); `session.tasks(ids)` (the tasks the owner asked for, §6.2 item 7); `session.touch` (a live session that only reads resets its staleness, §7.1) |
 | Orientation | `orient()`: the §6.1 read in one capped response; `routes()`: where each component lives; `coverage()`: each component, procedure, guard and operation of this text with its build status (G-D12); `site.build(outdir)`: the records as a static HTML site in a new or empty directory outside the tracked tree, never stored (§6.5; CI publishes it) |
 | Batons and pauses | `baton.add`, `baton.done`, `pause.open`, `pause.resume` (§5.4) |
 | Banner | `banner.show`; `banner.set(text, seen)` (§5.5) |
 | Tasks | `list(state, pri, label)`, `show(id, section, head)`, `find(text, head)` (the board items most like a text, §5.2), `new` (with `not_dup`, §5.2), `import(path, kind)`, `set`, `promote`, `dep`, `comment`, `touch`, `close(msg, body)`, `reopen`, `section(id, name, text)` |
+| The owner's messages | `msg.list(id, unscreened)`: those of this conversation not yet recorded or settled, one of them whole, or the unscreened ones whole; `msg.screen(ids, omit, quote)`: what to leave out of one and its quotes. `record.new`, `record.amend`, `ask.answer` and `task.new` then take it as `msg` (§6.2) |
 | Owner questions | `ask.new`, `ask.raised`, `ask.later`, `ask.comment`, `ask.answer` (§5.3) |
 | Ids | `id.reserve(kind, count)`: holds the next ids of a board or append-only kind's series for the session, before a batch of records that cite each other is written; each is then written with `task.new`, `ask.new` or `record.new` `id` (P3, G-D2) |
 | Intent and record | `record.new(kind, ...)`, `record.amend`, `record.stamp`, `record.correct`, `record.waive` (for every append-only kind); `record.retire`, `record.confirm` (stories, §3.2); `decision.supersede`, `.set`, `.link`, `.unlink`, `.relink`, `.find`, `.show`, `.index` (the listing, a read), `.import`; `why(target)` (§6.5) |
@@ -3401,7 +3417,7 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 .context/                * # engine lock; carries its own .gitignore, never tracked
 .context-engine/env/        # the engine's pinned, non-editable env, made before init (§6.9 step 2); gitignored, never the repo's own env
 .claude/settings.local.json * # machine-local, gitignored (.claude/.gitignore): the SessionStart hook that runs orient
-.claude/skills/, .claude/workflows/, .claude/agents/   # project skills, tracked build workflows, agent types; the kit ships the agent types, not the skills or the housekeeping agent: those come with the engine's Claude Code plugin (§11.2) or are copied from it
+.claude/skills/, .claude/workflows/, .claude/agents/   # project skills, tracked build workflows, agent types; the kit ships the agent types, not the skills, the housekeeping agent or the message screener: those come with the engine's Claude Code plugin (§11.2) or are copied from it
 .scratch/                * # throwaway and gitignored: anything only there is lost (carries its own .gitignore)
 ```
 

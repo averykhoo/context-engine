@@ -724,7 +724,7 @@ def test_the_milestones_are_dec_36s_and_every_other_write_rides_along(mrepo):
     w("record_waive", id="DEC-89", guard="G-D3", text="DEC-77", reason="another repo's id")  # CE-239: not a milestone, it rides along
     assert committed == MILESTONES and waited == WAITS
     writes = {o.name for o in ops.OPS.values() if o.write}
-    assert writes - set(walked) == {"init", "commit", "record_migrate"}  # init commits nothing; commit is the session's own (below); record_migrate needs a list-valued record: tests/test_migrate.py
+    assert writes - set(walked) == {"init", "commit", "record_migrate", "msg_screen"}  # init commits nothing; msg_screen writes no op line (test_msg); commit is the session's own (below); record_migrate needs a list-valued record: tests/test_migrate.py
 
 
 @pytest.mark.criterion("AC-77")

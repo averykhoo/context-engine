@@ -1,7 +1,7 @@
 ---
 type: Task
 id: CE-397
-title: Capture the owner's messages locally by hook, and pull quotes from them into records and tasks
+title: Read the owner's messages from the transcript, screen them, and record them or their quotes by id
 brief: Captured text never enters git unless an agent takes it on purpose
 pri: NOW
 state: open

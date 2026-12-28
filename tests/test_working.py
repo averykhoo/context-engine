@@ -1438,7 +1438,7 @@ DIGEST = "; say so in the owner digest"
 
 
 def _closed(key, banner="; banner kept 2026-10-07b"):
-    return f"session {key} closed: ledger entry written (1-line summary){banner}"
+    return f"session {key} closed: ledger entry written (1-line summary){banner}; owner messages not checked: no-session-id"
 
 
 @pytest.mark.criterion("AC-186")

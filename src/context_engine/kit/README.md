@@ -342,6 +342,9 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
 
 - **the housekeeping agent**, `context-engine:housekeeper` (haiku; FRAMEWORK §6.11): its only tools are the
   server's `hk_run` and `hk_comment`; start it with your session key.
+- **the message screener**, `context-engine:quoter` (haiku; FRAMEWORK §6.2): its only tools are the server's
+  `msg_list` and `msg_screen`; started with your session key when the owner's message holds intent, it marks private
+  details and tags quotes before anything is recorded.
 
   Name a role type as an Agent call's `subagent_type` or a workflow `agent()`'s `agentType`; a caller's `model` wins
   over the type's. `context-engine:worker` stays the default the hook starts an untyped call as, and the
@@ -380,8 +383,8 @@ keep `git` on the PATH.
 **Without the plugin, by hand** (FRAMEWORK P16): copy the plugin's `skills/*` folders into the repo's
 `.claude/skills/`, add the hook (§ Hook) and register the server (§ 1). The skills then answer to
 `/intake` and so on instead of `/context-engine:intake`; nothing else changes. The housekeeping agent is
-the plugin's `agents/housekeeper.md`: copy it into `.claude/agents/`, and the two names in its `tools` line
-become `mcp__context-engine__hk_run` and `mcp__context-engine__hk_comment`. `init`
+the plugin's `agents/housekeeper.md` and the message screener its `agents/quoter.md`: copy them into `.claude/agents/`,
+and each name in a `tools` line loses `plugin_context-engine_engine` for `context-engine` (`mcp__context-engine__hk_run`). `init`
 writes `agents/*.md` into `.claude/agents/` (a file that exists is kept); they are `worker`, `reader` and
 so on, without `context-engine:`, and the lead falls back to those names itself. No end-of-turn hook commits
 the owner words that wait, so end a turn that recorded some with `context-engine commit -m "<what>"`. There is no hook then, so
@@ -895,4 +898,4 @@ They are the repo's own copies from then on (see § 4 for upgrades).
 
 The kit ships the plugin's worker and role types (`agents/`), which `init` writes into `.claude/agents/`, and no
 `.claude/skills/` or `.claude/workflows/`: the procedures' skills, the default subagent type's hooks and the
-`context-engine:` names and the housekeeping agent come with the Claude Code plugin (§ Claude Code plugin), or are copied from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.
+`context-engine:` names, the housekeeping agent and the message screener come with the Claude Code plugin (§ Claude Code plugin), or are copied from it by hand. A repo adds its own when it needs them (FRAMEWORK §10, §11.2), and commits them.

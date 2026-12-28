@@ -117,6 +117,12 @@ to a file here that file's text without its first two lines; point links one dir
 
 - [context-engine task show](task-show.md)
 
+## The owner's messages
+
+- [context-engine msg list](msg-list.md)
+
+- [context-engine msg screen](msg-screen.md)
+
 ## Owner questions
 
 - [context-engine ask new](ask-new.md)

@@ -96,6 +96,11 @@ one pass to fix them, not one for each.
    wins, and the newest close at or before it ends the count like a `whole:` one. A `--ci` that opens `green` is read against CI first
    (§ context-engine gate status): refuse when CI says red, running or no run, accept with a digest warning when CI cannot be reached.
    Without `[gate.ci]` (a workflow file alone, or a CI that runs only a few checks, is not CI as the whole gate) none of this applies: a green `ci:` receipt resets nothing, is not checked, and the whole gate stays owed until a local `whole` close.
+   Then the owner's messages: reread those since the conversation's last close, and stop while one holds intent no record
+   has. The engine refuses while one is neither recorded whole nor named in `--settled <id>,<id>` (§ context-engine msg
+   list), and says `owner messages: 7: 3 taken, 4 settled`; where it cannot read them it closes all the same and says
+   `owner messages not checked: <why>`: then reread them yourself. It writes what was settled, and how far it read, to
+   `messages.jsonl` beside the lockfile. A message in a conversation no later session continues is named by no close.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is

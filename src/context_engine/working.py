@@ -35,6 +35,7 @@ from . import ledger as L
 from . import criteria as CR
 from . import okf
 from . import manual as M  # the by-hand runbook's per-operation files (CE-325)
+from . import msg as MSG
 from . import review as R
 from . import bootstrap as K  # the kit: its block markers, kit block and contract (G-D0)
 from . import commit as C
@@ -616,6 +617,35 @@ class Engine:
         except Exception:
             pass
 
+    def owner_messages(self, key: str, tool_use: str | None = None, closing: bool = False) -> tuple[MSG.Seen, dict[str, MSG.Mark]]:
+        """The owner's messages in session ``key``'s transcripts since the last close, and what is known of each
+        (CE-397). Never raises: what is not read is in ``why`` or ``short``. ``closing``: this call's own
+        transcript must be among those read, or it is said to be missing."""
+        if not self.w.session_stats:
+            return MSG.Seen([], {}, "off"), {}
+        private = self.store.private_dir()
+        if private is None:
+            return MSG.Seen([], {}, "no private directory"), {}
+        seen = MSG.look(self.root, private, self.root / self.store.config.oplog, key)
+        try:
+            known = MSG.marks(private)
+            if closing and not seen.why:
+                current, why = U.find(self.root, tool_use)
+                if current is None or current.stem not in seen.read:
+                    seen = seen._replace(short=", ".join(x for x in (seen.short, why or "no-transcript") if x))
+        except Exception:
+            return MSG.Seen([], {}, "unreadable"), {}
+        return seen, known
+
+    def _settle_messages(self, seen: MSG.Seen, known: dict[str, MSG.Mark], settled: list[str]) -> str:
+        """Write what a close settled, once its entry is written, and say how many messages it covered."""
+        try:
+            if private := self.store.private_dir() if not seen.why else None:
+                MSG.write(private, MSG.closed(seen, known, settled))
+            return MSG.counted(seen, known)
+        except Exception:
+            return "WARNING: the owner's messages this close settled could not be saved, so the next one lists them again"
+
     def _measured(self, key: str, stub: L.Entry, tool_use: str | None) -> dict:
         """The part of a close's data read before its first write (CE-392): the engine, the window's two
         commits and its counts, from the stub's `opened:` time to now."""
@@ -948,7 +978,7 @@ class Engine:
     @_close_readers_after
     @_milestone
     def session_close(self, key: str, *, actor: str, summary: list[str], receipts: dict[str, str], rows: str = "", owed: list[str] | None = None,
-                      banner: str = "", seen: str = "", housekeeping: bool = False, tool_use: str | None = None) -> str:
+                      banner: str = "", seen: str = "", housekeeping: bool = False, settled: list[str] | None = None, tool_use: str | None = None) -> str:
         """Write the session's ledger entry over its stub, refusing a malformed receipt (AC-11, G-W6, G-W8).
 
         The clean close in one call (CE-195, DEC-163): with ``housekeeping``, `hk run close` runs
@@ -1013,6 +1043,10 @@ class Engine:
 
         An id with no record, or ids run together, in the rows, a summary line or a Still owed line
         refuses the close, naming the field (CE-312, AC-255).
+
+        Refused too while a message of the owner's since the last close is neither taken whole nor in ``settled``
+        (CE-397, FRAMEWORK §6.3); the rows that settle them are written after the entry. A transcript that cannot
+        be read refuses nothing: the reply says so.
 
         Every missing or wrong piece above is refused at once, numbered (CE-358, CE-376), the banner's
         among them. Not checked: the entry's prose (G-D1, G-D5, G-D8), which needs a finished entry,
@@ -1161,6 +1195,9 @@ class Engine:
         _gather(wrong, self._no_scratch, [("close's rows", rows), *((f"close's summary line {i}", s) for i, s in enumerate(summary, 1)),
                                           *((f"close's Still owed line {i}", s) for i, s in enumerate(owed or [], 1))])
         _gather(wrong, check_banner)
+        self.note_claude_session(key, tool_use)  # a transcript met only now is then read by `msg list` too
+        seen_msgs, known_msgs = self.owner_messages(key, tool_use, closing=True)
+        wrong += MSG.unsettled(seen_msgs, known_msgs, settled or [])
         if wrong:
             raise _all_of(wrong)
         measured = self._measured(key, self._open_entry(self.read_ledger(), key), tool_use)  # CE-392: before the first write
@@ -1181,6 +1218,7 @@ class Engine:
             if receipts["housekeeping"] == HK_NOTHING:  # the op log already shows it (CE-363)
                 del receipts["housekeeping"]
         self._finalise(key, actor, render, "session.close", check, lambda: self._close_record(key, measured, gc, receipts))
+        messages = self._settle_messages(seen_msgs, known_msgs, settled or [])
         st = self.store  # titled after every refusal, so a refused close titles nothing; a title housekeeping's own close set is kept in the body
         st.commit_body = "\n\n".join(x for x in (st.commit_title, st.commit_body) if x and x.strip())
         st.commit_title = cut(f"Close {key}: {summary[0]}", C.TITLE_MAX)
@@ -1194,6 +1232,7 @@ class Engine:
             out += "; " + self.banner_set(banner, seen, session=key, actor=actor, cites=False)  # G-W14 was checked before the writes; lint reports a cite housekeeping closed since
         elif receipts.get("banner"):
             out += f"; banner {receipts['banner']}"
+        out += f"; {messages}"
         named = ID_RE.findall(self.read_ledger().get(key).field(L.TASKS) or "")
         still = [rid for rid, state in self._task_states(named) if state != "closed"]
         out += f"; the owner's named tasks still open: {_one(still)} (the rows say how each ended; the digest should too)" if still else ""

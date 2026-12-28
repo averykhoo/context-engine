@@ -29,6 +29,8 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    plus everything in its `blocks`.
 5. If the question was at NOW, check NOW as in § task close and tell the owner.
 
+`--msg <id>` (or `<id>#<n>`, a quote) takes the words from a screened message of the owner's (§ context-engine msg screen) in place of `--file`; by hand, copy the words.
+
 Without `--grant`, stop before step 2 if the title is empty: the decision needs one.
 
 **A one-off permission** (`--grant`, no `--title`): the owner said yes to one thing (a push of

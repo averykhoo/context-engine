@@ -26,7 +26,7 @@ ACTOR = "claude-code/test"
 CALLS = {
     "init": (["--prefix", "task=PRJ", "--prefix", "decision=DEC", "--dry-run", "--merge-settings", "--keep-transcripts", "year"], {"prefix": {"task": "PRJ", "decision": "DEC"}, "dry_run": True, "merge_settings": True, "keep_transcripts": "year"}),
     "session_start": (["--follows", "2026-10-07b"], {"follows": "2026-10-07b"}),
-    "session_close": (["--rows", "r", "--summary", "s1", "--summary", "s2", "--guards", "g", "--read", "x", "--asked", "ASK-1", "--pushed", "abc1234: p", "--ci", "abc1234: green, r", "--owed", "o", "--banner", "b", "--seen", "h", "--no-housekeeping"], {"rows": "r", "summary": ["s1", "s2"], "guards": "g", "read": "x", "asked": "ASK-1", "pushed": "abc1234: p", "ci": "abc1234: green, r", "owed": ["o"], "banner": "b", "seen": "h", "housekeeping": False}),
+    "session_close": (["--rows", "r", "--summary", "s1", "--summary", "s2", "--guards", "g", "--read", "x", "--asked", "ASK-1", "--pushed", "abc1234: p", "--ci", "abc1234: green, r", "--owed", "o", "--banner", "b", "--seen", "h", "--no-housekeeping", "--settled", "1a2b3c4d,5e6f7a8b"], {"settled": ["1a2b3c4d", "5e6f7a8b"], "rows": "r", "summary": ["s1", "s2"], "guards": "g", "read": "x", "asked": "ASK-1", "pushed": "abc1234: p", "ci": "abc1234: green, r", "owed": ["o"], "banner": "b", "seen": "h", "housekeeping": False}),
     "session_pause": (["--rows", "r", "--deferred", "d"], {"rows": "r", "deferred": "d"}),
     "session_abandon": (["2026-10-01a", "--force"], {"key": "2026-10-01a", "force": True}),
     "session_tasks": (["CE-1", "CE-2,CE-3"], {"ids": ["CE-1", "CE-2", "CE-3"]}),
@@ -36,6 +36,8 @@ CALLS = {
     "coverage": ([], {}),
     "lint": (["--working"], {"working": True}),
     "plan_check": (["plans/plan.md"], {"path": "plans/plan.md"}),
+    "msg_list": (["1a2b3c4d", "--unscreened"], {"id": "1a2b3c4d", "unscreened": True}),
+    "msg_screen": (["1a2b3c4d,5e6f7a8b", "--omit", "name: A B", "--omit", "key: k,1", "--quote", "x"], {"ids": ["1a2b3c4d", "5e6f7a8b"], "omit": ["name: A B", "key: k,1"], "quote": ["x"]}),
     "task_new": (["T", "--kind", "question", "--pri", "NEXT", "--brief", "b", "--deps", "CE-1, CE-2", "--body", "x", "--id", "ASK-9", "--not-dup", "CE-3", "--label", "bug", "--label", "epic"], {"title": "T", "kind": "question", "pri": "NEXT", "brief": "b", "deps": ["CE-1", "CE-2"], "body": "x", "id": "ASK-9", "not_dup": ["CE-3"], "label": ["bug", "epic"]}),
     "task_set": (["CE-1", "--set", "brief=b", "--set", "labels=[x]", "--unset", "y", "--mechanical"], {"id": "CE-1", "fields": {"brief": "b", "labels": "[x]"}, "unset": ["y"], "mechanical": True}),
     "task_promote": (["CE-1", "NOW"], {"id": "CE-1", "pri": "NOW"}),
@@ -165,6 +167,10 @@ MORE_CALLS = [("session_start", ["--continues", "2026-10-07b"], {"continues": "2
               ("gate_run", ["--stale"], {"stale": True}),
               ("gate_run", ["--tests", "a", "b"], {"tests": ["a", "b"]}),
               ("gate_run", ["--push", "--fresh", "--detach"], {"push": True, "fresh": True, "detach": True}),
+              ("record_new", ["decision", "T", "--msg", "1a2b3c4d#2", "--set", "actor=owner"], {"kind": "decision", "title": "T", "msg": "1a2b3c4d#2", "fields": {"actor": "owner"}}),
+              ("record_amend", ["DEC-1", "--msg", "1a2b3c4d", "--speaker", "owner"], {"id": "DEC-1", "msg": "1a2b3c4d", "speaker": "owner"}),
+              ("ask_answer", ["ASK-1", "--msg", "1a2b3c4d", "--title", "A"], {"id": "ASK-1", "msg": "1a2b3c4d", "title": "A"}),
+              ("task_new", ["T", "--msg", "1a2b3c4d"], {"title": "T", "pri": "LATER", "kind": "task", "msg": "1a2b3c4d"}),
               ("decision_accept", ["DEC-1", "--gap"], {"ids": ["DEC-1"], "gap": True}),
               ("ask_answer", ["ASK-1,ASK-2", "yes", "--title", "A", "--title", "B", "--accepts-recommendation"], {"id": "ASK-1,ASK-2", "words": "yes", "title": ["A", "B"], "accepts_recommendation": True})]
 
@@ -251,8 +257,8 @@ def test_every_write_in_a_session_returns_one_line(root):
     w("session_close", rows="CE-1, CE-2", summary=["built it", "ASK-2 decided by the agent as DEC-3 (overturn: ask answer ASK-2)", 'DEC-2 owner words: "widened"'], guards="gate 3 passed", read="board")
     assert key in (root / "ledger.md").read_text(encoding="utf-8")
     untested = {o.name for o in ops.OPS.values() if o.write} - set(writes)
-    # one-line by the same code paths; covered in test_working (session_abandon, which needs a stale stub; hk_close, hk_comment and hk_run, which need git: test_housekeeping; hk_reconcile, which needs a foreign commit: test_foreign; init: test_kit; the decision ops: test_decisions; record_retire: test_retire; record_migrate: test_migrate; record_waive, which needs a red G-D3 text: test_waive; record_confirm: test_confirm; commit, which needs git: test_commit; the doc ops: test_docs; the criterion ops, which need a criteria file: test_criteria_write; register_retire, which needs a register: test_review)
-    assert untested == {"session_pause", "session_abandon", "pause_open", "pause_resume", "record_stamp", "init", "decision_supersede", "decision_accept", "decision_unaccept", "hk_close", "hk_comment", "hk_run", "hk_reconcile", "decision_import", "record_retire", "record_migrate", "record_waive", "record_confirm", "commit", "doc_freeze", "doc_archive", "criterion_new", "criterion_set", "register_retire"}
+    # one-line by the same code paths; covered in test_working (session_abandon, which needs a stale stub; hk_close, hk_comment and hk_run, which need git: test_housekeeping; hk_reconcile, which needs a foreign commit: test_foreign; init: test_kit; the decision ops: test_decisions; record_retire: test_retire; record_migrate: test_migrate; record_waive, which needs a red G-D3 text: test_waive; record_confirm: test_confirm; commit, which needs git: test_commit; the doc ops: test_docs; the criterion ops, which need a criteria file: test_criteria_write; msg_screen, which needs a transcript: test_msg; register_retire, which needs a register: test_review)
+    assert untested == {"session_pause", "session_abandon", "pause_open", "pause_resume", "record_stamp", "init", "decision_supersede", "decision_accept", "decision_unaccept", "hk_close", "hk_comment", "hk_run", "hk_reconcile", "decision_import", "record_retire", "record_migrate", "record_waive", "record_confirm", "commit", "doc_freeze", "doc_archive", "criterion_new", "criterion_set", "register_retire", "msg_screen"}
 
 
 @pytest.mark.criterion("AC-186")

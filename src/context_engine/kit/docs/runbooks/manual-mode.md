@@ -406,6 +406,11 @@ one pass to fix them, not one for each.
    wins, and the newest close at or before it ends the count like a `whole:` one. A `--ci` that opens `green` is read against CI first
    (§ context-engine gate status): refuse when CI says red, running or no run, accept with a digest warning when CI cannot be reached.
    Without `[gate.ci]` (a workflow file alone, or a CI that runs only a few checks, is not CI as the whole gate) none of this applies: a green `ci:` receipt resets nothing, is not checked, and the whole gate stays owed until a local `whole` close.
+   Then the owner's messages: reread those since the conversation's last close, and stop while one holds intent no record
+   has. The engine refuses while one is neither recorded whole nor named in `--settled <id>,<id>` (§ context-engine msg
+   list), and says `owner messages: 7: 3 taken, 4 settled`; where it cannot read them it closes all the same and says
+   `owner messages not checked: <why>`: then reread them yourself. It writes what was settled, and how far it read, to
+   `messages.jsonl` beside the lockfile. A message in a conversation no later session continues is named by no close.
    Then the banner. **Only if one of its durable lines changed** (FRAMEWORK §5.1: never for
    what orient generates), you have a new banner and the hash `banner show` gave you: do §
    context-engine banner set's steps 1 and 4 now, and stop if either refuses; the receipt is
@@ -1347,6 +1352,9 @@ is one no other write hands out, so the citation is right before the record exis
    ## Log
    ```
 
+`--msg <id>` (or `<id>#<n>`, a quote) copies a screened message of the owner's (§ context-engine msg screen), each line quoted with `> `, under
+a `## Owner words` section above `## Log`; by hand, copy the words there.
+
 **Why:** one file per item, with no renames, so every reference keeps working. The caps keep the
 board a ranking, not a pile (G-W5). The brief is a constraint, not a summary (FRAMEWORK §5.2). One
 task filed twice splits its comments and is built twice.
@@ -1718,6 +1726,63 @@ unless the text cites the replacement too.
 that matter. An old id in a commit message or a docstring still finds its record, and the reply
 names the record, so nobody mistakes which one answered.
 
+## The owner's messages
+
+### context-engine msg list
+
+`context-engine msg list` (MCP `msg_list`; give it your session key) lists the owner's messages in this session's own
+conversation that are neither recorded whole nor settled, oldest first: id, time, length, opening words, flags, and the
+quotes tagged in it (`#1`, `#2`). It reads Claude Code's own transcript each time and keeps no copy. Read from it: a
+line or a queued command it marks as sent by a person, since the conversation's last close (with none recorded, since the
+last close before the session opened). Not listed: background notices, other sessions' messages, hook output, slash
+commands and what was typed after one, answers given in a question dialog, a subagent's prompt.
+
+- `msg list <id>` shows one whole, as a record would hold it, and `msg list <id>#<n>` one quote, between a `--- message`
+  and a `--- end of` line. Without the second line the reply was cut: run it in a shell.
+- `msg list --unscreened` shows the messages nobody has screened, whole, as many as fit one reply (`[working]
+  read_max_bytes`); `call again` says there are more. One too long for any reply is named, never cut.
+- Flags: `not screened`; `n quotes taken`; `has pasted or editor text` (such a message is never taken by id: some of it is
+  not the owner's; a short paste can arrive with no mark, so read before you record); `not typed` (dictated or prefilled).
+- `owner messages not read: <why>` and `not all read: <why>` mean what they say; then work by hand. Why: `no-session-id`,
+  `no-transcript`, `two-transcripts`, `unreadable` (or a broken row in `messages.jsonl` beside the lockfile), `off`
+  (`[working] session_stats = false`), `no private directory` (the lockfile is at the root).
+
+After a `/clear`, run it once in a shell with the session key: that adds the new transcript to those the session is
+known by, and the MCP tool reads only those.
+
+By hand: reread the owner's messages in the conversation since the last close, and note which are in no record yet.
+
+**Why:** words nobody noticed exist only in a transcript that Claude Code deletes after a time (30 days unless set
+otherwise), and a list by id saves an agent retyping them.
+
+### context-engine msg screen
+
+`context-engine msg screen <id> [--omit "<label>: <exact text>"]... [--quote "<exact text>"]...` (MCP `msg_screen`) says
+what must be left out of one of the owner's messages before it is recorded. No message is taken by id without it.
+
+- `--omit`: a private detail, exactly as it stands in the message; every place it stands is left out, and a record shows
+  `[left out: <label>]` there. The label is `name`, `contact`, `key`, `link`, `path` or `other`.
+- `--quote`: a passage worth recording alone, exactly as it stands; it is then `<id>#<n>`.
+- With neither: you read it and nothing in it is private. Several ids go in one call.
+
+Screening again only adds: a quote keeps its number and no omission is dropped. Refused, writing nothing: text that is not
+in the message character for character, an unknown label, an omission over the edge of a quote (give the part inside and the
+part outside as two), and a message with pasted or editor text or with no text. It writes positions and labels, never
+text, to `messages.jsonl` in the lockfile's untracked directory, and no op log line. An omission too many is mended by
+recording that message by hand.
+
+When a message is taken (`--msg` on `record new`, `record amend`, `ask answer` or `task new`), the engine also refuses
+while what it would record holds what looks like a key, a password or a mail address, naming the kind and the place; leave
+the whole of it out, or, when it is not private, pass the words with `--file`. It knows the usual key prefixes and a
+named value that holds a digit, so a password with no digit passes; and it knows no names, links or addresses of other
+kinds: those are the reader's to find. The record drops blank lines at the message's ends.
+
+By hand: copy the message to a file with a file tool, put `[left out: <label>]` where a private detail stands, change
+nothing else, reread it as a stranger would, and pass it with `--file`.
+
+**Why:** records may be public and a pushed one cannot be called back. A cheap agent misses things, so the session reads
+after it, and the mechanical check comes last.
+
 ## Owner questions
 
 ### context-engine ask new
@@ -1875,6 +1940,8 @@ until committed, so they wait only for your next commit or the end of your turn 
 4. Report what it unblocks: open items whose deps include it and whose deps are now all closed,
    plus everything in its `blocks`.
 5. If the question was at NOW, check NOW as in § task close and tell the owner.
+
+`--msg <id>` (or `<id>#<n>`, a quote) takes the words from a screened message of the owner's (§ context-engine msg screen) in place of `--file`; by hand, copy the words.
 
 Without `--grant`, stop before step 2 if the title is empty: the decision needs one.
 
@@ -2563,14 +2630,16 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    another repo goes in backticks, with the repo named in the words around it; in an owner's
    quote that is markup, not a change of their words (or quote the words as a blockquote).
 3. Body: the text, verbatim (owner words keep their line breaks), one final newline.
+   `--msg <id>` (or `<id>#<n>`, a quote) takes the text from a screened message of the owner's (§ context-engine msg screen) in place of `--file`; stop unless `actor` is
+   `owner` or `human:<id>`; by hand, copy the words.
 4. Stamp it at once (`context-engine record stamp`): `body_sha` is the last frontmatter key.
 
 **Where the repo keeps owner words apart** (`[guards] words` names a kind, and the stories kind is `replaced`; a repo that
 sets neither skips this block). The kind `[guards] words` names (here `SAID-n`, `docs/words`) holds one whole message of
 the owner's per record, verbatim: stop unless `actor` is `owner` or `human:<id>` (an agent's note is a decision or a
 story's statement), or if it has a `status` other than `stable` or any `ruled_by`. What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
-replace secrets, personal details and other people's names with readable placeholders (`{person name}`,
-`{email address}`, `{access token}`, `{company name}`), and reread the text as a stranger would: records may be public
+replace secrets, personal details and other people's names with a mark that says what stood there (`[left out: name]`, as
+`--msg` writes it; `{person name}` in older records), and reread the text as a stranger would: records may be public
 and a stamped one cannot be trimmed. A story (the kind `[guards] stories` names) is then an agent's statement and is
 not stamped (skip step 4): stop unless `actor` is `agent (<who wrote it>)`, it has no `body_sha`, `story_status` is
 live, unspecified or unconfirmed, `goals` is as above, and every id in `words` is a record of the words kind or a
@@ -2632,6 +2701,8 @@ before the words. Add `"speaker": "owner"` to the `amend` op line (after `mechan
 `decision accept --owners` then skips the entry as op-owned, lint (G-D10) fails an entry with that
 lead and no `amend` op line of the same id, session, actor and speaker, and the session close
 summary must quote the words (the close adds a `spoken: <N>: <ids>` receipt).
+
+`--msg <id>` (or `<id>#<n>`, a quote) takes the words from a screened message of the owner's (§ context-engine msg screen) in place of `--file`; by hand, copy the words.
 
 **Why:** an amendment's header actor is whoever recorded it, always the agent, so owner words in
 one were indistinguishable from an agent's call and held back the owner's acceptance; the lead,

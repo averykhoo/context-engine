@@ -48,6 +48,9 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    ## Log
    ```
 
+`--msg <id>` (or `<id>#<n>`, a quote) copies a screened message of the owner's (§ context-engine msg screen), each line quoted with `> `, under
+a `## Owner words` section above `## Log`; by hand, copy the words there.
+
 **Why:** one file per item, with no renames, so every reference keeps working. The caps keep the
 board a ranking, not a pile (G-W5). The brief is a constraint, not a summary (FRAMEWORK §5.2). One
 task filed twice splits its comments and is built twice.

@@ -23,11 +23,13 @@ from . import bootstrap
 from . import gate as G
 from . import guards as GD
 from . import ledger as L
+from . import msg as M
+from . import okf
 from . import upgrade as UP
 from .commit import Outcome
 from .errors import Refusal
-from .store import check_lane
-from .working import Engine
+from .store import SESSION_RE, check_lane
+from .working import OWNER_WORDS, TASK_BODY, Engine
 
 
 @dataclass
@@ -168,10 +170,10 @@ def session_start(e: Engine, c: Caller, follows: str = "", continues: str = "") 
 
 @op(write=True)
 def session_close(e: Engine, c: Caller, summary: list[str], rows: str = "", guards: str = "", read: str = "", asked: str = "", pushed: str = "", ci: str = "", owed: list[str] | None = None,
-                  banner: str = "", seen: str = "", housekeeping: bool = True) -> tuple[int, str]:
-    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines; it and `owed` are all a usual close passes. Left out, `rows` is written from this session's op lines and the tasks the owner asked for, and `guards`, where [gate] require is set, from the run ledger (refused where it takes a judgement: a red gate, or code no run covers). `read` is ignored. Without `banner` the banner is kept, and the close's op line says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while tasks not at HOLD stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. Commits of HEAD on no remote are warned of the same way (local git only, quiet with no remote). `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line; left out where [gate.ci] is set, the engine asks CI once and records a finished run. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it."""
+                  banner: str = "", seen: str = "", housekeeping: bool = True, settled: list[str] | None = None) -> tuple[int, str]:
+    """Clean close in one call: close housekeeping (`hk run close`, unless `housekeeping` is false), then this session's ledger entry over its stub, then the banner only when `banner` is given (with `seen`, the hash banner_show printed); one commit. `summary` is the owner digest, at most 7 lines; it and `owed` are all a usual close passes. Left out, `rows` is written from this session's op lines and the tasks the owner asked for, and `guards`, where [gate] require is set, from the run ledger (refused where it takes a judgement: a red gate, or code no run covers). `read` is ignored. Without `banner` the banner is kept, and the close's op line says so: its lines are durable, and orient generates the rest; refused until some close has written the banner (`banner: set`), so a repo's first close under CE-195 passes one. When the close leaves NOW below its cap while tasks not at HOLD stay open (G-W5 red), its reply's first line ends in a WARNING with G-W5's message and the `task promote <id> NOW` remedy, for the digest; the close is never refused for it. Commits of HEAD on no remote are warned of the same way (local git only, quiet with no remote). `pushed` records a push orient flagged as made while no session was open (`<sha>: what was pushed, and whether the gate ran first`), which clears that flag. `ci` records the CI verdict on a pushed commit orient lists as owed (`<sha>: green|red, <the run's id or URL>`), which clears that line; left out where [gate.ci] is set, the engine asks CI once and records a finished run. Where [gate] require is set, `guards` opens with its gate tier (`whole:`, `targeted:`, `red:`, `partial:`, `not run`), refused if the run ledger does not bear it out or `not run` follows a commit of this session in the scope; `red`/`partial` need a Still owed line and an open `whole gate` baton; the engine appends the last whole-green id and, past [working] whole_gate_every code closes with no `whole` one, a `whole gate owed` Still owed line and a WARNING (never a refusal, DEC-443). `asked` names the question ids it opens with (`ASK-5, ASK-6 raised in chat`); one that opens with any other word (`none ...`) names none. Agent calls a non-owner accepted this session (not those accepted `--covered-by` an owner record, CE-284; `--gap` ones count) are counted in an `accepted:` receipt (flagged: a summary line names the id; silent: not); when any are silent the summary needs a line holding `<S> accepted silently`, and the refusal gives it. `settled`: the ids (`msg_list`) of the owner's messages with nothing more to record; refused while a message since the last close is neither taken whole nor named there; where the transcript cannot be read the reply says `owner messages not checked` and why."""
     receipts = {"guards": guards, "asked": asked, "pushed": pushed, "ci": ci}
-    return 0, e.session_close(c.session, actor=c.actor, rows=rows, summary=summary, receipts=receipts, owed=owed or [], banner=banner or "", seen=seen or "", housekeeping=housekeeping, tool_use=c.tool_use)
+    return 0, e.session_close(c.session, actor=c.actor, rows=rows, summary=summary, receipts=receipts, owed=owed or [], banner=banner or "", seen=seen or "", housekeeping=housekeeping, settled=settled or [], tool_use=c.tool_use)
 
 
 @op(write=True)
@@ -242,13 +244,82 @@ def plan_check(e: Engine, c: Caller, path: str) -> tuple[int, str]:
     return GD.plan_check(e.root, path)
 
 
+# -- the owner's messages (FRAMEWORK §6.2, CE-397) -----------------------------------------
+
+
+@op(write=False, rest="`context-engine msg list [<id>]` in a shell")
+def msg_list(e: Engine, c: Caller, id: str = "", unscreened: bool = False) -> tuple[int, str]:
+    """The owner's messages in this session's own conversation since its last close that are not recorded or settled yet, read from Claude Code's transcript: id, time, length, opening words, tagged quotes (`#1`), flags. `id`: that message whole (or `<id>#<n>`, a quote), as a record would hold it. `unscreened`: the messages nobody has screened, whole, as many as fit one reply; one too long to show is named, never cut. Pass `session`: it says whose conversation."""
+    if c.session and not SESSION_RE.match(c.session):
+        raise Refusal(f"session key {c.session!r} is not like 2026-10-08a", "pass the key `session start` gave this session")
+    seen, known = e.owner_messages(c.session or "")
+    if id.strip():
+        return 0, M.one(seen, known, id)
+    return 0, M.unscreened(seen, known, e.w.read_max_bytes) if unscreened else M.listing(seen, known)
+
+
+@op(write=True)
+def msg_screen(e: Engine, c: Caller, ids: list[str], omit: list[str] | None = None, quote: list[str] | None = None) -> tuple[int, str]:
+    """Say what must be left out of the owner's messages before one is recorded. `omit`: `<label>: <exact text>` for each private detail, the label one of name, contact, key, link, path, other; every place it stands is left out. `quote`: each passage worth recording on its own, copied exactly; it is then taken as `<id>#<n>`. With neither, `ids` (several allowed) are marked as read and holding nothing private. Screening again only adds. Writes no text and no op line, only positions, in an untracked file."""
+    e._check(c.session, c.actor)
+    ids = [i.strip().lower() for i in ids if i.strip()]
+    if not ids or len(ids) > 1 and (omit or quote):
+        raise Refusal("`omit` and `quote` are of one message" if ids else "no message id", "give one id with them; several ids only to say that nothing in them is private")
+    private = e.store.private_dir()
+    if private is None:
+        raise Refusal("this repo has no private directory to keep a screening in ([engine] lockfile is at the root)", M.BY_FILE)
+    with e.store.lock():
+        seen, known = e.owner_messages(c.session or "")
+        new = [M.screen(M.pick(seen, i), known.get(i, M.Mark()), omit or [], quote or []) for i in dict.fromkeys(ids)]
+        M.write(private, new)
+        known = M.marks(private)
+    out = []
+    for i in dict.fromkeys(ids):
+        k = known[i]
+        labels = f" ({', '.join(dict.fromkeys(label for *_, label in k.omit))})" if k.omit else ""
+        out.append(f"{i}: screened, {len(k.omit)} left out{labels}, {len(k.quotes)} quote{'' if len(k.quotes) == 1 else 's'}")
+    return 0, "; ".join(out)
+
+
+def _owner_text(e: Engine, c: Caller, given: str | None, msg: str, what: str) -> tuple[str, Callable[[str], None]]:
+    """The owner's words an operation records, given as text or as a message's id, never both, and what marks the
+    message taken by a record: run at the batch's end, so an operation that is refused marks nothing (CE-397)."""
+    if not msg.strip():
+        if given is None:
+            raise Refusal(f"got no {what}", f"pass the {what}, or `msg`, the id `msg list` gives the owner's message")
+        return given, lambda rid: None
+    if given:
+        raise Refusal(f"got the {what} twice, as text and as message {msg.strip()}", "give them one way")
+    private = e.store.private_dir()
+    if private is None:
+        raise Refusal("this repo has no private directory to keep a screening in ([engine] lockfile is at the root)", M.BY_FILE)
+    seen, known = e.owner_messages(c.session or "")
+    text, m, n = M.take(seen, known, msg)
+
+    def taken(rid: str) -> None:
+        def mark() -> str:
+            with e.store.lock():
+                M.write(private, [{"id": m.id, "as": rid, **({"quote": n} if n else {})}])
+            return f"; from message {m.id}" + (" (still listed until settled)" if n else "")
+
+        e.store.after_batch.append(mark)
+
+    return text, taken
+
+
 # -- the board (FRAMEWORK §5.2) -----------------------------------------------------------
 
 
 @op(write=True)
-def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None, not_dup: list[str] | None = None, label: list[str] | None = None) -> tuple[int, str]:
-    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind. An item that reads like one of its kind, open or closed, is refused (`[working] dup_threshold`): `not_dup` names every match read and found to be a different task. `label` gives its labels, one word each, stored lowercase: `bug` says what exists does something wrong and changes no rule."""
-    near = []
+def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "LATER", brief: str = "", deps: list[str] | None = None, body: str = "", id: str = "", goals: list[str] | None = None, not_dup: list[str] | None = None, label: list[str] | None = None, msg: str = "") -> tuple[int, str]:
+    """File a board item. `brief` is a constraint, not a summary (at most 120 characters). `id` is one this session reserved (`id_reserve`), or keeps an imported number (a never-used id of the kind's series); none takes the next. `goals` names the charter goals (G-n) a task serves; required where `[guards] task_goals` names the kind. An item that reads like one of its kind, open or closed, is refused (`[working] dup_threshold`): `not_dup` names every match read and found to be a different task. `label` gives its labels, one word each, stored lowercase: `bug` says what exists does something wrong and changes no rule. `msg`: a screened message of the owner's (`msg_list`), whole by its id or a quote as `<id>#<n>`, copied under `## Owner words`."""
+    near, taken = [], None
+    if msg.strip():
+        words, taken = _owner_text(e, c, None, msg, "words")
+        body = body if body.strip() else TASK_BODY.format(summary=title + ".")
+        earlier = okf.get_section(body, OWNER_WORDS)  # kept: the message goes after it
+        quoted = "\n".join(f"> {ln}" if ln.strip() else ">" for ln in words.replace("\r\n", "\n").strip("\n").split("\n"))
+        body = okf.set_section(body, OWNER_WORDS, (earlier + "\n\n" if earlier else "") + quoted)
 
     def compare() -> str:
         log, said = e.dup_check(kind, title, brief, body, not_dup or [])
@@ -256,6 +327,8 @@ def task_new(e: Engine, c: Caller, title: str, kind: str = "task", pri: str = "L
         return log
 
     rec = e.new(kind, title, pri=pri, brief=brief, deps=deps or [], body=body, rid=id, goals=goals or [], compare=compare, labels=label or [], **c.kw)
+    if taken:
+        taken(rec.id)
     return 0, f"{rec.id}: created at {pri} ({_rel(e, rec.path)}){''.join(near)}"
 
 
@@ -383,9 +456,12 @@ def ask_later(e: Engine, c: Caller, id: str) -> tuple[int, str]:
 
 
 @op(write=True)
-def ask_answer(e: Engine, c: Caller, id: str, words: str, title: str | list[str] = "", ruling: str = "", ruled_by: str = "", grant: bool = False, accepts_recommendation: bool = False) -> tuple[int, str]:
-    """Record the owner's answer, verbatim, as a decision titled `title`, and close the question. If the owner delegated the ruling, `words` are their delegating words, `ruling` the ruling and `ruled_by` who made it (both or neither): the decision is `actor: owner asked` with `ruled_by`, and the ruling sits under `## Ruling`, apart from the owner's words. Answering a question at NOW while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote. `title` is required unless `grant`. With `grant`, the words are a one-off permission (the owner said yes to one thing, making no choice to keep): no decision is minted and no `title`, `ruling` or `ruled_by` is taken; the words go verbatim under the question's `## Grant`, hashed into its `answered:`, the session stub gets a `granted:` line, and `session_close` refuses a summary that does not quote the words. One reply to several questions: `id` takes their ids with commas (`ASK-1,ASK-2`) and `title` one title each, in the same order; each gets its own decision with the whole quote, all or nothing. `accepts_recommendation` (the owner said yes to the recommendation) copies each question's Recommendation, which is agent text, under `## Accepted recommendation`, outside the owner's quote; a question with none is refused."""
-    return 0, _whose(e, c, e.ask_answer(id, words, title=title, ruling=ruling, ruled_by=ruled_by, grant=grant, accept=accepts_recommendation, **c.kw))
+def ask_answer(e: Engine, c: Caller, id: str, words: str | None = None, title: str | list[str] = "", ruling: str = "", ruled_by: str = "", grant: bool = False, accepts_recommendation: bool = False, msg: str = "") -> tuple[int, str]:
+    """Record the owner's answer, verbatim, as a decision titled `title`, and close the question. If the owner delegated the ruling, `words` are their delegating words, `ruling` the ruling and `ruled_by` who made it (both or neither): the decision is `actor: owner asked` with `ruled_by`, and the ruling sits under `## Ruling`, apart from the owner's words. Answering a question at NOW while tasks not at HOLD stay open: the reply warns that G-W5 is red until the owner picks one to promote. `title` is required unless `grant`. With `grant`, the words are a one-off permission (the owner said yes to one thing, making no choice to keep): no decision is minted and no `title`, `ruling` or `ruled_by` is taken; the words go verbatim under the question's `## Grant`, hashed into its `answered:`, the session stub gets a `granted:` line, and `session_close` refuses a summary that does not quote the words. One reply to several questions: `id` takes their ids with commas (`ASK-1,ASK-2`) and `title` one title each, in the same order; each gets its own decision with the whole quote, all or nothing. `accepts_recommendation` (the owner said yes to the recommendation) copies each question's Recommendation, which is agent text, under `## Accepted recommendation`, outside the owner's quote; a question with none is refused. `msg` in place of `words`: a screened message of the owner's (`msg_list`), whole by its id or a quote as `<id>#<n>`."""
+    words, taken = _owner_text(e, c, words, msg, "words")
+    line = _whose(e, c, e.ask_answer(id, words, title=title, ruling=ruling, ruled_by=ruled_by, grant=grant, accept=accepts_recommendation, **c.kw))
+    taken(id)
+    return 0, line
 
 
 @op(write=True)
@@ -467,12 +543,21 @@ def pause_resume(e: Engine, c: Caller, id: str) -> tuple[int, str]:
 
 
 @op(write=True)
-def record_new(e: Engine, c: Caller, kind: str, title: str, body: str, fields: dict[str, str] | None = None, id: str = "") -> tuple[int, str]:
-    """A new decision or story, stamped when it is created, with the next free id or `id` (one this session reserved with `id_reserve`). Owner words go in `body` verbatim; set actor=owner in `fields`. Where the owner's words are kept apart (`[guards] words` set, stories `replaced`): `record new <words kind>` records one whole message of the owner's, verbatim, with actor `owner` or `human:<id>`; a story is an agent's statement (actor `agent (<who>)`), its `words` naming the words records or decisions it rests on, created with no hash. A ruling made on the owner's delegation: `ruled_by` (who ruled) and an actor that is not the owner alone (`owner asked`) in `fields`, and a body of the owner's delegating words verbatim, then a `## Ruling` section holding the ruling."""
+def record_new(e: Engine, c: Caller, kind: str, title: str, body: str | None = None, fields: dict[str, str] | None = None, id: str = "", msg: str = "") -> tuple[int, str]:
+    """A new decision or story, stamped when it is created, with the next free id or `id` (one this session reserved with `id_reserve`). Owner words go in `body` verbatim; set actor=owner in `fields`. Where the owner's words are kept apart (`[guards] words` set, stories `replaced`): `record new <words kind>` records one whole message of the owner's, verbatim, with actor `owner` or `human:<id>`; a story is an agent's statement (actor `agent (<who>)`), its `words` naming the words records or decisions it rests on, created with no hash. A ruling made on the owner's delegation: `ruled_by` (who ruled) and an actor that is not the owner alone (`owner asked`) in `fields`, and a body of the owner's delegating words verbatim, then a `## Ruling` section holding the ruling. `msg` in place of `body`: a screened message of the owner's (`msg_list`), whole by its id or a quote as `<id>#<n>`; then the actor is `owner` or `human:<id>`."""
+    if msg.strip() and not _is_owner((fields or {}).get("actor")):
+        raise Refusal("a message of the owner's would be recorded under another actor", "set `actor=owner` (or `human:<id>`); your own words go in as text")
+    body, taken = _owner_text(e, c, body, msg, "body")
     rec = e.record_new(kind, title, body, fields or {}, rid=id, **c.kw)
+    taken(rec.id)
     line = f"{rec.id}: created{' and stamped' if rec.doc.get('body_sha') else ''} ({_rel(e, rec.path)})"
-    actor = str(rec.doc.get("actor") or "").lower()
-    return 0, _whose(e, c, line) if actor == "owner" or actor.startswith("human:") else line
+    return 0, _whose(e, c, line) if _is_owner(rec.doc.get("actor")) else line
+
+
+def _is_owner(actor: object) -> bool:
+    """Whether ``actor`` is the owner or a person, alone: not `owner asked`, whose ruling is another's."""
+    actor = str(actor or "").strip().lower()
+    return actor == "owner" or actor.startswith("human:")
 
 
 @op(write=True)
@@ -482,9 +567,13 @@ def record_stamp(e: Engine, c: Caller, ids: list[str]) -> tuple[int, str]:
 
 
 @op(write=True)
-def record_amend(e: Engine, c: Caller, id: str, text: str = "", speaker: str = "", see: str = "") -> tuple[int, str]:
-    """Append a dated entry under ## Amendments: the only change an append-only body takes. With `speaker` (`owner` or `human:<id>`, CE-278, DEC-420), `text` is that person's words, verbatim: the entry keeps the recording agent in its header and opens with the engine-written lead `owner's words (by owner): `, the op line records `speaker`, `decision accept --owners` does not hold the decision back for it, lint fails the lead with no op line, and the session close digest must quote it. Without it the entry is the agent's own call, which an owner's own decision refuses (CE-286, DEC-377): record the call as a new decision with `refs` naming this one, then `see` (a decision id whose `refs` include `id`) writes the engine's fixed pointer entry `see <id> (a call recorded as its own decision)`: no text, no `speaker`. The op line carries a hash of the entry's text, which lint checks."""
+def record_amend(e: Engine, c: Caller, id: str, text: str = "", speaker: str = "", see: str = "", msg: str = "") -> tuple[int, str]:
+    """Append a dated entry under ## Amendments: the only change an append-only body takes. With `speaker` (`owner` or `human:<id>`, CE-278, DEC-420), `text` is that person's words, verbatim: the entry keeps the recording agent in its header and opens with the engine-written lead `owner's words (by owner): `, the op line records `speaker`, `decision accept --owners` does not hold the decision back for it, lint fails the lead with no op line, and the session close digest must quote it. Without it the entry is the agent's own call, which an owner's own decision refuses (CE-286, DEC-377): record the call as a new decision with `refs` naming this one, then `see` (a decision id whose `refs` include `id`) writes the engine's fixed pointer entry `see <id> (a call recorded as its own decision)`: no text, no `speaker`. The op line carries a hash of the entry's text, which lint checks. `msg` in place of `text`, only with `speaker`: a screened message of the owner's (`msg_list`), whole by its id or a quote as `<id>#<n>`."""
+    if msg.strip() and not speaker.strip():
+        raise Refusal("a message of the owner's with no `speaker`", "pass `speaker` (`owner` or `human:<id>`): the entry then says whose words they are")
+    text, taken = _owner_text(e, c, text or "", msg, "text")  # none with `see`
     line = e.amend(id, text, speaker=speaker, see=see, **c.kw)
+    taken(id)
     return 0, _whose(e, c, line) if speaker else line
 
 

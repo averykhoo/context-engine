@@ -86,6 +86,7 @@ def build() -> argparse.ArgumentParser:
     cb.add_argument("--banner-file", dest="banner_file", type=Path, help="as --banner, read from a file")
     c.add_argument("--seen", default="", help="with --banner: the hash `banner show` printed (`none` for the first banner)")
     c.add_argument("--no-housekeeping", dest="housekeeping", action="store_false", help="skip the close's own `hk run close`: its cap refused it and the owner has not said go on (say so in --owed)")
+    c.add_argument("--settled", default="", metavar="ID,ID", help="the ids (`msg list`) of the owner's messages that hold nothing more to record; the close is refused while one since the last close is neither recorded whole nor named here")
     st = _sub(s, "tasks", "intake: name the board items the owner asked this session for; with no ids, say which are still open")
     st.add_argument("ids", nargs="*", help="the task ids, comma- or space-separated (file a task first for a request with none)")
     ab = _sub(s, "abandon", "mark another session's stale open stub abandoned, with a baton for what it left in flight (housekeeping: --stale)")
@@ -128,6 +129,15 @@ def build() -> argparse.ArgumentParser:
     pc = _sub(pl, "check", "every backticked repo path and file::symbol the plan cites outside fenced code exists (G-D3's resolution); exits 1 when any does not, or when it cites none")
     pc.add_argument("path", help="the plan file, from the repo root or absolute; put ` (new)` after the span of each path or file::symbol the plan creates")
 
+    ms = _sub(groups, "msg", "the owner's messages in this session's conversation, read from Claude Code's transcript (FRAMEWORK §6.2)").add_subparsers(dest="op", required=True)
+    ml = _sub(ms, "list", "the owner's messages since the last close that are not recorded or settled, with their ids, flags and tagged quotes")
+    ml.add_argument("id", nargs="?", default="", help="show this one whole (or `<id>#<n>`, a quote), as a record would hold it")
+    ml.add_argument("--unscreened", action="store_true", help="the messages nobody has screened, whole, as many as fit one capped reply")
+    mr = _sub(ms, "screen", "say what to leave out of a message before it is recorded, and tag its quotes; with neither, that nothing in it is private")
+    mr.add_argument("ids", nargs="+", help="the message's id; several only without --omit and --quote")
+    mr.add_argument("--omit", action="append", default=[], metavar="LABEL: TEXT", help="a private detail, exactly as it stands there: `name: ...`, or contact, key, link, path, other; repeat for each")
+    mr.add_argument("--quote", action="append", default=[], metavar="TEXT", help="a passage worth recording alone, exactly as it stands there; repeat for each")
+
     t = _sub(groups, "task", "the board: file, move, comment on, close and read board items (FRAMEWORK §5.2)").add_subparsers(dest="op", required=True)
     n = _sub(t, "new", "file a board item with the next free id (or --id)")
     n.add_argument("title", help="the item's title")
@@ -141,6 +151,7 @@ def build() -> argparse.ArgumentParser:
     nb.add_argument("--body-file", type=Path, help="read --body from a file (a long or multi-line body: a command line cannot carry one)")
     n.add_argument("--id", default="", help="an id this session reserved (`id reserve`), or keep an imported number: a never-used id of the kind's series (default: the next free one)")
     n.add_argument("--goals", default="", help="the charter goals it serves, as the charter spells them, e.g. GOAL-2,GOAL-7; required where [guards] task_goals names the kind")
+    n.add_argument("--msg", default="", metavar="ID", help="copy a screened message of the owner's, by the id `msg list` gives it, or a quote of it as `<id>#<n>`, under ## Owner words")
     n.add_argument("--not-dup", default="", help="ids of near-duplicates you read and found to be other tasks, comma- or space-separated: every one the refusal names; the item's ## Log records them")
     ti = _sub(t, "import", "write a legacy board's records from a JSON Lines file, all or nothing: each id kept, and the moved/updated/closed/last_asked values kept on the import's op line (G-W7)")
     ti.add_argument("path", help='the JSON Lines file, one {"id": ..., "fields": {...}, "body": "..."} object per line')
@@ -227,6 +238,7 @@ def build() -> argparse.ArgumentParser:
     aa.add_argument("id", help="the question's id, or several with commas and no spaces: ASK-1,ASK-2")
     aa.add_argument("words", nargs="?", help="the owner's words, verbatim (or --file)")
     aa.add_argument("--file", type=Path, help="read the owner's words from a file (they keep their line breaks)")
+    aa.add_argument("--msg", default="", metavar="ID", help="in place of the words: a screened message of the owner's, by the id `msg list` gives it, or a quote of it as `<id>#<n>`")
     aa.add_argument("--title", action="append", default=[], help="the decision's title; required unless --grant; one per id, in order")
     aa.add_argument("--accepts-recommendation", action="store_true", help="the owner said yes to the recommendation: copy each question's into its decision, outside the owner's words")
     aa.add_argument("--grant", action="store_true", help="the words are a one-off permission (yes to one thing, no choice to keep): no decision is minted; they go verbatim under the question's ## Grant, and the session close's summary must quote them")
@@ -273,12 +285,14 @@ def build() -> argparse.ArgumentParser:
     body = rn.add_mutually_exclusive_group(required=True)
     body.add_argument("--body", help="the record's text (owner words verbatim)")
     body.add_argument("--file", type=Path, help="read the body from a file (owner words keep their line breaks)")
+    body.add_argument("--msg", default="", metavar="ID", help="a screened message of the owner's, by the id `msg list` gives it, or a quote of it as `<id>#<n>`; with --set actor=owner")
     rs = _sub(r, "stamp", "stamp body_sha on unstamped append-only records; all or nothing")
     rs.add_argument("ids", nargs="+", help="the record ids, comma- or space-separated")
     ra = _sub(r, "amend", "append a dated entry under ## Amendments: the only change an append-only body takes")
     ra.add_argument("id", help="the record's id")
     ra.add_argument("text", nargs="?", help="the amendment; owner words verbatim (or --file)")
     ra.add_argument("--file", type=Path, help="read the amendment from a file (owner words keep their line breaks)")
+    ra.add_argument("--msg", default="", metavar="ID", help="in place of the text, with --speaker: a screened message of the owner's, by the id `msg list` gives it, or a quote of it as `<id>#<n>`")
     ra.add_argument("--speaker", default="", help="owner or human:<id>: the text is their words, verbatim; the entry gets the lead `owner's words (by owner): `, keeps you as its recorder, and the close digest quotes it (CE-278)")
     ra.add_argument("--see", default="", help="DEC-m: write the engine's fixed pointer entry to a decision whose refs name this one, no text; how an agent points an owner's decision at its own call (CE-286)")
     rc = _sub(r, "correct", "insert [text] after one unique anchor in a stamped record (DEC-13)")
@@ -440,6 +454,8 @@ CLI_OPS = {
     ("coverage", None): "coverage",
     ("lint", None): "lint",
     ("plan", "check"): "plan_check",
+    ("msg", "list"): "msg_list",
+    ("msg", "screen"): "msg_screen",
     **{("task", v): f"task_{v}" for v in ("new", "import", "set", "promote", "dep", "comment", "touch", "close", "reopen", "section", "list", "show", "find")},
     **{("ask", v): f"ask_{v}" for v in ("new", "raised", "later", "comment", "answer", "decide")},
     ("id", "reserve"): "id_reserve",
@@ -503,7 +519,7 @@ def _params(args: argparse.Namespace) -> dict:
         a["fields"] = _fields(a["set"])
     if isinstance(a.get("prefix"), list):
         a["prefix"] = _fields(a["prefix"], "--prefix")
-    for name in ("deps", "add", "remove", "blocks", "goals", "sources", "not_dup"):
+    for name in ("deps", "add", "remove", "blocks", "goals", "sources", "not_dup", "settled"):
         if isinstance(a.get(name), str):
             a[name] = _ids(a[name])
     if isinstance(a.get("ids"), list):
@@ -521,8 +537,11 @@ def _params(args: argparse.Namespace) -> dict:
     if a.get("answered_file") is not None:
         a["answered"] = _read(a["answered_file"])
     words = WORDS.get((args.group, a.get("op")))
-    if words and not a.get("see") and (a[words] is None) == (a.get("file") is None):  # CE-73: the words come one way, exactly
-        raise Refusal(f"`{args.group} {a['op']}` got its {words} {'both as an argument and with --file' if a[words] is not None else 'neither as an argument nor with --file'}", f"give the {words} one way: as the argument, or written to a file and passed with --file")
+    ways = [how for how, on in (("as an argument", words and a[words] is not None), ("with --file", a.get("file") is not None), ("with --msg", a.get("msg"))) if on]
+    if words and not a.get("see") and len(ways) != 1:  # CE-73: the words come one way, exactly
+        got = "both " + " and ".join(ways) if ways else "neither as an argument nor with --file"
+        by_msg = ", or by the message's id with --msg" if "msg" in a else ""
+        raise Refusal(f"`{args.group} {a['op']}` got its {words} {got}", f"give the {words} one way: as the argument, or written to a file and passed with --file{by_msg}")
     if a.get("file") is not None:
         into = {("record", "retire"): "why", ("record", "new"): "body", ("ask", "answer"): "words", ("ask", "comment"): "words", ("ask", "decide"): "why", ("record", "confirm"): "words"}.get((args.group, a.get("op")), "text")
         a[into] = _read(a["file"])
@@ -553,7 +572,7 @@ def run(argv: list[str] | None = None) -> tuple[int, str]:
     o = ops.OPS[CLI_OPS[(args.group, getattr(args, "op", None))]]
     a = _params(args)
     target = o.target(args.root)
-    if o.name == "ask_answer" and a.get("file") is None:
+    if o.name == "ask_answer" and a["words"] is not None and a.get("file") is None:
         target.no_ids_as_words(a["words"])
     if o.engine and args.session and o.name != "session_start":  # CE-392: so a close reads the transcripts from before a `/clear`
         target.note_claude_session(args.session)

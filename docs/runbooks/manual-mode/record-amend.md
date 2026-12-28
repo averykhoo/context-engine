@@ -37,6 +37,8 @@ before the words. Add `"speaker": "owner"` to the `amend` op line (after `mechan
 lead and no `amend` op line of the same id, session, actor and speaker, and the session close
 summary must quote the words (the close adds a `spoken: <N>: <ids>` receipt).
 
+`--msg <id>` (or `<id>#<n>`, a quote) takes the words from a screened message of the owner's (§ context-engine msg screen) in place of `--file`; by hand, copy the words.
+
 **Why:** an amendment's header actor is whoever recorded it, always the agent, so owner words in
 one were indistinguishable from an agent's call and held back the owner's acceptance; the lead,
 backed by an op line, tells them apart without rewriting who recorded it, and the digest shows the

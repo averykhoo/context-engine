@@ -52,14 +52,16 @@ LIVING. One part of [manual-mode.md](../manual-mode.md), generated from this dir
    another repo goes in backticks, with the repo named in the words around it; in an owner's
    quote that is markup, not a change of their words (or quote the words as a blockquote).
 3. Body: the text, verbatim (owner words keep their line breaks), one final newline.
+   `--msg <id>` (or `<id>#<n>`, a quote) takes the text from a screened message of the owner's (§ context-engine msg screen) in place of `--file`; stop unless `actor` is
+   `owner` or `human:<id>`; by hand, copy the words.
 4. Stamp it at once (`context-engine record stamp`): `body_sha` is the last frontmatter key.
 
 **Where the repo keeps owner words apart** (`[guards] words` names a kind, and the stories kind is `replaced`; a repo that
 sets neither skips this block). The kind `[guards] words` names (here `SAID-n`, `docs/words`) holds one whole message of
 the owner's per record, verbatim: stop unless `actor` is `owner` or `human:<id>` (an agent's note is a decision or a
 story's statement), or if it has a `status` other than `stable` or any `ruled_by`. What the owner was answering goes below their words, on lines that start `AGENT:`. Before step 3,
-replace secrets, personal details and other people's names with readable placeholders (`{person name}`,
-`{email address}`, `{access token}`, `{company name}`), and reread the text as a stranger would: records may be public
+replace secrets, personal details and other people's names with a mark that says what stood there (`[left out: name]`, as
+`--msg` writes it; `{person name}` in older records), and reread the text as a stranger would: records may be public
 and a stamped one cannot be trimmed. A story (the kind `[guards] stories` names) is then an agent's statement and is
 not stamped (skip step 4): stop unless `actor` is `agent (<who wrote it>)`, it has no `body_sha`, `story_status` is
 live, unspecified or unconfirmed, `goals` is as above, and every id in `words` is a record of the words kind or a
