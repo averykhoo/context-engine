@@ -1,0 +1,37 @@
+---
+type: Task
+id: CE-397
+title: Capture the owner's messages locally by hook, and pull quotes from them into records and tasks
+brief: Captured text never enters git unless an agent takes it on purpose
+pri: LATER
+state: open
+deps: []
+goals: [G-3, G-1]
+source: session 2026-12-28a
+created: 2026-12-28
+moved: 2026-12-28a
+updated: 2026-12-28a
+---
+
+The owner (DEC-516): record what they say locally and at once, and make it simple or automatic to tag quotes and pull them into records or tasks. Today an agent must notice the words, copy them to a file with a file tool, and run `record new`; words nobody noticed exist only in the transcript.
+
+Shape to plan from, open to a better one:
+
+- **Capture:** a plugin hook on each message the owner sends appends it verbatim to a local file that git ignores, with an id, the time and the session. No model, no tokens in the context beyond an id.
+- **Pull out:** `record new words|decision`, `record amend`, `ask answer` and `task new|comment` take a captured message by id, whole or as an exact quote the engine checks, so no agent retypes the owner's words.
+- **Nothing missed:** the messages no record or task has taken yet are listed, at the latest before a close; an agent marks the ones that hold no intent.
+
+Done when: a message sent in a real session is captured with no agent action, is recorded from its id byte for byte, and one left untaken is named before the close; each guard seen red; a by-hand fallback is in the runbooks.
+
+## Traps
+
+- Captured messages can hold secrets and personal data, and many adopting repos and this one are public: the file never enters git, a release, the site, a log or a reply, and only what an agent takes on purpose does.
+- Not everything a prompt hook sees is the owner's: background-task notices, other sessions' messages, hook output, pasted text and slash commands must not be recorded as their words.
+- Works without the plugin and without the hook: then as today.
+- It must not slow a message down, nor block one when the engine fails.
+
+## Read first
+
+- FRAMEWORK §6.1, §6.2, §3.2; plugin/hooks/hooks.json; docs/runbooks/procedures.md § Intake; CE-363's log
+
+## Log

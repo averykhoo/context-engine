@@ -34,3 +34,5 @@ Done when: each line above is done, and coverage and lint are green.
 - docs/evidence/milestone-review-2026-12-28.md; docs/evidence/framework-coverage-2026-12-10b.md
 
 ## Log
+
+- 2026-12-28a (claude-code/opus-5.6): DEC-516 (owner): the background check pass is deferred, likely never. Write it so in §6.1, short, with the trigger: a stale criterion causes a real mistake.

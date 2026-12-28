@@ -72,6 +72,11 @@ live by default under "inform and proceed" (FRAMEWORK §3.3). Ids are never reus
 | AC-332 | No prompt, path, description, Claude session id or install URL reaches the `close` object, and a model or agent type that is not a known public name is written as `other` | US-38 | tested |
 | AC-333 | A close with no `close` object, from before it or made by hand, is read from its entry; one with a higher `v` than the engine knows is read for the keys it knows, orient says so in one line, and nothing refuses | US-38 | tested |
 | AC-334 | `[working] session_stats` is on by default and `false` turns off `close.stats` and nothing else; `init` says that closes commit counts, public where the repo is, and how to turn them off, unless they are off | US-38 | tested |
+| AC-335 | With the plugin on, each message the owner sends is kept verbatim in a local file with an id, a time and its session, with no agent action; an engine failure neither blocks the message nor slows it noticeably | US-39, DEC-516 | planned |
+| AC-336 | The captured text never enters git, the site, an op line or a commit unless an operation takes it on purpose, and a repo where the file would not be ignored by git captures nothing | US-39, DEC-516 | planned |
+| AC-337 | What is not the owner's own message (a background notice, another session's message, hook output) is never offered as their words | US-39, DEC-516 | planned |
+| AC-338 | An operation that takes owner words takes a captured message by id, whole or as a quote, and refuses a quote that is not in it byte for byte | US-39, DEC-516 | planned |
+| AC-339 | Captured messages that no record or task has taken and no agent has marked as holding no intent are named before the close; without the plugin nothing is named and every procedure works as before | US-39, DEC-516 | planned |
 
 ## MCP (CE-3)
 
