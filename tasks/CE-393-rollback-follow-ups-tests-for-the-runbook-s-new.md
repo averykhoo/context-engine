@@ -4,13 +4,15 @@ id: CE-393
 title: "Rollback follow-ups: tests for the runbook's new checks, and a way to unlink removed code from a decision"
 brief: From the CE-290 drill; the engine operation itself stays CE-215
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-2, G-7]
 source: session 2026-12-27d
 created: 2026-12-27
-moved: 2026-12-27e
-updated: 2026-12-27e
+moved: 2026-12-28a
+updated: 2026-12-28a
+status: deprecated
+closed: 2026-12-28a
 ---
 
 The drill (docs/evidence/rollback-drill-2026-12-27.md) corrected the runbook's § Rollback and close in ways no test holds, and met one gap in the engine.
@@ -29,3 +31,6 @@ Done when: both are built, each guard seen red.
 - docs/runbooks/procedures.md § Rollback and close; tests/test_rollback_recipe.py
 
 ## Log
+
+- 2026-12-28a (claude-code/opus-5.6): closed: 210fe53d: both built, each guard seen red, independent verifier PASS and its small findings fixed. A standing decision whose linked code a rollback removed is still refused by unlink: relink or supersede it.
+  residual risk: none
