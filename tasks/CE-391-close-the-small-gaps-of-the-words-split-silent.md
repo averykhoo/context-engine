@@ -4,13 +4,15 @@ id: CE-391
 title: 'Close the small gaps of the words split: silent hand edits, the withdraw reply, and the Intake row'
 brief: No release or roll-out (DEC-480); the kit's runbook copies stay byte-equal
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-2]
 source: session 2026-12-27a
 created: 2026-12-27
-moved: 2026-12-27a
-updated: 2026-12-27a
+moved: 2026-12-28a
+updated: 2026-12-28a
+status: deprecated
+closed: 2026-12-28a
 ---
 
 Split from CE-362, whose release and roll-out are held (DEC-480). All four were reproduced on 2026-12-27.
@@ -35,3 +37,5 @@ Done when: lint reports each of the four hand edits, or FRAMEWORK §3.2 and reco
 ## Log
 
 - 2026-12-27a (claude-code/opus-5.6): compared with CE-362 (--not-dup): not a duplicate
+- 2026-12-28a (claude-code/opus-5.6): closed: 6a18a817: lint (G-I2) reports the four hand edits, a ruled_by on a words record, and a deleted keeper; the reply names ignored ids; pages corrected. AC-286 and AC-287 reworded. Two independent verifier rounds, the second PASS; its leftover findings fixed. FRAMEWORK §3.2 lists what lint still cannot see.
+  residual risk: none
