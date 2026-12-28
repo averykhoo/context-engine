@@ -133,7 +133,7 @@ close or pause checks its ledger entry the same way (CE-63).
 ## The engine lock (FRAMEWORK §5.5 rule 5)
 
 One file lock per working tree (`lock.py::FileLock`, at `[engine] lockfile`, under the untracked
-`.context/`, so a `git worktree` has its own); rule 5 and §6.1 key locks on the working tree and
+`.context/`, so a `git worktree` has its own); rule 5 keys locks on the working tree and
 results on the tree hash (DEC-382, CE-135).
 `[engine] lock_timeout` is how long the lock may stay with one holder before a
 waiting write is refused, not how long a caller may wait: each holder writes a fresh token, and a
@@ -169,7 +169,7 @@ staleness rule. The key is the working tree (each checkout has its own ledger di
 says (DEC-382); the content id keys results. A gate run started outside the engine takes no lock. Background agents:
 the engine runs none. `hk run` is one batch under the engine lock (pinned by
 `test_housekeeping.py::test_hk_run_holds_the_engine_lock_across_every_step`), and tier-1 agents
-write only through locked operations. The §6.1 sync pass is not built; locking its agents is a board item.
+write only through locked operations. The background check pass (§6.1) is deferred, and a lock for its agents with it.
 
 ## Foreign-commit ranges (FRAMEWORK §6.10 item 2)
 

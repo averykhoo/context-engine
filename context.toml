@@ -348,6 +348,7 @@ mode = "session-stamped, through `context-engine baton`/`context-engine pause`"
 component = "Session ledger"
 path = "docs/ledger/session-log.md"
 mode = "append-only, one entry per session, through `context-engine session`"
+max_bytes = 400000  # G-D1 (CE-169); provenance: MEASURED 2026-12-28, 269932 bytes, growing about 3200 to 3700 a day since 2026-12-05 (1300 an entry): room for about 35 to 40 days. The close that would cross it is refused; a session start that crosses it is not, and from then on lint is red while closes still go through. So at the `lint --headroom` warning (380000) build rotation or raise it; wrong if the ledger grows much faster, or its size starts to slow the engine (read in about 2 ms today)
 
 [[routes]]
 component = "Residual-risk register"

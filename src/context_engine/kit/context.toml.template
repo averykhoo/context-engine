@@ -12,8 +12,8 @@
 # and what would make it wrong. The values below are the engine's defaults, so their provenance
 # starts as JUDGEMENT; re-state it when this repo measures or decides otherwise.
 #
-# Nothing reads these yet, so they are not keys here (FRAMEWORK §8.0 lists them): cutoff ids, model choices
-# for background agents, the housekeeping write cap and the stale-stub window.
+# Nothing reads these yet, so they are not keys here (FRAMEWORK §8.0 says why): cutoff ids, the
+# stale-stub window, and models, which each agent type names for itself.
 
 [engine]
 oplog = "docs/ledger/ops.jsonl"      # one JSON line per engine write; append-only, written by the engine

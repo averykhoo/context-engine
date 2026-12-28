@@ -512,7 +512,7 @@ text around it is rewritten ([why](principles-why.md#p22-a-backstory-kept-apart)
 | Contract vs residual-risk register | The register holds residual risks, the traps a session must know, not a second contract. |
 | Residual-risk register (durable) vs unverified hazards (volatile) | Merged, a durable lesson would be deleted whenever a hazard is "fixed". |
 | Status vs method | Runbooks survive when the status around them is archived. |
-| Stories vs criteria | The owner speaks in stories, not test-grade prose; criteria must be precise. The gap between the two is accepted, guarded (G-T1, G-T6) and kept in step (§6.1). A repo may also keep the owner's words in a kind of their own, which its stories cite (§3.2). |
+| Stories vs criteria | The owner speaks in stories, not test-grade prose; criteria must be precise. The gap between the two is accepted, guarded (G-T1, G-T6) and kept in step (§6.2 item 6). A repo may also keep the owner's words in a kind of their own, which its stories cite (§3.2). |
 | Ledger vs archive | The ledger records events; the archive receives pruned material verbatim and never repairs it. |
 
 ---
@@ -689,7 +689,7 @@ Each criterion has:
 | status | meaning | requirement |
 |---|---|---|
 | `tested` | a test checks it | the claiming test exists (G-T2) |
-| `planned` | no test yet | counted in a generated block |
+| `planned` | no test yet | none: the status itself marks the gap, and nothing counts it |
 | `manual` | checked by a hand-run driver | the **driver** declares which criterion or decision it checks (`@scenario`, `@decision: D-N`, or `@ties: none - <reason>`) |
 | `deviates` | deliberately not met | references a deviation-register entry (G-T7) |
 | `retired` | no longer intended | references the decision that retired it |
@@ -815,7 +815,7 @@ charter goal ─► story (owner) ─► criterion (agent) ─► test (agent) �
   and P14 says the code is presumed wrong.
 
 A repo adds the register, as a record kind with its own id prefix, when its code first
-deliberately departs from the spec (§11.2); G-T7 comes with it.
+deliberately departs from the spec (§11.2); this half of G-T7 comes with it.
 
 ---
 
@@ -827,7 +827,7 @@ Drift ids are `DR`, to avoid colliding with decision ids.
 |---|---|---|
 | DR1 | A story with no criterion; a criterion with no test | G-T1, G-T2, G-T6 |
 | DR2 | Prose names a file, symbol or route that no longer exists | **G-T3: existence check against the code** |
-| DR3 | Prose is semantically false while naming only live symbols | **no guard catches this.** Mitigations: the criteria census on every design change; G-T5 mutation; the trace-check agent's judgement |
+| DR3 | Prose is semantically false while naming only live symbols | **no guard catches this.** Mitigations: the criteria census on every design change; G-T5 mutation; a reviewer's judgement |
 | DR4 | Code changed under a structural claim | G-T4 hash pin |
 | DR5 | A doc cites a deleted file or symbol | G-D3 |
 | DR6 | A hand-typed number that could be derived goes stale | G-D5 |
@@ -1280,7 +1280,7 @@ These records are not ephemeral: they are tracked and committed, and they *expir
 
    How the engine builds a commit that leaves some lines out, and what an operation that fails
    part-way leaves behind: `docs/engine.md` in the engine repo.
-5. **Background agents, gates and engine writes use locks** (G-V3) keyed on the working tree (the checkout root); the tree hash keys results (the run ledger, sync reports), not locks. Each
+5. **Gates and engine writes use locks** (G-V3) keyed on the working tree (the checkout root); the tree hash keys results (the run ledger), not locks. Each
    concurrent session runs its own MCP server process (§8.0.2), so the engine's lock is a file
    lock.
 
@@ -1356,8 +1356,7 @@ letter suffix); none is renumbered.
    the by-hand `orient` as the fallback.
 2. **Open batons and pause records: execute or resume them first.**
 3. The board query, which prints the banner. **Raise NEXT-tier and overdue owner questions
-   in chat now,** one line each (§5.3), together with any tier-2 flags from the background
-   pass. **Show the owner the other open sessions too,** one line each, or say there are none:
+   in chat now,** one line each (§5.3). **Show the owner the other open sessions too,** one line each, or say there are none:
    only the owner knows whether one is live in another window or died, and what to stop.
    Orient gives each one's last activity (its newest op log line or `Session:`-trailered commit)
    beside when it opened, so a dead session does not look as live as a working one. The
@@ -1387,43 +1386,17 @@ that stamped nothing); the session then runs start-of-session housekeeping itsel
 **Resume** (an open pause record of your own, or the owner says "continue"): re-check the tree
 against the record, then continue.
 
-**Background housekeeping agents: cheap checks first, escalation on a flag.** Fired at session
-start, read-only.
-
-**Tier 1, the check pass, uses cheap models.** Most of the work is checking, so it runs on the
-cheapest model that can do it (set in config):
-
-| Check | Looks for |
-|---|---|
-| **trace-check** | new or amended stories without criteria; criteria whose prose looks wrong against current code (DR3 candidates); census candidates after a design change |
-| **inbox-check** | owner words not yet recorded: answers, stories or vetoes in recent chat summaries, commit messages, or edits to intent files |
-| **question-check** | open questions overdue to be raised (§5.3) |
-
-**Tier 2, escalation, happens only on a flag.** Each flag is routed to exactly one of:
-- **a bigger agent**, for judgement or drafting: write the missing criteria, adjudicate a
-  suspected semantic drift, run a census. It reports; it does not edit;
-- **the main session**, when the flag needs action in the tree: it is put in front of the
-  session at start and becomes a task or a baton;
-- **the owner**, only when the "who decides" test (P8) says it is owner-only. It becomes an
-  `ASK-n` row and is raised in chat (§5.3).
-
-A tier-1 agent never escalates straight to the owner. The main session does that, so it can
-check whether the question is truly owner-only.
-
-Rules for all background agents:
-- **Locked per working tree with a lock file** (G-V3); **reports are keyed on the tree hash**.
-- **Skip** if a report for an ancestor hash is under a day old and no intent file changed.
-- **Discard** any report whose hash is not an ancestor of `HEAD`.
-- **Budget:** the tier-1 pass is one cheap agent, or a few; tier 2 runs only on flags, at most
-  two escalations per session start, and the rest are queued as tasks.
-- **Models:** set per repo, per tier, in the framework config.
-- **Persistence:** reports go to `.scratch/sync/<hash>/<agent>.md`.
-- **The session triages and edits.** The agents only report (P11). The exception is
-  housekeeping (§6.11), which writes only through the engine's `hk.*` operations.
+**The background check pass: deferred, likely never built.** The idea: at session start, a few cheap
+agents that only read and report look for a story with no criterion, a criterion the code has
+outgrown, owner words nobody recorded, and overdue questions. Most of that is covered: G-T1 and the
+census (§6.2 item 6), recording owner words at once (§6.2 item 1), and `orient` with G-W8 for the
+questions. What nothing looks for is a criterion that went stale unnoticed (DR3). **Un-defer:** a
+stale criterion causes a real mistake. A pass built then only reports (P11), and takes a lock per
+working tree (G-V3).
 
 Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The mechanical
-**repairs** (stamps, ratchets, regenerated indexes, expiring batons) are housekeeping's job
-(§6.11), not the session's and not a checking agent's.
+**repairs** (stamps, ratchets, expiring batons) are housekeeping's job
+(§6.11), not the session's.
 
 ### 6.2 Intake: the owner gives intent
 
@@ -1561,8 +1534,7 @@ numbered for citation (the order is below):
      a conclusion reached, `doc.archive` for a doc over its cap.
 6. Anything skipped becomes a baton.
    - **6a. Pre-close housekeeping** (§6.11): carry out what this session recorded but did not
-     finish (closes named by `Closes:` trailers, `hk.close`; floor ratchets; stamps; regenerated
-     indexes).
+     finish (closes named by `Closes:` trailers, `hk.close`; floor ratchets; stamps).
      Its operation list goes into the digest. `session.close` runs it first (`hk run close`),
      so a close made in one call does it; its cap (G-W10) refuses the close before any write.
 7. **Prove this close with lint and the gate's status,** then commit by path whatever the engine
@@ -1859,8 +1831,8 @@ under it; there are no counted thresholds.
 **Links:**
 - `supersedes` / `superseded by`;
 - `relaxes` / `narrowed by`;
-- `creates / amends / retires: S-n, C-n`. These feed the census and trace-check, **not** a
-  freshness guard (P13);
+- `creates / amends / retires: S-n, C-n`. These feed the census, **not** a freshness
+  guard (P13);
 - `tasks`, `code` (`file` or `file::symbol`) and `refs` (any other record, a decision this one
   relates to without narrowing or replacing it included), which `why()` reads.
 
@@ -1951,7 +1923,8 @@ workers capped, and is stopped by process group and checked gone. The harness st
 command at its timeout, 2 hours at most, so a waiter is shorter than that and is started again.
 Every tool whose output is committed is pinned, and the one that ran is recorded.
 
-**Model choice** is per-repo config (§8.0), with one rule that applies everywhere:
+**Model choice:** each agent type names its own model and the repo's contract names each tier's; none
+is a `context.toml` key (§8.0). One rule applies everywhere:
 - **Do not use `fable` subagents unless the owner asks for them or they are really necessary.**
   Never fan out with fable: it wastes tokens.
 - When it really is necessary, do whatever minimizes its cost: one agent, the narrowest prompt,
@@ -2259,9 +2232,8 @@ procedures. The agent sessions absorb the cost:
    `procedures.md` § Reconciling foreign commits:
    - write a ledger entry `kind: foreign` summarising them (author, what changed): `hk reconcile`
      writes it, never naming a commit twice;
-   - run the tier-1 trace-check over them, to check what criteria or prose they may have made
-     stale;
-   - check them for stated intent (the inbox-check): a commit message or doc edit that states a feature or
+   - check what criteria or prose they may have made stale;
+   - check them for stated intent: a commit message or doc edit that states a feature or
      decision is recorded as a story or decision, `via: commit <sha>`, attributed to its
      author.
 3. **Everything a human needs is readable without an agent:**
@@ -2281,9 +2253,9 @@ any edit agent.
 
 | Tier | Who | Does | Example operations |
 |---|---|---|---|
-| 0 | **a script that calls no model** (`process:housekeep`) | deterministic repairs | stamps; floor ratchets (`hk.ratchet`, not built until G-V2's floors, §8.5); regenerated indexes; flagging and converting expired batons; turning stale `kind: open` stubs into `kind: abandoned` plus a baton and a derived digest; stamping `last_asked` from the ids `asked:` receipts open with, where they stamped nothing (`hk.stamp_asked`); closing what a commit's `Closes:` trailer names (`hk.close`); removing an empty `.gitkeep` whose directory holds other files; a dated task comment from each commit that carries a `Session:` trailer and whose title leads with the task's id (`hk.comment`; a commit whose `Closes:` names the task is left for `hk.close`) |
-| 1 | **small agents restricted to the engine's `hk.*` operations (MCP tools `hk_*`)** | reading unstructured text, writing through typed operations | commits since the last session that name a task other than by leading with its id → dated task comments (`hk.comment` with its `text`); clearing a pause record whose paths are now committed; reconciling foreign commits (§6.10); spotting owner words not yet recorded (reported, not written) |
-| 2 | **the main session** | every judgement | ranking, criteria, task bodies, answers, closes without evidence |
+| 0 | **a script that calls no model** (`process:housekeep`) | deterministic repairs | stamps; floor ratchets (`hk.ratchet`, not built until G-V2's floors, §8.5); flagging and converting expired batons; turning stale `kind: open` stubs into `kind: abandoned` plus a baton and a derived digest; stamping `last_asked` from the ids `asked:` receipts open with, where they stamped nothing (`hk.stamp_asked`); closing what a commit's `Closes:` trailer names (`hk.close`); removing an empty `.gitkeep` whose directory holds other files; a dated task comment from each commit that carries a `Session:` trailer and whose title leads with the task's id (`hk.comment`; a commit whose `Closes:` names the task is left for `hk.close`) |
+| 1 | **small agents restricted to the engine's `hk.*` operations (MCP tools `hk_*`)** | reading unstructured text, writing through typed operations | commits since the last session that name a task other than by leading with its id → dated task comments (`hk.comment` with its `text`); foreign commits and owner words not yet recorded, where it meets them (reported, not written) |
+| 2 | **the main session** | every judgement | ranking, criteria, task bodies, answers, closes without evidence; reconciling foreign commits (§6.10); ending a pause record whose paths are now committed |
 
 The engine's Claude Code plugin ships the tier-1 agent as `context-engine:housekeeper`.
 
@@ -2421,10 +2393,9 @@ first undo.
    two paths are one unit. What the session did outside the repo's tracked files (environments,
    containers, CI runs, issues) is listed, never undone.
 2. **Sort each path into one class, the plan, and show it to the owner:**
-   - **kept:** item 0's records; the op log, the ledger and what the engine regenerates (the
-     decision index); housekeeping done for others (a close on another's trailer, stamps, stale
-     stubs abandoned); docs frozen or archived (§7.3) and register entries, which are never
-     edited (the plan reports them);
+   - **kept:** item 0's records; the op log and the ledger; housekeeping done for others (a close
+     on another's trailer, stamps, stale stubs abandoned); docs frozen or archived (§7.3) and
+     register entries, which are never edited (the plan reports them);
    - **undone by operation:** every record the session wrote, through the operation that owns
      it (`procedures.md` § Rollback and close lists which), back to its value before the
      session; a field another session wrote since stays theirs;
@@ -2583,10 +2554,14 @@ cite for each item.
   says so; it never refuses.
 - Append-only, newest first, **in its own file**, keyed by session key: **one file under the
   engine lock**, not one file per entry, until a trial shows append collisions.
-- Rotate by period when it passes its cap; the current file indexes the periods. Rotation is
-  adopted by trial (§11.4) once a ledger cap is set. Not built: no ledger cap is set yet, and
-  rotation waits on the board as its own item (every ledger reader would follow it; the op log
-  is not covered here).
+- Rotate by period when it nears its cap; the current file indexes the periods. Rotation is
+  adopted by trial (§11.4). Not built: it waits on the board as its own item (every ledger reader
+  would follow it; the op log is not covered here). Until it is, a cap (`max_bytes` on the ledger's
+  route) only sets when to decide: the close whose entry would cross it is refused, but a session
+  start whose stub crosses it is not, and from then on lint is red (G-D1) while closes still go
+  through. Nothing in the ledger may be cut to fit. So set it weeks of growth above today's size and,
+  at the headroom warning (`context-engine lint --headroom`, G-D1), build rotation or raise it with a
+  new reason.
 - **Not an OKF `log.md`** (§9.3): it is a session journal, not a concept changelog.
 
 ### 7.2 Evidence and plan docs
@@ -2745,9 +2720,9 @@ that does not trigger fails silently (P7), and the contract must hold in every s
   - the guards switched off and what each doc guard reads (`[guards]`);
   - the gate's command and scopes (`[gate]`, §8.5 G-V1).
 
-  The design also gives the config cutoff ids (only an index that parses prose needs them),
-  model choices for background agents, and housekeeping's optional write cap and stale-stub
-  window (G-W10, G-W11).
+  Housekeeping's optional write cap is there too (`[housekeeping]`, G-W10). Two values of the design
+  are not keys: cutoff ids (only an index that parses prose needs them) and the stale-stub window
+  (G-W11), which is the engine's own. Nor is a model: each agent type names its own (§6.6).
 - **Every tuned value carries a provenance note: MEASURED or JUDGEMENT, with the method and
   what would make it wrong.** A test refuses values copied from spec examples (G-D9).
 - **G-D0:** the contract's `framework: <major.minor>` equals the installed engine's
@@ -2969,11 +2944,12 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 - **G-T5 (mutation per criterion):** runs as a scheduled routine, or as the one slow background
   job, keyed on the hash, with results in a tracked evidence doc; it does not apply to formal
   theorems, where G-T4 substitutes. It mechanises the by-hand sabotage of P20, which stays its
-  fallback (`sabotage.md`).
+  fallback (`sabotage.md`). Added when a test is found to miss what it claims (§11.2).
 - **G-T6:** every criterion's `from` names a story or decision, and each resolves to a record.
   A criterion's actor is its source's (§3.3), so resolving the source is the whole check.
 - **G-T7:** every `deviates` criterion references a deviation-register entry; every `retired`
-  one references a decision. It comes with the deviation register (§3.5).
+  one references a decision. The `deviates` half comes with the deviation register (§3.5). The
+  `retired` half applies from the first retired criterion, and is kept by hand until a guard checks it.
 - **G-T8:** every `manual` criterion is named by an open board item, the task to automate its
   driver (§3.3, P19); `criterion new` and `criterion set` refuse `manual` on the same test. The
   guard counts any mention. It reads the criteria file and the board, and is off while either is
@@ -3313,12 +3289,12 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   leaves none and can never read green. How the ids are computed and when a run counts: `docs/engine.md`.
 - **G-V2 (floors):** raw totals with zero headroom, raised by an automatic ratchet; floors on
   what a guard's extractor finds keep declared headroom (P7); one dated baseline per suite. The
-  raw-total floors come when a suite is large (§11.2).
-- **G-V3:** a lock on gate runs and background-agent runs for the same tree.
+  raw-total floors come when a suite is found to have shrunk with no commit saying why (§11.2).
+- **G-V3:** a lock on gate runs for the same tree (and on a background check pass, if one is built, §6.1).
   One `gate run` at a time per working tree: it holds an OS lock in the run ledger's directory for
   the whole run, every part under the one hold; a second run there is refused at once, naming the
   holder, and never waits (a run lasts minutes); a holder that dies frees the lock. The lock is keyed on
-  the working tree; the tree hash keys results. A background agent
+  the working tree; the tree hash keys results. A housekeeping agent
   writes only through the engine's locked operations, and housekeeping (`hk run`) runs every step
   under one hold of the engine lock.
 - **G-V4:** exit-code hygiene: no piping through `tail`/`tee`, one phase per command, logs from
@@ -3341,7 +3317,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 
 | Tier | What | Persistence | Format |
 |---|---|---|---|
-| **T0 ephemeral** | context window, `.scratch/`, sync reports, generated maps (coverage → code) | none | anything |
+| **T0 ephemeral** | context window, `.scratch/`, generated maps (coverage → code) | none | anything |
 | **T1 working state** | orientation note, the board *view* and ranking fields (an unverified hazard's among them: it is a board row, §7.4), baton and pause records (one file each) | tracked, replaced or session-stamped; git is the history | our own schemas; baton and pause records are OKF files (`type: Baton`, `type: Pause`) so the engine has one reader |
 | **T2 durable knowledge** | charter, stories (incl. PRDs), criteria, NFRs, decisions, evidence, residual-risk register, deviations, runbooks, archive, **task records** (open and closed: body, comments and updates, op log, links to decisions) | tracked, append-only / LIVING / FROZEN | **OKF-conformant**, with our stricter profile. Task frontmatter stays **tool-owned**: the tool emits `type: Task` and *maps* its own fields onto OKF keys, rather than an OKF overlay duplicating them |
 | **T2′ ledger** | session ledger | tracked, append-only | our own format, with OKF-style date headings |
@@ -3356,7 +3332,7 @@ OKF v0.3 (https://github.com/open-knowledge-format/open-knowledge-format, `SPEC.
 | component type | required `type:` (`Story`, `Criterion`, `Decision`, `Evidence`, `Invariant`, `Deviation`, `Runbook`, `Charter`) | — |
 | identity | concept id = path minus `.md` | **`id:`** extension: stable series ids that survive moves (P3) |
 | routing map / progressive loading | `index.md` per directory | **no listing is stored**: OKF makes `index.md` optional and lets a consumer synthesize one (§9.3.1), so listings are printed on demand (`decision index`, `task list`) and published as a site built by CI (`site build`, §6.5); the component → path mapping lives in `context.toml`, because `index.md`'s shape is fixed (§9.3.1). A bundle directory's own `index.md` holds only bundle metadata (`okf_version`, `title`, `description`; §8.1), and G-D14 ties its `okf_version` to the engine's pin |
-| concept changelog | `log.md` | **none is written**: OKF does not require one, and what changed when is already in the op log, per write, and in the decision listing; decisions' `creates/amends/retires` feed the census and trace-check (§6.5). `log.md` stays reserved, and G-D11 skips it. The session ledger is *not* an OKF `log.md` (§9.3.1) |
+| concept changelog | `log.md` | **none is written**: OKF does not require one, and what changed when is already in the op log, per write, and in the decision listing; decisions' `creates/amends/retires` feed the census (§6.5). `log.md` stays reserved, and G-D11 skips it. The session ledger is *not* an OKF `log.md` (§9.3.1) |
 | who and when | `generated: {by, at}`; actors `human:<id>` / `<producer>/<version>` | `actor:` in our vocabulary (§6.5); the writing agent (`claude-code/<model-id>`) goes into the op log, per write, and only there: the engine writes no `generated`, so who wrote a record is never kept in two places that can disagree. A hand-written `generated` is round-tripped like any unknown key |
 | owner sign-off | `verified:`, by `human:owner` at a time → "human-reviewed" tier | distinct from `criterion_status: tested`. **Not settled:** whether it is one mapping or a list of them is fixed when the first owner endorsement is recorded; until then no operation writes it (`decision.set` refuses it, §6.5) |
 | no longer current | `status: deprecated` | **one mapping:** SUPERSEDED decision, `retired` story or criterion, FROZEN archive item, closed task → all carry `status: deprecated`, derived by the engine from the record's own state. `superseded_by` is one path (OKF v0.3 §6): the replacement's file name in the same directory, so a v0.2 and a v0.3 reader resolve it alike; G-D3 checks it. `supersedes` is our own list of ids. A list-valued `superseded_by` is no longer read since framework 0.7: G-D14 fails it |
@@ -3402,7 +3378,7 @@ marked `*` that the repo does not have yet; the rest are added when needed (§11
 AGENTS.md                  # workflow conventions (how agents work), read first
 CLAUDE.md                * # product contract: the kit block (framework: <version>, imports docs/framework/contract.md), mandates, gate, traps; push-hold line on top
 HANDOFF.md               * # orientation note: banner (one key), next session, generated pointer to open batons/pauses
-context.toml             * # framework config: guards, routes (component → path), record kinds, caps (+ provenance), cutoffs, models
+context.toml             * # framework config: guards, routes (component → path), record kinds, caps (+ provenance)
 .gitignore               * # the repo's own; init creates it, or appends `.context-engine/` to it when it does not ignore that yet
 .gitattributes           * # the repo's own; init creates it, or appends `<op log> merge=union` to it when it does not give the op log that yet
 .mcp.json                  # optional, not committed by default: the plugin brings the server; a hand `claude mcp add --scope local` is only the fallback (§8.0.2)
@@ -3488,11 +3464,12 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
 | "did the gate pass on this tree?" keeps coming up | G-V1 |
 | a component hits its cap | archive plus redirect table |
 | the spec makes structural claims | G-T4 |
-| the suite is large | G-V2 floors; G-T5 mutation |
+| a suite's total drops and no commit says why | G-V2 floors |
+| a behaviour breaks while the test of its `tested` criterion stays green | G-T5 mutation |
 | cross-cutting NFRs or data law | NFR doc with an invariant → test map |
 | parallel building | build-round protocol (§6.6), tracked workflows |
 | sessions spend context reading files in order to edit them | the engine's MCP server (§8.0.2), after the §8.0.3 trial, through the plugin (below), not a hand `claude mcp add` |
-| housekeeping needs judgement from reading, not just fixed rules (commits that name a task other than by leading with its id → task comments, foreign commits) | tier-1 housekeeping agents restricted to `hk_` tools (§6.11); G-W9, G-W10 |
+| housekeeping needs judgement from reading, not just fixed rules (commits that name a task other than by leading with its id → task comments) | tier-1 housekeeping agents restricted to `hk_` tools (§6.11); G-W9, G-W10 |
 | `session.start` stubs are in use | G-W11 |
 | a task is above the design-review threshold (§5.2) | `review_triggers` and `register` in `[working]`; G-W12, G-W13 |
 | a bundle directory is declared OKF | G-D11 |

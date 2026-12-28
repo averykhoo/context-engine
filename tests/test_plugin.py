@@ -1012,6 +1012,7 @@ def test_every_line_a_skill_adds_is_quoted_word_for_word_from_its_sections():
             assert any(in_order(s) for s in sections), f"{name}: not word for word in its sections: {item!r}"
 
 
+@pytest.mark.criterion("AC-221")
 def test_the_close_comes_before_the_push_in_procedures_and_in_both_skills():
     """A push of `main` carries the close commit: § Push and CI says so before its first `git push`,
     and the clean-close and push-and-ci skills each quote it (CE-299)."""

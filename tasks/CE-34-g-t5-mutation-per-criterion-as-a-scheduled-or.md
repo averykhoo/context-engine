@@ -2,14 +2,14 @@
 type: Task
 id: CE-34
 title: 'G-T5: mutation per criterion as a scheduled or background job'
-brief: Un-defer when the §11.2 trigger "the suite is large" is hit; the hand sabotage tables cover it until then
+brief: Un-defer when a behaviour breaks while its tested criterion's test stays green; hand sabotage until then
 pri: SOMEDAY
 state: open
 deps: [CE-14]
 source: session 2026-10-12d
 created: 2026-10-12
 moved: 2026-10-12d
-updated: 2026-10-20e
+updated: 2026-12-28a
 goals: [G-2]
 ---
 
@@ -23,7 +23,7 @@ Until it exists, each task keeps a by-hand sabotage table (`tools/sabotage_<task
 
 ## Read first
 
-- `docs/framework/FRAMEWORK.md` §8.2 G-T5, §11.2 ("the suite is large")
+- `docs/framework/FRAMEWORK.md` §8.2 G-T5, §11.2 (its trigger: a behaviour breaks while the test of its `tested` criterion stays green)
 - `tools/sabotage_ce14.py`
 
 ## Log

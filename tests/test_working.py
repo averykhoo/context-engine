@@ -889,6 +889,28 @@ def test_close_refuses_while_an_overdue_question_is_unraised(eng):
 
 
 @pytest.mark.criterion("AC-11")
+def test_a_question_is_overdue_after_enough_sessions_on_the_day_it_was_asked(eng):
+    """The sessions half of the overdue rule (FRAMEWORK §5.3): every session here falls on one day, so
+    the days half never applies, and only finished sessions count (CE-395)."""
+    asked = started(eng)
+    q = eng.ask_new("Which one?", body=ASK_BODY, pri="LATER", **kw(asked))
+    eng.ask_raised([q.id], **kw(asked))
+    n = eng.w.ask_overdue_sessions
+    assert n > 1
+    eng.session_close(asked, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    for _ in range(n - 1):
+        key = started(eng)
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    last = started(eng)  # open, so it does not count yet
+    assert not eng.overdue(eng.store.get(q.id), eng.read_ledger())
+    eng.session_close(last, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+    key = started(eng)
+    assert eng.overdue(eng.store.get(q.id), eng.read_ledger())
+    with pytest.raises(Refusal, match=rf"overdue owner questions {q.id} .*\(G-W8\)"):
+        eng.session_close(key, actor=ACTOR, rows="x", summary=["y"], receipts=receipts())
+
+
+@pytest.mark.criterion("AC-11")
 def test_pause_writes_a_pause_entry(eng):
     key = started(eng)
     _pause_record(eng, key)

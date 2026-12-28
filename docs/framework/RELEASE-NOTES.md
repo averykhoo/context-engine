@@ -17,6 +17,14 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **The text says what is so about a few parts nobody built.** The background check pass at session start is deferred, likely
+  never built, and the session-start steps no longer mention it. Models are named by the agent types, never in
+  `context.toml`. The session, not the housekeeping agent, reconciles foreign commits and ends finished pause records.
+  Test-count floors and mutation testing each have a trigger you can see happen, in place of "the suite is large". A size cap on
+  the ledger refuses the close that would cross it; a session start that crosses it is not refused, and from then on lint is red
+  while closes still go through, so set one well above today's size and act at the headroom warning.
+  Housekeeping no longer lists regenerated indexes: the engine stores none. No upgrade step. FRAMEWORK §6.1,
+  §6.11, §7.1, §11.2; DEC-516, CE-395.
 - **A rejected decision's link to removed code can be taken out.** `decision unlink <id> <file::symbol>` removes a `code:`
   link of a REJECTED decision once the file or symbol is gone, so a rollback no longer needs a decision to supersede it.
   It refuses a link whose code still stands, and any `code:` link of a decision that is not REJECTED; G-T3 still
