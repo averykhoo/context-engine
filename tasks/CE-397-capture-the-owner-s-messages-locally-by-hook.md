@@ -35,3 +35,5 @@ Done when: a message sent in a real session is captured with no agent action, is
 - FRAMEWORK §6.1, §6.2, §3.2; plugin/hooks/hooks.json; docs/runbooks/procedures.md § Intake; CE-363's log
 
 ## Log
+
+- 2026-12-28a (claude-code/opus-5.6): The owner, after the plan was asked for (DEC-516's amendment): use the harness's transcript file, not a new one; and sanitize soon after a message is sent, perhaps with a haiku agent given special instructions. So the plan: no capture file; the engine reads the transcript; a least-tier agent turns the messages nobody has taken into proposed quotes with private details marked as left out, and a mechanical check of the engine's own (emails, keys, tokens, home paths, private links) refuses what it catches, since a cheap model misses things. An omission is visible in the quote and the rest stays byte for byte. AC-335 and AC-336 need rewording to fit.
