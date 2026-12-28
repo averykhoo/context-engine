@@ -320,11 +320,11 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
   `mcp__plugin_context-engine_engine__<group>_<verb>`;
 - **the default subagent type**, `context-engine:worker`: every tool the session has but a Remote
   Control bridge's (`mcp__claude-code-remote`, `Artifact`, `ArtifactComments`, `ArtifactData`,
-  `SendUserFile`; naming them is harmless where there is no bridge), with **two `PreToolUse` hooks**
+  `SendUserFile`; naming them is harmless where there is no bridge), with **a `PreToolUse` hook**
   (FRAMEWORK §6.6). An Agent call on `general-purpose`, `claude` or no type starts as
   `context-engine:worker`, at every depth; a workflow script with an `agent()` call naming no
-  `agentType` is refused, its message giving the fix. They never grant a call, and do nothing where
-  the engine cannot run, so an engine pinned before them leaves every call as it was;
+  `agentType` is refused, its message giving the fix. It never grants a call, and does nothing where
+  the engine cannot run, so an engine pinned before it leaves every call as it was;
 - **five role types**, each a `tools` allowlist of what its role's real work used (FRAMEWORK §6.6):
 
   | type | tools | model | for |

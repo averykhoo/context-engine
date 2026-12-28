@@ -36,7 +36,7 @@ with no context, and spend the owner's attention **only where it is irreplaceabl
 
 It does this with plain files in git, organised in layers:
 
-- **Intent:** a charter, the owner's stories in the owner's words, criteria that define correct
+- **Intent:** a charter, the owner's words and the stories that rest on them, criteria that define correct
   behaviour, and decisions. Every link from goal to story to criterion to test is guarded.
 - **Rules:** a short contract, a routing map of where everything lives, a residual-risk register
   and runbooks.
@@ -47,8 +47,8 @@ It does this with plain files in git, organised in layers:
 - **Verification:** tests, plus guards that fail the gate when a component drifts, bloats or
   loses its links.
 
-Anything that is a set of id'd records (tasks, questions, batons, pauses, decisions, stories,
-deviations) is written through **one tool, the record engine** (`context-engine`), which stores
+Anything that is a set of id'd records (tasks, questions, batons, pauses, decisions, stories, the owner's words where
+kept apart, deviations) is written through **one tool, the record engine** (`context-engine`), which stores
 records as OKF files, refuses bad writes and names the remedy, and is reachable as a library, a
 CLI and a per-session MCP server. Prose is written by hand. **Procedures** (session start, intake,
 clean close, pause) are engine operations, and every one has a by-hand fallback in a runbook.
@@ -466,7 +466,7 @@ text around it is rewritten ([why](principles-why.md#p22-a-backstory-kept-apart)
 | # | Layer | Component | Question it answers | Changes by (P2) | Who supplies the content |
 |---|---|---|---|---|---|
 | 1 | Intent | **Charter** | What are we building, why, what is out of scope, which principle wins a tradeoff? | replaced (rarely), LIVING | owner; the agent proposes |
-| 2 | Intent | **Stories** (incl. use cases, interactions) | What does the owner want to happen, in the owner's words? | **record**, append-only (amendments are dated additions; a body hash pins the owner's words) | owner |
+| 2 | Intent | **Stories** (incl. use cases, interactions) | What does the owner want to happen, in the owner's words? | **record**, append-only (amendments are dated additions; a body hash pins the owner's words); where the repo keeps the owner's words apart (§3.2), each message is a words record, append-only and hashed, and the story is an agent's statement citing it, replaced in place | owner |
 | 3 | Intent | **Criteria (the spec)** | Exactly what behaviour counts as correct? | replaced, with ids and statuses | agent drafts; owner may veto |
 | 4 | Intent | **Non-functional requirements (NFRs)** (optional) | Cross-cutting invariants: data model, performance, security | replaced, LIVING, with its own invariant → test map | agent, from owner intent |
 | 5 | Intent | **Deviation register** | Where the system deliberately differs from the spec | **record**, append-only | agent; owner approves material ones |
@@ -523,13 +523,15 @@ text around it is rewritten ([why](principles-why.md#p22-a-backstory-kept-apart)
 
 **Contents:**
 - goals, each with how it is measured;
-- non-goals;
+- non-goals, and anti-goals (what must never happen);
+- the next milestone with its exit criteria, and the `Last rerank:` line (§6.14);
 - ranked principles, so tradeoffs have a known answer;
 - owner mandates;
 - the humans who give intent, and their roles (§6.5).
 
-**Rule:** one charter per repo, signed off by the owner. Agents change it only through an owner question,
-then a decision, then the edit. Every goal is served by at least one story (G-I1).
+**Rule:** one charter per repo, signed off by the owner. Agents change it only through an owner question, then a
+decision, then the edit, except the `Last rerank:` value, which a rerank writes (§6.14). Every goal is served by at
+least one story (G-I1).
 
 **Goal ids:** each goal leads a row of the charter's goal table with its id, `GOAL-n` (P3; a
 charter that uses `G-n` keeps it), so the guards can read it: `| GOAL-1 | <goal> | <how it is
@@ -548,7 +550,8 @@ template is ever imposed on the owner, and the agent never rewrites the owner's 
 - one story per file (`STORY-n`; id prefixes are per-repo config, `[kinds.*].prefix` in
   `context.toml`, with the defaults in §10); or
 - numbered sections of a per-feature **PRD** (`docs/issues/<slug>/PRD.md § N`), each carrying
-  the owner's words with a date, e.g. `(OWNER: "make Ctrl click include the cursors row")`.
+  the owner's words with a date, e.g. `(OWNER: "make Ctrl click include the cursors row")`. The engine does not read
+  this form: its stories are checked by hand.
 
 **Each story carries:**
 - an id or section ref;
@@ -560,7 +563,7 @@ template is ever imposed on the owner, and the agent never rewrites the owner's 
     session runs under, not who spoke;
   - two humans using one remote-control setup look identical in blame;
   - blame breaks when text is moved, reformatted or archived.
-- `via:` the channel, e.g. `remote-control session <key>`, `issue #n`, `commit <sha>`,
+- `via:` (optional) the channel, e.g. `remote-control session <key>`, `issue #n`, `commit <sha>`,
   `direct edit`;
 - a status, `story_status: live | unspecified | unconfirmed | retired` (OKF reserves `status`,
   §9.3.1);
@@ -572,7 +575,7 @@ intent only once accepted.
 **Amendments** are dated additions, never silent rewrites.
 
 **As records:** a story file is an append-only record (§8.0.1). `record.new` (CLI
-`record new story`) writes the owner's words with `actor` and `via`; `record.amend` appends an
+`record new story`) writes the owner's words with `actor`, and `via` where it is given; `record.amend` appends an
 entry under `## Amendments`, keyed by session and actor; `record.stamp` freezes `body_sha` once.
 The body hash (G-D10) makes "verbatim" mechanical: rewriting the owner's words goes red, and
 `record.new` refuses words holding a `## Amendments` line, whose text below it the hash would
@@ -616,8 +619,8 @@ retire and § context-engine record confirm. Lint (G-I2) re-checks the stored fi
 retirement or confirmation no logged operation made, or one a hand edit has undone, is red. A
 retired story is history: G-I1, G-I2's provenance checks and G-T1 do not read it.
 
-PRD sections are not separate files, so a PRD-form repo maps stories onto PRD sections through
-`context.toml` and keeps G-D10 off for them until it adopts story files.
+PRD sections are not separate files, and the engine does not read them: no `context.toml` key maps them, and G-I1,
+G-I2, G-T1 and G-D10 cover story records only.
 
 **Words kept apart from stories (opt-in).** A repo may keep the owner's words in a kind of their own, apart from the
 stories, by naming that kind in `[guards] words` and making its stories kind `replaced` (§8.0.1). Anything else behaves
@@ -627,8 +630,9 @@ as above, and a repo that sets neither changes nothing on upgrade.
   record; `record.amend` is refused, because a later message is a new record. What the owner was answering goes below
   their words on lines that start `AGENT:`.
 - **Placeholders.** Records may be published and a stamped one cannot be trimmed, so secrets, personal details and
-  other people's names are replaced by readable placeholders before the record is written (`{person name}`,
-  `{email address}`, `{access token}`, `{company name}`). Reread the text as a stranger would. No guard can judge this.
+  other people's names are replaced, before the record is written, by a mark that says what stood there:
+  `[left out: name]`, as `--msg` writes it (§6.2); older records have `{person name}`. Reread the text as a stranger
+  would. No guard can judge this.
 - **A story is then an agent's statement** of what the words ask for, written and edited by hand like a task body: its
   `actor` is `agent (<who wrote it>)`, it has no `body_sha` and no amendments, and git is its history. Its `words:` list
   the records it rests on: words records, and decisions. Where the statement and the words disagree, the words win.
@@ -637,7 +641,9 @@ as above, and a repo that sets neither changes nothing on upgrade.
   red in G-I2 at rest. Whether a cited decision was superseded later is not read at rest, since no edit would be to blame.
 - **An invented story** states in `invented:` the idea it illustrates, may cite nothing, needs no criterion (G-T1), and
   never proves owner intent. `invented` is a sentence, not a flag.
-- **Owner authority** (`ask.decide` sources, `decision.accept` `covered_by`): a story counts only when it is `live`, not
+- **Owner authority: when the owner's words count.** Words that count are ones an agent may rest its own decision on
+  without asking the owner again; words the owner withdrew stop counting. In detail (`ask.decide` sources,
+  `decision.accept` `covered_by`): a story counts only when it is `live`, not
   invented, and at least one record in its `words` counts, a words record or an owner's decision that stands. A statement
   never counts by itself. A words record counts when its actor is the owner's and its `status` is unset or `stable`,
   until a story citing it is retired and no other story, neither retired nor invented, cites it. So withdrawn words stop
@@ -653,7 +659,8 @@ as above, and a repo that sets neither changes nothing on upgrade.
   its `words`; one message may withdraw several stories. By an agent, the successor must not be invented and its `words`
   must include every id in the old story's, so no owner words stop counting on an agent's call. The reason goes on a dated line under `## Log`. **`record.confirm` is refused:** record the owner's words, add the id to
   `words:` and set `story_status: live` by hand; G-I2 checks it.
-- **A hand edit does not stop a words record counting unseen**, but for the cases listed last. A `retire` op line keeps the `words` the story ended with
+- **Lint catches most hand edits that would silently cancel the owner's words, not all;** the cases it misses are
+  listed last. A `retire` op line keeps the `words` the story ended with
   and which standing stories still cited each. G-I2 then fails an id of a words record added to a retired story's `words`,
   and a standing story (an agent's successor, say) that kept words counting but has since dropped them, been marked
   `invented` or lost its file, while no other standing story cites them. A later retirement of the last story citing them is a withdrawal,
@@ -847,8 +854,9 @@ Drift ids are `DR`, to avoid colliding with decision ids.
 - a **banner** with exactly **one session key** (the stacking check, G-D8), holding the
   **durable** hand-written lines: what stays true across sessions (the repo's purpose, owner
   rules, lessons, standing facts not derivable from the records);
-- a generated pointer to **open batons and pause records** (§5.4);
 - **next session**: the start sequence.
+
+Open batons and pause records are not kept here: `orient` lists them from the records (§5.4).
 
 **No session history.** In small repos an inline board is allowed (§5.2).
 
@@ -972,8 +980,9 @@ instant it neither leaves HOLD nor closes, housekeeping's close included, and th
 drop it is to unset the field. Once the time has come orient lists it, at every session start, until it
 is moved, closed or given a later time; nothing moves it by itself, and it starts and closes like any held
 task. `task list` and `task show` print the time. With G-W5 off, nothing is refused. Below NOW, owner questions and other items are counted apart, each against the tier's
-cap; NOW holds its one item whatever the kind. An owner assignment overrides the
-ranking. Do not re-rank at session start. Ranking runs at two cadences:
+cap; NOW holds its one item whatever the kind. An owner assignment overrides the ranking. A task that waits on an open
+item below NEXT does not enter NEXT or NOW, and an item is not moved below NEXT while a task there waits on it; the
+engine refuses both, except for a task labelled `epic`. Do not re-rank at session start. Ranking runs at two cadences:
 - **the standup, at every clean close** (§6.3 item 4): a light reorder of what the session
   touched, with no full read of the board;
 - **the sprint, the full re-rank** (§6.14): every open item read against the charter's goals and
@@ -1156,8 +1165,8 @@ These records are not ephemeral: they are tracked and committed, and they *expir
    stubs also make:
    - **live sessions visible:** open stubs are the sessions in flight, and `orient()` lists
      them;
-   - **crashes detectable:** a stub never closed within the configured window is a session
-     that died; housekeeping marks it `kind: abandoned`, with a digest derived from git and
+   - **crashes detectable:** a stub with 3 or more later closes or pauses since its last activity is taken for a
+     session that died; housekeeping marks it `kind: abandoned`, with a digest derived from git and
      the op log (its commits, their `Closes:` lines, its op count), and files a baton (G-W11);
    - **a baseline for foreign commits:** the stub records HEAD as its `start head`, read under
      the same lock, and the close or pause keeps it; the session reconciles foreign commits up
@@ -1215,7 +1224,9 @@ These records are not ephemeral: they are tracked and committed, and they *expir
    import; record stamp and correct; session start; housekeeping) **stays uncommitted and goes
    into the next commit**, whoever makes it: it costs little to lose, and a commit per write
    would grow history by a commit per board edit.
-   - **What a commit carries:** op log lines that HEAD lacks, every file those lines name, and the
+   - **What a commit carries:** In short, a commit takes the session's own finished writes and what they cite, never a
+     deletion nobody named, and says what it left behind. In detail: op log lines that HEAD lacks, every file those
+     lines name, and the
      op log itself. A task's close, a baton, an abandon and the banner take the lines of their own
      call, the session's that wait, and any line on the same files, so one task's close never
      carries another's half-done records; the session's close and pause, and a `commit` with no
@@ -1359,8 +1370,9 @@ letter suffix); none is renumbered.
    in chat now,** one line each (§5.3). **Show the owner the other open sessions too,** one line each, or say there are none:
    only the owner knows whether one is live in another window or died, and what to stop.
    Orient gives each one's last activity (its newest op log line or `Session:`-trailered commit)
-   beside when it opened, so a dead session does not look as live as a working one. The
-   session stops or closes none of them on its own.
+   beside when it opened, so a dead session does not look as live as a working one. The session stops or closes none
+   of them on its own judgement. The one exception is housekeeping: it marks a session abandoned, without asking, once
+   3 or more others have closed or paused since its last activity (§7.1).
 4. `show` the top item, or the one the owner assigned.
 5. Read that item's `## Read first` list.
 6. Read the rest of the orientation note (`HANDOFF.md`) **only if needed**.
@@ -1412,8 +1424,9 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
    for an answer to an `ASK-n`), with `actor: owner`.
    **By id, screened first.** Claude Code keeps every message in a transcript on the owner's machine, so `msg.list`
    lists those not recorded yet from there, and no copy of them is made. `msg.screen` marks what is private in one and
-   tags its quotes; `record.new`, `record.amend`, `ask.answer` and `task.new` then take it by `msg`, whole or one quote,
-   so no agent retypes it. Verbatim then means every character but what is visibly left out: `[left out: name]` stands
+   tags its quotes; `record.new`, `record.amend`, `ask.answer` and `task.new` then take it by `msg`, whole or one
+   quote (a words record takes the whole message, §3.2; the engine does not check this), so no agent retypes it.
+   Verbatim then means every character but what is visibly left out: `[left out: name]` stands
    where a name did. The session screens a message itself, and only when it is about to record it: most are never recorded.
    For a long message, or several at once, the plugin's `context-engine:quoter`, a least-tier agent with those two tools
    only, can screen first; the session then reads each and adds what it missed. The engine refuses a
@@ -1513,6 +1526,8 @@ numbered for citation (the order is below):
        refuses the close otherwise);
      - `spoken:` the records amended this session with the owner's words (`record amend --speaker`), which the
        summary must quote;
+     - `accepted:` the agent calls a reviewer accepted this session without an owner record covering them; the
+       summary must name each, or count the rest as `<N> accepted silently` (§6.5);
      - `housekeeping:` what item 6a's `hk run close` did, which `session.close` runs itself
        first (its count of writes and op log lines); left out when it wrote nothing;
      - `pushed:` a push orient flagged as made while no session was open (§6.1): the pushed
@@ -1549,7 +1564,8 @@ numbered for citation (the order is below):
      a conclusion reached, `doc.archive` for a doc over its cap.
 6. Anything skipped becomes a baton.
    - **6a. Pre-close housekeeping** (§6.11): carry out what this session recorded but did not
-     finish (closes named by `Closes:` trailers, `hk.close`; floor ratchets; stamps).
+     finish (expired batons and pause records turned into tasks; closes named by `Closes:` trailers, `hk.close`; empty
+     `.gitkeep` files removed).
      Its operation list goes into the digest. `session.close` runs it first (`hk run close`),
      so a close made in one call does it; its cap (G-W10) refuses the close before any write.
 7. **Prove this close with lint and the gate's status,** then commit by path whatever the engine
@@ -2034,7 +2050,7 @@ logged in the op log instead); *Writes* is what it may change beyond that file.
 | Role | Runs as | Model | Writes | Returns |
 |---|---|---|---|---|
 | coordinator | the top-level session itself, for every request (above) | the session's | owner words verbatim (§6.2), trivial bookkeeping, and what a verified report carries | progress, blockers and delays, then the digest (§5.6) |
-| task owner | one agent per task, through a workflow | reading | its task's files, under disjoint ownership | its commits, its own calls (PROVISIONAL, P8) and what is left |
+| task owner | one agent per task, `context-engine:lead`, started through the Agent tool, or one workflow per task whose script sends the agents (an agent inside a workflow cannot start others) | reading | its task's files, under disjoint ownership | its commits, its own calls (PROVISIONAL, P8) and what is left |
 | planner | one agent per task above the size floor, before any builder; it reads the code | most | nothing | the design: the behaviour, the rejected options, the edge cases as test inputs, and its calls (PROVISIONAL, P8), with `## Open calls` for those it could not settle |
 | builder, fixer | an agent a task owner sends, one per set of files | reading for a code build whose design a planner pinned (the ladder, above); most otherwise, and for every fix after the second FAIL | the files it owns | what it changed, and each new check seen to go red (P20) |
 | verifier | another agent than the one that did the work; a skeptic by default | most | nothing | a verdict per claim, with `file::symbol` evidence |
@@ -2048,20 +2064,20 @@ logged in the op log instead); *Writes* is what it may change beyond that file.
 | message screener | §6.2: its only tools are the engine's `msg_list` and `msg_screen` | least | only what to leave out of a message and which passages to quote, as positions in an untracked file | counts for each message, never its text |
 | arbiter | one agent, never a fan-out; also, once per task, a planner's open calls (the ladder, above) | `fable` where the owner asked for it for this role (a standing ask counts); otherwise most | nothing | its calls against the repo's goals (the agent's own, P8, recorded PROVISIONAL), each open question thought through, and a recommendation for each call that stays the owner's |
 
-Each role runs on the harness's own agent types, with its row's limits in its prompt; the kit
-ships the engine's Claude Code plugin's eight agent definitions: the default subagent type and the five role
-types (below), which `init` writes into `.claude/agents/` (§6.9), and the housekeeping agent (§6.11) and the
-message screener (`context-engine:quoter`, §6.2), which come with the plugin only. A repo may add its own.
+Each role runs on the harness's own agent types, with its row's limits in its prompt; the engine's Claude Code plugin
+ships eight agent definitions. The kit holds six of them, the default subagent type and the five role types (below),
+which `init` writes into `.claude/agents/` (§6.9); the housekeeping agent (§6.11) and the message screener
+(`context-engine:quoter`, §6.2) come with the plugin only. A repo may add its own.
 
 **The default subagent type.** A subagent's tools come from its own type, not its parent's: one
 started on the harness's general type carries every tool the top-level session has, those only the
 top level uses among them (a remote-control bridge's session and page tools, for one), and pays for
 their definitions on every call. So every subagent, at every depth, starts as a type that leaves
-those out. The engine's Claude Code plugin ships one, `context-engine:worker`, and two `PreToolUse`
-hooks that cost no tokens and cannot be forgotten: one starts an Agent call on the general type, or
-on none, as the worker, and holds at every depth because it fires for a subagent's own calls too;
-the other refuses a workflow script with an `agent()` call that names no `agentType`, saying how to
-fix it. Both only rewrite or refuse, never grant. The worker names its own model, a reading-tier one, so a call the hook starts as the worker never
+those out. The engine's Claude Code plugin ships one, `context-engine:worker`, and a `PreToolUse` hook that costs no
+tokens and cannot be forgotten. It does two things: it starts an Agent call on the general type, or on none, as the
+worker, and holds at every depth because it fires for a subagent's own calls too; and it refuses a workflow script
+with an `agent()` call that names no `agentType`, saying how to fix it. It only rewrites or refuses, never grants. The
+worker names its own model, a reading-tier one, so a call the hook starts as the worker never
 takes the top-level session's. A harness or session without the plugin starts
 each subagent as such a type itself, by its bare name (`worker`), from the files `init` wrote into `.claude/agents/`.
 
@@ -2116,14 +2132,15 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
 
 ### 6.8 Push and CI
 
-- the whole gate before every push (a targeted run never counts, §8.5 G-V1); where a repo declares `[gate.ci]`, CI is its
-  whole gate (a public repo on free runners opts in; a workflow file alone never does) and, with CI running the whole gate on the pushed
-  commit, the local gate before the push is lint and the checks the commits already took, the commit is
-  pushed to the branch CI runs on, and the main branch is moved to it by fast-forward once `gate status --require
-  <scope>+push` reads CI green on exactly that commit; without `[gate.ci]` (no CI, or CI run for a few checks only, as on a private repo with limited minutes, where a green CI run is a
-  partial check that neither satisfies `+push` nor resets the owed count), the whole gate locally, and CI's job by hand
-  (P16); where CI runs on a different platform from the session's machine and is not read that way, also run CI's job
-  for that platform locally, in a container set up like CI's runner (`gate.md`);
+- the whole gate before every push; a targeted run never counts (§8.5 G-V1):
+  - **with `[gate.ci]`** (CI is the whole gate; a public repo on free runners opts in, a workflow file alone never
+    does): the local gate before the push is lint and the checks the commits already took; push the commit to the
+    branch CI runs on, and move the main branch to it by fast-forward once `gate status --require <scope>+push` reads
+    CI green on exactly that commit;
+  - **without it** (no CI, or CI run for a few checks only, as on a private repo with limited minutes): run the whole
+    gate locally, and CI's job by hand (P16). A green CI run is then only a partial check: it neither satisfies
+    `+push` nor resets the owed count. Where CI runs on a different platform from the session's machine, also run
+    CI's job for that platform locally, in a container set up like CI's runner (`gate.md`);
 - a push of a branch other than the main branch needs no permission, since that is how CI runs the code; the main
   branch, a tag, a release and a pull request need it;
 - a push of the main branch the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
@@ -2188,8 +2205,9 @@ Working instructions may come from any of these three sources; a grant may not.
    (the kit README § Cloud sessions).
 3. `context-engine init` writes the kit into the repo: the layout (§10), `context.toml`, the
    runbooks, the plugin's agent types in `.claude/agents/`, the kit block appended to `CLAUDE.md`, the contract it imports, the hook, and
-   `.context-engine/` appended to the repo's `.gitignore` when nothing there ignores it, and the
-   op log's `merge=union` line to its `.gitattributes` when nothing there gives it that. It
+   `.context-engine/` appended to the repo's `.gitignore` when nothing there ignores it, `worktrees/` to
+   `.claude/.gitignore` likewise, and the op log's `merge=union` line to its `.gitattributes` when nothing there gives
+   it that. It
    only creates files and never overwrites one; by
    hand, copy the kit's files as its README says. The agent also asks the owner how long Claude
    Code keeps transcripts (a month, a year or forever) and passes the answer as
@@ -2421,8 +2439,8 @@ first undo.
      other session's uncommitted op line names it, and no untracked or ignored file of another
      writer sits at its path:
      back to its content before that first change, or deleted where the session created it;
-   - **reverted by hunk:** a file another writer changed after the session did: only the
-     session's own diffs, reversed, newest first, each after a check that it applies cleanly;
+   - **reverted by hunk** (a hunk is one block of neighbouring changed lines): a file another writer changed after the
+     session did: only the session's own diffs, reversed, newest first, each after a check that it applies cleanly;
    - **left:** a file whose reversed hunks do not apply (they overlap another writer's work),
      never forced; and every uncommitted or untracked change not shown to be the session's.
    A file the session created and never committed is deleted only where the plan names it:
@@ -2510,7 +2528,7 @@ cite for each item.
 
 - **One entry per session, without exception:** `kind: open` (the stub `session.start` writes,
   §5.5), then `close` or `pause`; `abandoned` for a stub that housekeeping found was never closed; and
-  `foreign` for reconciled human commits (§6.10), which the session writes by hand from the runbook.
+  `foreign` for reconciled human commits (§6.10), which `hk.reconcile` writes.
   An entry never changes kind back: a follow-up to a closed session is a new entry carrying
   `follows: <key>`, and the next turn of the same conversation one carrying `continues: <key>`
   (§6.3).
@@ -2521,8 +2539,9 @@ cite for each item.
   the owner's word (`--force`). A live session that only reads writes no op line, so it runs
   `session touch` to reset its count: one `session.touch` op line and no file written (the
   owner's rule: a live session resets its last-seen timer).
-- **Written by the engine:** `session.start`, `session.close`, `session.pause`, `session.abandon`, and
-  a line in the session's own stub by `ask.raised` (`asked:`) and `session.tasks` (`tasks:`). The receipts
+- **Written by the engine:** `session.start`, `session.close`, `session.pause`, `session.abandon`, `hk.reconcile` (the
+  `foreign` entry), and a line in the session's own stub by `ask.raised` (`asked:`), `ask.answer` with a one-off grant
+  (`granted:`), `ask.decide` (`decided:`) and `session.tasks` (`tasks:`). The receipts
   are checked when the entry is written, as well as by the gate (G-W6).
 - **The close's data.** `session.close` and `session.pause` put one `close` object on their op line, all
   of it written by the engine. The entry is for a reader; the object is for a script. A pause carries it
@@ -2708,8 +2727,8 @@ and its release steps, index and declared floor. In the engine repo each runbook
 to its kit copy, so a fix lands in both; in an adopted repo they are the repo's own from `init`
 on, and move only on upgrade.
 
-**Skills point, runbooks hold.** The engine's Claude Code plugin (§11.2) has a skill per
-procedure. A skill is what makes the procedure come to mind when it starts; it names its section
+**Skills point, runbooks hold.** The engine's Claude Code plugin (§11.2) has a skill per procedure, except session
+start, which its hook covers. A skill is what makes the procedure come to mind when it starts; it names its section
 of `procedures.md` and holds no steps of its own. The few lines it adds, the traps sessions miss,
 are quoted from the sections it names word for word, and the engine's gate fails when a quote no
 longer matches them, so a changed runbook cannot leave a stale copy behind; the runbook stays the
@@ -2754,8 +2773,10 @@ that does not trigger fails silently (P7), and the contract must hold in every s
   begin marker; a kit block of the engine's version must be the kit's block text, and the file
   it imports must equal the installed engine's `kit/contract.md`, line endings aside. A missing
   contract, line or file fails too, each naming the remedy. With a kit block of the engine's
-  version, the decision kind's `decision_status` enum must hold ACCEPTED (§6.5; `init` never edits
-  an existing `context.toml`). `orient` opens with these failures,
+  version, the decision kind's `decision_status` enum must hold ACCEPTED (§6.5; `init` never edits an existing
+  `context.toml`). With one, too, every runbook the kit ships must be in the repo and covered by a `[[routes]]` entry,
+  where the repo has routes. Nor may the contract still hold the kit's gate placeholder in place of the repo's own
+  test command. `orient` opens with these failures,
   so a session whose contract did not load is told at once.
 - **Upgrade procedure:** `context-engine upgrade --dry-run`, run from a clone of the new engine,
   prints what follows for this repo and writes nothing. It says whether the new framework version
@@ -2786,9 +2807,9 @@ modes (P2):
 | **replaced body, tool-owned frontmatter** | tasks, owner questions (`ASK-n`); stories, where the owner's words are kept apart (§3.2: the statement is hand-edited, with no hash) | frontmatter changes only through operations carrying the session key; bodies are hand-edited or set one section at a time (`task.section`) |
 | **session-stamped** (`mode = "stamped"`) | batons, pause records | a session key on creation; expiry after two sessions; housekeeping converts the expired ones |
 
-**Not record kinds:** criteria (they live in `.feature` files or a criteria doc, plus test
-annotations such as `@pytest.mark.criterion`, and the trace guards read them in place; in a
-criteria doc, `criterion.new` and `criterion.set` write one row in place, §6.2); ledger
+**Not record kinds:** criteria (they live in a criteria doc, plus test annotations such as `@pytest.mark.criterion`,
+and the trace guards read them in place; `.feature` files are not read; `criterion.new` and `criterion.set` write one
+row in place, §6.2); ledger
 entries (one file written only through `session.*` under the lock, receipts checked by G-W6;
 append-only by rule, with no `body_sha`); the charter, contract, residual-risk register,
 runbooks and evidence docs (prose, checked by the doc guards); verification state (owned by the gate's run
@@ -2852,7 +2873,8 @@ session. There are no ports, and each concurrent session gets its own process.
 **Names:** the dotted names in this document (`session.start`, `record.new`, `hk.expire_batons`)
 are the library operations. The CLI spells them `context-engine <noun> <verb>` (`session start`,
 `task list`, `record new`), and MCP tool names use underscores (`session_start`, `task_close`,
-`hk_expire_batons`), which agents see as `mcp__context-engine__<tool>`.
+`hk_expire_batons`), which agents see as `mcp__plugin_context-engine_engine__<tool>` through the plugin, or
+`mcp__context-engine__<tool>` where the server was registered by hand.
 
 | Group | Tools |
 |---|---|
@@ -2862,9 +2884,9 @@ are the library operations. The CLI spells them `context-engine <noun> <verb>` (
 | Banner | `banner.show`; `banner.set(text, seen)` (§5.5) |
 | Tasks | `list(state, pri, label)`, `show(id, section, head)`, `find(text, head)` (the board items most like a text, §5.2), `new` (with `not_dup`, §5.2), `import(path, kind)`, `set`, `promote`, `dep`, `comment`, `touch`, `close(msg, body)`, `reopen`, `section(id, name, text)` |
 | The owner's messages | `msg.list(id, unscreened)`: those of this conversation not yet recorded or settled, one of them whole, or the unscreened ones whole; `msg.screen(ids, omit, quote)`: what to leave out of one and its quotes. `record.new`, `record.amend`, `ask.answer` and `task.new` then take it as `msg` (§6.2) |
-| Owner questions | `ask.new`, `ask.raised`, `ask.later`, `ask.comment`, `ask.answer` (§5.3) |
+| Owner questions | `ask.new`, `ask.raised`, `ask.later`, `ask.comment`, `ask.answer`, `ask.decide` (§5.3) |
 | Ids | `id.reserve(kind, count)`: holds the next ids of a board or append-only kind's series for the session, before a batch of records that cite each other is written; each is then written with `task.new`, `ask.new` or `record.new` `id` (P3, G-D2) |
-| Intent and record | `record.new(kind, ...)`, `record.amend`, `record.stamp`, `record.correct`, `record.waive` (for every append-only kind); `record.retire`, `record.confirm` (stories, §3.2); `decision.supersede`, `.set`, `.link`, `.unlink`, `.relink`, `.find`, `.show`, `.index` (the listing, a read), `.import`; `why(target)` (§6.5) |
+| Intent and record | `record.new(kind, ...)`, `record.amend`, `record.stamp`, `record.correct`, `record.waive` (for every append-only kind), `record.migrate` (rewrites a key whose OKF shape changed, §8.3 G-D14); `record.retire`, `record.confirm` (stories, §3.2); `decision.supersede`, `.accept`, `.unaccept`, `.set`, `.link`, `.unlink`, `.relink`, `.find`, `.show`, `.index` (the listing, a read), `.import`; `why(target)` (§6.5) |
 | Criteria | `criterion.new(text, source, status, under, id)`: one row appended to the criteria table under the heading `under`; `criterion.set(id, status, text, source, claimed_by)`: cells of one row rewritten in place, `claimed_by` naming which claiming file the row holds. Every other byte of the doc is unchanged; `tested` or `manual` is refused unless G-T2 finds a claim, and a source G-T6 would fail is refused (§3.3, §6.2 step 3) |
 | Checks | `lint(working)`: failures only, each with its remedy; `working` runs only the working-state guards (CLI `lint [--working]`); `plan.check(path)`: each path and `file::symbol` a plan cites that does not resolve, by G-D3's rules, read before its build (§6.6, the build ladder; CLI `plan check <path>`, exit 1 when any fails or the plan cites nothing) |
 | Register | `register.show(engine)`: the residual-risk register, or with `engine` the installed engine's own; `register.retire(id, why, into)`: an entry retired in place, or merged into a live one, never deleted (§7.4) |
@@ -2891,7 +2913,9 @@ measured before the trial starts.
 
 ### 8.1 Intent guards
 - **G-I1:** every charter goal has at least one story; every story names at least one goal,
-  and only goals of the charter. Retired stories are history and are not read. Each goal id
+  and only goals of the charter. Retired stories are history and are not read. Where `[guards] task_goals` names the
+  task kind, every open task also names at least one charter goal (§5.2); setting it without `charter` is red. Each
+  goal id
   leads exactly one row, always written in the standard form (P3). Where the charter has
   frontmatter, its `charter_status` is `confirmed` or `unconfirmed` and its OKF `status`, where
   set, is `draft`, `stable` or `deprecated` (§9.3.1); orient asks the owner to review an
@@ -2985,7 +3009,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   cap never reads 100%); it never fails lint, never refuses a write, and is off with G-D1.
 - **G-D2:** ids are unique within their series and never reused; a new id is allocated after
   scanning open and closed items, above every id the op log shows reserved (`id.reserve`). In the
-  stored files, no two files carry one id, and the op log never shows an id created twice.
+  stored files, no two files carry one id, and the op log never shows an id created twice. Nor does a current record,
+  the orientation note or a doc `[guards] links` lists hold an unfilled id such as `DEC-<NEW>` outside code.
 - **G-D3:** every link and `file::symbol` resolves, case-exact. The lint reads the docs
   `[guards] links` lists, and checks relative links with their `#anchor`s and backticked
   `file::symbol` spans; a bare file name resolves to any file of that name that git does not
@@ -3018,6 +3043,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   entry of that record signs off is skipped on the lines up to the entry (§6.5). `task.comment`
   and `session.close` refuse an unresolved or run-together id before writing, though lint never
   reads a Log or the ledger.
+  Each `supersedes` and `superseded_by` link names a record of the same kind that names this one back, with no
+  cycle.
 - **G-D4:** every doc declares its liveness (P2) near the top, within a window of lines
   (`liveness_lines`, 10 by default): a frontmatter `liveness:` key (a value that is not a liveness
   word is red), or a line that opens a block (the first, or one after a blank line, a heading or
@@ -3068,13 +3095,16 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 - **G-D8:** the orientation note's banner carries exactly one session key (the stacking check); there is no
   session history in the orientation note; an inline board, if present, starts within the first K lines.
   The lint fails a second banner heading, any other heading carrying a session key, and a
-  banner bullet led by a session key; dated facts citing a key inside a sentence pass. Not
+  banner bullet led by a session key; dated facts citing a key inside a sentence pass. Outside the banner, a line that
+  names a closed task as next, or an answered owner question as still open, fails too. Not
   checked: the inline-board clause (the board is one file per item).
 - **G-D9:** tuned config values carry a provenance note, and spec-example values are refused
   (§8.0). The lint reads every number `context.toml` assigns: its line needs `provenance:
   MEASURED` or `JUDGEMENT`, and `wrong if` (or `wrong as above`); a note citing an example is
   refused.
-- **G-D10:** every append-only record's `body_sha` matches its body above `## Amendments`, with
+- **G-D10:** In short: a change or addition to an append-only record that the engine did not itself write and log
+  turns lint red, with a few older entries let through. In detail: every append-only record's `body_sha` matches its
+  body above `## Amendments`, with
   its logged `corrected:` insertions undone. This turns "append-only" and "owner words are
   verbatim" into refusals. Line endings are normalised before hashing, because a Windows
   checkout may rewrite LF as CRLF. Undoing a logged insertion must find it where its line says,
@@ -3202,8 +3232,8 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   consistent with the session-stamped op log. The lint checks each board item's `moved`,
   `updated`, `closed` and `last_asked` against the session of the newest logged operation that
   wrote it, or the value that line's `as` records for it (housekeeping's `last_asked` stamp, or
-  a `task.import` keeping a legacy board's values, §11.4); a value no operation wrote must predate
-  the log; and every log line parses.
+  a `task.import` keeping a legacy board's values, §11.4); a value no operation wrote must predate the log; every log
+  line parses; and every record file a log line names is in the tree.
   The values of `state`, `pri` and `deps` are refused at write time; the log does not record
   values, so the lint cannot recheck them.
 - **G-W8:** no clean close while an overdue owner question (§5.3) has not been raised this
@@ -3226,7 +3256,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   (`--anyway`). Not checked: a tier-1 agent's token count, which its harness reports for the run
   (Claude Code: the agent's result) and the session puts in its close summary; the engine does
   not see it.
-- **G-W11:** no `kind: open` ledger stub older than the configured window without a matching
+- **G-W11:** no `kind: open` ledger stub older than the engine's window without a matching
   `close`, `pause` or `abandoned` entry. The window is provisionally 3 later sessions, counted
   from the stub's last activity (an owner judgement, not yet measured; a measurement gives it
   provenance, G-D9). The lint names each stale stub's key, its last activity and the count, and
@@ -3258,7 +3288,10 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   paragraphs or under other headings, and whether the named task is the right one.
 
 ### 8.5 Verification-state guards
-- **G-V1 (run ledger):** every gate run is recorded, in a gitignored run ledger, against the
+- **G-V1 (run ledger):** In short: a commit of code needs its own tests, or the whole gate, green on exactly that code
+  (`commit` refuses it otherwise, where `[gate] require` names the scope); a push needs the whole gate (§6.8); records
+  and prose need only lint and the tests that read them. In detail: every gate run is recorded, in a gitignored run
+  ledger, against the
   content id of each **gate scope**: a set of globs over the repo's files, hashed over the files
   it matches. No commit id goes into it, so a commit, a deletion or a rename leaves it where it
   is, and a green run earned before a commit still counts after it. A scope whose id has a green
@@ -3336,7 +3369,7 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
 |---|---|---|---|
 | **T0 ephemeral** | context window, `.scratch/`, generated maps (coverage → code) | none | anything |
 | **T1 working state** | orientation note, the board *view* and ranking fields (an unverified hazard's among them: it is a board row, §7.4), baton and pause records (one file each) | tracked, replaced or session-stamped; git is the history | our own schemas; baton and pause records are OKF files (`type: Baton`, `type: Pause`) so the engine has one reader |
-| **T2 durable knowledge** | charter, stories (incl. PRDs), criteria, NFRs, decisions, evidence, residual-risk register, deviations, runbooks, archive, **task records** (open and closed: body, comments and updates, op log, links to decisions) | tracked, append-only / LIVING / FROZEN | **OKF-conformant**, with our stricter profile. Task frontmatter stays **tool-owned**: the tool emits `type: Task` and *maps* its own fields onto OKF keys, rather than an OKF overlay duplicating them |
+| **T2 durable knowledge** | charter, stories (incl. PRDs), the owner's words where kept apart, criteria, NFRs, decisions, evidence, residual-risk register, deviations, runbooks, archive, **task records** (open and closed: body, comments and updates, op log, links to decisions) | tracked, append-only / LIVING / FROZEN | **OKF-conformant**, with our stricter profile. Task frontmatter stays **tool-owned**: the tool emits `type: Task` and *maps* its own fields onto OKF keys, rather than an OKF overlay duplicating them |
 | **T2′ ledger** | session ledger | tracked, append-only | our own format, with OKF-style date headings |
 | **T3 cross-project** | global contract, memory | `~/.claude` | memory files already have OKF's shape: one fact per file, frontmatter with a type, an index file. A redesign is planned (§9.4) |
 
@@ -3346,11 +3379,11 @@ OKF v0.3 (https://github.com/open-knowledge-format/open-knowledge-format, `SPEC.
 
 | Our need | OKF feature | Our profile adds |
 |---|---|---|
-| component type | required `type:` (`Story`, `Criterion`, `Decision`, `Evidence`, `Invariant`, `Deviation`, `Runbook`, `Charter`) | — |
+| component type | required `type:` (`Story`, `Words`, `Criterion`, `Decision`, `Evidence`, `Invariant`, `Deviation`, `Runbook`, `Charter`) | — |
 | identity | concept id = path minus `.md` | **`id:`** extension: stable series ids that survive moves (P3) |
 | routing map / progressive loading | `index.md` per directory | **no listing is stored**: OKF makes `index.md` optional and lets a consumer synthesize one (§9.3.1), so listings are printed on demand (`decision index`, `task list`) and published as a site built by CI (`site build`, §6.5); the component → path mapping lives in `context.toml`, because `index.md`'s shape is fixed (§9.3.1). A bundle directory's own `index.md` holds only bundle metadata (`okf_version`, `title`, `description`; §8.1), and G-D14 ties its `okf_version` to the engine's pin |
 | concept changelog | `log.md` | **none is written**: OKF does not require one, and what changed when is already in the op log, per write, and in the decision listing; decisions' `creates/amends/retires` feed the census (§6.5). `log.md` stays reserved, and G-D11 skips it. The session ledger is *not* an OKF `log.md` (§9.3.1) |
-| who and when | `generated: {by, at}`; actors `human:<id>` / `<producer>/<version>` | `actor:` in our vocabulary (§6.5); the writing agent (`claude-code/<model-id>`) goes into the op log, per write, and only there: the engine writes no `generated`, so who wrote a record is never kept in two places that can disagree. A hand-written `generated` is round-tripped like any unknown key |
+| who and when | `generated: {by, at}`; actors `human:<id>` / `<producer>/<version>` | `actor:` in our vocabulary (§6.5); the writing agent (`claude-code/<model>`, the normalized name, §6.5) goes into the op log, per write, and only there: the engine writes no `generated`, so who wrote a record is never kept in two places that can disagree. A hand-written `generated` is round-tripped like any unknown key |
 | owner sign-off | `verified:`, by `human:owner` at a time → "human-reviewed" tier | distinct from `criterion_status: tested`. **Not settled:** whether it is one mapping or a list of them is fixed when the first owner endorsement is recorded; until then no operation writes it (`decision.set` refuses it, §6.5) |
 | no longer current | `status: deprecated` | **one mapping:** SUPERSEDED decision, `retired` story or criterion, FROZEN archive item, closed task → all carry `status: deprecated`, derived by the engine from the record's own state. `superseded_by` is one path (OKF v0.3 §6): the replacement's file name in the same directory, so a v0.2 and a v0.3 reader resolve it alike; G-D3 checks it. `supersedes` is our own list of ids. A list-valued `superseded_by` is no longer read since framework 0.7: G-D14 fails it |
 | freshness | `stale_after:` (the spec defines when a concept is stale; it does not prescribe what a reader does) | **our profile refuses** an expired `stale_after` on a live item, and one that is not an absolute instant: lint G-D4 reads it on a record that is live, in a criteria table's `stale_after` column and on a register entry's `- **stale_after:**` line. Bound to `manual` criteria (re-run the driver by date) and register entries about something external. **Only a timestamp with its offset is taken** (our profile rule, not OKF's): OKF v0.3 reads a bare date as midnight UTC, which is 08:00 here (UTC+8), so the writer states the instant. Extension dates (`decided`, `created`, `date`) are not OKF keys and stay dates |
@@ -3371,7 +3404,7 @@ are deliberately permissive; our profile is strict on top of conformant files.
 | **A `.md` without a `type` is no concept** (§3.2; §11) | **A bundle is a chosen set of directories, not the repo root;** otherwise README, CLAUDE.md and HANDOFF would all need frontmatter. Our G-D11 is stricter than the spec: non-record files inside a bundle directory need a `type` too (e.g. `type: Readme`), and the engine filters on `type` rather than excluding files by name. |
 | **`index.md` and `log.md` are reserved at every level; `index.md` has no frontmatter, except the bundle root's, which may carry `okf_version`, `title`, `description`, `license` (§8.1), and a fixed list shape** (§3.1, §8, §8.1) | The component → path mapping lives in `context.toml` (§8.0); the engine writes no `index.md` listing (§6.5). Each bundle directory of this repo has an `index.md` of bundle metadata and one link; G-D11 allows those keys, and G-D14 ties `okf_version` to the pin. |
 | **`log.md` headings must be `YYYY-MM-DD`** (§9) | Session keys like `2026-10-07c` cannot be log headings, so the ledger is not an OKF `log.md` (§7.1). |
-| **Actors: `<producer>/<version>`, `human:<id>`, `process:<id>`** (§7); trust tiers key off the `human:` prefix (§5.3) | Agent writes carry `claude-code/<model-id>`; the housekeeping script is `process:housekeep`; owner sign-off is `verified` by `human:<id>`. |
+| **Actors: `<producer>/<version>`, `human:<id>`, `process:<id>`** (§7); trust tiers key off the `human:` prefix (§5.3) | Agent writes carry `claude-code/<model>` (the normalized name, §6.5); the housekeeping script carries the caller's actor, or `process:housekeep` where none is given; owner sign-off is `verified` by `human:<id>`. |
 | **`stale_after` is a date or a timestamp; a bare date means midnight UTC** (§5, §5.5) | Our profile takes only a timestamp with its offset (G-D4), because a bare date is 08:00 here (UTC+8) and the writer should state the instant. Baton expiry counts sessions, so it is an extension key; `stale_after` may serve as a time backstop. |
 | **Producers MAY add keys; a producer MUST keep the unknown keys of a file it rewrites; consumers MUST NOT reject them** (§4.1, §11) | The engine round-trips unknown keys (§8.0.1). |
 | **Both link forms are valid: a path from the file's own directory, or bundle-relative with a leading `/`** (§6, §6.2) | Our links resolve from the file's directory, with no leading `/`. `superseded_by` is a bare file name in the same directory, so both v0.2 and v0.3 readers resolve it alike; G-D3 checks it. |
@@ -3394,7 +3427,7 @@ marked `*` that the repo does not have yet; the rest are added when needed (§11
 ```
 AGENTS.md                  # workflow conventions (how agents work), read first
 CLAUDE.md                * # product contract: the kit block (framework: <version>, imports docs/framework/contract.md), mandates, gate, traps; push-hold line on top
-HANDOFF.md               * # orientation note: banner (one key), next session, generated pointer to open batons/pauses
+HANDOFF.md               * # orientation note: banner (one key), next session
 context.toml             * # framework config: guards, routes (component → path), record kinds, caps (+ provenance)
 .gitignore               * # the repo's own; init creates it, or appends `.context-engine/` to it when it does not ignore that yet
 .gitattributes           * # the repo's own; init creates it, or appends `<op log> merge=union` to it when it does not give the op log that yet
@@ -3403,8 +3436,9 @@ docs/
   charter.md             *
   framework/contract.md  * # the framework's rules, imported by CLAUDE.md; replaced whole on upgrade, never edited here (G-D0)
   law.md                   # optional: the NFR doc (NFRs, data-model law) with invariant → test map
-  stories/STORY-n-<slug>.md * or issues/<slug>/PRD.md   # owner's voice (records, or PRD sections mapped in context.toml)
-  criteria.md            * or criteria/ or features/*.feature
+  stories/STORY-n-<slug>.md * # one record per story
+  words/SAID-n-<slug>.md     # optional: the owner's messages, verbatim, where kept apart from the stories (§3.2)
+  criteria.md            * # the criteria tables
   decisions/DEC-n-<slug>.md * # one record per decision; no index is stored (the listing is printed, and published by CI)
   deviations/              # append-only records (+ optional generated open-gaps view)
   invariants.md            # the residual-risk register (`[working] register`, §7.4)
@@ -3451,16 +3485,18 @@ tasks/                   * # flat; open and closed side by side, `state:` in fro
 is not in the minimum set until the §8.0.3 trial reports. The plugin (§6.9, §11.2) brings it and, though
 outside the minimum set, is strongly recommended in Claude Code; the CLI stays the fallback.
 
-**The gate** of an adopting repo is its own test command followed by `context-engine lint`, run
-from the repo root: before every commit that touches code or tests, that change's own tests or the
-whole gate; before every push, the whole gate (locally, or CI's run where the repo opts in with
-`[gate.ci]`, §6.8); a commit of only records and prose needs `context-engine lint` (and the readers), not the test
-command; the engine's own commits of its writes run no gate (§5.5 rule 4). The kit's contract
-(§6.9) states it; the test command itself is in `CLAUDE.md` § Gate. **The code gate runs only
-when its code changed** (G-V1): where `[gate]` names the test command and a code scope,
-`context-engine gate run` records each run against the scope's content id, a commit whose code
-scope already has a green run needs only lint (and the scope's readers, after a hand edit to a
-file the scope leaves out); a task's commit of code needs a green targeted run (`gate run --tests`) or a whole run on that id, the push takes the whole gate, and the close states its tier (§6.3 item 2). A repo without `[gate]` keeps the same cadence by hand; a commit of only records and prose needs only lint there too.
+**The gate** of an adopting repo is its own test command, then `context-engine lint`, from the repo root:
+- before a commit of code or tests: that change's own tests, or the whole gate;
+- before a push: the whole gate, run locally; where the repo opts in with `[gate.ci]`, CI's run is the whole gate,
+  and it is green before the main branch moves (§6.8);
+- a commit of only records and prose: lint, and the tests that read those files (the readers);
+- the engine's own commits of its writes: none (§5.5 rule 4).
+
+The kit's contract (§6.9) states it; the test command itself is in `CLAUDE.md` § Gate. Where `[gate]` names that
+command and the files that count as code (the code scope), `context-engine gate run` records each result, so tests run
+again only when the code changed (G-V1): a commit whose code already has a green run needs only lint, and the readers
+after a hand edit to a file the scope leaves out. The close says which kind of run covers the code (§6.3 item 2). A repo
+without `[gate]` keeps the same cadence by hand.
 
 **Guards:** G-D0, G-D1, G-D2, G-D3, G-D8, G-D10, G-I2, G-T1, G-T2, G-W1, G-W2, G-W4, G-W6.
 `context-engine lint` runs every one (plus the record schemas, G-D11, G-R1 and the other built
@@ -3469,6 +3505,10 @@ unset because a fresh repo has no goals, stories or tests yet; bootstrap sets th
 first stories and criteria are recorded (§6.9 step 4), and until then they are checked by hand.
 
 ### 11.2 Add when needed
+
+A guard named here that is built and needs no setting of its own already runs from the start (§11.1), and the kit's
+`context.toml` already sets `bundles`, `review_triggers` and `register`: for those, the trigger says when the guard
+begins to have something to check.
 
 | Trigger | Add |
 |---|---|
@@ -3490,8 +3530,8 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
 | `session.start` stubs are in use | G-W11 |
 | a task is above the design-review threshold (§5.2) | `review_triggers` and `register` in `[working]`; G-W12, G-W13 |
 | a bundle directory is declared OKF | G-D11 |
-| the harness is Claude Code (strongly recommended, §6.9): sessions otherwise skip a procedure's steps, and the hook and MCP set-up is per machine | the engine's Claude Code plugin: a skill per procedure that points at its runbook section, the `SessionStart` hook and the MCP server, each run with the repo's own pinned engine (kit README § Claude Code plugin) |
-| subagents start with tools only the top-level session uses (a remote-control bridge's, for one), or that their role never uses | the plugin's default subagent type and its two hooks, and its role types (§6.6, kit README § Claude Code plugin) |
+| the harness is Claude Code (strongly recommended, §6.9): sessions otherwise skip a procedure's steps, and the hook and MCP set-up is per machine | the engine's Claude Code plugin: a skill per procedure but session start, each pointing at its runbook section, the `SessionStart` hook, the end-of-turn hooks that commit waiting owner words and decisions (§5.5 rule 4) and the MCP server, each run with the repo's own pinned engine (kit README § Claude Code plugin) |
+| subagents start with tools only the top-level session uses (a remote-control bridge's, for one), or that their role never uses | the plugin's default subagent type and its `PreToolUse` hook, and its role types (§6.6, kit README § Claude Code plugin) |
 
 ### 11.4 Migration (existing repos)
 
@@ -3514,13 +3554,15 @@ first stories and criteria are recorded (§6.9 step 4), and until then they are 
   kind's `prefix` is the framework's form (a task prefix of the repo's own; P3), and the skeletons `init` wrote for components the
   repo keeps elsewhere are deleted rather than routed. A re-run of `init` writes only what that
   edited config points at. Lint (G-R1 and the schemas) shows what still disagrees.
-- **Enable guards incrementally.** Each one starts as a warning, with a dated deadline for
-  becoming a refusal.
+- **Enable guards incrementally.** A guard is on, or off through `[guards] off`; there is no warning stage. List there
+  each guard the repo cannot pass yet, with a comment saying why and the date it is to come on.
 - **Back-filled stories are reconstructions, never the owner's words:**
   `actor: agent (reconstructed from D-n / PRD § / commit …)`, `story_status: unconfirmed`. The
   owner confirms them through **one batched digest question**, not one question per story, and
   each confirmed story is moved on by `record.confirm` with the owner's words from that answer
-  (§3.2). A story the repo had already retired by hand is red under G-I2 until `record.retire --by owner`
+  (§3.2); where the owner's words are kept apart, record that answer as a words record, add its id to the story's
+  `words` and set `story_status: live` by hand instead. A story the repo had already retired by hand is red under G-I2
+  until `record.retire --by owner`
   retires it, with the owner's words from that same batched answer (§3.2).
 - Adopt structural changes (board size, ledger rotation) **by trial**, with a single
   revertible cutover commit.
