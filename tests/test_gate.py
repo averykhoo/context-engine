@@ -412,6 +412,74 @@ def test_the_scope_guard_fails_a_test_that_reads_an_excluded_path_unless_it_is_a
     assert "opened HANDOFF.md" in p.stdout and "listed notes/" in p.stdout and "started a process in ./" in p.stdout, p.stdout
 
 
+IMPORTS = '''
+import importlib
+import importlib.metadata
+import os
+import pkgutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+LISTED = []
+sys.addaudithook(lambda event, args: LISTED.append(args[0]) if event == "os.listdir" else None)
+
+
+def refreshed(use):
+    """Run `use` with the import system's caches stale; it did list the root."""
+    importlib.invalidate_caches()
+    LISTED.clear()
+    use()
+    assert any(os.path.abspath(p or ".") == str(ROOT) for p in LISTED if not isinstance(p, int)), LISTED
+
+
+def test_imports_a_module():
+    refreshed(lambda: importlib.import_module("plain"))
+
+
+def test_asks_for_a_version():
+    refreshed(lambda: importlib.metadata.version("pytest"))
+
+
+def test_imports_a_module_that_lists_the_records():
+    importlib.import_module("lister")
+
+
+def test_imports_a_module_the_scope_excludes():
+    importlib.import_module("notes.mod")
+
+
+def test_lists_the_modules_of_the_records():
+    assert list(pkgutil.iter_modules([str(ROOT / "notes")]))
+
+
+def test_lists_the_root_after_an_import():
+    refreshed(lambda: importlib.import_module("plain2"))
+    os.listdir(ROOT)
+'''
+
+
+def test_the_scope_guard_blames_no_test_for_the_import_system_s_directory_cache(repo):
+    """An import, or a version lookup, lists a `sys.path` directory whenever its cache is stale, which any test can
+    meet by chance: no read of the test's (CE-396). A listing by the test, by the code an import runs or by
+    `pkgutil`, and an excluded module's own file, are reads still."""
+    (repo / "notes").mkdir()
+    (repo / "notes" / "mod.py").write_text("", encoding="utf-8")
+    for name in ("plain", "plain2"):
+        (repo / f"{name}.py").write_text("", encoding="utf-8")
+    (repo / "lister.py").write_text("import os\nos.listdir('notes')\n", encoding="utf-8")
+    gate_of(repo)
+    (repo / "conftest.py").write_text("from context_engine.scope_guard import pytest_runtest_makereport, pytest_runtest_protocol  # noqa: F401\n", encoding="utf-8")
+    (repo / "test_imports.py").write_text(IMPORTS, encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in (G.PART_ENV, "CE_SCOPE_GUARD")}
+    p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-rfE", "test_imports.py"],
+                       cwd=repo, capture_output=True, text=True, env=env, timeout=300)
+    failed = sorted(set(re.findall(r"^FAILED test_imports.py::(\w+)", p.stdout, re.MULTILINE)))
+    assert p.returncode == 1 and failed == ["test_imports_a_module_that_lists_the_records", "test_imports_a_module_the_scope_excludes",
+                                            "test_lists_the_modules_of_the_records", "test_lists_the_root_after_an_import"], p.stdout
+    assert "opened notes/mod.py" in p.stdout and "listed notes/" in p.stdout and "listed ./" in p.stdout, p.stdout
+
+
 def test_readers_are_a_part_keyed_on_every_file_so_a_change_outside_the_scope_re_runs_only_them(repo):
     """A reader reads what its scope excludes, so a change there leaves the scope covered and its
     readers not: `gate status --require code+readers` says so, and `gate run --readers` re-runs

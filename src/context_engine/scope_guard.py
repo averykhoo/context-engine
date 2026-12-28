@@ -7,7 +7,8 @@ the test process opens or lists, and every process it starts, under the repo roo
 touches a path the scope excludes fails, unless the scope names it in ``readers``:
 
 - **open** of a file the scope excludes (one git lists: tracked, or untracked and not ignored);
-- **listing** a directory that directly holds such a file (the test sees which exist);
+- **listing** a directory that directly holds such a file (the test sees which exist), but for the
+  import system's own refresh of its directory cache (`_IMPORT_LISTERS`);
 - **a process started in the repo**: what it reads is out of the hook's sight, so it counts as
   reading everything when its working directory is under the root, given or inherited, unless
   its command names a path outside the root (a test pointing it at a temporary repo); and a
@@ -42,6 +43,8 @@ this module imports (it needs only pytest and the standard library of Python 3.1
 
 from __future__ import annotations
 
+import importlib.machinery
+import importlib.metadata
 import os
 import sys
 import textwrap
@@ -51,6 +54,10 @@ import pytest
 
 from . import gate as G
 from .config import CONFIG_NAME, load
+
+# The two functions that list a `sys.path` or package directory only to refresh the import system's cache, when its
+# mtime moved: whichever test imports next runs them, and what it then opens is still seen (CE-396).
+_IMPORT_LISTERS = {f.__code__ for f in (importlib.machinery.FileFinder._fill_cache, importlib.metadata.FastPath.children)}
 
 
 class Guard:
@@ -103,7 +110,8 @@ class Guard:
         elif event in ("os.listdir", "os.scandir"):
             if args and not isinstance(args[0], int):
                 rel = self._rel(args[0] if args[0] is not None else ".")
-                if rel is not None and self.dirs.get(rel):
+                # frame 0 is this method, 1 the audit lambda, 2 the direct caller: code that an import runs still counts
+                if rel is not None and self.dirs.get(rel) and sys._getframe(2).f_code not in _IMPORT_LISTERS:
                     self._note(f"listed {rel or '.'}/, which holds {sorted(self.dirs[rel])[0]}")
         elif event == "subprocess.Popen":
             _, argv, cwd, _ = args
