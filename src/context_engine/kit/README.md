@@ -343,8 +343,8 @@ plugin, `context-engine` (`plugin/` in the engine repo, its design in the engine
 - **the housekeeping agent**, `context-engine:housekeeper` (haiku; FRAMEWORK §6.11): its only tools are the
   server's `hk_run` and `hk_comment`; start it with your session key.
 - **the message screener**, `context-engine:quoter` (haiku; FRAMEWORK §6.2): its only tools are the server's
-  `msg_list` and `msg_screen`; started with your session key when the owner's message holds intent, it marks private
-  details and tags quotes before anything is recorded.
+  `msg_list` and `msg_screen`; started with your session key for a long message, or several to
+  record at once, it marks private details and tags quotes first. Otherwise the session screens what it records.
 
   Name a role type as an Agent call's `subagent_type` or a workflow `agent()`'s `agentType`; a caller's `model` wins
   over the type's. `context-engine:worker` stays the default the hook starts an untyped call as, and the

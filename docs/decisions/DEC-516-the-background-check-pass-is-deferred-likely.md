@@ -16,3 +16,7 @@ I guess it should be cheap to record what I say locally, so it can be recorded i
 ## Amendments
 
 - **2026-12-28a (claude-code/opus-5.6):** owner's words (by owner): Hmm maybe just use the transcript file? But you're right about the sanitization, can we get that done asap though? Maybe a haiku subagent with special instructions?
+
+- **2026-12-28a (claude-code/opus-5.6):** owner's words (by owner): Which do you think is the better way to record user words? It might turn out that record when needed is the most efficient way in the end since less proactive work means less abortive work, even if it's by haiku that might save a bit
+
+- **2026-12-28a (claude-code/opus-5.6):** owner's words (by owner): Okay let's just record when needed

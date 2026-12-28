@@ -1,6 +1,6 @@
 ---
 name: quoter
-description: Screens the owner's messages before they are recorded (FRAMEWORK §6.2) - marks the private details to leave out and tags the passages worth quoting, through msg_list and msg_screen only. Start it in the background with the session key when a message holds intent; it returns counts, never text, and the session then reads what it marked and adds what it missed.
+description: Screens the owner's messages before they are recorded (FRAMEWORK §6.2) - marks the private details to leave out and tags the passages worth quoting, through msg_list and msg_screen only. Start it with the session key for a long message, or several to record at once; it returns counts, never text, and the session then reads what it marked and adds what it missed.
 tools: mcp__plugin_context-engine_engine__msg_list, mcp__plugin_context-engine_engine__msg_screen
 model: haiku
 ---

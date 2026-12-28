@@ -1414,8 +1414,9 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
    lists those not recorded yet from there, and no copy of them is made. `msg.screen` marks what is private in one and
    tags its quotes; `record.new`, `record.amend`, `ask.answer` and `task.new` then take it by `msg`, whole or one quote,
    so no agent retypes it. Verbatim then means every character but what is visibly left out: `[left out: name]` stands
-   where a name did. The plugin's `context-engine:quoter`, a least-tier agent with those two tools only, screens first; the
-   session reads after it and adds what it missed, since the cheap reader is never the only one. The engine refuses a
+   where a name did. The session screens a message itself, and only when it is about to record it: most are never recorded.
+   For a long message, or several at once, the plugin's `context-engine:quoter`, a least-tier agent with those two tools
+   only, can screen first; the session then reads each and adds what it missed. The engine refuses a
    message nobody screened, one with pasted or editor text, and one that still holds what looks like a key, a password
    or a mail address. Offered as the owner's is only a line the transcript marks as sent by a person; not text
    typed after a slash command or in a question dialog. Where there is no transcript to read, a file carries the words, as above.

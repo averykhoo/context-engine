@@ -19,7 +19,8 @@ component, procedure, guard and operation.
 
 - **The owner's messages are taken by id, screened, and none is missed at a close.** `msg list` lists what the owner said in
   this conversation and no record has, read from Claude Code's transcript with no copy kept. `msg screen` marks private
-  details and tags quotes, first by a new cheap agent, `context-engine:quoter`, then by the session. `--msg <id>` on `record
+  details and tags quotes: the session does it when it records, and a new cheap agent, `context-engine:quoter`, can go first
+  over a long message or several. `--msg <id>` on `record
   new`, `record amend`, `ask answer` and `task new` takes the words with `[left out: <label>]` where a detail stood. A message nobody
   screened is refused, and so is what looks like a key, a password or a mail address. **`session close` now refuses** while one
   is neither recorded nor named in `--settled <ids>`; where the transcript cannot be read it closes and says so. `--file` works as

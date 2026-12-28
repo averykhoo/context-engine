@@ -124,9 +124,9 @@ def test_the_plugins_housekeeping_agent_names_only_hk_tools():
 
 
 @pytest.mark.criterion("AC-340")
-def test_the_quoter_has_only_the_two_msg_tools_on_the_least_tier_and_intake_starts_it():
+def test_the_quoter_has_only_the_two_msg_tools_on_the_least_tier_and_intake_uses_it_only_for_many():
     """The plugin's message screener (CE-397, FRAMEWORK §6.2): it reads text nobody has cleared, so it has no tool
-    that could write or send it on, and no frontmatter key that could widen the list. § Intake is what starts it."""
+    that could write or send it on, and no frontmatter key that could widen the list. The session screens what it records; the agent is for a long message or several (DEC-516)."""
     from context_engine import msg, ops
 
     front, body = _agent(PLUGIN_AGENTS / "quoter.md")
@@ -141,7 +141,8 @@ def test_the_quoter_has_only_the_two_msg_tools_on_the_least_tier_and_intake_star
         assert part in flat, part
     steps = (REPO / "src" / "context_engine" / "kit" / "docs" / "runbooks" / "procedures.md").read_text(encoding="utf-8")
     intake = steps[steps.index("\n## Intake (") : steps.index("\n## Clean close (")]
-    assert "`context-engine:quoter`" in intake and "`context-engine msg screen <id>" in intake, "§ Intake starts the quoter"
+    assert "`context-engine:quoter`" in intake and "`context-engine msg screen <id>" in intake, "§ Intake names both"
+    assert "only when you are about to record it" in intake and "For a long message, or several to record at once, `context-engine:quoter`" in intake, "no agent run for each message"
 
 
 PLUGIN_AGENTS = REPO / "plugin" / "agents"
