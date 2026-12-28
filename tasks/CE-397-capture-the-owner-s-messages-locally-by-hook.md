@@ -3,7 +3,7 @@ type: Task
 id: CE-397
 title: Capture the owner's messages locally by hook, and pull quotes from them into records and tasks
 brief: Captured text never enters git unless an agent takes it on purpose
-pri: LATER
+pri: NOW
 state: open
 deps: []
 goals: [G-3, G-1]
