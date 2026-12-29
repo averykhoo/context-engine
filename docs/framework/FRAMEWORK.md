@@ -1426,7 +1426,7 @@ Hygiene (caps, stale banner, expired batons) is **detected by the gate**. The me
    **By id, screened first.** Claude Code keeps every message in a transcript on the owner's machine, so `msg.list`
    lists those not recorded yet from there, and no copy of them is made. `msg.screen` marks what is private in one and
    tags its quotes; `record.new`, `record.amend`, `ask.answer` and `task.new` then take it by `msg`, whole or one
-   quote (a words record takes the whole message, §3.2; the engine does not check this), so no agent retypes it.
+   quote (a words record takes the whole message only, §3.2: a quote there is refused), so no agent retypes it.
    Verbatim then means every character but what is visibly left out: `[left out: name]` stands
    where a name did. The session screens a message itself, and only when it is about to record it: most are never recorded.
    For a long message, or several at once, the plugin's `context-engine:quoter`, a least-tier agent with those two tools

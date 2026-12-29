@@ -17,6 +17,14 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **The starter charter has `## Next milestone` and a `Last rerank:` line.** A new repo can rerank with no section
+  made by hand, and orient asks for the milestone's placeholders like the charter's others. **A charter you already
+  have is yours: an upgrade does not touch it.** If it lacks them, add by hand a `## Next milestone` section holding
+  the one milestone the board is ranked against and its exit criteria (the owner's words), then a line of its own,
+  `Last rerank: never`. FRAMEWORK §3.1, §6.14; CE-401.
+- **A words record takes a whole message only (no upgrade step).** `record new <words kind> --msg <id>#<n>` is now
+  refused, over MCP too; give `--msg <id>`. Decisions, amendments, answers and tasks still take quotes.
+  FRAMEWORK §3.2, §6.2; DEC-465, CE-401.
 - **A branch is named after its task and deleted when done (strongly recommended, no guard).** `ce-123-short-name`: the task's
   id first; new work never reuses an old branch. A name the harness or CI gives stays, and a branch with commits found nowhere else goes only on the owner's word.
   FRAMEWORK §6.8, the contract's Push rule; DEC-518.

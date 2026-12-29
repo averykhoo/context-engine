@@ -285,7 +285,7 @@ def build() -> argparse.ArgumentParser:
     body = rn.add_mutually_exclusive_group(required=True)
     body.add_argument("--body", help="the record's text (owner words verbatim)")
     body.add_argument("--file", type=Path, help="read the body from a file (owner words keep their line breaks)")
-    body.add_argument("--msg", default="", metavar="ID", help="a screened message of the owner's, by the id `msg list` gives it, or a quote of it as `<id>#<n>`; with --set actor=owner")
+    body.add_argument("--msg", default="", metavar="ID", help="a screened message of the owner's, by the id `msg list` gives it, or a quote of it as `<id>#<n>` (no quote for a words record); with --set actor=owner")
     rs = _sub(r, "stamp", "stamp body_sha on unstamped append-only records; all or nothing")
     rs.add_argument("ids", nargs="+", help="the record ids, comma- or space-separated")
     ra = _sub(r, "amend", "append a dated entry under ## Amendments: the only change an append-only body takes")

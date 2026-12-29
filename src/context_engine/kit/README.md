@@ -160,7 +160,8 @@ tree, so it is the owner's call. Never write `* text` without `=auto`: it calls 
 CRLF byte pairs inside a PNG or any other binary and corrupts it. `context-engine commit` refuses such a file and names it.
 
 Then:
-1. Fill `docs/charter.md` with the owner (goals get `GOAL-n` ids).
+1. Fill `docs/charter.md` with the owner (goals get `GOAL-n` ids; the next milestone and its exit
+   criteria too).
 2. Replace `<this repo's own test command>` in `CLAUDE.md` § Gate (below the kit block) with the
    real one (a `CLAUDE.md` with its own Gate got no stub: check that gate ends with
    `&& context-engine lint`), set `[gate] command` in `context.toml` to that command with a code

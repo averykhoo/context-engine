@@ -2631,7 +2631,7 @@ keeps its criteria `planned` (FRAMEWORK §3.3).
    quote that is markup, not a change of their words (or quote the words as a blockquote).
 3. Body: the text, verbatim (owner words keep their line breaks), one final newline.
    `--msg <id>` (or `<id>#<n>`, a quote) takes the text from a screened message of the owner's (§ context-engine msg screen) in place of `--file`; stop unless `actor` is
-   `owner` or `human:<id>`; by hand, copy the words.
+   `owner` or `human:<id>`, and, for a words record (below), if it is a quote; by hand, copy the words.
 4. Stamp it at once (`context-engine record stamp`): `body_sha` is the last frontmatter key.
 
 **Where the repo keeps owner words apart** (`[guards] words` names a kind, and the stories kind is `replaced`; a repo that

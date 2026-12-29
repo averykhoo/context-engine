@@ -21,6 +21,7 @@ from test_working import CONFIG, LEDGER, NOTE
 
 ACTOR = "claude-code/test"
 SID = "11111111-aaaa"
+WORDS_KIND = {"type": "Words", "prefix": "SAID", "dir": "words", "mode": "append-only", "required": ["title", "actor", "date"], "types": {"date": "date"}}
 CLOSE = ("--guards", "gate 3 passed", "--no-housekeeping")
 
 
@@ -330,6 +331,28 @@ def test_other_refusals_of_a_take(w):
     assert "is none of the owner's messages" in w.refused(*new, "99999999")
     assert "under another actor" in w.refused("record", "new", "decision", "T", "--set", "actor=agent (x)", "--msg", "aaaaaaaa")
     assert "one id" in w.refused("msg", "screen", "aaaaaaaa,bbbbbbbb", "--omit", "name: Quilla")
+
+
+@pytest.mark.criterion("AC-338")
+@pytest.mark.parametrize("by", ["cli", "mcp"])
+def test_a_words_record_refuses_a_quote_and_takes_the_whole_message(w, by):
+    cfg = {**CONFIG, "kinds": {**CONFIG["kinds"], "words": WORDS_KIND}, "guards": {**CONFIG.get("guards", {}), "words": "words"}}
+    (w.root / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    w.says("aaaaaaaa", "Ship it. Then stop.")
+    w.run("msg", "screen", "aaaaaaaa", "--quote", "Then stop.")
+    before = w.state()
+    if by == "cli":
+        said = w.refused("record", "new", "words", "Stop", "--set", "actor=owner", "--msg", "aaaaaaaa#1")
+    else:
+        bad, said = tool(w.root, "record_new", session=w.key, actor=ACTOR, kind="words", title="Stop", fields={"actor": "owner"}, msg="aaaaaaaa#1")
+        assert bad, said
+    assert "one whole message" in said and "`msg aaaaaaaa`" in said, said
+    no_id = w.refused("record", "new", "words", "Stop", "--set", "actor=owner", "--msg", "#1")
+    assert "`msg <id>`" in no_id, no_id
+    assert w.state() == before and not (w.root / "words").exists()
+    w.record("aaaaaaaa#1", "A decision takes the quote")
+    w.run("record", "new", "words", "Ship", "--set", "actor=owner", "--msg", "aaaaaaaa")
+    assert w.body("SAID-1") == "Ship it. Then stop.\n"
 
 
 @pytest.mark.criterion("AC-338")

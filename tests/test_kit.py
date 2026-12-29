@@ -819,6 +819,14 @@ def test_the_kit_uses_the_standard_prefixes():
     assert not set(C.RESERVED_PREFIXES) & set(C.STANDARD_PREFIXES.values())
 
 
+def test_the_kit_charter_has_the_milestone_and_rerank_line_the_rerank_needs():
+    """CE-401: FRAMEWORK §3.1, §6.14: a new repo reranks with no section made by hand."""
+    charter = (B.KIT / "docs/charter.md").read_text(encoding="utf-8")
+    section = charter.split("\n## Next milestone\n", 1)[1].split("\n## ", 1)[0]
+    assert len(re.findall(r"\*\([^()\n]*\)\*", section)) == 2, "a placeholder for the milestone and for its exit criteria"
+    assert "Exit criteria:" in section and G.last_rerank(section) == "never"
+
+
 def test_init_asks_for_the_task_prefix_on_a_new_repo(tmp_path):
     """DEC-229: a new repo's init refuses without a task prefix and writes nothing; its dry run
     warns instead (keyed on the dry run, so also with --merge-settings); a re-run needs none."""
@@ -1272,6 +1280,11 @@ def test_orient_asks_for_the_charter_and_criteria_while_they_are_the_kits_templa
     ]
     charter = tmp_path / "docs/charter.md"
     charter.write_text(charter.read_text(encoding="utf-8").replace("*(the owner's words)*", "Ship the tool"), encoding="utf-8")
+    milestone = ("*(the one milestone the board is ranked against; changing it is the owner's call)*",
+                 "*(what can be seen to be true once the milestone is met)*")
+    for left in milestone:
+        assert f"`{left}`" in section()[0], section()
+        charter.write_text(charter.read_text(encoding="utf-8").replace(left, "a first release"), encoding="utf-8")
     assert section()[0] == ("- docs/charter.md still holds the template's `*(what this repo must never become)*`, "
                             "`*(the owner's standing rules, each with where it is recorded)*`: replace them with the owner's words"), section()
     charter.write_text(charter.read_text(encoding="utf-8").replace("*(what this repo must never become)*", "a service")
