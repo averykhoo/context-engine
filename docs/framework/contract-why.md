@@ -335,7 +335,12 @@ order: its tag must name a commit already pushed and green on CI, while the rele
 Where CI is the whole gate the commit reaches CI's branch before `main`, so `main` never holds a
 commit nothing has proved.
 
-- **record:** DEC-470, a branch needs no permission; DEC-471, a branch is any but `main`; DEC-22;
+A name that starts with the task's id says what a branch is for without opening it, and a branch
+deleted when done leaves only live work in the list. An old branch used again mixes two tasks and
+starts behind `main`. All three are strong recommendations, with no guard.
+
+- **record:** DEC-518, branch names and cleanup; DEC-470, a branch needs no permission;
+  DEC-471, a branch is any but `main`; DEC-22;
   US-25; US-18, CI divergence
   replicated locally; DEC-405, `gate run --push` skips a covered local gate; DEC-458, DEC-464 and
   CE-339, CI's branch first; DEC-417 and DEC-431, the release tag's exception

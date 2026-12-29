@@ -2143,6 +2143,11 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
     CI's job for that platform locally, in a container set up like CI's runner (`gate.md`);
 - a push of a branch other than the main branch needs no permission, since that is how CI runs the code; the main
   branch, a tag, a release and a pull request need it;
+- **a branch's name and its end (strongly recommended, no guard):** its name starts with the id of the task it serves,
+  then a few words: `ce-123-short-name`, in either case; where it serves several, the main task's id leads. New work starts
+  a new branch from the current main branch, never on an old one left from other or merged work. When its
+  work is merged, or is no longer needed, delete it here and on the remote, with its worktree. One with commits that
+  are nowhere else goes only on the owner's word. A name the harness assigns and CI's own branches keep theirs;
 - a push of the main branch the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
   holds no open session; the digest says the push is requested and its CI verdict owed, never that it was made;
   the next session records that verdict in its close;

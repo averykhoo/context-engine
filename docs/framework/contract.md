@@ -160,8 +160,10 @@ this role for every request, one task or several, and by default whenever the bo
   keep what the engine writes and never edit a commit or a record over it.
 - **Push** (§6.8): a branch other than `main` is pushed without asking, since that is how CI runs
   the code (`main` means the repo's main branch, whatever its name); `main`, a tag, a release and a pull request need the owner's permission. A push hold,
-  or this repo's own rules, can narrow that (limited CI minutes may). The gate comes first, for
-  exactly that commit: where `[gate.ci]` is declared, lint and the checks the commits took before a
+  or this repo's own rules, can narrow that (limited CI minutes may). Start a branch's name with its
+  task's id (`ce-123-short-name`), unless the harness or CI names it; never reuse an
+  old branch for new work, and delete one once its work is merged or not needed; one with commits
+  found nowhere else, only on the owner's word. The gate comes first, for exactly that commit: where `[gate.ci]` is declared, lint and the checks the commits took before a
   branch push, and CI's green run before `main` moves to it by fast-forward; otherwise the whole
   gate, run locally. A `main` push the owner asks for comes after the clean close and carries its
   commit (a release's tag excepted: its own session pushes it while

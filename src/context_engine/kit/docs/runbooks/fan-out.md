@@ -157,7 +157,7 @@ call that is the owner's becomes a question, not a ruling.
 
 ## Worktrees for parallel builders
 
-- One worktree and one branch per builder; the task agent merges and a verifier checks the merge.
+- One worktree and branch (`ce-123-name`) a builder; the task agent merges, a verifier checks it.
 - **Create each worktree from current main,** not the older `origin/main`; rebase a stale one first.
 - **Gitignored inputs (models, data, fixtures) are absent in a worktree:** point the env vars that
   name them at the main tree, or expect skipped tests and say which in the report.
