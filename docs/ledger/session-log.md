@@ -7,12 +7,46 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-28a · kind: open
+## 2026-12-28a · kind: close
 
-- **opened:** 2026-12-28T01:01:56+00:00 by claude-code/opus-5.6
 - **continues:** 2026-12-27e
-- **start head:** dafa2cb578780925f1512368f4d6c5dcbc6e92e3
 - **tasks:** CE-47, CE-308, CE-391, CE-393, CE-397, CE-395
+- **rows:** CE-47 (closed); CE-391 (closed); CE-393 (closed); CE-395 (closed); CE-396 (closed);
+  CE-397 (closed); CE-399 (closed); CE-398 (new); CE-400 (new); CE-401 (new); CE-308 (open); CE-34
+  (open); CE-168 (open); CE-169 (open); CE-277 (open)
+- **receipts:**
+  - guards: targeted: 1376 passed in 52.34s; whole gate last green at g1/code:870149530a828689
+    (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - spoken: 6: DEC-516, DEC-437, DEC-518
+  - ci: 85f240f4: green, run 52441502934
+- **summary** (the owner digest):
+  - The owner's words are recorded from the transcript by id, screened only when recorded, and a
+    close names every message left over (CE-397). DEC-516 owner's words (by owner): "Hmm maybe just
+    use the transcript file? But you're right about the sanitization, can we get that done asap
+    though? Maybe a haiku subagent with special instructions?"; "Which do you think is the better
+    way to record user words? It might turn out that record when needed is the most efficient way in
+    the end since less proactive work means less abortive work, even if it's by haiku that might
+    save a bit"; "Okay let's just record when needed"
+  - CLAUDE.md is a quarter shorter; hand edits that cancel owner words, a rollback's leftovers and a
+    flaky scope test are fixed (CE-47, CE-391, CE-393, CE-396)
+  - The 0.7 text was checked against the engine section by section: 43 mismatches fixed, three on
+    the owner's yes (CE-399, DEC-519)
+  - Branches start with the task's id, are never reused and are deleted when done, a strong
+    recommendation; orient saying so is CE-400. DEC-518 owner's words (by owner): "and always clean
+    up the branch when done"; "can this be automated in the engine when an agent starts a task? or
+    can they be told to do it whenever they open a session? or at least told not to reuse old
+    branches"
+  - The milestone stays open until the owner has read the whole framework (CE-308). DEC-437 owner's
+    words (by owner): "I do want to go throighbthr whole thing before we call it done"
+  - 85f240f4 is on main on the owner's yes; filed CE-398, CE-400 and CE-401
+- **Still owed:**
+  - the owner's reading of FRAMEWORK.md, then the milestone (CE-308)
+  - deleting ce-349, ce-359 and notes/scratch-2026-12-24 on GitHub: approved, but a cloud session's
+    git cannot delete a branch
+  - review of the PROVISIONAL decisions DEC-482..510, 512, 515 and 517
+  - the push of main for the commits after 85f240f4, on the owner's yes
+- **used:** main 25.0M tokens in 103 calls; 46 agents 60.9M in 560; context 157k to 338k
+- **start head:** dafa2cb578780925f1512368f4d6c5dcbc6e92e3
 
 ---
 
