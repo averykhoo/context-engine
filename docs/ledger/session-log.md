@@ -7,12 +7,29 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
-## 2026-12-29a · kind: open
+## 2026-12-29a · kind: close
 
-- **opened:** 2026-12-29T04:28:18+00:00 by claude-code/opus-5.6
 - **continues:** 2026-12-28a
-- **start head:** 825fd10d9168e08de7c967a579b24e64a7b35831
 - **tasks:** CE-400, CE-401
+- **rows:** CE-400 (closed); CE-401 (closed); CE-402 (new)
+- **receipts:**
+  - guards: targeted: 2087 passed in 128.07s (0:02:08); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+- **summary** (the owner digest):
+  - 825fd10d is on main on the owner's yes (DEC-520)
+  - New repos start with a Next milestone section and a Last rerank line in their charter; existing
+    ones add them by hand, per the release notes (CE-401)
+  - A words record takes a whole message only; a quote is refused there (CE-401)
+  - Orient and session tasks say when the current branch is old, and orient lists merged branches to
+    delete (CE-400); branches with no task id get no line, a provisional call (DEC-521)
+  - Filed the session key a stale branch can reuse as a board task
+- **Still owed:**
+  - the owner's reading of FRAMEWORK.md, then the milestone (CE-308)
+  - CI's verdict on this close's commit, then the push of main on the owner's yes
+  - deleting ce-349, ce-359 and notes/scratch-2026-12-24 on GitHub, by the owner
+  - review of the PROVISIONAL decisions DEC-482..510, 512, 515, 517 and 521
+- **used:** main 2.8M tokens in 10 calls; 11 agents 9.1M in 134; context 348k to 372k
+- **start head:** 825fd10d9168e08de7c967a579b24e64a7b35831
 
 ---
 
