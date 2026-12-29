@@ -3,14 +3,14 @@ type: Task
 id: CE-401
 title: Give the kit's starter charter the milestone and rerank line the board re-rank needs
 brief: an adopting repo has nowhere to write its next milestone until someone adds the section by hand
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-1]
 source: session 2026-12-28a
 created: 2026-12-29
-moved: 2026-12-28a
-updated: 2026-12-28a
+moved: 2026-12-29a
+updated: 2026-12-29a
 labels: [bug]
 ---
 

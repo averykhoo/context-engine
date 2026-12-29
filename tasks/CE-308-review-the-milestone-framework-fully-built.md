@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-11b
 created: 2026-12-11
 moved: 2026-12-28a
-updated: 2026-12-28a
+updated: 2026-12-29a
 ---
 
 Review the milestone 'Framework fully built' before calling it done; if done, plan the 1.0 release after 0.7.
@@ -30,3 +30,5 @@ Review the milestone 'Framework fully built' before calling it done; if done, pl
 - 2026-12-27a (claude-code/opus-5.6): rerank: to NEXT 1 (G-7, exit criteria 1 and 2): the 2026-12-18 review found both met; refresh it against the 0.7 text, then ask the owner whether the milestone is met and what comes next. 1.0 itself is not urgent (DEC-453).
 - 2026-12-28a (claude-code/opus-5.6): Reviewed again at dafa2cb5, then checked by an independent verifier (2 rounds, PASS): docs/evidence/milestone-review-2026-12-28.md. Criterion 2 met; criterion 1 nearly, after CE-395. Waits for the owner: the background check pass, whether the milestone is met, and the next one.
 - 2026-12-28a (claude-code/opus-5.6): CE-395 is done, so both exit criteria are met by docs/evidence/framework-coverage-2026-12-28a.md. Left: the owner says whether the milestone is met and picks the next.
+- 2026-12-29a (claude-code/opus-5.6): 82a5021: CE-308: the milestone reviewed again, with its two follow-ups filed
+- 2026-12-29a (claude-code/opus-5.6): 28bd444: CE-308: to NOW, since CE-397 is closed

@@ -3,14 +3,14 @@ type: Task
 id: CE-400
 title: Suggest a branch named after the task at session start, and say when the current one is old
 brief: orient warns on a merged or another task's branch and gives the new name; it never switches or deletes
-pri: LATER
+pri: NEXT
 state: open
 deps: []
 goals: [G-1]
 source: session 2026-12-28a
 created: 2026-12-29
-moved: 2026-12-28a
-updated: 2026-12-28a
+moved: 2026-12-29a
+updated: 2026-12-29a
 ---
 
 The owner (DEC-518) asked whether the engine can automate the branch rule when an agent starts a task, or at least tell agents at session start.
