@@ -602,6 +602,16 @@ Intake, step 7). By hand:
    fields. It is not a milestone: leave it uncommitted.
 4. To see where they stand (`session tasks` with no ids, and orient, which shows them to your
    session only), read each item's `state`: when every one is `closed`, do the clean close.
+   Compare the current branch's id with the named tasks too, and say the first `Branch` line of
+   § context-engine orient when one applies.
+5. Git refuses that line's command while a file you have not committed differs between HEAD and
+   the target (in both `git diff --name-only HEAD` and `git diff --name-only HEAD <target>`): your
+   open session's ledger, once another session is recorded on main. Then the command is
+   `git switch --merge ...`, and for a branch that is only behind, `git switch --merge --no-track
+   -c <branch>-2 <main>`: it brings your changes along. Unstage first (`git restore --staged
+   <path>`). Where it marks a conflict, keep both sides, then `git add` the file; if main's entry
+   has your session key, give yours the next free letter, in the stub and in your uncommitted op
+   lines, and use that.
 
 **Why:** the clean close fires as soon as every task the owner asked for is done (FRAMEWORK
 §6.3), and without a recorded set that is judged from memory. The close
@@ -732,6 +742,7 @@ list`, a `grep` of the ledger for `kind: open`, `task list`, `task show <id>`, `
      while `<lockfile dir>/mcp-seen` (by default `.context/mcp-seen`) is absent, naming the
      `claude plugin install context-engine@context-engine --scope local` command and the restart, and saying the CLI carries every operation without it; when Claude Code's settings enable the plugin (an `enabledPlugins` entry `context-engine@<marketplace>` set `true` in the repo's `.claude/settings.local.json`, else `.claude/settings.json`, else the user's `settings.json`; the first file naming it decides), the part is headed `MCP server not seen: plugin enabled, not called yet` and its line says no tool of it has run yet, names `claude plugin install <key> --scope local` only when it cannot tell whether the plugin is installed (the `Plugin enabled but not installed` part above covers the rest), and never `claude mcp add`; none when the lockfile sits at the repo root; the rest is kit README § 1. By hand: `ls
      .context/mcp-seen`;
+   - the `Branch` part (described below);
    - the `Upstream` part (described below);
    - the `CI verdict owed` part (described below);
 5. owner questions to raise now, headed `Raise in chat now, one line each`: open at NOW or NEXT,
@@ -770,6 +781,31 @@ owner as an owner question, record the answer as a decision, then set `charter_s
 confirmed` (FRAMEWORK §3.1, §11.4). Lint fails neither, since every repo starts from the
 templates and a migrated one from an unconfirmed charter, so orient asks at every session start
 until they are done.
+
+The `Branch` part, right before `Upstream`, only when it has a line (its bytes come with parts 6
+and 7's). It reads local refs (no fetch) and only suggests. A branch
+is read only when its name leads with a board id, after any folders (`prj-12-fix`, `me/PRJ-12`),
+holds only letters, digits and `._/-`, and starts with neither `claude/` nor `ci/`. The main branch
+is the first of `origin/HEAD` (as its target), `origin/main`, `origin/master`, `main`, `master` that
+exists; none, or one whose name holds another character, gives no part. By hand: `git branch
+--show-current` (empty: no first line) and `git for-each-ref --merged=<main> --format='%(refname:short)
+%(worktreepath)' refs/heads`. First, at most one line for the current branch, the first that applies:
+- its id's task is closed (unless it is one of your session's named tasks and another is still
+  open): ``- `<branch>` names <id>, which is closed: start new work on its own branch, `git switch
+  --no-track -c <name> <main>` ``;
+- its task is open, your session has open named tasks and the id is none of them: the same line,
+  saying `names <id>, not a task of this session`;
+- its task is open, the branch is merged into main and its tip is not main's: ``- `<branch>` holds
+  nothing <main> lacks and is behind it: `git merge --ff-only <main>` before new work``.
+`<name>` is the id in lower case and the words (`a` to `z`, digits) of the title of your first open
+named task, else of the first NOW task, up to 40 characters; with neither, `<task-id>-<short-name>`;
+with `-2` where it is a folder of branches. If a local branch has it, the command is `git
+switch <name>`, or, if another worktree has that, the line ends ``, `<name>`, which another worktree
+has checked out: work there (`git worktree list`)``. Where an uncommitted change stands in the way,
+the command has `--merge` (§ context-engine session tasks, step 5).
+Then, in orient only, the merged branches with no worktree path whose task is closed: ``- merged,
+their tasks closed: `git branch -d <up to 3>` `` and `(+<n> more)`. If `-d` refuses one, run it from a
+branch holding the current main, never `-D`. An id with no record says nothing.
 
 Where a branch has an upstream, the `Upstream` part (its bytes come with parts 6 and 7's): `- HEAD
 is <a> commits ahead of <upstream> and <b> behind (as of the last fetch)` (`git rev-list

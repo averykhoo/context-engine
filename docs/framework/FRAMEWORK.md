@@ -1383,7 +1383,7 @@ letter suffix); none is renumbered.
 pause records, then other sessions'; owner words no commit holds yet; the other sessions still open; the last close's rows,
 digest and still-owed lines (for a session that follows or continues one, that one's, with the
 conversation's thread); the NEXT tier's work; owner questions to raise, with every other open
-question named on one line; HEAD against its upstream and
+question named on one line; what to say of the local branches (§6.8); HEAD against its upstream and
 the last push; and the top item's brief, Traps and Read first. What it generates, the banner
 does not repeat (§5.1). At the cap, what the session must act on is served first and the banner
 last but one: only the last close's part comes after it, and gives way whole when the banner
@@ -2150,7 +2150,8 @@ close walks them (§6.3 items 4 and 5), and housekeeping turns old batons into t
   then a few words: `ce-123-short-name`, in either case; where it serves several, the main task's id leads. New work starts
   a new branch from the current main branch, never on an old one left from other or merged work. When its
   work is merged, or is no longer needed, delete it here and on the remote, with its worktree. One with commits that
-  are nowhere else goes only on the owner's word. A name the harness assigns and CI's own branches keep theirs;
+  are nowhere else goes only on the owner's word. A name the harness assigns and CI's own branches keep theirs.
+  The engine says so in orient and `session tasks`, and never switches or deletes;
 - a push of the main branch the owner asks for follows the clean close (§6.3) and carries the close commit, so what others pull
   holds no open session; the digest says the push is requested and its CI verdict owed, never that it was made;
   the next session records that verdict in its close;

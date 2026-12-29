@@ -28,6 +28,9 @@ component, procedure, guard and operation.
 - **A branch is named after its task and deleted when done (strongly recommended, no guard).** `ce-123-short-name`: the task's
   id first; new work never reuses an old branch. A name the harness or CI gives stays, and a branch with commits found nowhere else goes only on the owner's word.
   FRAMEWORK §6.8, the contract's Push rule; DEC-518.
+- **Orient says when the current branch is old (no upgrade step).** A `Branch` part calls out a branch whose task is
+  closed or not the one the session named, or that is behind the main branch with nothing of its own, with the command;
+  it lists merged branches of closed tasks. `session tasks` says the first. It only suggests. FRAMEWORK §6.8; CE-400.
 - **The owner's messages are taken by id, screened, and none is missed at a close.** `msg list` lists what the owner said in
   this conversation and no record has, read from Claude Code's transcript with no copy kept. `msg screen` marks private
   details and tags quotes: the session does it when it records, and a new cheap agent, `context-engine:quoter`, can go first

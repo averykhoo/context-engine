@@ -15,6 +15,16 @@ Intake, step 7). By hand:
    fields. It is not a milestone: leave it uncommitted.
 4. To see where they stand (`session tasks` with no ids, and orient, which shows them to your
    session only), read each item's `state`: when every one is `closed`, do the clean close.
+   Compare the current branch's id with the named tasks too, and say the first `Branch` line of
+   § context-engine orient when one applies.
+5. Git refuses that line's command while a file you have not committed differs between HEAD and
+   the target (in both `git diff --name-only HEAD` and `git diff --name-only HEAD <target>`): your
+   open session's ledger, once another session is recorded on main. Then the command is
+   `git switch --merge ...`, and for a branch that is only behind, `git switch --merge --no-track
+   -c <branch>-2 <main>`: it brings your changes along. Unstage first (`git restore --staged
+   <path>`). Where it marks a conflict, keep both sides, then `git add` the file; if main's entry
+   has your session key, give yours the next free letter, in the stub and in your uncommitted op
+   lines, and use that.
 
 **Why:** the clean close fires as soon as every task the owner asked for is done (FRAMEWORK
 §6.3), and without a recorded set that is judged from memory. The close

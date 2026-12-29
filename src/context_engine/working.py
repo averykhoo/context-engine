@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import collections
 import functools
+import itertools
 import json
 import os
 import re
@@ -1383,6 +1384,83 @@ class Engine:
                 out.append((rid, "missing"))
         return out
 
+    def branch_lines(self, session: str | None, current_only: bool = False) -> list[str]:
+        """What to say of the local branches (CE-400, DEC-518): the current one's task is closed or
+        not one the session named, or the branch is behind the main branch with nothing of its own;
+        then, unless ``current_only``, the merged branches of closed tasks. It only suggests: no
+        switch, delete, write or network call, and any failure gives no line.
+
+        Not checked: squash or rebase merges, a stale fetch, remote-only branches, and git older
+        than 2.23 (no `worktreepath`, so quiet)."""
+        try:
+            out = L._git(self.root, "for-each-ref", "--format=%(HEAD)%09%(refname)%09%(refname:short)%09%(objectname)%09%(symref)%09%(symref:short)%09%(worktreepath)",
+                         "refs/heads", "refs/remotes/origin/HEAD", "refs/remotes/origin/main", "refs/remotes/origin/master")
+            refs = {r[1]: r for r in (line.split("\t", 6) for line in (out or "").split("\n")) if len(r) == 7}
+            prefixes = [self.store.config.kind(k).prefix for k in self._board()]
+            local = {ref.removeprefix("refs/heads/"): r for ref, r in refs.items() if ref.startswith("refs/heads/")}
+            ids = {name: rid for name in local if (rid := _branch_id(name, prefixes))}
+            main = next((refs[r] for r in ("refs/remotes/origin/HEAD", "refs/remotes/origin/main", "refs/remotes/origin/master",
+                                           "refs/heads/main", "refs/heads/master") if r in refs), None)
+            if not ids or main is None:
+                return []
+            _, refname, short, tip, target, target_short, _ = main
+            full, base = target or refname, target_short or short  # git's short form: longer where a tag has the same name
+            merged_out = L._git(self.root, "for-each-ref", f"--merged={full}", "--format=%(refname)", "refs/heads")
+            if merged_out is None or not PLAIN_REF_RE.fullmatch(base):
+                return []
+            merged = {ref.removeprefix("refs/heads/") for ref in merged_out.split("\n")}
+            lines: list[str] = []
+            current = next((name for name in ids if local[name][0] == "*"), None)
+            if current:
+                rid = ids[current]
+                state = self._task_states([rid])[0][1]
+                mine = self.read_ledger().get(session) if session else None
+                named = ID_RE.findall(mine.field(L.TASKS) or "") if mine else []
+                still = [i for i, s in self._task_states(named) if s == "open"]
+                why = ""
+                if rid in named and still:  # one branch serving a batch
+                    pass
+                elif state == "closed":
+                    why = f"names {rid}, which is closed"
+                elif state == "open" and still:
+                    why = f"names {rid}, not a task of this session"
+                if why:
+                    lines.append(f"- `{current}` {why}: start new work on its own branch, {self._switch_to(still, local, full, base)}")
+                elif state == "open" and current in merged and local[current][3] != tip:
+                    how = (f"start new work on a new branch, `git switch --merge --no-track -c {_free_name(current, local)} {base}`{CARRIED}"
+                           if self._carries(full) else f"`git merge --ff-only {base}` before new work")
+                    lines.append(f"- `{current}` holds nothing {base} lacks and is behind it: {how}")
+            if not current_only:
+                closed = [name for name, rid in ids.items()
+                          if not local[name][6] and name in merged and self._task_states([rid])[0][1] == "closed"]
+                if closed:
+                    more = f" (+{len(closed) - BRANCHES_SHOWN} more)" if len(closed) > BRANCHES_SHOWN else ""
+                    lines.append(f"- merged, their tasks closed: `git branch -d {' '.join(closed[:BRANCHES_SHOWN])}`{more}")
+            return lines
+        except Exception:
+            return []
+
+    def _switch_to(self, still: list[str], local: dict[str, list[str]], full: str, base: str) -> str:
+        """How to put new work on its own branch, for the session's first open named task, else the
+        first NOW task. A local branch so named is switched to, or, where a worktree has it, named
+        without a command git would refuse (CE-400)."""
+        rid = still[0] if still else next((r.id for r in self._open_board() if r.kind.name == self.w.task and r.doc.get("pri") == "NOW"), None)
+        name = _branch_name(rid, str(self.store.get(rid).doc.get("title") or "")) if rid else "<task-id>-<short-name>"
+        taken = next((b for b in local if b.lower() == name), None)
+        if taken and local[taken][6]:
+            return f"`{taken}`, which another worktree has checked out: work there (`git worktree list`)"
+        carries = self._carries(f"refs/heads/{taken}" if taken else full)
+        what = taken or f"--no-track -c {_free_name(name, local)} {base}"
+        return f"`git switch {'--merge ' if carries else ''}{what}`{CARRIED if carries else ''}"
+
+    def _carries(self, ref: str) -> bool:
+        """Whether an uncommitted change is to a file ``ref`` has otherwise than HEAD: git then refuses
+        a plain switch or fast-forward to it, as it does over an open session's ledger (CE-400).
+        Not checked: an untracked file ``ref`` also has, which git refuses with or without `--merge`."""
+        diff = ("--no-optional-locks", "diff", "--name-only", "--no-renames", "-z", "HEAD")
+        dirty, moved = (set((L._git(self.root, *diff, *to, "--") or "").split("\0")) - {""} for to in ((), (ref,)))
+        return bool(dirty & moved)
+
     def session_tasks(self, ids: list[str], *, session: str, actor: str) -> str:
         """Name the board items the owner asked this session for (FRAMEWORK §6.2 item 7, CE-112, DEC-127):
         each must be an existing item of a board kind; they are added to the stub's `tasks:` line
@@ -1425,9 +1503,10 @@ class Engine:
         states = self._task_states(named)
         still = [rid for rid, state in states if state != "closed"]
         head = f"{session} tasks: " + ", ".join(f"{rid} ({state})" for rid, state in states)
+        branch = "".join("\n" + line for line in self.branch_lines(session, current_only=True))  # CE-400: said where the task is named
         if still:
-            return head + f"; {len(still)} of {len(states)} still open ({', '.join(still)}): close the session when every one is closed"
-        return head + "; every named task is closed: do the clean close now (close eagerly)"
+            return head + f"; {len(still)} of {len(states)} still open ({', '.join(still)}): close the session when every one is closed" + branch
+        return head + "; every named task is closed: do the clean close now (close eagerly)" + (branch and "; after it:" + branch)
 
     def newer_own_session(self, session: str) -> str:
         """The newest open stub keyed after ``session``'s that the same actor opened, else "": words
@@ -6230,6 +6309,9 @@ class Engine:
         unseen = self.mcp_unseen()
         if unseen:  # CE-177, DEC-155: setup registers the MCP server; the first tool call clears this
             sections.append(Part("MCP server not seen: plugin enabled, not called yet" if self.plugin_enabled() else "MCP server not seen: the plugin is recommended", "\n".join(unseen), "kit README § Claude Code plugin", rank=2))
+        branch = self.branch_lines(session)
+        if branch:  # CE-400
+            sections.append(Part("Branch", "\n".join(branch), "procedures.md § Push and CI", rank=2))
         upstream = self.upstream_lines()
         if upstream:  # CE-114
             sections.append(Part("Upstream", "\n".join(upstream), "`git status -sb`; `git reflog show @{upstream}`", rank=2))
@@ -7071,6 +7153,41 @@ class Engine:
 # DEC-29 (owner, 2026-10-13a), amended by DEC-69: a stub is stale after this many closes or pauses
 # since its last activity. Provenance: JUDGEMENT, the owner's; wrong if a live session idles that long.
 ABANDON_AFTER = 3
+
+
+# Branches (CE-400, DEC-518): what `Engine.branch_lines` reads and suggests.
+ASSIGNED_BRANCHES = ("claude/", "ci/")  # a harness's and CI's own names: never spoken about
+BRANCH_NAME_MAX = 40  # a suggested name, in characters
+BRANCHES_SHOWN = 3  # deletable branches named before the count
+CARRIED = " (it brings your uncommitted changes along: where it marks a conflict, keep both sides, then `git add` the file)"
+PLAIN_REF_RE = re.compile(r"(?!-)[A-Za-z0-9._/-]+")  # a ref name that is safe unquoted in a shell command
+
+
+def _branch_id(name: str, prefixes: list[str]) -> str | None:
+    """The board id a branch's name leads with (after any folders), else None. A name it reads is
+    plain (`PLAIN_REF_RE`), so it can be printed inside a command (CE-400)."""
+    if name.startswith(ASSIGNED_BRANCHES) or not PLAIN_REF_RE.fullmatch(name):
+        return None
+    spelt = {p.lower(): p for p in prefixes}
+    m = re.fullmatch(rf"(?:[A-Za-z0-9._-]+/)*({'|'.join(map(re.escape, prefixes))})-([0-9]+)(?:[-_./].*)?", name, re.I | re.A)
+    return f"{spelt[m[1].lower()]}-{m[2]}" if m else None
+
+
+def _branch_name(rid: str, title: str) -> str:
+    """The id in lower case, then the title's ASCII words while the whole fits `BRANCH_NAME_MAX`."""
+    name = rid.lower()
+    for word in re.findall(r"[a-z0-9]+", title.lower()):
+        if len(name) + 1 + len(word) > BRANCH_NAME_MAX:
+            break
+        name += "-" + word
+    return name
+
+
+def _free_name(name: str, local: Iterable[str]) -> str:
+    """``name``, or with the first of `-2`, `-3`... that no local branch has or sits under as a folder."""
+    held = [b.lower() for b in local]
+    names = itertools.chain([name], (f"{name}-{n}" for n in itertools.count(2)))
+    return next(c for c in names if not any(b == c.lower() or b.startswith(c.lower() + "/") for b in held))
 
 
 class Part(NamedTuple):
