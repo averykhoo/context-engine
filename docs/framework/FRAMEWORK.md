@@ -271,7 +271,8 @@ the work itself if it cannot ([why](principles-why.md#p9-never-skip-what-would-b
 **P10. Evidence goes into a tracked file the same hour.** `.scratch/` is throwaway space: anything
 recorded only there is already lost ([why](principles-why.md#p10-evidence-the-same-hour)). The
 engine refuses, as it is written, a record that cites a scratch file (a path with a file extension
-under `.scratch/` or a harness's scratch folder); an owner's words are never refused.
+under `.scratch/` or a harness's scratch folder); an owner's words are never refused, nor
+a pause record's notes on work in flight, which describe this machine's own files.
 
 **P11. Delegate reading to save context; parallelise building only when file ownership is
 disjoint. Judgement stays with the session.** Because: a session that reads everything itself
@@ -1697,7 +1698,7 @@ body_sha: <hash>                  # covers everything above "## Amendments"
 <the decision text, written once>
 
 ## Amendments
-- **2026-10-09a (claude-code/<model-id>):** ...
+- **2026-10-09a (claude-code/opus-5.5):** ...
 ```
 
 **Operations:** `record.new` (CLI `record new decision`), `record.amend` (appends an entry under
@@ -1828,7 +1829,9 @@ top wins.
   - F5. Drops, splits or defers part of a task whose body holds owner words.
   - F6. The arbiter accepted after a change the maker made on request.
   - F7. `refs` names a decision the arbiter accepted in the same session.
-- **Accept** (silent; `accepted_by` set; the close digest counts them, except one accepted `--covered-by` an owner record, which is not silent; any significant one is flagged in chat).
+- **Accept** (`accepted_by` set, no digest line of its own). A call that one of the owner's own records already decides
+  (`--covered-by`) is not reported or counted in the digest; the others accepted without a flag are counted there as
+  `<N> accepted silently`. Any significant one is flagged in chat.
   - C1. Implementation detail in `src/` or `tests/` with a criterion in `refs`/`tasks`, gate green, no new
     surface.
   - C2. Refusal wording, remedy text, error placement, fixtures, internal symbol names.
