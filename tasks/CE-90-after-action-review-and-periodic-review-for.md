@@ -9,7 +9,7 @@ deps: []
 source: session 2026-10-15c
 created: 2026-10-15
 moved: 2026-10-30a
-updated: 2026-10-30a
+updated: 2026-12-30e
 goals: [G-7]
 ---
 
@@ -31,3 +31,4 @@ To design: where AAR notes live (a ledger field or a kind of its own); the revie
 ## Log
 
 - 2026-10-30a (claude-code/claude-opus-5-5): rerank: G-7: the owner said AAR/review 'does not need them built yet' (US-12). Record it as deferred with a reason in CE-164's new coverage map.
+- 2026-12-30e (claude-code/opus-5.6): From CE-327 (DEC-529, owner: "okay to update ce90"): the review's output changes the instructions, not only the code; and each periodic review also lists the guards and rules newer models no longer need, and proposes which to prune. Pruning a rule is a weakening, so fable reviews it first (DEC-529). Source: docs/evidence/loop-engineering-2026-12-15.md § 1.
