@@ -7,6 +7,30 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-30e · kind: close
+
+- **continues:** 2026-12-30d
+- **rows:** CE-327 (closed); CE-404 (new); CE-90 (open); CE-303 (open); CE-350 (open)
+- **receipts:**
+  - guards: targeted: 2087 passed in 128.07s (0:02:08); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - ci: 0b5b8f91: green, run 52705845265
+- **summary** (the owner digest):
+  - An owner question will have to say what was tried and which model looked first (DEC-528, CE-303
+    ready to build)
+  - Fable will review every weakening of a framework rule, and the owner hears of a real one
+    (DEC-529, CE-404 new); CE-327 closed, its review ideas moved to CE-90
+  - Private repos: the full gate stays local, CI runs a small set within half the monthly minutes
+    (DEC-530, CE-350 ready to write)
+  - Nothing built, on the owner's word
+- **Still owed:**
+  - the push of main, which the owner has approved for once these decisions were in, on a green CI
+  - the owner's reading of FRAMEWORK.md (CE-308)
+- **used:** main 924k tokens in 4 calls; 1 agent 95k in 2; context 226k to 233k
+- **start head:** 0b5b8f91cb3a719169ea6cd684107c6ec1866e50
+
+---
+
 ## 2026-12-30d · kind: close
 
 - **continues:** 2026-12-30c
