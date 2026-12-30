@@ -7,6 +7,29 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-30d · kind: close
+
+- **continues:** 2026-12-30c
+- **rows:** ASK-80 (closed); ASK-81 (closed); CE-276 (closed); CE-277 (closed); CE-230 (open);
+  CE-308 (open)
+- **receipts:**
+  - guards: targeted: 2087 passed in 128.07s (0:02:08); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+- **summary** (the owner digest):
+  - CE-276 and CE-277 dropped on the owner's word (DEC-526, DEC-527)
+  - CE-308 stays at NEXT with no start date; remind the owner on Friday 2027-01-01 or when they ask
+    what needs them (DEC-525). This session cannot wake itself, so the reminder shows only when a
+    session is opened
+  - CE-230 stays at SOMEDAY
+  - No new task started, on the owner's word
+- **Still owed:**
+  - the owner's reading of FRAMEWORK.md (CE-308)
+  - the owner's yes to move main, once CI is green
+- **used:** main 620k tokens in 3 calls; no agents; context 202k to 209k
+- **start head:** 905e0c76b399aaad263f414b0f10c145c804cd52
+
+---
+
 ## 2026-12-30c · kind: close
 
 - **continues:** 2026-12-30b
