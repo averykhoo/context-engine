@@ -4,13 +4,15 @@ id: CE-327
 title: Review the loop-engineering comparison and decide what the framework takes from it
 brief: the owner picks takeaways; never merge principles without the per-rule loss list
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-7]
 source: session 2026-12-16a
 created: 2026-12-16
-moved: 2026-12-16a
-updated: 2026-12-27d
+moved: 2026-12-30e
+updated: 2026-12-30e
+status: deprecated
+closed: 2026-12-30e
 ---
 
 Review the loop-engineering comparison and decide what the framework takes from it
@@ -37,3 +39,5 @@ Nothing is decided yet. The owner picks which takeaways to act on, and each beco
 ## Log
 
 - 2026-12-27d (claude-code/opus-5.6): From CE-227, dropped 2026-12-27 (DEC-511): its idea belongs with the cold-read verifier here, for high-risk tasks too. A second verifier gets only the task and the diff, no plan and no builder's report, so their framing cannot sway it. If picked: define high-risk first, record what each verifier found and the overlap, and adopt it only if it finds real defects the normal one missed. Estimated then at about $0.5 a task.
+- 2026-12-30e (claude-code/opus-5.6): closed: Decided by the owner (DEC-529): fable reviews every weakening of a rule (CE-404); after-action changes and pruning go to CE-90; backpressure, the stop-all switch, the cold-read verifier and the umbrella principle are not taken
+  residual risk: none
