@@ -2,16 +2,15 @@
 type: Task
 id: CE-308
 title: Review the milestone 'Framework fully built' before calling it done; if done, plan the 1.0 release after 0.7
-brief: 'DEC-437: owner reviews first; 1.0 comes after the 0.7 epic; coverage 2026-12-11 reports 0 unbuilt'
-pri: HOLD
+brief: 'not before Fri 2027-01-01: the owner reads FRAMEWORK.md first; 1.0 comes after the 0.7 epic (DEC-437)'
+pri: NEXT
 state: open
 deps: []
 goals: [G-6]
 source: session 2026-12-11b
 created: 2026-12-11
-moved: 2026-12-30b
-updated: 2026-12-30b
-not_before: '2027-01-01T00:00:00+00:00'
+moved: 2026-12-30c
+updated: 2026-12-30c
 ---
 
 Review the milestone 'Framework fully built' before calling it done; if done, plan the 1.0 release after 0.7.
@@ -34,3 +33,4 @@ Review the milestone 'Framework fully built' before calling it done; if done, pl
 - 2026-12-29a (claude-code/opus-5.6): 82a5021: CE-308: the milestone reviewed again, with its two follow-ups filed
 - 2026-12-29a (claude-code/opus-5.6): 28bd444: CE-308: to NOW, since CE-397 is closed
 - 2026-12-30b (claude-code/opus-5.6): On hold until Friday 2027-01-01 or the weekend, on the owner's word (the decision recorded in this session): the owner is still reading FRAMEWORK.md. Released by that date or by the owner saying the reading is done.
+- 2026-12-30c (claude-code/opus-5.6): At NEXT on the owner's word (this session's decision), still not to be started before Friday 2027-01-01: the owner reads FRAMEWORK.md first.

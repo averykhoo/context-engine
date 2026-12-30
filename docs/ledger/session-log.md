@@ -7,6 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-30c · kind: close
+
+- **continues:** 2026-12-30b
+- **rows:** CE-308 (open)
+- **receipts:**
+  - guards: targeted: 2087 passed in 128.07s (0:02:08); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - asked: ASK-80, ASK-81
+- **summary** (the owner digest):
+  - CE-308 moved from HOLD to NEXT on the owner's word (DEC-524); it still waits until Friday
+    2027-01-01, in its brief, since the engine keeps a date only on a held task
+- **Still owed:**
+  - the owner's answers to ASK-80 and ASK-81
+  - the owner's yes to start the sprint, and to move main
+  - the owner's reading of FRAMEWORK.md (CE-308)
+- **used:** main 395k tokens in 2 calls; no agents; context 196k to 198k
+- **start head:** 42e4fad8f233ce43ef5142d28da28a7f5257557a
+
+---
+
 ## 2026-12-30b · kind: close
 
 - **continues:** 2026-12-30a

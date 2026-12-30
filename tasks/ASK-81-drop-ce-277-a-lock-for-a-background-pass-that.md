@@ -9,8 +9,8 @@ deps: []
 source: session 2026-12-30b
 created: 2026-12-30
 moved: 2026-12-30b
-updated: 2026-12-30b
-last_asked: 2026-12-30b
+updated: 2026-12-30c
+last_asked: 2026-12-30c
 ---
 
 **Context:** The rerank of 2026-12-30 proposes retiring CE-277 (a lock for the sync pass's background agents). The pass it protects is not built, and DEC-516 defers that pass to someday or likely never. The coverage map's G-V3 row cites only CE-277, so that row is changed to cite DEC-516 first.
