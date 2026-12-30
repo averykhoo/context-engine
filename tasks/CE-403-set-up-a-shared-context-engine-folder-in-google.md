@@ -6,7 +6,7 @@ brief: wait for the owner's word to start; keep it private, and put no link in t
 pri: LATER
 state: open
 deps: []
-goals: [G-3]
+goals: [G-6]
 source: session 2026-12-30a
 created: 2026-12-30
 moved: 2026-12-30a

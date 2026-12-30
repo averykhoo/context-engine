@@ -7,6 +7,26 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-30a · kind: close
+
+- **continues:** 2026-12-29a
+- **rows:** CE-403 (new)
+- **receipts:**
+  - guards: targeted: 2087 passed in 128.07s (0:02:08); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - ci: 28f41e40: green, run 52456809141
+- **summary** (the owner digest):
+  - Filed the shared Google Drive folder for all agents as CE-403 at LATER; it starts on the owner's
+    word
+  - 28f41e40 is on main on the owner's yes (DEC-522)
+- **Still owed:**
+  - the owner's reading of FRAMEWORK.md, then the milestone (CE-308)
+  - a rerank: NEXT is empty
+- **used:** main 735k tokens in 5 calls; no agents; context 143k to 150k
+- **start head:** 28f41e40b2b0cb9e7717bd95e39a33a2080bd124
+
+---
+
 ## 2026-12-29a · kind: close
 
 - **continues:** 2026-12-28a
