@@ -7,6 +7,29 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-30b · kind: close
+
+- **continues:** 2026-12-30a
+- **rows:** ASK-80 (new); ASK-81 (new); CE-230 (open); CE-308 (open); CE-328 (open); CE-380 (open);
+  CE-398 (open); CE-402 (open)
+- **receipts:**
+  - guards: targeted: 2087 passed in 128.07s (0:02:08); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - asked: ASK-80, ASK-81
+- **summary** (the owner digest):
+  - CE-308 is on hold until Friday 2027-01-01 or the weekend, on the owner's word (DEC-523)
+  - Rerank, ranked by fable and checked by a second agent: CE-402 to NOW; CE-398, CE-380, CE-328 to
+    NEXT; CE-230 to SOMEDAY
+  - Two drops wait for the owner: CE-276 and CE-277 (ASK-80, ASK-81)
+- **Still owed:**
+  - the owner's answers to ASK-80 and ASK-81
+  - the owner's yes to start the sprint, and to move main
+  - the owner's reading of FRAMEWORK.md (CE-308)
+- **used:** main 1.1M tokens in 6 calls; 2 agents 906k in 16; context 173k to 185k
+- **start head:** eb67a4dc178325a0d9526d0b1b2c8bcfc9a21262
+
+---
+
 ## 2026-12-30a · kind: close
 
 - **continues:** 2026-12-29a
