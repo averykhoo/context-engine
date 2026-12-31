@@ -2759,8 +2759,10 @@ its header says; a `corrected:` or `imported heading note:` lead counts as the o
 `import` op line of the same id, session and actor, one per entry (an `import` line only where it says
 `"note": true`; one with no `note` key, written before the engine wrote it, still counts, so an older import does
 not go red at an upgrade), and the `--owners` hold-back and `decision show` count one without as hand-written. It also fails any agent one whose op line is dated on or
-after the engine's cutoff (`decisions.AGENT_AMEND_REFUSED_FROM`; the date is the op line's, never the header's);
-entries logged before it stay as they are.
+after the date in force (the date is the op line's, never the header's): `[guards] agent_amend_from` in
+`context.toml`, else the engine's cutoff (`decisions.AGENT_AMEND_REFUSED_FROM`, 2026-12-09). Entries logged before it
+stay as they are. A repo whose older engine allowed such amendments sets the key to the day the new engine takes over
+there; a day before the engine's cutoff is refused, and one after today is red with the cutoff applying meanwhile.
 
 **Why:** the owner's decision stays the owner's words alone, an agent's call is reviewed as the decision it
 is, and the pointer lets a reader of the owner's decision find it without any agent text in it.

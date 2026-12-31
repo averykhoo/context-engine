@@ -1442,7 +1442,9 @@ def see_entries(e: Engine) -> list[Failure]:
 OWNER_HEADER_REMEDY = "remove the entry; owner words are recorded with `context-engine record amend <id> --speaker owner`, whose op line logs them"
 AGENT_AMEND_REMEDY = ("an agent's call is its own decision, never an amendment to the owner's (DEC-377): record it as a new decision with `refs` naming this one and "
                       "point to it with `context-engine record amend <id> --see <new id>`; owner words are `record amend --speaker owner`. An amendment is written only by "
-                      "`record amend`, whose op line dates it; one logged before `decisions.AGENT_AMEND_REFUSED_FROM` is not failed")
+                      "`record amend`, whose op line dates it; one logged before the date in force is not failed. For amendments an older engine allowed before this repo upgraded, "
+                      "set `[guards] agent_amend_from` to the day of the upgrade")
+AMEND_FROM_REMEDY = "set `[guards] agent_amend_from` to the day this repo upgraded, today or earlier, or remove it"
 
 
 def amendment_backing(e: Engine) -> dict[str, collections.Counter]:
@@ -1467,7 +1469,8 @@ def amendment_backing(e: Engine) -> dict[str, collections.Counter]:
 
 def agent_amendments(e: Engine) -> list[Failure]:
     """G-D10: an owner's own decision (``decisions.owners_own``) carries no amendment that is hand-written, nor one by an agent
-    logged on or after ``decisions.AGENT_AMEND_REFUSED_FROM`` (CE-286, DEC-377 (ii), DEC-403). ``decisions.hand_amendment_entries``
+    logged on or after the date in force (CE-286, DEC-377 (ii), DEC-403): ``[guards] agent_amend_from``, else
+    ``decisions.AGENT_AMEND_REFUSED_FROM``; a date after today is itself red and the constant applies (CE-405). ``decisions.hand_amendment_entries``
     (owner-shaped headers included) lists the entries that are not an op's own; a `corrected:` (in ``okf.CORRECTED_RE``'s
     shape) or `imported heading note:` lead counts as the op's only where its `correct` or `import` op line (same id,
     session key, actor; one per entry, ``amendment_backing``) backs it, else it is listed like any entry (a `waived:` one
@@ -1485,6 +1488,10 @@ def agent_amendments(e: Engine) -> list[Failure]:
         return out  # a repo with no decision kind has no owner's decision to guard
     if kind is None:
         return out
+    since = st.config.guards.agent_amend_from or D.AGENT_AMEND_REFUSED_FROM
+    if since > D.AGENT_AMEND_REFUSED_FROM and since > e.today().isoformat():
+        out.append(Failure("G-D10", "context.toml", f"`[guards] agent_amend_from` is {since}, a day after today: {D.AGENT_AMEND_REFUSED_FROM} applies meanwhile", AMEND_FROM_REMEDY))
+        since = D.AGENT_AMEND_REFUSED_FROM
     plain: dict[tuple[str, str, str], list[str]] = {}
     for _, o in _ops(e):
         if isinstance(o, dict) and o.get("op") == "amend" and not o.get("speaker") and not o.get("see"):
@@ -1510,8 +1517,8 @@ def agent_amendments(e: Engine) -> list[Failure]:
                 continue
             at = ats[used[k]]
             used[k] += 1
-            if not D.OWNERS_OWN_RE.fullmatch(actor.strip()) and at[:10] >= D.AGENT_AMEND_REFUSED_FROM:
-                out.append(Failure("G-D10", st._rel(path), f"an amendment by an agent ({label}) on an owner's own decision, logged {at[:10]} (on or after {D.AGENT_AMEND_REFUSED_FROM})", AGENT_AMEND_REMEDY))
+            if not D.OWNERS_OWN_RE.fullmatch(actor.strip()) and at[:10] >= since:
+                out.append(Failure("G-D10", st._rel(path), f"an amendment by an agent ({label}) on an owner's own decision, logged {at[:10]} (on or after {since})", AGENT_AMEND_REMEDY))
     return out
 
 

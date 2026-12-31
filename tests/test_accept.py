@@ -1131,6 +1131,68 @@ def test_lint_dates_an_agent_amendment_on_an_owners_decision_by_its_op_line(eng)
     assert len([f for f in eng.lint() if f.guard == "G-D10" and spoken in f.path]) == 1
 
 
+# -- CE-405: a repo may start the ban on a later day than the engine's (`[guards] agent_amend_from`) ----------------
+
+
+def _from(root, since, today=dt.date(2027, 3, 1)):
+    """An engine whose config sets `[guards] agent_amend_from` (None leaves it out), reading `today` as given."""
+    cfg = {**config(), **({} if since is None else {"guards": {"agent_amend_from": since}})}
+    (root / "context.toml").write_text(_toml(cfg), encoding="utf-8")
+    return Engine(root, today=lambda: today)
+
+
+def _logged(e, rid, day, actor=ACTOR):
+    """An agent's amendment whose op line is dated ``day``, as an engine that still allowed it wrote it."""
+    e.store.amend(rid, f"a call of {day}", session=S, actor=actor)
+    path = e.root / e.store.config.oplog
+    rows = path.read_text(encoding="utf-8").splitlines()
+    rows[-1] = json.dumps({**json.loads(rows[-1]), "at": f"{day}T10:00:00+08:00"})
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+def test_the_repos_date_moves_the_day_from_which_an_agent_amendment_is_red(tmp_path):
+    e = _from(tmp_path, "2027-01-10")
+    before, on, after = (new(e, title=t) for t in ("Before", "On", "After"))
+    for rid, day in ((before, "2027-01-09"), (on, "2027-01-10"), (after, "2027-01-11")):
+        _logged(e, rid, day)
+    bad = _g_d10(e)
+    assert len(bad) == 2 and _g_d10(e, before) == []
+    for rid in (on, after):
+        (f,) = _g_d10(e, rid)
+        assert "(on or after 2027-01-10)" in f.message and "[guards] agent_amend_from" in f.remedy
+    for unset in (None, ""):
+        bad = _g_d10(_from(tmp_path, unset))
+        assert len(bad) == 3 and all("(on or after 2026-12-09)" in f.message for f in bad), unset
+
+
+def test_a_repo_date_after_today_is_red_and_the_engines_cutoff_still_applies(tmp_path):
+    e = _from(tmp_path, "2027-01-06", today=dt.date(2027, 1, 5))
+    old, late = new(e, title="Old"), new(e, title="Late")
+    _logged(e, old, "2026-12-08")
+    _logged(e, late, "2026-12-09")
+    bad = _g_d10(e)
+    (cfg,) = [f for f in bad if f.path == "context.toml"]
+    assert "2027-01-06, a day after today" in cfg.message and "agent_amend_from" in cfg.remedy
+    (f,) = [f for f in bad if f.path != "context.toml"]
+    assert f.path == _g_d10(e, late)[0].path and "(on or after 2026-12-09)" in f.message and len(bad) == 2
+    assert _g_d10(_from(tmp_path, "2027-01-06", today=dt.date(2027, 1, 6))) == []  # today itself is not the future
+    early = _g_d10(_from(tmp_path, "", today=dt.date(2026, 11, 7)))  # a clock behind the engine's own cutoff is no failure of the repo's
+    assert [x.path for x in early] == [f.path]
+
+
+def test_the_repos_date_excuses_nothing_hand_written_and_allows_no_new_amendment(tmp_path):
+    e = _from(tmp_path, "2027-03-01")
+    owned = new(e)
+    keep = snapshot(e)
+    with pytest.raises(Refusal, match="never written as an amendment to it"):
+        e.amend(owned, "another call", **W)
+    assert snapshot(e) == keep
+    path = e.store.get(owned).path
+    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n\n## Amendments\n\n- **2026-11-07d (claude-code/x):** a hand-written call\n", encoding="utf-8")
+    (f,) = _g_d10(e, owned)
+    assert "has no `amend` op line" in f.message
+
+
 # -- CE-286 fix round 2: an op-owned lead is trusted only where its op line backs it; a pointer carries no text ------
 
 

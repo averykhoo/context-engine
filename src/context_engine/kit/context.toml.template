@@ -145,6 +145,7 @@ max_writes = 0               # the most operations one `hk run` may make before 
 # A doc guard whose list is empty checks nothing; a listed path that does not exist fails.
 [guards]
 off = []                     # guard ids lint does not report (`context-engine lint` names them); say why in a comment
+agent_amend_from = ""        # G-D10: an agent's amendment on an owner's decision is red from this day, a quoted "YYYY-MM-DD"; set it only where an older engine allowed some: the day the new engine takes over; empty is the engine's own cutoff, and an earlier day is refused
 links = ["CLAUDE.md", "HANDOFF.md", "docs/runbooks", "docs/charter.md", "docs/criteria.md", "tasks"]   # G-D3: relative links, their #anchors and `file::symbol` spans resolve, case-exact
 paths = []                   # G-D3: docs whose every backticked file name or repo path points into this repo and must resolve; list only docs that cite no example or other repo's paths (the README, say)
 reader_docs = []             # G-D13: docs a stranger reads first (the README) whose prose may cite no record id of a series the repo keeps; list the README once it cites none

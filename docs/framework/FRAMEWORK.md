@@ -3128,8 +3128,11 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   backs one, so an older import does not go red at an upgrade, and its repo's census of imported owner's decisions is the
   check there); a lead with none, like any other amendment there that has no `amend` op line (same id, session key and actor;
   each op line backs one entry), is red whatever its header says, back-dated, dateless or owner-shaped, and so is an agent's
-  one whose op line is dated on or after the engine's cutoff (`decisions.AGENT_AMEND_REFUSED_FROM`, the date the refusal
-  began); the date is the op line's, never the header's. Entries logged before it stay visible and are not failed.
+  one whose op line is dated on or after the date in force: the engine's cutoff (`decisions.AGENT_AMEND_REFUSED_FROM`,
+  the date the refusal began), or the later day `[guards] agent_amend_from` names, which a repo upgrading from an engine
+  that allowed them sets to the day the new one takes over there. A day before the engine's cutoff is refused; one after
+  today is red, and the engine's cutoff applies meanwhile. The date is the op line's, never the header's. Entries logged
+  before the date in force stay visible and are not failed, and `record amend` refuses a new one whatever the key says.
   Every `amend` op line with a `sha` (the hash of its entry's text as written) finds an entry of its session, actor and
   hash in the record it names, so an edited or removed amendment is red; a line with no `sha` is not checked. On an
   agent's decision an entry under an `owner` or `human:<id>` header needs its `amend` op line too.

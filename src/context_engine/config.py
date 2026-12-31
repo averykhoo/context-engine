@@ -6,6 +6,7 @@ The engine ships no record kinds of its own: a repo that has not declared a kind
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path, PureWindowsPath
 
 from . import gate as G
+from .decisions import AGENT_AMEND_REFUSED_FROM
 from .errors import Refusal
 
 CHANGE_MODES = ("append-only", "replaced", "stamped")
@@ -135,6 +137,7 @@ class Guards:
     §8.3). A doc guard whose path list is empty checks nothing."""
 
     off: tuple[str, ...] = ()  # guard ids lint does not report (LINT_IDS)
+    agent_amend_from: str = ""  # G-D10: the day this repo's engine began refusing agent amendments, YYYY-MM-DD; '' is decisions.AGENT_AMEND_REFUSED_FROM, and no earlier day loads (CE-405)
     links: tuple[str, ...] = ()  # G-D3: files and directories whose links and `file::symbol` spans must resolve
     paths: tuple[str, ...] = ()  # G-D3: files and directories whose every backticked file name or repo path is a pointer that must resolve (CE-142); empty is off
     reader_docs: tuple[str, ...] = ()  # G-D13: reader-facing docs (the README) whose prose cites no record id of a series the repo keeps (CE-233, DEC-338); empty is off
@@ -355,6 +358,15 @@ def from_dict(raw: dict) -> Config:
             raise Refusal(f"[guards] `liveness_given` names {glob!r}, which is not a glob relative to the repo root", "name the docs from the repo root, with no `..` and no leading `/` or drive")
     if "liveness_lines" in g and g["liveness_lines"] < 1:
         raise Refusal(f"[guards] `liveness_lines` is {g['liveness_lines']}", "give the window at least 1 line (the engine default is 10)")
+    since = g.get("agent_amend_from", "")
+    if since:
+        try:
+            real = bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", since) and dt.date.fromisoformat(since))
+        except ValueError:
+            real = False
+        if not real or since < AGENT_AMEND_REFUSED_FROM:
+            raise Refusal(f"[guards] `agent_amend_from` is {since!r}, not a date from {AGENT_AMEND_REFUSED_FROM} on",
+                          f"give the day this repo moved to the engine that refuses agent amendments, as a quoted YYYY-MM-DD no earlier than {AGENT_AMEND_REFUSED_FROM}, or '' for that day")
     nouns = g.get("count_nouns", COUNT_NOUNS)
     bad = [n for n in nouns if not isinstance(n, str) or not re.fullmatch(r"[A-Za-z][A-Za-z-]*", n)]
     if not nouns or bad:

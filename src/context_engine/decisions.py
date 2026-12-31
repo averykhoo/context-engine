@@ -57,7 +57,7 @@ STATUS_KEY = "decision_status"
 # agent's call, its own actor or a ruling on the owner's delegation (`ruled_by`), is born
 # PROVISIONAL and stays so until `decision accept` marks it reviewed. BUILT: a task carried it out.
 ACCEPTED, PROVISIONAL, BUILT = "ACCEPTED", "PROVISIONAL", "BUILT"
-AGENT_AMEND_REFUSED_FROM = "2026-12-09"  # CE-286 (DEC-377, DEC-403): an agent's amendment on an owner's decision whose `amend` op line is dated on or after this, or that has no op line, is red (guards.py::agent_amendments); older logged ones predate the rule and stay visible (`decision show`, `decision accept --owners` hold-back)
+AGENT_AMEND_REFUSED_FROM = "2026-12-09"  # CE-286 (DEC-377, DEC-403): an agent's amendment on an owner's decision whose `amend` op line is dated on or after this, or that has no op line, is red (guards.py::agent_amendments; a repo may start later with `[guards] agent_amend_from`, CE-405); older logged ones predate the rule and stay visible (`decision show`, `decision accept --owners` hold-back)
 BUILT_REVIEW_FROM = "2026-12-06"  # CE-237 (DEC-388): an agent's call decided on or after this date is BUILT only with `accepted_by` (G-W4); earlier ones predate the rule
 ACCEPT_OP = "accept"  # the op log line `decision accept` writes, one for every decision it accepts
 UNACCEPT_OP = "unaccept"  # the op log line `decision unaccept` writes (CE-282): it takes an acceptance back, and the latest of `accept`/`unaccept` naming a decision is what stands
