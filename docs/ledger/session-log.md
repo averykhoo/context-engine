@@ -7,6 +7,25 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-31b · kind: close
+
+- **continues:** 2026-12-31a
+- **rows:** CE-409 (new)
+- **receipts:**
+  - guards: targeted: 1180 passed in 501.99s (0:08:21); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - ci: 90b925bc: green, run 52947070434
+- **summary** (the owner digest):
+  - Filed from the zanzibar session's feedback, reproduced on 0.7: a made-up record id in docs, code
+    or tests passes lint (new task, LATER); 0 accepted silently
+  - main is at 90b925bc, CI green; this close is records only and not pushed
+- **Still owed:**
+  - push of this close, with the next push
+- **used:** main 499k tokens in 2 calls; no agents; context 248k to 249k
+- **start head:** 90b925bcc112967a8d57f33ea578661cecb23781
+
+---
+
 ## 2026-12-31a · kind: close
 
 - **tasks:** CE-405
