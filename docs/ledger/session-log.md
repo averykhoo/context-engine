@@ -7,6 +7,27 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-31c · kind: close
+
+- **continues:** 2026-12-31b
+- **rows:** CE-410 (closed); CE-411 (new); CE-412 (new)
+- **receipts:**
+  - guards: targeted: 1429 passed, 3 skipped in 1199.43s (0:19:59); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+- **summary** (the owner digest):
+  - The kit now recommends that every repo's gate leaves docs, tasks and records out, so those need
+    lint alone (CE-410, DEC-532)
+  - New task CE-411: lint misses circular dependencies, links to tasks that do not exist, and
+    unknown labels
+  - New task CE-412: a gate split by project, where a change needs only the parts whose own files
+    changed
+- **Still owed:**
+  - push of main, once CI is green and the owner says yes
+- **used:** main 4.7M tokens in 34 calls; no agents; context 123k to 171k
+- **start head:** 1e3d513026e7a8e711b6a6db38b1298dd8accd89
+
+---
+
 ## 2026-12-31b · kind: close
 
 - **continues:** 2026-12-31a
