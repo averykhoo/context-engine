@@ -725,8 +725,10 @@ listed here. A lint failure not listed names its own remedy (step 3).
   command to run or record. Give it the repo's own test interpreter and command, `require = "code"`, and a
   `[gate.scopes.code]` whose `exclude` lists the records and prose no test reads (§ 5); then
   `gate run` records the result against the scope's content id, and a close after a records-only
-  change runs no code gate. A pin from that commit on has the capability, and a repo that never set
-  it has no recorded code gate: hence "whatever the pin". A gate of several commands takes one
+  change runs no code gate. This is recommended in every repo, so change a `require` that names a
+  scope holding every file (`all`) too: under it a docs edit, a task or a close re-runs the repo's
+  whole typecheck, linter or tests for nothing. A pin from that commit on has the capability,
+  and a repo that never set it has no recorded code gate: hence "whatever the pin". A gate of several commands takes one
   `[gate.parts.<name>]` each (`docs/runbooks/gate.md`). Where the repo's tests cannot import the
   engine, the template's comment on `[gate]` gives the two ways (`PYTHONPATH`, or an empty
   `exclude`). Where this needs a design, file it as a task and finish the upgrade. A checkout under
@@ -865,7 +867,9 @@ run yet are checked by hand (FRAMEWORK §11.1).
 test interpreter and command (`{python}` is the engine's, not the repo's; where its path differs
 per clone, write `{test-python}` and put the path on the one line of `.context-engine/test-python`,
 gitignored), with `require = "code"` and a `[gate.scopes.code]` whose `exclude` lists the records
-and prose no test reads, and `readers` the tests that do read them. `context-engine gate run` records the result against the
+and prose no test reads, and `readers` the tests that do read them. **Every repo should have one**: a
+docs edit, a task or a close then needs `context-engine lint` (and those readers) alone.
+`context-engine gate run` records the result against the
 scope's content id; `context-engine gate status --require code` says whether the code gate is
 left, and `commit` refuses a code path until it is green. The details are in
 `context.toml.template`'s comments and `docs/runbooks/gate.md` § The scoped gate (FRAMEWORK §8.5

@@ -201,8 +201,11 @@ include = ["**"]
 exclude = []
 readers = []
 
-# A code scope that leaves the records and prose out, so a task, story or docs edit needs lint and
-# no test run. Uncomment it and set `require = "code"` above. Keep `tests/**` in it: a test
+# Recommended in every repo: a code scope that leaves the records and prose out, so a task, story or
+# docs edit, or a close, needs `context-engine lint` alone, never the repo's own typecheck, linter or
+# tests. Do not set `require = "all"`: that scope holds every file, so each of those re-runs the gate.
+# Add to `exclude` any other prose that neither a test nor `command` reads. Uncomment it and set
+# `require = "code"` above. Keep `tests/**` in it: a test
 # is code, and lint G-V5 fails a required scope that leaves one out. The register (`[working] register`, default docs/invariants.md) is excluded too: a residual-filing `task close` writes it, and it would stale the gate; if you move the register, move this line. A test that reads an excluded
 # path goes in `readers`, never out of the scope. Verify every exclusion with the scope guard.
 # [gate.scopes.code]

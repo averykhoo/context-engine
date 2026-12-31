@@ -3308,7 +3308,9 @@ stored files is read as written (P3): `C-05` and `ADR-0007` resolve. A cell may 
   it matches. No commit id goes into it, so a commit, a deletion or a rename leaves it where it
   is, and a green run earned before a commit still counts after it. A scope whose id has a green
   run needs no re-run: the code gate runs only when the code changed, and a change outside the
-  code scope needs lint and the scope's readers. A session's own commit of a path in the required
+  code scope needs lint and the scope's readers. **Every repo's required scope should leave records and prose out**:
+  a docs edit, a task or a close never re-runs the repo's own typecheck, linter or
+  whole test suite. A session's own commit of a path in the required
   scope is refused until a green run covers the scope's id (P7). A **targeted run** (`gate run --tests`) of the changed
   code's tests and the readers, on the same id, also lets that commit through when it names every changed
   test file: a task completes on its tests, in minutes; it is held apart from the scope's own

@@ -17,6 +17,11 @@ component, procedure, guard and operation.
 
 ## 0.7-beta, from 2026-12-23: the contract changes
 
+- **Every repo's gate should leave records and prose out (strongly recommended, no guard).** A docs edit, a task or a
+  close needs `context-engine lint` alone, never the repo's own typecheck, linter or tests. If `[gate] require` names a
+  scope holding every file (`all`), or is empty, set `require = "code"` and a `[gate.scopes.code]` whose `exclude` lists
+  the records and the prose neither a test nor the gate command reads (kit README § 4, "Whatever the pin"). Tests
+  that do read them go in `readers` and still run. The whole gate before a push is unchanged. FRAMEWORK §8.5; DEC-532, CE-410.
 - **The ban on agent amendments to the owner's decisions can start at your upgrade.** G-D10 failed an agent's amendment
   logged from the engine's own cutoff, 2026-12-09, so one an older engine allowed on or after that day was red with
   nothing to clear it. `[guards] agent_amend_from` now gives this repo's later day, by the op line's date; a malformed
