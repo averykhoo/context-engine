@@ -4,7 +4,7 @@ id: CE-405
 title: Agent amendments are banned from each repo's upgrade date, not one fixed date
 brief: "19 legitimate old notes block audio-workspace's upgrade: lint is red and nothing clears them"
 pri: LATER
-state: open
+state: closed
 deps: []
 goals: [G-6]
 source: session 2026-12-31a
@@ -12,6 +12,8 @@ created: 2026-12-31
 moved: 2026-12-31a
 updated: 2026-12-31a
 labels: [bug]
+status: deprecated
+closed: 2026-12-31a
 ---
 
 Start the ban on agent amendments to the owner's decisions from each repo's upgrade date.
@@ -38,3 +40,6 @@ text) is unchanged. The remedy names the key; the kit README's Steps by pin and 
 - `docs/runbooks/release.md`
 
 ## Log
+
+- 2026-12-31a (claude-code/opus-5.6): closed: Built in 971356eb: [guards] agent_amend_from gives a repo's own first day of the ban; a date after today is a lint failure, not a refusal. Reviewed by fable (ship) and an independent verifier (pass). The remaining gap, a date later than the amendments it is for, is CE-408
+  residual risk: none
