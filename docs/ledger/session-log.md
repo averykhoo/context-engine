@@ -7,6 +7,31 @@ and `abandoned`. Until then (DEC-7) the session key is minted by hand at write-b
 
 ---
 
+## 2026-12-31a · kind: close
+
+- **tasks:** CE-405
+- **rows:** CE-405 (closed); CE-406 (new); CE-407 (new); CE-408 (new)
+- **receipts:**
+  - guards: targeted: 1180 passed in 501.99s (0:08:21); whole gate last green at
+    g1/code:870149530a828689 (commit 8887d49, 2026-12-14T07:42:36+08:00)
+  - ci: 994a0f8d: green, run 51501184464
+- **summary** (the owner digest):
+  - A repo upgrading from an older engine can now start the ban on agent amendments to your
+    decisions at its own upgrade day (DEC-531, CE-405 closed); 0 accepted silently
+  - Fable reviewed it as a weakening of a rule: real but small and needed; its follow-up, tying the
+    date to amendments really written, is CE-408 (new)
+  - Filed from your words (SAID-55): labelled clarifications of ambiguous details (CE-406), and your
+    words split from decisions as the immutable part (CE-407)
+  - CI is green on the earlier pushes 994a0f8d and 471c2cff
+  - Push requested; CI verdict owed. Next: audio-workspace moves to this commit
+- **Still owed:**
+  - the push of main, approved by the owner once CI is green on this close's commit
+  - the audio-workspace upgrade to the pushed commit, in that repo's own session
+- **used:** main 5.8M tokens in 32 calls; 3 agents 5.0M in 52; context 202k to 274k
+- **start head:** 471c2cffc98d7609ff33228c83bbbbdc48646e27
+
+---
+
 ## 2026-12-30e · kind: close
 
 - **continues:** 2026-12-30d

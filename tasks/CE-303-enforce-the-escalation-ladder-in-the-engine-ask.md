@@ -9,7 +9,7 @@ goals: [G-1]
 source: session 2026-12-09b
 created: 2026-12-09
 moved: 2026-12-09b
-updated: 2026-12-30e
+updated: 2026-12-31a
 brief: 'design settled (DEC-528): ask new refuses a question that does not say what was tried and which model looked'
 ---
 
@@ -31,3 +31,4 @@ Done when: a question without the part is refused, seen red, and the by-hand tem
 
 - 2026-12-24b (claude-code/opus-5.6): The scratch notes this item cites are now tracked: docs/evidence/scratch-fable-rulings-2026-12-09.md and docs/evidence/scratch-ce278-verify-2026-12-09.md
 - 2026-12-30e (claude-code/opus-5.6): The owner settled the design in DEC-528. Ready to build; not started, on their word (update the tasks only).
+- 2026-12-31a (claude-code/opus-5.6): 1d1d569: CE-303, CE-350, CE-90, CE-404: the owner's three decisions written into the tasks (DEC-528..530)

@@ -10,7 +10,7 @@ goals: [G-6]
 source: session 2026-12-22d
 created: 2026-12-22
 moved: 2026-12-22d
-updated: 2026-12-30e
+updated: 2026-12-31a
 ---
 
 Private repos on free plans have limited CI minutes. They can use CI, but not for the whole gate, and the minutes need a budget (DEC-464, as amended by the owner on 2026-12-22).
@@ -37,3 +37,4 @@ Done when: the guidance is in the kit with the checked numbers and their date, a
 ## Log
 
 - 2026-12-30e (claude-code/opus-5.6): The owner agreed the default in DEC-530. Ready to write; not started, on their word.
+- 2026-12-31a (claude-code/opus-5.6): 1d1d569: CE-303, CE-350, CE-90, CE-404: the owner's three decisions written into the tasks (DEC-528..530)

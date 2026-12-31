@@ -10,7 +10,7 @@ goals: [G-7]
 source: session 2026-12-30e
 created: 2026-12-30
 moved: 2026-12-30e
-updated: 2026-12-30e
+updated: 2026-12-31a
 ---
 
 DEC-529 (owner, 2026-12-30). Today an agent can weaken a rule in FRAMEWORK.md (DEC-19), the contract or a kit runbook as a PROVISIONAL decision that the owner sees only afterwards. The rule to write:
@@ -33,3 +33,5 @@ Done when: FRAMEWORK §6.5 or §6.6, the contract, `contract-why.md` and their k
 - DEC-529, DEC-19, DEC-18; docs/evidence/loop-engineering-2026-12-15.md § 1
 
 ## Log
+
+- 2026-12-31a (claude-code/opus-5.6): 1d1d569: CE-303, CE-350, CE-90, CE-404: the owner's three decisions written into the tasks (DEC-528..530)
