@@ -829,6 +829,9 @@ listed here. A lint failure not listed names its own remedy (step 3).
 - From `2bf25045` (2026-12-27), a session close writes token and fan-out counts on its op line, public where the repo is: move the
   engine on every machine of the repo together (an older one fails lint on a new entry), then set `session_stats = false` under
   `[working]` before the first close if they must not be public, and copy the new runbooks (step 2).
+- From `971356eb` (2026-12-31), where lint fails G-D10 on agents' amendments that an older engine allowed: set
+  `[guards] agent_amend_from = "YYYY-MM-DD"` to the day the new engine takes over (a day before 2026-12-09 is refused;
+  one after today is red in lint). An older engine refuses the key, so move every machine on the repo together.
 - Optional, or no step: `5f38ddd` (2026-11-11, name the size floor in the repo's contract),
   `a7cd350` (2026-11-08, with G-D12 on and under 30 operations in §8.0.2, switch G-D12 off),
   `3787b49` (2026-11-08, `HOLD` in the `pri` enum), `cb56879` (2026-11-08, gate parts: none),

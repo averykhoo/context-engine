@@ -22,9 +22,10 @@ component, procedure, guard and operation.
   nothing to clear it. `[guards] agent_amend_from` now gives this repo's later day, by the op line's date; a malformed
   day, or one before that cutoff, is refused, and one after today is red. `record amend` still refuses a new one.
   FRAMEWORK §8.3; CE-405.
-  Where an older engine allowed such amendments and lint is now red on them, set the key to the day the new engine takes
-  over there; an older engine refuses the key, so move every machine on the repo together. An amendment logged on that
-  day itself stays red; if there is one, set the next day once it has come.
+  **Upgrade (at 971356eb):** where an older engine allowed such amendments and lint is now red on them, set `[guards]
+  agent_amend_from` to the day the new engine takes over there; an older engine refuses the key, so move every machine
+  on the repo together. An amendment logged on that day itself stays red; if there is one, set the next day once it has
+  come.
 - **The starter charter has `## Next milestone` and a `Last rerank:` line.** A new repo can rerank with no section
   made by hand, and orient asks for the milestone's placeholders like the charter's others. **A charter you already
   have is yours: an upgrade does not touch it.** If it lacks them, add by hand a `## Next milestone` section holding
